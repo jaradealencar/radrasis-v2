@@ -292,10 +292,14 @@ export interface FornecedorGuia {
   logoUrl?: string | null;
   atendeCidadesVizinhas?: boolean;
   raioAtendimentoKm?: number | null;
+  cidadesAtendidas?: string | null;
   produtos?: string[];
   outrosProdutos?: string[];
+  telefoneContato?: string | null;
+  whatsappContato?: string | null;
   instagram?: string | null;
   site?: string | null;
+  descricao?: string | null;
 }
 export interface CidadeGuia {
   cidade: string;
@@ -328,10 +332,14 @@ export interface FornecedorProximoGuia {
   logoUrl?: string | null;
   atendeCidadesVizinhas?: boolean;
   raioAtendimentoKm?: number | null;
+  cidadesAtendidas?: string | null;
   produtos?: string[];
   outrosProdutos?: string[];
+  telefoneContato?: string | null;
+  whatsappContato?: string | null;
   instagram?: string | null;
   site?: string | null;
+  descricao?: string | null;
 }
 
 export interface ResultadoBuscaCepGuia {
@@ -372,6 +380,50 @@ export function parseJsonArraySafe(jsonStr: string | null | undefined): string[]
   } catch {
     return [];
   }
+}
+
+type QuestionarioPerfilPublico = Partial<Pick<
+  typeof guiaFornecedoresQuestionarios.$inferSelect,
+  | "logoUrl"
+  | "atendeCidadesVizinhas"
+  | "raioAtendimentoKm"
+  | "cidadesAtendidas"
+  | "produtos"
+  | "outrosProdutos"
+  | "telefoneContato"
+  | "whatsapp"
+  | "instagram"
+  | "site"
+  | "descricao"
+>>;
+
+/** Projeta para a ficha pública todos os dados que o parceiro preenche no questionário. */
+export function dadosPerfilFornecedorPublico(
+  questionario: QuestionarioPerfilPublico | null | undefined,
+  telefoneHistorico: string | null,
+  mensagemWhatsapp: string,
+) {
+  const telefoneWhatsapp = questionario?.whatsapp?.trim()
+    || questionario?.telefoneContato?.trim()
+    || telefoneHistorico;
+  const linkWhatsapp = telefoneWhatsapp ? formatarLinkWhatsApp(telefoneWhatsapp) : "";
+
+  return {
+    logoUrl: questionario?.logoUrl ?? null,
+    atendeCidadesVizinhas: questionario?.atendeCidadesVizinhas ?? false,
+    raioAtendimentoKm: questionario?.raioAtendimentoKm ?? null,
+    cidadesAtendidas: questionario?.cidadesAtendidas ?? null,
+    produtos: parseJsonArraySafe(questionario?.produtos),
+    outrosProdutos: parseJsonArraySafe(questionario?.outrosProdutos),
+    telefoneContato: questionario?.telefoneContato ?? null,
+    whatsappContato: questionario?.whatsapp ?? null,
+    instagram: questionario?.instagram ?? null,
+    site: questionario?.site ?? null,
+    descricao: questionario?.descricao ?? null,
+    whatsapp: linkWhatsapp
+      ? `${linkWhatsapp}?text=${encodeURIComponent(mensagemWhatsapp)}`
+      : null,
+  };
 }
 
 /**
@@ -430,28 +482,21 @@ export function calcularFornecedoresPorProximidade(
     const fCidadeNorm = f.cidade.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
     const mesmaCidade = fCidadeNorm === cidadeClienteNorm && f.estado.toUpperCase().trim() === ufClienteNorm;
 
-    const link = f.telefone ? formatarLinkWhatsApp(f.telefone) : "";
     const ehDestaque = f.destaqueForcado || destaquesSet.has(`${f.nome}|${f.cidade}`);
     const q = questionariosMap.get(f.chave);
+    const perfilPublico = dadosPerfilFornecedorPublico(q, f.telefone, msgPersonalizada);
 
     listaComDistancia.push({
       nome: f.nome,
       cidade: f.cidade,
       estado: f.estado.toUpperCase(),
       telefone: f.telefone,
-      whatsapp: link ? `${link}?text=${encodeURIComponent(msgPersonalizada)}` : null,
+      ...perfilPublico,
       destaque: ehDestaque ? true : undefined,
       distanciaKm,
       mesmaCidade,
       pedidosJanela: f.pedidosJanela,
       destaqueForcado: f.destaqueForcado,
-      logoUrl: q?.logoUrl ?? null,
-      atendeCidadesVizinhas: q?.atendeCidadesVizinhas ?? false,
-      raioAtendimentoKm: q?.raioAtendimentoKm ?? null,
-      produtos: parseJsonArraySafe(q?.produtos),
-      outrosProdutos: parseJsonArraySafe(q?.outrosProdutos),
-      instagram: q?.instagram ?? null,
-      site: q?.site ?? null,
     });
   }
 
@@ -523,7 +568,7 @@ export function ordenarComDestaque(lista: Array<FornecedorGuia & { pedidosJanela
 /** Agrupa por estado > cidade (unificando grafias com/sem acento da mesma cidade) e monta o
  * formato final da resposta, na mesma ordem/estrutura usada pelo guia. `mensagemWhatsapp` vai
  * já embutida no link (`?text=`), para o consumidor final não precisar digitar nada. */
-function agruparPorEstadoCidade(
+export function agruparPorEstadoCidade(
   fornecedores: FornecedorCalculado[],
   mensagemWhatsapp: string,
   questionariosMap: Map<string, any> = new Map(),
@@ -552,23 +597,16 @@ function agruparPorEstadoCidade(
     if (!porEstado.has(f.estado)) porEstado.set(f.estado, new Map());
     const porCidade = porEstado.get(f.estado)!;
     if (!porCidade.has(cidadeFinal)) porCidade.set(cidadeFinal, []);
-    const link = f.telefone ? formatarLinkWhatsApp(f.telefone) : "";
     const q = questionariosMap.get(f.chave);
+    const perfilPublico = dadosPerfilFornecedorPublico(q, f.telefone, mensagemWhatsapp);
     porCidade.get(cidadeFinal)!.push({
       nome: f.nome, cidade: cidadeFinal, telefone: f.telefone,
-      whatsapp: link ? `${link}?text=${encodeURIComponent(mensagemWhatsapp)}` : null,
+      ...perfilPublico,
       cidadeBase: f.cidadeBase,
       estadoBase: f.estadoBase,
       atendeTodoMs: f.estado === "MS" && temCoberturaEstadualMs(q?.cidadesAtendidas) ? true : undefined,
       pedidosJanela: f.pedidosJanela,
       destaqueForcado: f.destaqueForcado,
-      logoUrl: q?.logoUrl ?? null,
-      atendeCidadesVizinhas: q?.atendeCidadesVizinhas ?? false,
-      raioAtendimentoKm: q?.raioAtendimentoKm ?? null,
-      produtos: parseJsonArraySafe(q?.produtos),
-      outrosProdutos: parseJsonArraySafe(q?.outrosProdutos),
-      instagram: q?.instagram ?? null,
-      site: q?.site ?? null,
     });
   }
 
@@ -656,8 +694,8 @@ async function montarGuia(): Promise<GuiaFornecedoresResultado> {
 }
 
 export const guiaFornecedoresRouter = router({
-  /** Lista pública — usada pela aba interna (preview) e pelo site espelho. Sem dado sensível:
-   * nem contagem de compras, nem valor, nem cliques — só nome/cidade/telefone. */
+  /** Lista pública para o site espelho, incluindo dados que o parceiro preenche no perfil.
+   * Métricas comerciais, contagens de compras e cliques internos nunca são expostas. */
   listarPublico: publicProcedure.query(() => montarGuia()),
 
   /** Busca fornecedores por CEP e raio de proximidade (padrão 300 km).

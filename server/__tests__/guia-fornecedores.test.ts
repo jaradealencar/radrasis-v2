@@ -5,6 +5,7 @@ import {
   ordenarComDestaque,
   gerarMensagemWhatsAppComCidade,
   calcularFornecedoresPorProximidade,
+  agruparPorEstadoCidade,
   MENSAGEM_WHATSAPP_PADRAO,
 } from "../routers/guiaFornecedores";
 import { calcularDistanciaHaversineKm } from "../utils/geolocalizacao";
@@ -315,5 +316,102 @@ describe("calcularFornecedoresPorProximidade", () => {
     expect(r.fornecedores[0].nome).toBe("Empresa Manaus"); // ~660 km
     expect(r.fornecedores[0].distanciaKm).toBeGreaterThan(300);
     expect(r.fornecedores[1].distanciaKm).toBeGreaterThan(r.fornecedores[0].distanciaKm);
+  });
+
+  it("expõe no perfil por CEP todos os dados preenchidos no questionário", () => {
+    const fornecedor = {
+      chave: "grafica-perfil",
+      nome: "Gráfica Perfil Completo",
+      cidade: "Campinas",
+      estado: "SP",
+      telefone: "19911112222",
+      origem: "automatico" as const,
+      pedidosJanela: 3,
+      destaqueForcado: false,
+    };
+    const questionario = {
+      logoUrl: "https://exemplo.test/logo.png",
+      atendeCidadesVizinhas: true,
+      raioAtendimentoKm: 180,
+      cidadesAtendidas: "Campinas, Sumaré e região",
+      produtos: JSON.stringify(["Letreiros", "Rótulos e etiquetas"]),
+      outrosProdutos: JSON.stringify(["Corte a laser"]),
+      telefoneContato: "(19) 3333-4444",
+      whatsapp: "(19) 98888-7777",
+      instagram: "@graficaperfil",
+      site: "https://graficaperfil.test",
+      descricao: "Impressão e comunicação visual sob medida.",
+    };
+    const resultado = calcularFornecedoresPorProximidade(
+      [fornecedor],
+      { cidade: "Campinas", uf: "SP", lat: -22.9056, lng: -47.0608 },
+      "Contato pelo guia",
+      300,
+      new Map([[fornecedor.chave, questionario]]),
+    );
+
+    expect(resultado.fornecedores[0]).toMatchObject({
+      logoUrl: questionario.logoUrl,
+      atendeCidadesVizinhas: true,
+      raioAtendimentoKm: 180,
+      cidadesAtendidas: questionario.cidadesAtendidas,
+      produtos: ["Letreiros", "Rótulos e etiquetas"],
+      outrosProdutos: ["Corte a laser"],
+      telefoneContato: questionario.telefoneContato,
+      whatsappContato: questionario.whatsapp,
+      instagram: questionario.instagram,
+      site: questionario.site,
+      descricao: questionario.descricao,
+    });
+    expect(resultado.fornecedores[0].whatsapp).toContain("https://wa.me/5519988887777");
+  });
+});
+
+describe("perfil público do fornecedor", () => {
+  it("inclui todos os campos do questionário na lista pública por cidade", () => {
+    const fornecedor = {
+      chave: "grafica-perfil",
+      nome: "Gráfica Perfil Completo",
+      cidade: "Campinas",
+      estado: "SP",
+      telefone: "19911112222",
+      origem: "automatico" as const,
+      pedidosJanela: 3,
+      destaqueForcado: false,
+    };
+    const questionario = {
+      logoUrl: "https://exemplo.test/logo.png",
+      atendeCidadesVizinhas: true,
+      raioAtendimentoKm: 180,
+      cidadesAtendidas: "Campinas, Sumaré e região",
+      produtos: JSON.stringify(["Letreiros", "Rótulos e etiquetas"]),
+      outrosProdutos: JSON.stringify(["Corte a laser"]),
+      telefoneContato: "(19) 3333-4444",
+      whatsapp: "(19) 98888-7777",
+      instagram: "@graficaperfil",
+      site: "https://graficaperfil.test",
+      descricao: "Impressão e comunicação visual sob medida.",
+    };
+    const guia = agruparPorEstadoCidade(
+      [fornecedor],
+      "Contato pelo guia",
+      new Map([[fornecedor.chave, questionario]]),
+    );
+    const perfil = guia.estados[0].cidades[0].fornecedores[0];
+
+    expect(perfil).toMatchObject({
+      logoUrl: questionario.logoUrl,
+      atendeCidadesVizinhas: true,
+      raioAtendimentoKm: 180,
+      cidadesAtendidas: questionario.cidadesAtendidas,
+      produtos: ["Letreiros", "Rótulos e etiquetas"],
+      outrosProdutos: ["Corte a laser"],
+      telefoneContato: questionario.telefoneContato,
+      whatsappContato: questionario.whatsapp,
+      instagram: questionario.instagram,
+      site: questionario.site,
+      descricao: questionario.descricao,
+    });
+    expect(perfil.whatsapp).toContain("https://wa.me/5519988887777");
   });
 });
