@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
 import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db/db";
 import {
@@ -1051,16 +1051,24 @@ export const guiaFornecedoresRouter = router({
     };
   }),
 
-  /** Marca o questionário como "enviado" quando o Daniel envia o link para o parceiro. */
+  /** Atualiza o marcador interno do convite; chamadas antigas continuam marcando como enviado. */
   marcarQuestionarioEnviado: protectedProcedure
-    .input(z.object({ empresaChave: z.string().trim().min(1) }))
+    .input(z.object({ empresaChave: z.string().trim().min(1), enviado: z.boolean().optional() }))
     .mutation(async ({ input }) => {
       const db = await getDb();
       if (!db) throw new Error("DB indisponível");
       const agora = new Date();
+      const enviado = input.enviado ?? true;
       await db.update(guiaFornecedoresQuestionarios)
-        .set({ status: "enviado", enviadoEm: agora, updatedAt: agora })
-        .where(eq(guiaFornecedoresQuestionarios.empresaChave, input.empresaChave));
+        .set({
+          status: enviado ? "enviado" : "pendente",
+          enviadoEm: enviado ? agora : null,
+          updatedAt: agora,
+        })
+        .where(and(
+          eq(guiaFornecedoresQuestionarios.empresaChave, input.empresaChave),
+          ne(guiaFornecedoresQuestionarios.status, "preenchido"),
+        ));
       return { ok: true };
     }),
 

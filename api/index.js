@@ -34798,7 +34798,7 @@ var init_municipios_ms = __esm({
 import crypto from "crypto";
 import { z as z25 } from "zod";
 import { TRPCError as TRPCError9 } from "@trpc/server";
-import { and as and21, desc as desc13, eq as eq29, gte as gte8, lte as lte7, sql as sql17 } from "drizzle-orm";
+import { and as and21, desc as desc13, eq as eq29, gte as gte8, lte as lte7, ne as ne3, sql as sql17 } from "drizzle-orm";
 function pareceTelefonePlaceholder(digitos) {
   const semDDI = digitos.length >= 12 && digitos.startsWith("55") ? digitos.slice(2) : digitos;
   const ddd = semDDI.slice(0, 2);
@@ -35537,12 +35537,20 @@ var init_guiaFornecedores = __esm({
           lista: lista2
         };
       }),
-      /** Marca o questionário como "enviado" quando o Daniel envia o link para o parceiro. */
-      marcarQuestionarioEnviado: protectedProcedure.input(z25.object({ empresaChave: z25.string().trim().min(1) })).mutation(async ({ input }) => {
+      /** Atualiza o marcador interno do convite; chamadas antigas continuam marcando como enviado. */
+      marcarQuestionarioEnviado: protectedProcedure.input(z25.object({ empresaChave: z25.string().trim().min(1), enviado: z25.boolean().optional() })).mutation(async ({ input }) => {
         const db5 = await getDb();
         if (!db5) throw new Error("DB indispon\xEDvel");
         const agora = /* @__PURE__ */ new Date();
-        await db5.update(guiaFornecedoresQuestionarios).set({ status: "enviado", enviadoEm: agora, updatedAt: agora }).where(eq29(guiaFornecedoresQuestionarios.empresaChave, input.empresaChave));
+        const enviado = input.enviado ?? true;
+        await db5.update(guiaFornecedoresQuestionarios).set({
+          status: enviado ? "enviado" : "pendente",
+          enviadoEm: enviado ? agora : null,
+          updatedAt: agora
+        }).where(and21(
+          eq29(guiaFornecedoresQuestionarios.empresaChave, input.empresaChave),
+          ne3(guiaFornecedoresQuestionarios.status, "preenchido")
+        ));
         return { ok: true };
       }),
       /** Permite ao administrador editar/salvar os dados de perfil do parceiro diretamente pelo Radrasys. */

@@ -254,6 +254,7 @@ export default function GuiaFornecedores() {
     onSuccess: () => {
       utils.guiaFornecedores.listarQuestionarios.invalidate();
     },
+    onError: e => toast.error(e.message),
   });
 
   const salvarAdminQMutation = trpc.guiaFornecedores.salvarQuestionarioAdmin.useMutation({
@@ -434,7 +435,7 @@ export default function GuiaFornecedores() {
                       <TableHead className="px-1 py-2 whitespace-normal">Logo</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal">Empresa</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal">Localização</TableHead>
-                      <TableHead className="px-1 py-2 whitespace-normal">Status</TableHead>
+                      <TableHead className="px-1 py-2 whitespace-normal">Convite / status</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal">Atende Vizinhas?</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal">Produtos que Fabrica</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal text-right">Ações</TableHead>
@@ -471,19 +472,37 @@ export default function GuiaFornecedores() {
                           </TableCell>
 
                           <TableCell className="min-w-0 whitespace-normal px-1 py-2">
-                            {p.status === "preenchido" ? (
-                              <Badge variant="outline" className="gap-1 border-emerald-300 bg-emerald-50 text-emerald-800">
-                                <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Preenchido
-                              </Badge>
-                            ) : p.status === "enviado" ? (
-                              <Badge variant="outline" className="gap-1 border-blue-300 bg-blue-50 text-blue-800">
-                                <Send className="h-3 w-3 text-blue-600" /> Enviado
-                              </Badge>
-                            ) : (
-                              <Badge variant="outline" className="gap-1 border-slate-300 bg-slate-50 text-slate-500">
-                                <Clock className="h-3 w-3" /> Pendente
-                              </Badge>
-                            )}
+                            <div className="flex flex-wrap items-center gap-1">
+                              <Checkbox
+                                checked={p.status !== "pendente"}
+                                disabled={p.status === "preenchido" || marcarEnviadoMutation.isPending}
+                                aria-label={p.status === "preenchido"
+                                  ? `Questionário preenchido; convite enviado para ${p.empresaNome}`
+                                  : `${p.status === "pendente" ? "Marcar" : "Desmarcar"} convite enviado para ${p.empresaNome}`}
+                                title={p.status === "preenchido"
+                                  ? "Questionário respondido"
+                                  : p.status === "enviado"
+                                    ? "Clique para desmarcar o convite enviado"
+                                    : "Clique para marcar o convite como enviado"}
+                                onCheckedChange={marcado => marcarEnviadoMutation.mutate({
+                                  empresaChave: p.empresaChave,
+                                  enviado: marcado === true,
+                                })}
+                              />
+                              {p.status === "preenchido" ? (
+                                <Badge variant="outline" className="gap-1 border-emerald-300 bg-emerald-50 text-emerald-800">
+                                  <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Preenchido
+                                </Badge>
+                              ) : p.status === "enviado" ? (
+                                <Badge variant="outline" className="gap-1 border-blue-300 bg-blue-50 text-blue-800">
+                                  <Send className="h-3 w-3 text-blue-600" /> Enviado
+                                </Badge>
+                              ) : (
+                                <Badge variant="outline" className="gap-1 border-slate-300 bg-slate-50 text-slate-500">
+                                  <Clock className="h-3 w-3" /> Pendente
+                                </Badge>
+                              )}
+                            </div>
                           </TableCell>
 
                           <TableCell className="min-w-0 whitespace-normal px-1 py-2">
