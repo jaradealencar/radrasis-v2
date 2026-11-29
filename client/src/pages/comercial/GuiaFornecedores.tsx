@@ -414,17 +414,30 @@ export default function GuiaFornecedores() {
             ) : parceirosFiltrados.length === 0 ? (
               <Empty><EmptyHeader><EmptyTitle>Nenhum parceiro encontrado para este filtro.</EmptyTitle></EmptyHeader></Empty>
             ) : (
-              <div className="w-full">
-                <Table className="w-full table-fixed text-xs">
+              <div className="w-full min-w-0 overflow-hidden">
+                <Table
+                  containerClassName="overflow-x-hidden"
+                  className="w-full table-fixed text-[11px]"
+                  style={{ width: "100%", tableLayout: "fixed" }}
+                >
+                  <colgroup>
+                    <col style={{ width: "4%" }} />
+                    <col style={{ width: "22%" }} />
+                    <col style={{ width: "15%" }} />
+                    <col style={{ width: "12%" }} />
+                    <col style={{ width: "12%" }} />
+                    <col style={{ width: "18%" }} />
+                    <col style={{ width: "17%" }} />
+                  </colgroup>
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[4%] whitespace-normal">Logo</TableHead>
-                      <TableHead className="w-[23%] whitespace-normal">Empresa</TableHead>
-                      <TableHead className="w-[16%] whitespace-normal">Localização</TableHead>
-                      <TableHead className="w-[13%] whitespace-normal">Status</TableHead>
-                      <TableHead className="w-[14%] whitespace-normal">Atende Vizinhas?</TableHead>
-                      <TableHead className="w-[17%] whitespace-normal">Produtos que Fabrica</TableHead>
-                      <TableHead className="w-[13%] whitespace-normal text-right">Ações</TableHead>
+                      <TableHead className="px-1 py-2 whitespace-normal">Logo</TableHead>
+                      <TableHead className="px-1 py-2 whitespace-normal">Empresa</TableHead>
+                      <TableHead className="px-1 py-2 whitespace-normal">Localização</TableHead>
+                      <TableHead className="px-1 py-2 whitespace-normal">Status</TableHead>
+                      <TableHead className="px-1 py-2 whitespace-normal">Atende Vizinhas?</TableHead>
+                      <TableHead className="px-1 py-2 whitespace-normal">Produtos que Fabrica</TableHead>
+                      <TableHead className="px-1 py-2 whitespace-normal text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -432,7 +445,7 @@ export default function GuiaFornecedores() {
                       const link = gerarLinkQuestionario(p.token);
                       return (
                         <TableRow key={p.empresaChave}>
-                          <TableCell>
+                          <TableCell className="min-w-0 whitespace-normal px-1 py-2">
                             {p.logoUrl ? (
                               <img
                                 src={p.logoUrl}
@@ -446,18 +459,18 @@ export default function GuiaFornecedores() {
                             )}
                           </TableCell>
 
-                          <TableCell className="break-words whitespace-normal font-medium text-slate-800">
-                            <div>{p.empresaNome}</div>
+                          <TableCell className="min-w-0 break-words whitespace-normal px-1 py-2 font-medium text-slate-800">
+                            <div className="break-words">{p.empresaNome}</div>
                             {p.telefone && (
                               <div className="text-[11px] text-slate-400">{numeroComDdi(p.telefone)}</div>
                             )}
                           </TableCell>
 
-                          <TableCell className="break-words whitespace-normal text-slate-500">
+                          <TableCell className="min-w-0 break-words whitespace-normal px-1 py-2 text-slate-500">
                             {p.cidade ? `${p.cidade} / ${p.estado}` : "—"}
                           </TableCell>
 
-                          <TableCell className="whitespace-normal">
+                          <TableCell className="min-w-0 whitespace-normal px-1 py-2">
                             {p.status === "preenchido" ? (
                               <Badge variant="outline" className="gap-1 border-emerald-300 bg-emerald-50 text-emerald-800">
                                 <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Preenchido
@@ -473,7 +486,7 @@ export default function GuiaFornecedores() {
                             )}
                           </TableCell>
 
-                          <TableCell className="whitespace-normal">
+                          <TableCell className="min-w-0 whitespace-normal px-1 py-2">
                             {p.atendeCidadesVizinhas ? (
                               <Badge variant="outline" className="border-green-300 text-green-700">
                                 Sim {p.raioAtendimentoKm ? `(${p.raioAtendimentoKm}km)` : ""}
@@ -483,21 +496,16 @@ export default function GuiaFornecedores() {
                             )}
                           </TableCell>
 
-                          <TableCell className="max-w-[260px] break-words whitespace-normal">
+                          <TableCell className="min-w-0 max-w-[260px] break-words whitespace-normal px-1 py-2">
                             {p.produtos.length > 0 || (p.outrosProdutos && p.outrosProdutos.length > 0) ? (
-                              <div className="flex flex-wrap gap-1">
-                                {p.produtos.slice(0, 3).map(prod => (
-                                  <span key={prod} className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                              <div className="flex min-w-0 flex-wrap gap-1">
+                                {p.produtos.map(prod => (
+                                  <span key={prod} className="break-words rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                                     {prod}
                                   </span>
                                 ))}
-                                {p.produtos.length > 3 && (
-                                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-400">
-                                    +{p.produtos.length - 3}
-                                  </span>
-                                )}
                                 {p.outrosProdutos?.map(op => (
-                                  <span key={op} className="rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                                  <span key={op} className="break-words rounded border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
                                     {op}
                                   </span>
                                 ))}
@@ -507,12 +515,12 @@ export default function GuiaFornecedores() {
                             )}
                           </TableCell>
 
-                          <TableCell className="whitespace-normal text-right">
+                          <TableCell className="min-w-0 whitespace-normal px-1 py-2 text-right">
                             <div className="flex flex-wrap items-center justify-end gap-1">
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-7 gap-1 text-emerald-700 border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
+                                className="h-7 gap-1 px-1.5 text-[10px] text-emerald-700 border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800"
                                 onClick={() => enviarConviteWhatsApp(p)}
                                 title="Enviar convite com link pelo WhatsApp"
                               >
@@ -523,7 +531,7 @@ export default function GuiaFornecedores() {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                className="h-7 gap-1 text-blue-700 hover:bg-blue-50"
+                                className="h-7 gap-1 px-1.5 text-[10px] text-blue-700 hover:bg-blue-50"
                                 onClick={() => copiarTexto(link, "Link do questionário copiado!")}
                                 title="Copiar link exclusivo do questionário"
                               >
@@ -533,7 +541,7 @@ export default function GuiaFornecedores() {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                className="h-7 text-slate-600 hover:bg-slate-100"
+                                className="h-7 px-1.5 text-[10px] text-slate-600 hover:bg-slate-100"
                                 onClick={() => {
                                   setMenuProdutosModalExpandido(p.produtos.some((produto) =>
                                     PRODUTOS_FORNECEDOR_PADRAO
