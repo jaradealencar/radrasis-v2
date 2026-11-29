@@ -18,6 +18,7 @@ import {
 } from "../utils/geolocalizacao";
 import { storagePut } from "../db/storage";
 import { uploadThingToken } from "../_core/uploadthing-token";
+import { MUNICIPIOS_MS } from "../data/municipios-ms";
 
 /**
  * Guia de Fornecedores — página pública (sem login) que indica a consumidor final os clientes
@@ -109,6 +110,8 @@ interface FornecedorCalculado {
   nome: string;
   cidade: string;
   estado: string;
+  cidadeBase?: string;
+  estadoBase?: string;
   telefone: string | null;
   origem: "automatico" | "manual" | "fallback_estado";
   /** Nº de O.S. válidas na janela rolante de 12 meses — mesma contagem usada para qualificar o
@@ -277,6 +280,9 @@ export interface FornecedorGuia {
   cidade: string;
   telefone: string | null;
   whatsapp: string | null;
+  cidadeBase?: string;
+  estadoBase?: string;
+  atendeTodoMs?: boolean;
   /** true = fornecedor com mais pedidos na cidade nos últimos 12 meses ("mais procurada"),
    * exibido em destaque (troféu, topo da lista). Só marcado quando há 2+ fornecedores na
    * mesma cidade e não há empate no topo — nunca expõe a quantidade em si (ver `pedidosJanela`
@@ -499,9 +505,8 @@ export function calcularFornecedoresPorProximidade(
 export function ordenarComDestaque(lista: Array<FornecedorGuia & { pedidosJanela: number; destaqueForcado: boolean }>): FornecedorGuia[] {
   const porPedidos = [...lista].sort((a, b) => b.pedidosJanela - a.pedidosJanela || a.nome.localeCompare(b.nome, "pt-BR"));
   const semInternos = (f: (typeof porPedidos)[number]) => { const { pedidosJanela, destaqueForcado, ...pub } = f; return pub; };
-  if (porPedidos.length < 2) return porPedidos.map(semInternos);
-
   const forcados = porPedidos.filter(f => f.destaqueForcado);
+  if (porPedidos.length < 2 && forcados.length === 0) return porPedidos.map(semInternos);
   const vencedor = forcados.length > 0
     ? [...forcados].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))[0]
     : (() => {
@@ -552,6 +557,9 @@ function agruparPorEstadoCidade(
     porCidade.get(cidadeFinal)!.push({
       nome: f.nome, cidade: cidadeFinal, telefone: f.telefone,
       whatsapp: link ? `${link}?text=${encodeURIComponent(mensagemWhatsapp)}` : null,
+      cidadeBase: f.cidadeBase,
+      estadoBase: f.estadoBase,
+      atendeTodoMs: f.estado === "MS" && temCoberturaEstadualMs(q?.cidadesAtendidas) ? true : undefined,
       pedidosJanela: f.pedidosJanela,
       destaqueForcado: f.destaqueForcado,
       logoUrl: q?.logoUrl ?? null,
@@ -576,14 +584,31 @@ function agruparPorEstadoCidade(
         fornecedores: ordenarComDestaque(porCidade.get(cidade)!),
       };
     });
-    return { uf, nome: ESTADOS_NOME[uf] ?? uf, total: cidades.reduce((s, c) => s + c.fornecedores.length, 0), cidades };
+    const totalParceiros = new Set(comLocal.filter(f => f.estado === uf).map(f => f.chave)).size;
+    return { uf, nome: ESTADOS_NOME[uf] ?? uf, total: totalParceiros, cidades };
   });
 
   return {
     geradoEm: new Date().toISOString(),
-    totalFornecedores: estados.reduce((s, e) => s + e.total, 0),
+    totalFornecedores: new Set(comLocal.map(f => f.chave)).size,
     estados,
   };
+}
+
+function temCoberturaEstadualMs(cidadesAtendidas: string | null | undefined): boolean {
+  const texto = chaveSemAcento(cidadesAtendidas ?? "");
+  return texto === "todasascidadesdoms" || texto === "todasascidadesdematogrossodosul";
+}
+
+function expandirCoberturaEstadualMs(
+  fornecedores: FornecedorCalculado[],
+  questionariosMap: Map<string, any>,
+): FornecedorCalculado[] {
+  return fornecedores.flatMap(f => {
+    const questionario = questionariosMap.get(f.chave);
+    if (f.estado !== "MS" || !temCoberturaEstadualMs(questionario?.cidadesAtendidas)) return [f];
+    return MUNICIPIOS_MS.map(cidade => ({ ...f, cidade, cidadeBase: f.cidade, estadoBase: f.estado }));
+  });
 }
 
 async function obterMensagemWhatsapp(db: NonNullable<Awaited<ReturnType<typeof getDb>>>): Promise<string> {
@@ -627,7 +652,7 @@ async function montarGuia(): Promise<GuiaFornecedoresResultado> {
     obterMensagemWhatsapp(db),
     carregarQuestionariosMap(db),
   ]);
-  return agruparPorEstadoCidade(fornecedores, mensagemWhatsapp, qMap);
+  return agruparPorEstadoCidade(expandirCoberturaEstadualMs(fornecedores, qMap), mensagemWhatsapp, qMap);
 }
 
 export const guiaFornecedoresRouter = router({

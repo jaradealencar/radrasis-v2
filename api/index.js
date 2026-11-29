@@ -34705,6 +34705,95 @@ var init_storage = __esm({
   }
 });
 
+// server/data/municipios-ms.ts
+var MUNICIPIOS_MS;
+var init_municipios_ms = __esm({
+  "server/data/municipios-ms.ts"() {
+    "use strict";
+    MUNICIPIOS_MS = [
+      "\xC1gua Clara",
+      "Alcin\xF3polis",
+      "Amambai",
+      "Anast\xE1cio",
+      "Anauril\xE2ndia",
+      "Ang\xE9lica",
+      "Ant\xF4nio Jo\xE3o",
+      "Aparecida do Taboado",
+      "Aquidauana",
+      "Aral Moreira",
+      "Bandeirantes",
+      "Bataguassu",
+      "Bataypor\xE3",
+      "Bela Vista",
+      "Bodoquena",
+      "Bonito",
+      "Brasil\xE2ndia",
+      "Caarap\xF3",
+      "Camapu\xE3",
+      "Campo Grande",
+      "Caracol",
+      "Cassil\xE2ndia",
+      "Chapad\xE3o do Sul",
+      "Corguinho",
+      "Coronel Sapucaia",
+      "Corumb\xE1",
+      "Costa Rica",
+      "Coxim",
+      "Deod\xE1polis",
+      "Dois Irm\xE3os do Buriti",
+      "Douradina",
+      "Dourados",
+      "Eldorado",
+      "F\xE1tima do Sul",
+      "Figueir\xE3o",
+      "Gl\xF3ria de Dourados",
+      "Guia Lopes da Laguna",
+      "Iguatemi",
+      "Inoc\xEAncia",
+      "Itapor\xE3",
+      "Itaquira\xED",
+      "Ivinhema",
+      "Japor\xE3",
+      "Jaraguari",
+      "Jardim",
+      "Jate\xED",
+      "Juti",
+      "Lad\xE1rio",
+      "Laguna Carap\xE3",
+      "Maracaju",
+      "Miranda",
+      "Mundo Novo",
+      "Navira\xED",
+      "Nioaque",
+      "Nova Alvorada do Sul",
+      "Nova Andradina",
+      "Novo Horizonte do Sul",
+      "Para\xEDso das \xC1guas",
+      "Parana\xEDba",
+      "Paranhos",
+      "Pedro Gomes",
+      "Ponta Por\xE3",
+      "Porto Murtinho",
+      "Ribas do Rio Pardo",
+      "Rio Brilhante",
+      "Rio Negro",
+      "Rio Verde de Mato Grosso",
+      "Rochedo",
+      "Santa Rita do Pardo",
+      "S\xE3o Gabriel do Oeste",
+      "Selv\xEDria",
+      "Sete Quedas",
+      "Sidrol\xE2ndia",
+      "Sonora",
+      "Tacuru",
+      "Taquarussu",
+      "Terenos",
+      "Tr\xEAs Lagoas",
+      "Vicentina"
+    ];
+  }
+});
+
 // server/routers/guiaFornecedores.ts
 import crypto from "crypto";
 import { z as z25 } from "zod";
@@ -34943,8 +35032,8 @@ function ordenarComDestaque(lista2) {
     const { pedidosJanela, destaqueForcado, ...pub } = f2;
     return pub;
   };
-  if (porPedidos.length < 2) return porPedidos.map(semInternos);
   const forcados = porPedidos.filter((f2) => f2.destaqueForcado);
+  if (porPedidos.length < 2 && forcados.length === 0) return porPedidos.map(semInternos);
   const vencedor = forcados.length > 0 ? [...forcados].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))[0] : (() => {
     const maxPedidos = porPedidos[0].pedidosJanela;
     const lideres = porPedidos.filter((f2) => f2.pedidosJanela === maxPedidos);
@@ -34983,6 +35072,9 @@ function agruparPorEstadoCidade(fornecedores, mensagemWhatsapp, questionariosMap
       cidade: cidadeFinal,
       telefone: f2.telefone,
       whatsapp: link ? `${link}?text=${encodeURIComponent(mensagemWhatsapp)}` : null,
+      cidadeBase: f2.cidadeBase,
+      estadoBase: f2.estadoBase,
+      atendeTodoMs: f2.estado === "MS" && temCoberturaEstadualMs(q?.cidadesAtendidas) ? true : void 0,
       pedidosJanela: f2.pedidosJanela,
       destaqueForcado: f2.destaqueForcado,
       logoUrl: q?.logoUrl ?? null,
@@ -35006,13 +35098,25 @@ function agruparPorEstadoCidade(fornecedores, mensagemWhatsapp, questionariosMap
         fornecedores: ordenarComDestaque(porCidade.get(cidade))
       };
     });
-    return { uf, nome: ESTADOS_NOME[uf] ?? uf, total: cidades.reduce((s, c) => s + c.fornecedores.length, 0), cidades };
+    const totalParceiros = new Set(comLocal.filter((f2) => f2.estado === uf).map((f2) => f2.chave)).size;
+    return { uf, nome: ESTADOS_NOME[uf] ?? uf, total: totalParceiros, cidades };
   });
   return {
     geradoEm: (/* @__PURE__ */ new Date()).toISOString(),
-    totalFornecedores: estados.reduce((s, e) => s + e.total, 0),
+    totalFornecedores: new Set(comLocal.map((f2) => f2.chave)).size,
     estados
   };
+}
+function temCoberturaEstadualMs(cidadesAtendidas) {
+  const texto4 = chaveSemAcento(cidadesAtendidas ?? "");
+  return texto4 === "todasascidadesdoms" || texto4 === "todasascidadesdematogrossodosul";
+}
+function expandirCoberturaEstadualMs(fornecedores, questionariosMap) {
+  return fornecedores.flatMap((f2) => {
+    const questionario = questionariosMap.get(f2.chave);
+    if (f2.estado !== "MS" || !temCoberturaEstadualMs(questionario?.cidadesAtendidas)) return [f2];
+    return MUNICIPIOS_MS.map((cidade) => ({ ...f2, cidade, cidadeBase: f2.cidade, estadoBase: f2.estado }));
+  });
 }
 async function obterMensagemWhatsapp(db5) {
   const [linha] = await db5.select().from(guiaFornecedoresConfig).where(eq29(guiaFornecedoresConfig.id, 1)).limit(1);
@@ -35053,7 +35157,7 @@ async function montarGuia() {
     obterMensagemWhatsapp(db5),
     carregarQuestionariosMap(db5)
   ]);
-  return agruparPorEstadoCidade(fornecedores, mensagemWhatsapp, qMap);
+  return agruparPorEstadoCidade(expandirCoberturaEstadualMs(fornecedores, qMap), mensagemWhatsapp, qMap);
 }
 var MESES_JANELA_CONTAGEM, MESES_LIMITE_INATIVIDADE, MENSAGEM_WHATSAPP_PADRAO, MENSAGEM_RELATORIO_MENSAL_PADRAO, CONTAS_NAO_SAO_FORNECEDORES, CONECTIVOS_CIDADE, ESTADOS_NOME, guiaFornecedoresRouter;
 var init_guiaFornecedores = __esm({
@@ -35067,6 +35171,7 @@ var init_guiaFornecedores = __esm({
     init_geolocalizacao();
     init_storage();
     init_uploadthing_token();
+    init_municipios_ms();
     MESES_JANELA_CONTAGEM = 12;
     MESES_LIMITE_INATIVIDADE = 4;
     MENSAGEM_WHATSAPP_PADRAO = "Ol\xE1, vim pela lista de indica\xE7\xF5es da *Letreiros Express*. Preciso de um or\xE7amento de letreiro.";

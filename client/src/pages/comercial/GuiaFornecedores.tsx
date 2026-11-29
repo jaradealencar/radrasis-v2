@@ -71,6 +71,16 @@ function numeroComDdi(tel: string): string {
   return `+${numero}`;
 }
 
+function atendeTodoMs(cidadesAtendidas?: string | null): boolean {
+  const texto = (cidadesAtendidas ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+  return texto === "todas as cidades do ms" || texto === "todas as cidades do mato grosso do sul";
+}
+
 function StatCard({ icon: Icon, label, value, sub }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -984,7 +994,9 @@ export default function GuiaFornecedores() {
                   <div key={c.cidade} className="mb-1 flex flex-wrap gap-1 pl-2">
                     <span className="text-[11px] font-medium text-slate-400">{c.cidade}:</span>
                     {c.fornecedores.map(f => (
-                      <span key={f.nome} className="text-[11px] text-slate-600">{f.destaque ? "🏆 " : ""}{f.nome}{f.telefone ? "" : " (sem telefone)"};</span>
+                      <span key={f.nome} className="text-[11px] text-slate-600">
+                      {f.destaque ? "🏆 " : ""}{f.nome}{f.atendeTodoMs ? " (atende todo o MS)" : ""}{f.cidadeBase && f.estadoBase ? ` (base em ${f.cidadeBase}/${f.estadoBase})` : ""}{f.telefone ? "" : " (sem telefone)"};
+                      </span>
                     ))}
                   </div>
                 ))}
@@ -1029,6 +1041,21 @@ export default function GuiaFornecedores() {
           </div>
 
           <div className="space-y-3 rounded-lg border p-3">
+            <label className="flex cursor-pointer items-start gap-2 text-sm">
+              <Checkbox
+                checked={atendeTodoMs(editandoQ.cidadesAtendidas)}
+                onCheckedChange={v => setEditandoQ({
+                  ...editandoQ,
+                  cidadesAtendidas: v === true
+                    ? "Todas as cidades do MS"
+                    : (atendeTodoMs(editandoQ.cidadesAtendidas) ? null : editandoQ.cidadesAtendidas),
+                })}
+              />
+              <span>Atende todas as cidades do MS</span>
+            </label>
+            <p className="pl-6 text-[11px] text-slate-400">
+              O parceiro aparece em cada município. A lista continua mostrando a cidade-base informada no cadastro.
+            </p>
             <label className="flex cursor-pointer items-start gap-2 text-sm">
               <Checkbox
                 checked={editandoQ.atendeCidadesVizinhas}
