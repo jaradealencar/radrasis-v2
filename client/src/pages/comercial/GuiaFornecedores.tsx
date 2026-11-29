@@ -409,17 +409,17 @@ export default function GuiaFornecedores() {
             ) : parceirosFiltrados.length === 0 ? (
               <Empty><EmptyHeader><EmptyTitle>Nenhum parceiro encontrado para este filtro.</EmptyTitle></EmptyHeader></Empty>
             ) : (
-              <div className="overflow-x-auto">
-                <Table className="text-xs">
+              <div className="w-full">
+                <Table className="w-full table-fixed text-xs">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-10">Logo</TableHead>
-                      <TableHead>Empresa</TableHead>
-                      <TableHead>Localização</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Atende Vizinhas?</TableHead>
-                      <TableHead>Produtos que Fabrica</TableHead>
-                      <TableHead className="text-right">Ações</TableHead>
+                      <TableHead className="w-[4%] whitespace-normal">Logo</TableHead>
+                      <TableHead className="w-[23%] whitespace-normal">Empresa</TableHead>
+                      <TableHead className="w-[16%] whitespace-normal">Localização</TableHead>
+                      <TableHead className="w-[13%] whitespace-normal">Status</TableHead>
+                      <TableHead className="w-[14%] whitespace-normal">Atende Vizinhas?</TableHead>
+                      <TableHead className="w-[17%] whitespace-normal">Produtos que Fabrica</TableHead>
+                      <TableHead className="w-[13%] whitespace-normal text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -441,18 +441,18 @@ export default function GuiaFornecedores() {
                             )}
                           </TableCell>
 
-                          <TableCell className="font-medium text-slate-800">
+                          <TableCell className="break-words whitespace-normal font-medium text-slate-800">
                             <div>{p.empresaNome}</div>
                             {p.telefone && (
                               <div className="text-[11px] text-slate-400">{numeroComDdi(p.telefone)}</div>
                             )}
                           </TableCell>
 
-                          <TableCell className="text-slate-500 whitespace-nowrap">
+                          <TableCell className="break-words whitespace-normal text-slate-500">
                             {p.cidade ? `${p.cidade} / ${p.estado}` : "—"}
                           </TableCell>
 
-                          <TableCell>
+                          <TableCell className="whitespace-normal">
                             {p.status === "preenchido" ? (
                               <Badge variant="outline" className="gap-1 border-emerald-300 bg-emerald-50 text-emerald-800">
                                 <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Preenchido
@@ -468,7 +468,7 @@ export default function GuiaFornecedores() {
                             )}
                           </TableCell>
 
-                          <TableCell>
+                          <TableCell className="whitespace-normal">
                             {p.atendeCidadesVizinhas ? (
                               <Badge variant="outline" className="border-green-300 text-green-700">
                                 Sim {p.raioAtendimentoKm ? `(${p.raioAtendimentoKm}km)` : ""}
@@ -478,7 +478,7 @@ export default function GuiaFornecedores() {
                             )}
                           </TableCell>
 
-                          <TableCell className="max-w-[260px]">
+                          <TableCell className="max-w-[260px] break-words whitespace-normal">
                             {p.produtos.length > 0 || (p.outrosProdutos && p.outrosProdutos.length > 0) ? (
                               <div className="flex flex-wrap gap-1">
                                 {p.produtos.slice(0, 3).map(prod => (
@@ -502,8 +502,8 @@ export default function GuiaFornecedores() {
                             )}
                           </TableCell>
 
-                          <TableCell className="text-right whitespace-nowrap">
-                            <div className="flex justify-end items-center gap-1">
+                          <TableCell className="whitespace-normal text-right">
+                            <div className="flex flex-wrap items-center justify-end gap-1">
                               <Button
                                 size="sm"
                                 variant="outline"
