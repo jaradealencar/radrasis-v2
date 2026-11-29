@@ -35,9 +35,8 @@ import { CHART_COLORS } from "@/lib/chartColors";
 import { MESES } from "@/lib/format";
 import { PRODUTOS_FORNECEDOR_PADRAO } from "@shared/guia-fornecedores";
 
-// Site espelho (projeto Vercel separado, "guia-letreiros-express"). Se ganhar domínio próprio,
-// trocar aqui.
-const URL_SITE_PUBLICO = "https://guia-letreiros-express.vercel.app";
+// Site espelho (projeto Vercel separado, "guia-letreiros-express").
+const URL_SITE_PUBLICO = "https://www.acheigrafica.com";
 
 const diasEntre = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 86_400_000);
 function somaDias(iso: string, n: number): string {
