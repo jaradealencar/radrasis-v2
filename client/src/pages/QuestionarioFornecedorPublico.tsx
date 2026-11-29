@@ -22,7 +22,10 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
-import { PRODUTOS_FORNECEDOR_PADRAO } from "@shared/guia-fornecedores";
+import {
+  PRODUTOS_FORNECEDOR_MENU_INICIAL,
+  PRODUTOS_FORNECEDOR_PADRAO,
+} from "@shared/guia-fornecedores";
 
 export default function QuestionarioFornecedorPublico() {
   const [, params] = useRoute("/fornecedor/:token");
@@ -51,6 +54,8 @@ export default function QuestionarioFornecedorPublico() {
   const [produtos, setProdutos] = useState<string[]>([]);
   const [outrosProdutos, setOutrosProdutos] = useState<string[]>([]);
   const [novoOutroProduto, setNovoOutroProduto] = useState("");
+  const [menuProdutosExpandido, setMenuProdutosExpandido] = useState(false);
+  const [campoOutroProdutoAberto, setCampoOutroProdutoAberto] = useState(false);
   const [whatsapp, setWhatsapp] = useState("");
   const [telefoneContato, setTelefoneContato] = useState("");
   const [instagram, setInstagram] = useState("");
@@ -65,8 +70,18 @@ export default function QuestionarioFornecedorPublico() {
       setAtendeCidadesVizinhas(q.atendeCidadesVizinhas ?? false);
       if (q.raioAtendimentoKm) setRaioKm(String(q.raioAtendimentoKm));
       if (q.cidadesAtendidas) setCidadesAtendidas(q.cidadesAtendidas);
-      if (q.produtos && q.produtos.length > 0) setProdutos(q.produtos);
-      if (q.outrosProdutos && q.outrosProdutos.length > 0) setOutrosProdutos(q.outrosProdutos);
+      if (q.produtos && q.produtos.length > 0) {
+        setProdutos(q.produtos);
+        setMenuProdutosExpandido(q.produtos.some((produto) =>
+          PRODUTOS_FORNECEDOR_PADRAO
+            .slice(PRODUTOS_FORNECEDOR_MENU_INICIAL)
+            .some((opcao) => opcao.label === produto)
+        ));
+      }
+      if (q.outrosProdutos && q.outrosProdutos.length > 0) {
+        setOutrosProdutos(q.outrosProdutos);
+        setCampoOutroProdutoAberto(true);
+      }
       if (q.whatsapp) setWhatsapp(q.whatsapp);
       if (q.telefoneContato) setTelefoneContato(q.telefoneContato);
       if (q.instagram) setInstagram(q.instagram);
@@ -369,7 +384,10 @@ export default function QuestionarioFornecedorPublico() {
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {PRODUTOS_FORNECEDOR_PADRAO.map((prod) => {
+              {(menuProdutosExpandido
+                ? PRODUTOS_FORNECEDOR_PADRAO
+                : PRODUTOS_FORNECEDOR_PADRAO.slice(0, PRODUTOS_FORNECEDOR_MENU_INICIAL)
+              ).map((prod) => {
                 const ativo = produtos.includes(prod.label);
                 return (
                   <label
@@ -388,10 +406,37 @@ export default function QuestionarioFornecedorPublico() {
                   </label>
                 );
               })}
+              <Button
+                type="button"
+                variant="ghost"
+                aria-expanded={menuProdutosExpandido}
+                onClick={() => setMenuProdutosExpandido((aberto) => !aberto)}
+                className="col-span-full justify-start gap-2 border border-dashed border-blue-200 text-blue-700 hover:bg-blue-50"
+              >
+                <Plus className="h-4 w-4" />
+                {menuProdutosExpandido ? "Recolher Menu" : "Expandir Menu"}
+                {!menuProdutosExpandido && (
+                  <span className="font-normal text-slate-500">— mais produtos e serviços</span>
+                )}
+              </Button>
             </div>
 
-            {/* Adicionar outros produtos */}
-            <div className="mt-5 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4">
+            <Button
+              type="button"
+              variant="outline"
+              aria-expanded={campoOutroProdutoAberto}
+              onClick={() => setCampoOutroProdutoAberto((aberto) => !aberto)}
+              className="mt-3 w-full justify-start gap-2 border-dashed"
+            >
+              <Plus className="h-4 w-4" /> {"Outros produtos/serv\u00e7os"}
+              <span className="font-normal text-slate-500">
+                {outrosProdutos.length > 0
+                  ? `(${outrosProdutos.length} cadastrado${outrosProdutos.length === 1 ? "" : "s"})`
+                  : "- informe um item fora da lista"}
+              </span>
+            </Button>
+            {campoOutroProdutoAberto && (
+            <div className="mt-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4">
               <label className="text-xs font-semibold text-slate-700">
                 Fabrica outros produtos ou tem outros serviços que não estão na lista?
               </label>
@@ -439,6 +484,7 @@ export default function QuestionarioFornecedorPublico() {
                 </div>
               )}
             </div>
+            )}
           </div>
 
           {/* Card 4: Contatos e Apresentação */}

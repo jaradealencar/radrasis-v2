@@ -33,7 +33,10 @@ import {
 import ChartTooltip from "@/components/ChartTooltip";
 import { CHART_COLORS } from "@/lib/chartColors";
 import { MESES } from "@/lib/format";
-import { PRODUTOS_FORNECEDOR_PADRAO } from "@shared/guia-fornecedores";
+import {
+  PRODUTOS_FORNECEDOR_MENU_INICIAL,
+  PRODUTOS_FORNECEDOR_PADRAO,
+} from "@shared/guia-fornecedores";
 
 // Site espelho (projeto Vercel separado, "guia-letreiros-express").
 const URL_SITE_PUBLICO = "https://www.acheigrafica.com";
@@ -244,6 +247,8 @@ export default function GuiaFornecedores() {
   const [buscaQ, setBuscaQ] = useState("");
   const [editandoQ, setEditandoQ] = useState<any | null>(null);
   const [novoOutroItemModal, setNovoOutroItemModal] = useState("");
+  const [menuProdutosModalExpandido, setMenuProdutosModalExpandido] = useState(false);
+  const [campoOutroProdutoModalAberto, setCampoOutroProdutoModalAberto] = useState(false);
 
   const marcarEnviadoMutation = trpc.guiaFornecedores.marcarQuestionarioEnviado.useMutation({
     onSuccess: () => {
@@ -529,12 +534,20 @@ export default function GuiaFornecedores() {
                                 size="sm"
                                 variant="ghost"
                                 className="h-7 text-slate-600 hover:bg-slate-100"
-                                onClick={() => setEditandoQ({
-                                  ...p,
-                                  raioAtendimentoKm: p.raioAtendimentoKm == null ? "" : String(p.raioAtendimentoKm),
-                                  produtos: [...p.produtos],
-                                  outrosProdutos: [...(p.outrosProdutos ?? [])],
-                                })}
+                                onClick={() => {
+                                  setMenuProdutosModalExpandido(p.produtos.some((produto) =>
+                                    PRODUTOS_FORNECEDOR_PADRAO
+                                      .slice(PRODUTOS_FORNECEDOR_MENU_INICIAL)
+                                      .some((opcao) => opcao.label === produto)
+                                  ));
+                                  setCampoOutroProdutoModalAberto((p.outrosProdutos ?? []).length > 0);
+                                  setEditandoQ({
+                                    ...p,
+                                    raioAtendimentoKm: p.raioAtendimentoKm == null ? "" : String(p.raioAtendimentoKm),
+                                    produtos: [...p.produtos],
+                                    outrosProdutos: [...(p.outrosProdutos ?? [])],
+                                  });
+                                }}
                                 title="Visualizar ou editar dados do questionário"
                               >
                                 Ver / Editar
@@ -1009,7 +1022,7 @@ export default function GuiaFornecedores() {
   </Tabs>
 
   {/* Diálogo: visualizar e editar o perfil do parceiro */}
-  <Dialog open={!!editandoQ} onOpenChange={aberto => { if (!aberto) { setEditandoQ(null); setNovoOutroItemModal(""); } }}>
+  <Dialog open={!!editandoQ} onOpenChange={aberto => { if (!aberto) { setEditandoQ(null); setNovoOutroItemModal(""); setMenuProdutosModalExpandido(false); setCampoOutroProdutoModalAberto(false); } }}>
     <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
       <DialogHeader>
         <DialogTitle>Perfil do parceiro</DialogTitle>
@@ -1093,7 +1106,10 @@ export default function GuiaFornecedores() {
               <p className="text-xs text-slate-500">Marque o que este parceiro fabrica ou instala.</p>
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              {PRODUTOS_FORNECEDOR_PADRAO.map(prod => {
+              {(menuProdutosModalExpandido
+                ? PRODUTOS_FORNECEDOR_PADRAO
+                : PRODUTOS_FORNECEDOR_PADRAO.slice(0, PRODUTOS_FORNECEDOR_MENU_INICIAL)
+              ).map(prod => {
                 const ativo = editandoQ.produtos.includes(prod.label);
                 return (
                   <label key={prod.id} className="flex cursor-pointer items-center gap-2 rounded-md border p-2 text-xs">
@@ -1110,7 +1126,33 @@ export default function GuiaFornecedores() {
                   </label>
                 );
               })}
+              <Button
+                type="button"
+                variant="ghost"
+                aria-expanded={menuProdutosModalExpandido}
+                onClick={() => setMenuProdutosModalExpandido(aberto => !aberto)}
+                className="sm:col-span-2 justify-start gap-2 border border-dashed border-blue-200 text-blue-700 hover:bg-blue-50"
+              >
+                <Plus className="h-4 w-4" />
+                {menuProdutosModalExpandido ? "Recolher Menu" : "Expandir Menu"}
+                {!menuProdutosModalExpandido && (
+                  <span className="font-normal text-slate-500">— mais produtos e serviços</span>
+                )}
+              </Button>
             </div>
+            <Button
+              type="button"
+              variant="outline"
+              aria-expanded={campoOutroProdutoModalAberto}
+              onClick={() => setCampoOutroProdutoModalAberto(aberto => !aberto)}
+              className="w-full justify-start gap-2 border-dashed"
+            >
+              <Plus className="h-4 w-4" /> {"Outros produtos/serv\u00e7os"}
+              {editandoQ.outrosProdutos.length > 0 && (
+                <span className="font-normal text-slate-500">({editandoQ.outrosProdutos.length} cadastrado(s))</span>
+              )}
+            </Button>
+            {campoOutroProdutoModalAberto && (
             <div className="flex gap-2">
               <Input
                 value={novoOutroItemModal}
@@ -1139,6 +1181,7 @@ export default function GuiaFornecedores() {
                 }}
               >Adicionar</Button>
             </div>
+            )}
             {editandoQ.outrosProdutos.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {editandoQ.outrosProdutos.map((produto: string) => (
