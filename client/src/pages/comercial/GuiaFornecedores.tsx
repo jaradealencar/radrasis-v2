@@ -520,7 +520,12 @@ export default function GuiaFornecedores() {
                                 size="sm"
                                 variant="ghost"
                                 className="h-7 text-slate-600 hover:bg-slate-100"
-                                onClick={() => setEditandoQ({ ...p, produtos: [...p.produtos], outrosProdutos: [...(p.outrosProdutos ?? [])] })}
+                                onClick={() => setEditandoQ({
+                                  ...p,
+                                  raioAtendimentoKm: p.raioAtendimentoKm == null ? "" : String(p.raioAtendimentoKm),
+                                  produtos: [...p.produtos],
+                                  outrosProdutos: [...(p.outrosProdutos ?? [])],
+                                })}
                                 title="Visualizar ou editar dados do questionário"
                               >
                                 Ver / Editar
@@ -991,6 +996,193 @@ export default function GuiaFornecedores() {
       </div>
     </TabsContent>
   </Tabs>
+
+  {/* Diálogo: visualizar e editar o perfil do parceiro */}
+  <Dialog open={!!editandoQ} onOpenChange={aberto => { if (!aberto) { setEditandoQ(null); setNovoOutroItemModal(""); } }}>
+    <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+      <DialogHeader>
+        <DialogTitle>Perfil do parceiro</DialogTitle>
+      </DialogHeader>
+      {editandoQ && (
+        <div className="space-y-5">
+          <div className="rounded-lg bg-slate-50 p-3">
+            <div className="text-sm font-semibold text-slate-800">{editandoQ.empresaNome}</div>
+            <div className="text-xs text-slate-500">
+              {editandoQ.cidade ? `${editandoQ.cidade} / ${editandoQ.estado}` : "Localização não informada"}
+              {" · "}{editandoQ.status === "preenchido" ? "Perfil preenchido" : "Perfil ainda não preenchido"}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-xs font-medium text-slate-700">URL da logo</label>
+            <div className="flex items-center gap-3">
+              {editandoQ.logoUrl && (
+                <img src={editandoQ.logoUrl} alt={`Logo de ${editandoQ.empresaNome}`} className="h-12 w-12 rounded border object-contain p-1" />
+              )}
+              <Input
+                type="url"
+                placeholder="https://..."
+                value={editandoQ.logoUrl ?? ""}
+                onChange={e => setEditandoQ({ ...editandoQ, logoUrl: e.target.value })}
+              />
+            </div>
+            <p className="text-[11px] text-slate-400">Cole a URL pública da imagem da logo.</p>
+          </div>
+
+          <div className="space-y-3 rounded-lg border p-3">
+            <label className="flex cursor-pointer items-start gap-2 text-sm">
+              <Checkbox
+                checked={editandoQ.atendeCidadesVizinhas}
+                onCheckedChange={v => setEditandoQ({ ...editandoQ, atendeCidadesVizinhas: v === true })}
+              />
+              <span>Atende cidades vizinhas e outras regiões</span>
+            </label>
+            {editandoQ.atendeCidadesVizinhas && (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="text-xs font-medium text-slate-600">Raio de atendimento (km)</label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={2000}
+                    value={editandoQ.raioAtendimentoKm}
+                    onChange={e => setEditandoQ({ ...editandoQ, raioAtendimentoKm: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-medium text-slate-600">Cidades e regiões atendidas</label>
+                  <Input
+                    value={editandoQ.cidadesAtendidas ?? ""}
+                    onChange={e => setEditandoQ({ ...editandoQ, cidadesAtendidas: e.target.value })}
+                    placeholder="Ex.: Região Metropolitana"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-800">Produtos e serviços</h3>
+              <p className="text-xs text-slate-500">Marque o que este parceiro fabrica ou instala.</p>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {PRODUTOS_FORNECEDOR_PADRAO.map(prod => {
+                const ativo = editandoQ.produtos.includes(prod.label);
+                return (
+                  <label key={prod.id} className="flex cursor-pointer items-center gap-2 rounded-md border p-2 text-xs">
+                    <Checkbox
+                      checked={ativo}
+                      onCheckedChange={v => setEditandoQ({
+                        ...editandoQ,
+                        produtos: v
+                          ? [...editandoQ.produtos, prod.label]
+                          : editandoQ.produtos.filter((item: string) => item !== prod.label),
+                      })}
+                    />
+                    <span>{prod.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+            <div className="flex gap-2">
+              <Input
+                value={novoOutroItemModal}
+                onChange={e => setNovoOutroItemModal(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    const produto = novoOutroItemModal.trim();
+                    if (produto && !editandoQ.outrosProdutos.includes(produto)) {
+                      setEditandoQ({ ...editandoQ, outrosProdutos: [...editandoQ.outrosProdutos, produto] });
+                    }
+                    setNovoOutroItemModal("");
+                  }
+                }}
+                placeholder="Outro produto ou serviço"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  const produto = novoOutroItemModal.trim();
+                  if (produto && !editandoQ.outrosProdutos.includes(produto)) {
+                    setEditandoQ({ ...editandoQ, outrosProdutos: [...editandoQ.outrosProdutos, produto] });
+                  }
+                  setNovoOutroItemModal("");
+                }}
+              >Adicionar</Button>
+            </div>
+            {editandoQ.outrosProdutos.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {editandoQ.outrosProdutos.map((produto: string) => (
+                  <Badge key={produto} variant="secondary" className="gap-1">
+                    {produto}
+                    <button
+                      type="button"
+                      aria-label={`Remover ${produto}`}
+                      onClick={() => setEditandoQ({
+                        ...editandoQ,
+                        outrosProdutos: editandoQ.outrosProdutos.filter((item: string) => item !== produto),
+                      })}
+                      className="ml-1 text-slate-500 hover:text-red-600"
+                    >×</button>
+                  </Badge>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="text-xs font-medium text-slate-600">WhatsApp para orçamentos</label>
+              <Input value={editandoQ.whatsapp ?? ""} onChange={e => setEditandoQ({ ...editandoQ, whatsapp: e.target.value })} />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-slate-600">Telefone alternativo</label>
+              <Input value={editandoQ.telefoneContato ?? ""} onChange={e => setEditandoQ({ ...editandoQ, telefoneContato: e.target.value })} />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-slate-600">Instagram</label>
+              <Input value={editandoQ.instagram ?? ""} onChange={e => setEditandoQ({ ...editandoQ, instagram: e.target.value })} placeholder="@empresa" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-slate-600">Site ou portfólio</label>
+              <Input value={editandoQ.site ?? ""} onChange={e => setEditandoQ({ ...editandoQ, site: e.target.value })} placeholder="www.empresa.com.br" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="text-xs font-medium text-slate-600">Apresentação da empresa</label>
+              <Textarea rows={3} value={editandoQ.descricao ?? ""} onChange={e => setEditandoQ({ ...editandoQ, descricao: e.target.value })} />
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setEditandoQ(null); setNovoOutroItemModal(""); }}>Cancelar</Button>
+            <Button
+              disabled={salvarAdminQMutation.isPending}
+              onClick={() => salvarAdminQMutation.mutate({
+                empresaChave: editandoQ.empresaChave,
+                logoUrl: editandoQ.logoUrl || null,
+                atendeCidadesVizinhas: editandoQ.atendeCidadesVizinhas,
+                raioAtendimentoKm: editandoQ.raioAtendimentoKm === "" ? null : Number(editandoQ.raioAtendimentoKm),
+                cidadesAtendidas: editandoQ.cidadesAtendidas || null,
+                produtos: editandoQ.produtos,
+                outrosProdutos: editandoQ.outrosProdutos,
+                telefoneContato: editandoQ.telefoneContato || null,
+                whatsapp: editandoQ.whatsapp || null,
+                instagram: editandoQ.instagram || null,
+                site: editandoQ.site || null,
+                descricao: editandoQ.descricao || null,
+                marcarComoPreenchido: true,
+              })}
+            >
+              {salvarAdminQMutation.isPending ? "Salvando..." : "Salvar perfil"}
+            </Button>
+          </DialogFooter>
+        </div>
+      )}
+    </DialogContent>
+  </Dialog>
 
   {/* Diálogo: novo ajuste manual */}
       <Dialog open={!!novoOverride} onOpenChange={aberto => { if (!aberto) setNovoOverride(null); }}>
