@@ -298,7 +298,7 @@ export default function GuiaFornecedores() {
 
   // ─── Questionários de Fornecedores Parceiros ──────────────────────────
   const { data: qData, isLoading: carregandoQ } = trpc.guiaFornecedores.listarQuestionarios.useQuery();
-  const [filtroStatusQ, setFiltroStatusQ] = useState<"todos" | "pendente" | "enviado" | "preenchido">("todos");
+  const [filtroStatusQ, setFiltroStatusQ] = useState<"todos" | "nao-preenchido" | "pendente" | "enviado" | "preenchido">("todos");
   const [buscaQ, setBuscaQ] = useState("");
   const [editandoQ, setEditandoQ] = useState<any | null>(null);
   const [novoOutroItemModal, setNovoOutroItemModal] = useState("");
@@ -333,7 +333,7 @@ export default function GuiaFornecedores() {
       `Olá, equipe da *${empresaNome}*! Tudo bem? 🙌\n\n` +
       `Aqui é da equipe da *Letreiros Express*.\n\n` +
       `Estamos atualizando o nosso *Guia de Fornecedores parceiros*, que indicamos diariamente para clientes finais de todo o Brasil.\n\n` +
-      `Gostaríamos de cadastrar a *logo oficial da sua empresa*, confirmar se vocês atendem cidades vizinhas e destacar os produtos que vocês fabricam (letreiros, totens, adesivos, placas, luminosos, etc.).\n\n` +
+      `Gostaríamos de completar o perfil da sua empresa com logo, cidade de atendimento, alcance (cidade, raio de 300 km, estado ou Brasil), se oferece instalação e os produtos/serviços.\n\n` +
       `Leva menos de 1 minuto para preencher no link exclusivo abaixo:\n` +
       `👉 ${link}\n\n` +
       `Assim que preencher, seu perfil já entra em destaque para clientes que buscarem parceiros na sua região!`
@@ -352,7 +352,8 @@ export default function GuiaFornecedores() {
 
   // Filtragem da tabela de questionários
   const parceirosFiltrados = (qData?.lista ?? []).filter(p => {
-    if (filtroStatusQ !== "todos" && p.status !== filtroStatusQ) return false;
+    if (filtroStatusQ === "nao-preenchido" && p.status === "preenchido") return false;
+    if (filtroStatusQ !== "todos" && filtroStatusQ !== "nao-preenchido" && p.status !== filtroStatusQ) return false;
     if (buscaQ.trim()) {
       const termo = buscaQ.toLowerCase().trim();
       const bateNome = p.empresaNome.toLowerCase().includes(termo);
@@ -428,7 +429,7 @@ export default function GuiaFornecedores() {
             <StatCard icon={Store} label="Total de Parceiros" value={carregandoQ ? "…" : String(qData?.metricas.total ?? 0)} />
             <StatCard icon={Send} label="Convites Enviados" value={carregandoQ ? "…" : String(qData?.metricas.enviados ?? 0)} />
             <StatCard icon={CheckCircle2} label="Perfis Preenchidos" value={carregandoQ ? "…" : String(qData?.metricas.preenchidos ?? 0)} />
-            <StatCard icon={Clock} label="Pendentes" value={carregandoQ ? "…" : String(qData?.metricas.pendentes ?? 0)} />
+            <StatCard icon={Clock} label="Não preenchidos" value={carregandoQ ? "…" : String(Math.max(0, (qData?.metricas.total ?? 0) - (qData?.metricas.preenchidos ?? 0)))} sub="inclui convites enviados" />
             <StatCard icon={Users} label="Taxa de Adesão" value={carregandoQ ? "…" : `${qData?.metricas.taxaAdesaoPct ?? 0}%`} sub="preenchidos / total" />
           </div>
 
@@ -439,7 +440,7 @@ export default function GuiaFornecedores() {
                   Questionário para Enriquecimento dos Parceiros
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Envie o questionário via WhatsApp para que os clientes parceiros cadastrem sua <strong>logo PNG</strong>, se <strong>atendem cidades vizinhas</strong> e os <strong>produtos que fabricam</strong>.
+                  Envie o questionário via WhatsApp para completar <strong>logo, cidade e alcance de atendimento</strong>, modalidade <strong>com ou sem instalação</strong> e produtos/serviços.
                 </p>
               </div>
 
@@ -456,6 +457,7 @@ export default function GuiaFornecedores() {
                   <SelectContent>
                     <SelectItem value="todos">Todos ({qData?.metricas.total ?? 0})</SelectItem>
                     <SelectItem value="preenchido">Preenchidos ({qData?.metricas.preenchidos ?? 0})</SelectItem>
+                    <SelectItem value="nao-preenchido">Não preenchidos ({Math.max(0, (qData?.metricas.total ?? 0) - (qData?.metricas.preenchidos ?? 0))})</SelectItem>
                     <SelectItem value="enviado">Enviados ({qData?.metricas.enviados ?? 0})</SelectItem>
                     <SelectItem value="pendente">Pendentes ({qData?.metricas.pendentes ?? 0})</SelectItem>
                   </SelectContent>
@@ -548,15 +550,14 @@ export default function GuiaFornecedores() {
                                 <Badge variant="outline" className="gap-1 border-emerald-300 bg-emerald-50 text-emerald-800">
                                   <CheckCircle2 className="h-3 w-3 text-emerald-600" /> Preenchido
                                 </Badge>
-                              ) : p.status === "enviado" ? (
-                                <Badge variant="outline" className="gap-1 border-blue-300 bg-blue-50 text-blue-800">
-                                  <Send className="h-3 w-3 text-blue-600" /> Enviado
-                                </Badge>
                               ) : (
-                                <Badge variant="outline" className="gap-1 border-slate-300 bg-slate-50 text-slate-500">
-                                  <Clock className="h-3 w-3" /> Pendente
+                                <Badge variant="outline" className="gap-1 border-amber-300 bg-amber-50 text-amber-800">
+                                  <Clock className="h-3 w-3" /> Não preenchido
                                 </Badge>
                               )}
+                              <span className="w-full pl-6 text-[10px] text-slate-400">
+                                {p.status === "pendente" ? "Convite não enviado" : "Convite enviado"}
+                              </span>
                             </div>
                           </TableCell>
 
