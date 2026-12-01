@@ -350,6 +350,7 @@ __export(schema_exports, {
   guiaFornecedoresOverrides: () => guiaFornecedoresOverrides,
   guiaFornecedoresQuestionarioStatusEnum: () => guiaFornecedoresQuestionarioStatusEnum,
   guiaFornecedoresQuestionarios: () => guiaFornecedoresQuestionarios,
+  guiaFornecedoresRelatorioStatus: () => guiaFornecedoresRelatorioStatus,
   guiaFornecedoresVisitas: () => guiaFornecedoresVisitas,
   historicoOrcamentos: () => historicoOrcamentos,
   historicoOs: () => historicoOs,
@@ -390,6 +391,7 @@ __export(schema_exports, {
   mubisysVariacoes: () => mubisysVariacoes,
   mubisysVendasItens: () => mubisysVendasItens,
   mubisysVendasSyncStatus: () => mubisysVendasSyncStatus,
+  municipiosBrasil: () => municipiosBrasil,
   nfCompraImportacoes: () => nfCompraImportacoes,
   nfCompraItens: () => nfCompraItens,
   nfMpVinculos: () => nfMpVinculos,
@@ -491,6 +493,7 @@ import {
   check,
   date,
   decimal,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -503,7 +506,7 @@ import {
   uuid,
   varchar
 } from "drizzle-orm/pg-core";
-var tipoRegistroEnum, retrabalhoTipoEnum, tipoResponsavelEnum, retrabalhoClasseEnum, simNaoEnum, routineFrequencyEnum, routineStatusEnum, regulationTypeEnum, popAcessoTipoEnum, formaCotacaoEnum, cotacaoStatusEnum, tipoPrazoEnum, modalidadeFreteEnum, auditoriaAcaoEnum, kanbanStatusEnum, acaoCorretivaStatusEnum, planoAcaoStatusEnum, ishikawaCategoriaEnum, prioridadeEnum, acao5w2hStatusEnum, alertaTipoEnum, alertaSeveridadeEnum, alertaStatusEnum, abcTipoEnum, crmCanalEnum, clienteOverrideStatusEnum, statusValidacaoEnum, turnoEnum, analiseCurriculoStatusEnum, syncStatusEnum, clienteCadastroStatusEnum, crmPropostaStatusEnum, cnqTipoEnum, abcClassificacaoEnum, planoAcaoComercialStatusEnum, prioridadeComCriticaEnum, inteligenciaAcaoTipoEnum, inteligenciaAcaoStatusEnum, inteligenciaAcaoResultadoEnum, scoreLeadCnpjEnum, nivelConfiancaSinalEnum, statusSinalMercadoEnum, retencaoJornadaEstagioEnum, retencaoDisparoStatusEnum, unidadeConsumoMateriaPrimaEnum, errorLibrary, retrabalhos, faturamento, knowledgeBase, suppliers, fornecedorCompras, routines, regulations, pops, popAcessos, knowledgeComments, priceTableSections, priceTableMeta, priceTableHistory, priceTableBlockPairs, priceTableAffiliations, priceTableAffiliationHistory, priceTableModelMappings, produtos, produtoComposicaoMateriais, produtoKitItens, materiaPrimaCategorias, materiaPrimaCadastros, cpqSoldaRegras, cpqSoldaCorrecoes, propostaStatusEnum, vendedoresComerciais, propostas, propostaItens, estudioCotacaoSnapshots, configuracoesComerciais, estudioConfiguracoes, estudioClientes, materiasPrimas, mubisysVariacoes, composicoesVariacoes, acabamentos, composicaoItemAcabamentos, equipamentos, composicaoItemEquipamentos, mubisysEspelhoSyncStatus, estudioKits, estudioChapas, estudioImprimaxAdesivos, estudioPrecosImpressao, estudioMapeamentoCoresCotacao, cpqRenderMaterialProfiles, cpqRenderMaterialAssets, cpqRenderMaterialLinks, cpqRender3dApprovals, APP_ROLES, appRoleEnum, PAGE_KEYS, user, propostasExcecoesMargem, session, account, verification, rolePermissions, transportadoras, transportadoraAvaliacoes, transportadoraFiliais, transportadoraCidades, cotacoesFrete, cotacaoOpcoes, cotacaoComentarios, cteImportacoes, performanceMensal, auditoriaRetrabalhos, cargosFuncoes, empacotamentoModelos, empacotamentoTabelaPrecos, empacotamentoModelosCaixa, empacotamentoChecklistItens, empacotamentoPedidos, empacotamentoPedidoUsuarios, empacotamentoPedidoFotos, empacotamentoPedidoChecklist, empacotamentoInsumos, empacotamentoConsumoCaixa, empacotamentoCustoFuncionario, empacotamentoInsumosLetreiro, empacotamentoCronometroPausas, empacotamentoConfigProdutividade, empacotamentoChecklistLetreitoItens, empacotamentoPedidoChecklistLetreiro, empacotamentoSessoes, empacotamentoSessoesPausas, knowledgeSuggestions, acoesCorretivas, planosAcao, ishikawaCausas, acoes5w2h, metasRetrabalho, alertasSistema, bibliotecaArquivos, abcCache, mubisysVendasItens, mubisysVendasSyncStatus, metasOperacionais, financeiroMensal, observacoesFinanceirasMensais, desempenhoColaboradorMensal, perfilEstoqueItens, perfilEstoqueMovimentos, perfilEstoqueBobinas, perfilEstoqueOs, metaProdutos, metasComerciais, historicoOs, historicoOrcamentos, mubisysClientesCache, crmMetas, crmContatos, clienteOverrides, custoMarketing, auditoriaCustoMarketing, custoMarketingItens, marketingConfig, marketingConfigAuditoria, custosFixos, dividasParcelamentos, dreMensal, crmScripts, inteligenciaAcoesClientes, inteligenciaClientesAcessos, inteligenciaClientesContatos, retencaoDisparos, retencaoCampanhas, retencaoContatoCache, retencaoScripts, leadsCnpjQualificados, origemVinculoCnpjEnum, clientesPerfilCnpj, motivoDescarteCnpjEnum, clientesPerfilCnpjDescartados, radarMercadoConfig, sinaisMercado, ledTipos, ledPowerSourceTexts, custoLedLancamentos, crmFaixaEtiquetas, performanceAuditada, clienteNovosContato, performancePropostasFollowup, performancePropostasContatado, whatsappImagem, guiaFornecedoresCliques, guiaFornecedoresCliqueEventos, guiaFornecedoresVisitas, guiaFornecedoresOverrideAcaoEnum, guiaFornecedoresOverrides, guiaFornecedoresConfig, guiaFornecedoresQuestionarioStatusEnum, guiaFornecedoresQuestionarios, midiasGalerias, midiasBiblioteca, mubisysApiCache, crmAtividadeLog, crmProbabilidadePrevisoes, financeirosMensais, cargos, responsabilidadesCargo, kpisCargo, analiseCurriculos, syncLogs, erpOsCache, clientes, crmPropostas, performanceComercial, custoLed, cotacoesItens, cnqRegistros, errosPadrao, ishikawaPlanos, performanceAbc, planosAcaoComercial, planosAcaoQualidade, regulamentos, metricas, campanhasWhatsappCategorias, campanhaWhatsappTipoEnum, campanhaWhatsappStatusEnum, campanhasWhatsapp, campanhasWhatsappDisparos, campanhasWhatsappQuarentena, campanhasWhatsappOptout, campanhasWhatsappGatilhos, campanhasWhatsappScripts, campanhasWhatsappArquivos, campanhaFonteTipoEnum, campanhasWhatsappFontes, campanhasWhatsappCampanhaFontes, campanhasWhatsappContatosHistorico, campanhasWhatsappDisparoItens, campanhaWhatsappAgendamentoStatusEnum, campanhasWhatsappAgendamentos, campanhasWhatsappFilas, campanhasWhatsappEnviosProgramados, campanhasWhatsappFilaInscricoes, campanhasWhatsappFilaItens, campanhasWhatsappMotorEstado, trainingSectors, trainingSubjects, trainingLessons, trainingAssessments, trainingAssessmentMaterials, trainingExamAssignments, trainingExamAssignmentStudents, trainingQuestionTypes, trainingQuestions, trainingAttempts, trainingAttemptAnswers, trainingLessonProgress, trainingEnrollments, trainingLessonVersions, cotacaoExternaFornecedor, cotacaoExternaItem, cotacaoExternaVinculo, cotacaoExternaAtualizacaoCusto, nfCompraImportacoes, nfCompraItens, nfMpVinculos, comprasCotacoes, comprasCotacaoItens, comprasOrdens, comprasOrdemNfs, comprasCompradores, comprasLogisticaHistorico, comprasOrdemHistorico, comprasOrdemRecebimentos, comprasPoliticas;
+var tipoRegistroEnum, retrabalhoTipoEnum, tipoResponsavelEnum, retrabalhoClasseEnum, simNaoEnum, routineFrequencyEnum, routineStatusEnum, regulationTypeEnum, popAcessoTipoEnum, formaCotacaoEnum, cotacaoStatusEnum, tipoPrazoEnum, modalidadeFreteEnum, auditoriaAcaoEnum, kanbanStatusEnum, acaoCorretivaStatusEnum, planoAcaoStatusEnum, ishikawaCategoriaEnum, prioridadeEnum, acao5w2hStatusEnum, alertaTipoEnum, alertaSeveridadeEnum, alertaStatusEnum, abcTipoEnum, crmCanalEnum, clienteOverrideStatusEnum, statusValidacaoEnum, turnoEnum, analiseCurriculoStatusEnum, syncStatusEnum, clienteCadastroStatusEnum, crmPropostaStatusEnum, cnqTipoEnum, abcClassificacaoEnum, planoAcaoComercialStatusEnum, prioridadeComCriticaEnum, inteligenciaAcaoTipoEnum, inteligenciaAcaoStatusEnum, inteligenciaAcaoResultadoEnum, scoreLeadCnpjEnum, nivelConfiancaSinalEnum, statusSinalMercadoEnum, retencaoJornadaEstagioEnum, retencaoDisparoStatusEnum, unidadeConsumoMateriaPrimaEnum, errorLibrary, retrabalhos, faturamento, knowledgeBase, suppliers, fornecedorCompras, routines, regulations, pops, popAcessos, knowledgeComments, priceTableSections, priceTableMeta, priceTableHistory, priceTableBlockPairs, priceTableAffiliations, priceTableAffiliationHistory, priceTableModelMappings, produtos, produtoComposicaoMateriais, produtoKitItens, materiaPrimaCategorias, materiaPrimaCadastros, cpqSoldaRegras, cpqSoldaCorrecoes, propostaStatusEnum, vendedoresComerciais, propostas, propostaItens, estudioCotacaoSnapshots, configuracoesComerciais, estudioConfiguracoes, estudioClientes, materiasPrimas, mubisysVariacoes, composicoesVariacoes, acabamentos, composicaoItemAcabamentos, equipamentos, composicaoItemEquipamentos, mubisysEspelhoSyncStatus, estudioKits, estudioChapas, estudioImprimaxAdesivos, estudioPrecosImpressao, estudioMapeamentoCoresCotacao, cpqRenderMaterialProfiles, cpqRenderMaterialAssets, cpqRenderMaterialLinks, cpqRender3dApprovals, APP_ROLES, appRoleEnum, PAGE_KEYS, user, propostasExcecoesMargem, session, account, verification, rolePermissions, transportadoras, transportadoraAvaliacoes, transportadoraFiliais, transportadoraCidades, cotacoesFrete, cotacaoOpcoes, cotacaoComentarios, cteImportacoes, performanceMensal, auditoriaRetrabalhos, cargosFuncoes, empacotamentoModelos, empacotamentoTabelaPrecos, empacotamentoModelosCaixa, empacotamentoChecklistItens, empacotamentoPedidos, empacotamentoPedidoUsuarios, empacotamentoPedidoFotos, empacotamentoPedidoChecklist, empacotamentoInsumos, empacotamentoConsumoCaixa, empacotamentoCustoFuncionario, empacotamentoInsumosLetreiro, empacotamentoCronometroPausas, empacotamentoConfigProdutividade, empacotamentoChecklistLetreitoItens, empacotamentoPedidoChecklistLetreiro, empacotamentoSessoes, empacotamentoSessoesPausas, knowledgeSuggestions, acoesCorretivas, planosAcao, ishikawaCausas, acoes5w2h, metasRetrabalho, alertasSistema, bibliotecaArquivos, abcCache, mubisysVendasItens, mubisysVendasSyncStatus, metasOperacionais, financeiroMensal, observacoesFinanceirasMensais, desempenhoColaboradorMensal, perfilEstoqueItens, perfilEstoqueMovimentos, perfilEstoqueBobinas, perfilEstoqueOs, metaProdutos, metasComerciais, historicoOs, historicoOrcamentos, mubisysClientesCache, crmMetas, crmContatos, clienteOverrides, custoMarketing, auditoriaCustoMarketing, custoMarketingItens, marketingConfig, marketingConfigAuditoria, custosFixos, dividasParcelamentos, dreMensal, crmScripts, inteligenciaAcoesClientes, inteligenciaClientesAcessos, inteligenciaClientesContatos, retencaoDisparos, retencaoCampanhas, retencaoContatoCache, retencaoScripts, leadsCnpjQualificados, origemVinculoCnpjEnum, clientesPerfilCnpj, motivoDescarteCnpjEnum, clientesPerfilCnpjDescartados, radarMercadoConfig, sinaisMercado, ledTipos, ledPowerSourceTexts, custoLedLancamentos, crmFaixaEtiquetas, performanceAuditada, clienteNovosContato, performancePropostasFollowup, performancePropostasContatado, whatsappImagem, guiaFornecedoresCliques, guiaFornecedoresCliqueEventos, guiaFornecedoresRelatorioStatus, guiaFornecedoresVisitas, guiaFornecedoresOverrideAcaoEnum, guiaFornecedoresOverrides, guiaFornecedoresConfig, municipiosBrasil, guiaFornecedoresQuestionarioStatusEnum, guiaFornecedoresQuestionarios, midiasGalerias, midiasBiblioteca, mubisysApiCache, crmAtividadeLog, crmProbabilidadePrevisoes, financeirosMensais, cargos, responsabilidadesCargo, kpisCargo, analiseCurriculos, syncLogs, erpOsCache, clientes, crmPropostas, performanceComercial, custoLed, cotacoesItens, cnqRegistros, errosPadrao, ishikawaPlanos, performanceAbc, planosAcaoComercial, planosAcaoQualidade, regulamentos, metricas, campanhasWhatsappCategorias, campanhaWhatsappTipoEnum, campanhaWhatsappStatusEnum, campanhasWhatsapp, campanhasWhatsappDisparos, campanhasWhatsappQuarentena, campanhasWhatsappOptout, campanhasWhatsappGatilhos, campanhasWhatsappScripts, campanhasWhatsappArquivos, campanhaFonteTipoEnum, campanhasWhatsappFontes, campanhasWhatsappCampanhaFontes, campanhasWhatsappContatosHistorico, campanhasWhatsappDisparoItens, campanhaWhatsappAgendamentoStatusEnum, campanhasWhatsappAgendamentos, campanhasWhatsappFilas, campanhasWhatsappEnviosProgramados, campanhasWhatsappFilaInscricoes, campanhasWhatsappFilaItens, campanhasWhatsappMotorEstado, trainingSectors, trainingSubjects, trainingLessons, trainingAssessments, trainingAssessmentMaterials, trainingExamAssignments, trainingExamAssignmentStudents, trainingQuestionTypes, trainingQuestions, trainingAttempts, trainingAttemptAnswers, trainingLessonProgress, trainingEnrollments, trainingLessonVersions, cotacaoExternaFornecedor, cotacaoExternaItem, cotacaoExternaVinculo, cotacaoExternaAtualizacaoCusto, nfCompraImportacoes, nfCompraItens, nfMpVinculos, comprasCotacoes, comprasCotacaoItens, comprasOrdens, comprasOrdemNfs, comprasCompradores, comprasLogisticaHistorico, comprasOrdemHistorico, comprasOrdemRecebimentos, comprasPoliticas;
 var init_schema = __esm({
   "drizzle/schema.ts"() {
     "use strict";
@@ -3025,6 +3028,27 @@ var init_schema = __esm({
       empresaIdx: index("guia_fornecedores_clique_eventos_empresa_idx").on(t2.empresaChave),
       dataIdx: index("guia_fornecedores_clique_eventos_data_idx").on(t2.createdAt)
     }));
+    guiaFornecedoresRelatorioStatus = pgTable("guia_fornecedores_relatorio_status", {
+      id: serial("id").primaryKey(),
+      empresaChave: varchar("empresa_chave", { length: 256 }).notNull(),
+      mes: integer("mes").notNull(),
+      ano: integer("ano").notNull(),
+      mensagemEnviada: boolean("mensagem_enviada").notNull().default(false),
+      mensagemEnviadaEm: timestamp("mensagem_enviada_em"),
+      mensagemEnviadaPor: varchar("mensagem_enviada_por", { length: 128 }),
+      telefoneValidado: varchar("telefone_validado", { length: 20 }),
+      whatsappTelefoneValido: boolean("whatsapp_telefone_valido"),
+      whatsappTemConta: boolean("whatsapp_tem_conta"),
+      whatsappNumero: varchar("whatsapp_numero", { length: 20 }),
+      whatsappFonte: varchar("whatsapp_fonte", { length: 24 }),
+      whatsappDetalhe: varchar("whatsapp_detalhe", { length: 200 }),
+      whatsappVerificadoEm: timestamp("whatsapp_verificado_em"),
+      createdAt: timestamp("created_at").defaultNow().notNull(),
+      updatedAt: timestamp("updated_at").defaultNow().notNull()
+    }, (t2) => ({
+      mesEmpresaUq: uniqueIndex("guia_fornecedores_relatorio_status_mes_empresa_uq").on(t2.ano, t2.mes, t2.empresaChave),
+      telefoneIdx: index("guia_fornecedores_relatorio_status_telefone_idx").on(t2.telefoneValidado)
+    }));
     guiaFornecedoresVisitas = pgTable("guia_fornecedores_visitas", {
       id: serial("id").primaryKey(),
       visitanteId: varchar("visitanteId", { length: 64 }).notNull(),
@@ -3063,6 +3087,15 @@ var init_schema = __esm({
       usuarioNome: varchar("usuarioNome", { length: 128 }),
       updatedAt: timestamp("updatedAt").defaultNow().notNull()
     });
+    municipiosBrasil = pgTable("municipios_brasil", {
+      codigoIbge: varchar("codigo_ibge", { length: 7 }).primaryKey(),
+      nome: varchar("nome", { length: 128 }).notNull(),
+      uf: varchar("uf", { length: 2 }).notNull(),
+      latitude: doublePrecision("latitude").notNull(),
+      longitude: doublePrecision("longitude").notNull()
+    }, (t2) => ({
+      nomeUfIdx: index("municipios_brasil_nome_uf_idx").on(t2.uf, t2.nome)
+    }));
     guiaFornecedoresQuestionarioStatusEnum = pgEnum("guia_fornecedores_questionario_status", [
       "pendente",
       "enviado",
@@ -34011,6 +34044,97 @@ var init_whatsappImagem = __esm({
   }
 });
 
+// server/integrations/whatsapp-number-check.ts
+function proxyboxWhatsappConfigurado() {
+  return !!process.env.PROXYBOX_WHATSAPP_API_KEY?.trim();
+}
+function telefoneChave(bruto) {
+  return normalizarTelefone(bruto) ?? bruto.replace(/\D/g, "");
+}
+async function consultarLoteProxybox(numeros) {
+  const apiKey = process.env.PROXYBOX_WHATSAPP_API_KEY?.trim();
+  if (!apiKey) throw new Error("Configure PROXYBOX_WHATSAPP_API_KEY nos segredos do servidor.");
+  let response;
+  try {
+    response = await fetch(`${URL_BASE_PROXYBOX}/contacts/check`, {
+      method: "POST",
+      headers: { apikey: apiKey, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({ numbers: numeros }),
+      signal: AbortSignal.timeout(9e4)
+    });
+  } catch {
+    throw new Error("N\xE3o foi poss\xEDvel consultar a API de valida\xE7\xE3o do WhatsApp.");
+  }
+  if (response.status === 429) {
+    throw new Error("A API de valida\xE7\xE3o atingiu o limite de consultas. Tente novamente mais tarde.");
+  }
+  if (!response.ok) {
+    throw new Error(`A API de valida\xE7\xE3o do WhatsApp respondeu HTTP ${response.status}.`);
+  }
+  let payload;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("A API de valida\xE7\xE3o do WhatsApp devolveu uma resposta inv\xE1lida.");
+  }
+  const resultados = payload?.data?.results;
+  if (!Array.isArray(resultados)) {
+    throw new Error("A API de valida\xE7\xE3o do WhatsApp devolveu uma resposta inv\xE1lida.");
+  }
+  const porTelefone = /* @__PURE__ */ new Map();
+  for (const item of resultados) {
+    if (!item || typeof item !== "object") continue;
+    const registro = item;
+    if (typeof registro.input !== "string" || typeof registro.exists !== "boolean") continue;
+    const telefone = normalizarTelefone(registro.input);
+    if (!telefone) continue;
+    const numero8 = typeof registro.number === "string" ? normalizarTelefone(registro.number) : null;
+    porTelefone.set(telefone, { existe: registro.exists, numero: numero8 });
+  }
+  return porTelefone;
+}
+async function validarNumerosWhatsapp(telefonesBrutos) {
+  if (telefonesBrutos.length > MAX_TELEFONES_POR_VALIDACAO) {
+    throw new Error(`Valide no m\xE1ximo ${MAX_TELEFONES_POR_VALIDACAO} telefones por vez.`);
+  }
+  const telefones = [...new Set(telefonesBrutos.map(telefoneChave))];
+  const validos = telefones.filter((telefone) => !!normalizarTelefone(telefone));
+  const resultadosPorTelefone = /* @__PURE__ */ new Map();
+  for (let inicio = 0; inicio < validos.length; inicio += TAMANHO_LOTE_PROXYBOX) {
+    const lote = validos.slice(inicio, inicio + TAMANHO_LOTE_PROXYBOX);
+    const resultados = await consultarLoteProxybox(lote);
+    for (const telefone of lote) {
+      const resultado = resultados.get(telefone);
+      if (!resultado) {
+        throw new Error("A API de valida\xE7\xE3o n\xE3o retornou o resultado de todos os telefones.");
+      }
+      resultadosPorTelefone.set(telefone, resultado);
+    }
+  }
+  return {
+    verificadoEm: (/* @__PURE__ */ new Date()).toISOString(),
+    resultados: telefones.map((telefone) => {
+      const consulta = resultadosPorTelefone.get(telefone);
+      return {
+        telefone,
+        telefoneValido: !!normalizarTelefone(telefone),
+        temWhatsapp: consulta?.existe ?? null,
+        numeroWhatsapp: consulta?.numero ?? null
+      };
+    })
+  };
+}
+var URL_BASE_PROXYBOX, TAMANHO_LOTE_PROXYBOX, MAX_TELEFONES_POR_VALIDACAO;
+var init_whatsapp_number_check = __esm({
+  "server/integrations/whatsapp-number-check.ts"() {
+    "use strict";
+    init_campanhas_whatsapp();
+    URL_BASE_PROXYBOX = "https://proxybox.com.br/api/whatsapp/v1";
+    TAMANHO_LOTE_PROXYBOX = 50;
+    MAX_TELEFONES_POR_VALIDACAO = 100;
+  }
+});
+
 // server/sync/scheduled-sync-historico.ts
 function nomeCliente(clienteRaw) {
   if (typeof clienteRaw === "object" && clienteRaw !== null) {
@@ -34571,7 +34695,7 @@ function calcularDistanciaHaversineKm(lat1, lon1, lat2, lon2) {
   const dist = R * c;
   return Math.round(dist * 10) / 10;
 }
-async function consultarDadosCep(cepBruto) {
+async function consultarDadosCep(cepBruto, resolverCoordenadas = obterCoordenadasMunicipio) {
   const digitos = (cepBruto || "").replace(/\D/g, "");
   if (digitos.length !== 8) return null;
   const emCache = cacheCep.get(digitos);
@@ -34592,7 +34716,7 @@ async function consultarDadosCep(cepBruto) {
       let lat = parseFloat(data.location?.coordinates?.latitude);
       let lng = parseFloat(data.location?.coordinates?.longitude);
       if (isNaN(lat) || isNaN(lng) || lat === 0 && lng === 0) {
-        const coordsCidade = obterCoordenadasMunicipio(cidade, uf);
+        const coordsCidade = await resolverCoordenadas(cidade, uf);
         if (coordsCidade) {
           lat = coordsCidade.lat;
           lng = coordsCidade.lng;
@@ -34625,7 +34749,7 @@ async function consultarDadosCep(cepBruto) {
       if (!data.erro) {
         const cidade = String(data.localidade || "").trim();
         const uf = String(data.uf || "").trim().toUpperCase();
-        const coordsCidade = obterCoordenadasMunicipio(cidade, uf);
+        const coordsCidade = await resolverCoordenadas(cidade, uf);
         if (cidade && uf && coordsCidade) {
           const resultado = {
             cep: cepFormatado,
@@ -34705,92 +34829,13 @@ var init_storage = __esm({
   }
 });
 
-// server/data/municipios-ms.ts
-var MUNICIPIOS_MS;
-var init_municipios_ms = __esm({
-  "server/data/municipios-ms.ts"() {
+// shared/guia-fornecedores.ts
+var ABRANGENCIAS_ATENDIMENTO, MODALIDADES_ATENDIMENTO;
+var init_guia_fornecedores = __esm({
+  "shared/guia-fornecedores.ts"() {
     "use strict";
-    MUNICIPIOS_MS = [
-      "\xC1gua Clara",
-      "Alcin\xF3polis",
-      "Amambai",
-      "Anast\xE1cio",
-      "Anauril\xE2ndia",
-      "Ang\xE9lica",
-      "Ant\xF4nio Jo\xE3o",
-      "Aparecida do Taboado",
-      "Aquidauana",
-      "Aral Moreira",
-      "Bandeirantes",
-      "Bataguassu",
-      "Bataypor\xE3",
-      "Bela Vista",
-      "Bodoquena",
-      "Bonito",
-      "Brasil\xE2ndia",
-      "Caarap\xF3",
-      "Camapu\xE3",
-      "Campo Grande",
-      "Caracol",
-      "Cassil\xE2ndia",
-      "Chapad\xE3o do Sul",
-      "Corguinho",
-      "Coronel Sapucaia",
-      "Corumb\xE1",
-      "Costa Rica",
-      "Coxim",
-      "Deod\xE1polis",
-      "Dois Irm\xE3os do Buriti",
-      "Douradina",
-      "Dourados",
-      "Eldorado",
-      "F\xE1tima do Sul",
-      "Figueir\xE3o",
-      "Gl\xF3ria de Dourados",
-      "Guia Lopes da Laguna",
-      "Iguatemi",
-      "Inoc\xEAncia",
-      "Itapor\xE3",
-      "Itaquira\xED",
-      "Ivinhema",
-      "Japor\xE3",
-      "Jaraguari",
-      "Jardim",
-      "Jate\xED",
-      "Juti",
-      "Lad\xE1rio",
-      "Laguna Carap\xE3",
-      "Maracaju",
-      "Miranda",
-      "Mundo Novo",
-      "Navira\xED",
-      "Nioaque",
-      "Nova Alvorada do Sul",
-      "Nova Andradina",
-      "Novo Horizonte do Sul",
-      "Para\xEDso das \xC1guas",
-      "Parana\xEDba",
-      "Paranhos",
-      "Pedro Gomes",
-      "Ponta Por\xE3",
-      "Porto Murtinho",
-      "Ribas do Rio Pardo",
-      "Rio Brilhante",
-      "Rio Negro",
-      "Rio Verde de Mato Grosso",
-      "Rochedo",
-      "Santa Rita do Pardo",
-      "S\xE3o Gabriel do Oeste",
-      "Selv\xEDria",
-      "Sete Quedas",
-      "Sidrol\xE2ndia",
-      "Sonora",
-      "Tacuru",
-      "Taquarussu",
-      "Terenos",
-      "Tr\xEAs Lagoas",
-      "Vicentina"
-    ];
+    ABRANGENCIAS_ATENDIMENTO = ["cidade", "raio", "estado", "brasil"];
+    MODALIDADES_ATENDIMENTO = ["com_instalacao", "sem_instalacao", "ambos"];
   }
 });
 
@@ -34798,7 +34843,7 @@ var init_municipios_ms = __esm({
 import crypto from "crypto";
 import { z as z25 } from "zod";
 import { TRPCError as TRPCError9 } from "@trpc/server";
-import { and as and21, desc as desc13, eq as eq29, gte as gte8, lte as lte7, ne as ne3, sql as sql17 } from "drizzle-orm";
+import { and as and21, desc as desc13, eq as eq29, gte as gte8, inArray as inArray12, lte as lte7, ne as ne3, sql as sql17 } from "drizzle-orm";
 function pareceTelefonePlaceholder(digitos) {
   const semDDI = digitos.length >= 12 && digitos.startsWith("55") ? digitos.slice(2) : digitos;
   const ddd = semDDI.slice(0, 2);
@@ -34820,6 +34865,45 @@ function titleCase(s) {
 }
 function chaveSemAcento(s) {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+function lerCoberturaPersistida(cidadesAtendidas) {
+  const texto4 = chaveSemAcento(cidadesAtendidas ?? "");
+  for (const abrangencia of ["estado", "brasil"]) {
+    for (const modalidade of MODALIDADES_ATENDIMENTO) {
+      if (texto4 === chaveSemAcento(COBERTURAS_PERSISTIDAS[abrangencia][modalidade])) {
+        return { abrangenciaAtendimento: abrangencia, modalidadeAtendimento: modalidade };
+      }
+    }
+  }
+  if (texto4 === "todascidadesdoms" || texto4 === "todascidadesdematogrossodosul") {
+    return { abrangenciaAtendimento: "estado", modalidadeAtendimento: "ambos" };
+  }
+  return { abrangenciaAtendimento: null, modalidadeAtendimento: null };
+}
+function obterAbrangenciaAtendimento(questionario) {
+  const persistida = lerCoberturaPersistida(questionario?.cidadesAtendidas);
+  if (persistida.abrangenciaAtendimento) return persistida.abrangenciaAtendimento;
+  return questionario?.atendeCidadesVizinhas ? "raio" : "cidade";
+}
+function obterModalidadeAtendimento(questionario) {
+  return lerCoberturaPersistida(questionario?.cidadesAtendidas).modalidadeAtendimento;
+}
+function textoCidadesAtendidas(questionario) {
+  if (!questionario?.cidadesAtendidas || lerCoberturaPersistida(questionario.cidadesAtendidas).abrangenciaAtendimento) return null;
+  return questionario.cidadesAtendidas;
+}
+function salvarCamposAbrangencia(abrangencia, modalidade) {
+  if (abrangencia === "raio") {
+    return { atendeCidadesVizinhas: true, raioAtendimentoKm: 300, cidadesAtendidas: null };
+  }
+  if (abrangencia === "estado" || abrangencia === "brasil") {
+    return {
+      atendeCidadesVizinhas: false,
+      raioAtendimentoKm: null,
+      cidadesAtendidas: COBERTURAS_PERSISTIDAS[abrangencia][modalidade ?? "ambos"]
+    };
+  }
+  return { atendeCidadesVizinhas: false, raioAtendimentoKm: null, cidadesAtendidas: null };
 }
 function calcularFornecedoresAtivos(linhas, overrides, hoje = /* @__PURE__ */ new Date()) {
   const mesAtual = hoje.getMonth() + 1, anoAtual = hoje.getFullYear();
@@ -34942,7 +35026,27 @@ function parseJsonArraySafe(jsonStr) {
     return [];
   }
 }
-function calcularFornecedoresPorProximidade(fornecedores, cliente, mensagemWhatsapp, raioKm = 300, questionariosMap = /* @__PURE__ */ new Map()) {
+function dadosPerfilFornecedorPublico(questionario, telefoneHistorico, mensagemWhatsapp) {
+  const telefoneWhatsapp = questionario?.whatsapp?.trim() || questionario?.telefoneContato?.trim() || telefoneHistorico;
+  const linkWhatsapp = telefoneWhatsapp ? formatarLinkWhatsApp(telefoneWhatsapp) : "";
+  return {
+    logoUrl: questionario?.logoUrl ?? null,
+    abrangenciaAtendimento: obterAbrangenciaAtendimento(questionario),
+    modalidadeAtendimento: obterModalidadeAtendimento(questionario),
+    atendeCidadesVizinhas: questionario?.atendeCidadesVizinhas ?? false,
+    raioAtendimentoKm: questionario?.raioAtendimentoKm ?? null,
+    cidadesAtendidas: textoCidadesAtendidas(questionario),
+    produtos: parseJsonArraySafe(questionario?.produtos),
+    outrosProdutos: parseJsonArraySafe(questionario?.outrosProdutos),
+    telefoneContato: questionario?.telefoneContato ?? null,
+    whatsappContato: questionario?.whatsapp ?? null,
+    instagram: questionario?.instagram ?? null,
+    site: questionario?.site ?? null,
+    descricao: questionario?.descricao ?? null,
+    whatsapp: linkWhatsapp ? `${linkWhatsapp}?text=${encodeURIComponent(mensagemWhatsapp)}` : null
+  };
+}
+function calcularFornecedoresPorProximidade(fornecedores, cliente, mensagemWhatsapp, raioKm = 300, questionariosMap = /* @__PURE__ */ new Map(), coordenadasMunicipios) {
   const comLocal = fornecedores.filter((f2) => f2.estado && f2.cidade);
   const porCidadeEstado = /* @__PURE__ */ new Map();
   for (const f2 of comLocal) {
@@ -34972,32 +35076,25 @@ function calcularFornecedoresPorProximidade(fornecedores, cliente, mensagemWhats
   const cidadeClienteNorm = cliente.cidade.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
   const ufClienteNorm = cliente.uf.toUpperCase().trim();
   for (const f2 of comLocal) {
-    const coords = obterCoordenadasMunicipio(f2.cidade, f2.estado);
+    const coords = coordenadasMunicipios?.get(normalizarChaveMunicipio(f2.cidade, f2.estado)) ?? obterCoordenadasMunicipio(f2.cidade, f2.estado);
     if (!coords) continue;
     const distanciaKm = calcularDistanciaHaversineKm(cliente.lat, cliente.lng, coords.lat, coords.lng);
     const fCidadeNorm = f2.cidade.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
     const mesmaCidade = fCidadeNorm === cidadeClienteNorm && f2.estado.toUpperCase().trim() === ufClienteNorm;
-    const link = f2.telefone ? formatarLinkWhatsApp(f2.telefone) : "";
     const ehDestaque = f2.destaqueForcado || destaquesSet.has(`${f2.nome}|${f2.cidade}`);
     const q = questionariosMap.get(f2.chave);
+    const perfilPublico = dadosPerfilFornecedorPublico(q, f2.telefone, msgPersonalizada);
     listaComDistancia.push({
       nome: f2.nome,
       cidade: f2.cidade,
       estado: f2.estado.toUpperCase(),
       telefone: f2.telefone,
-      whatsapp: link ? `${link}?text=${encodeURIComponent(msgPersonalizada)}` : null,
+      ...perfilPublico,
       destaque: ehDestaque ? true : void 0,
       distanciaKm,
       mesmaCidade,
       pedidosJanela: f2.pedidosJanela,
-      destaqueForcado: f2.destaqueForcado,
-      logoUrl: q?.logoUrl ?? null,
-      atendeCidadesVizinhas: q?.atendeCidadesVizinhas ?? false,
-      raioAtendimentoKm: q?.raioAtendimentoKm ?? null,
-      produtos: parseJsonArraySafe(q?.produtos),
-      outrosProdutos: parseJsonArraySafe(q?.outrosProdutos),
-      instagram: q?.instagram ?? null,
-      site: q?.site ?? null
+      destaqueForcado: f2.destaqueForcado
     });
   }
   listaComDistancia.sort((a, b) => {
@@ -35007,43 +35104,85 @@ function calcularFornecedoresPorProximidade(fornecedores, cliente, mensagemWhats
     if (b.pedidosJanela !== a.pedidosJanela) return b.pedidosJanela - a.pedidosJanela;
     return a.nome.localeCompare(b.nome, "pt-BR");
   });
-  const dentroDoRaio = listaComDistancia.filter((f2) => f2.distanciaKm <= raioKm);
   const semInternos = (f2) => {
     const { pedidosJanela, destaqueForcado, ...pub } = f2;
     return pub;
   };
-  if (dentroDoRaio.length > 0) {
+  const correspondencias = listaComDistancia.filter((f2) => {
+    const abrangencia = f2.abrangenciaAtendimento ?? "cidade";
+    if (abrangencia === "brasil") return true;
+    if (abrangencia === "estado") return f2.estado === ufClienteNorm;
+    if (abrangencia === "raio") {
+      return f2.distanciaKm <= Math.min(raioKm, f2.raioAtendimentoKm ?? 300);
+    }
+    return f2.mesmaCidade;
+  });
+  const prioridade = (f2) => {
+    if (f2.abrangenciaAtendimento === "brasil") return 3;
+    if (f2.mesmaCidade) return 0;
+    if (f2.abrangenciaAtendimento === "raio") return 1;
+    if (f2.abrangenciaAtendimento === "estado") return 2;
+    return 4;
+  };
+  correspondencias.sort((a, b) => {
+    const ordem = prioridade(a) - prioridade(b);
+    if (ordem !== 0) return ordem;
+    if (a.distanciaKm !== b.distanciaKm) return a.distanciaKm - b.distanciaKm;
+    if (a.destaque && !b.destaque) return -1;
+    if (!a.destaque && b.destaque) return 1;
+    if (b.pedidosJanela !== a.pedidosJanela) return b.pedidosJanela - a.pedidosJanela;
+    return a.nome.localeCompare(b.nome, "pt-BR");
+  });
+  const dentroDoRaio = correspondencias.filter(
+    (f2) => f2.abrangenciaAtendimento !== "brasil" && f2.distanciaKm <= raioKm
+  );
+  if (correspondencias.length > 0) {
     return {
-      houveNoRaio: true,
+      houveNoRaio: dentroDoRaio.length > 0,
       totalNoRaio: dentroDoRaio.length,
-      fornecedores: dentroDoRaio.map(semInternos)
+      houveCorrespondencia: true,
+      totalCorrespondencias: correspondencias.length,
+      fornecedores: correspondencias.map(semInternos)
     };
   }
   const doisMaisProximos = listaComDistancia.slice(0, 2);
   return {
     houveNoRaio: false,
     totalNoRaio: 0,
+    houveCorrespondencia: false,
+    totalCorrespondencias: 0,
     fornecedores: doisMaisProximos.map(semInternos)
   };
 }
 function ordenarComDestaque(lista2) {
-  const porPedidos = [...lista2].sort((a, b) => b.pedidosJanela - a.pedidosJanela || a.nome.localeCompare(b.nome, "pt-BR"));
+  const nacionais = lista2.filter((f2) => f2.abrangenciaAtendimento === "brasil").sort((a, b) => b.pedidosJanela - a.pedidosJanela || a.nome.localeCompare(b.nome, "pt-BR"));
+  const porPedidos = lista2.filter((f2) => f2.abrangenciaAtendimento !== "brasil").sort((a, b) => b.pedidosJanela - a.pedidosJanela || a.nome.localeCompare(b.nome, "pt-BR"));
   const semInternos = (f2) => {
     const { pedidosJanela, destaqueForcado, ...pub } = f2;
     return pub;
   };
+  const semInternosNacional = (f2) => {
+    const { pedidosJanela, destaqueForcado, ...pub } = f2;
+    return pub;
+  };
   const forcados = porPedidos.filter((f2) => f2.destaqueForcado);
-  if (porPedidos.length < 2 && forcados.length === 0) return porPedidos.map(semInternos);
+  if (porPedidos.length < 2 && forcados.length === 0) {
+    return [...porPedidos.map(semInternos), ...nacionais.map(semInternosNacional)];
+  }
   const vencedor = forcados.length > 0 ? [...forcados].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))[0] : (() => {
     const maxPedidos = porPedidos[0].pedidosJanela;
     const lideres = porPedidos.filter((f2) => f2.pedidosJanela === maxPedidos);
     return maxPedidos > 0 && lideres.length === 1 ? lideres[0] : null;
   })();
-  if (!vencedor) return porPedidos.map(semInternos);
+  if (!vencedor) return [...porPedidos.map(semInternos), ...nacionais.map(semInternosNacional)];
   const resto = porPedidos.filter((f2) => f2 !== vencedor);
-  return [{ ...semInternos(vencedor), destaque: true }, ...resto.map(semInternos)];
+  return [
+    { ...semInternos(vencedor), destaque: true },
+    ...resto.map(semInternos),
+    ...nacionais.map(semInternosNacional)
+  ];
 }
-function agruparPorEstadoCidade(fornecedores, mensagemWhatsapp, questionariosMap = /* @__PURE__ */ new Map()) {
+function agruparPorEstadoCidade(fornecedores, mensagemWhatsapp, questionariosMap = /* @__PURE__ */ new Map(), coordenadasMunicipios) {
   const comLocal = fornecedores.filter((f2) => f2.estado);
   const porEstadoCidade = /* @__PURE__ */ new Map();
   for (const f2 of comLocal) {
@@ -35065,32 +35204,25 @@ function agruparPorEstadoCidade(fornecedores, mensagemWhatsapp, questionariosMap
     if (!porEstado.has(f2.estado)) porEstado.set(f2.estado, /* @__PURE__ */ new Map());
     const porCidade = porEstado.get(f2.estado);
     if (!porCidade.has(cidadeFinal)) porCidade.set(cidadeFinal, []);
-    const link = f2.telefone ? formatarLinkWhatsApp(f2.telefone) : "";
     const q = questionariosMap.get(f2.chave);
+    const perfilPublico = dadosPerfilFornecedorPublico(q, f2.telefone, mensagemWhatsapp);
     porCidade.get(cidadeFinal).push({
       nome: f2.nome,
       cidade: cidadeFinal,
       telefone: f2.telefone,
-      whatsapp: link ? `${link}?text=${encodeURIComponent(mensagemWhatsapp)}` : null,
+      ...perfilPublico,
       cidadeBase: f2.cidadeBase,
       estadoBase: f2.estadoBase,
-      atendeTodoMs: f2.estado === "MS" && temCoberturaEstadualMs(q?.cidadesAtendidas) ? true : void 0,
+      atendeTodoMs: f2.estado === "MS" && perfilPublico.abrangenciaAtendimento === "estado" ? true : void 0,
       pedidosJanela: f2.pedidosJanela,
-      destaqueForcado: f2.destaqueForcado,
-      logoUrl: q?.logoUrl ?? null,
-      atendeCidadesVizinhas: q?.atendeCidadesVizinhas ?? false,
-      raioAtendimentoKm: q?.raioAtendimentoKm ?? null,
-      produtos: parseJsonArraySafe(q?.produtos),
-      outrosProdutos: parseJsonArraySafe(q?.outrosProdutos),
-      instagram: q?.instagram ?? null,
-      site: q?.site ?? null
+      destaqueForcado: f2.destaqueForcado
     });
   }
   const ufsOrdenadas = [...porEstado.keys()].sort((a, b) => (ESTADOS_NOME[a] ?? a).localeCompare(ESTADOS_NOME[b] ?? b, "pt-BR"));
   const estados = ufsOrdenadas.map((uf) => {
     const porCidade = porEstado.get(uf);
     const cidades = [...porCidade.keys()].sort((a, b) => a.localeCompare(b, "pt-BR")).map((cidade) => {
-      const coords = obterCoordenadasMunicipio(cidade, uf);
+      const coords = coordenadasMunicipios?.get(normalizarChaveMunicipio(cidade, uf)) ?? obterCoordenadasMunicipio(cidade, uf);
       return {
         cidade,
         lat: coords?.lat ?? null,
@@ -35107,16 +35239,55 @@ function agruparPorEstadoCidade(fornecedores, mensagemWhatsapp, questionariosMap
     estados
   };
 }
-function temCoberturaEstadualMs(cidadesAtendidas) {
-  const texto4 = chaveSemAcento(cidadesAtendidas ?? "");
-  return texto4 === "todasascidadesdoms" || texto4 === "todasascidadesdematogrossodosul";
-}
-function expandirCoberturaEstadualMs(fornecedores, questionariosMap) {
+function expandirCoberturasDeclaradas(fornecedores, questionariosMap) {
+  const destinos = /* @__PURE__ */ new Map();
+  for (const fornecedor of fornecedores) {
+    if (!fornecedor.cidade || !fornecedor.estado) continue;
+    destinos.set(
+      `${fornecedor.estado.toUpperCase()}|${chaveSemAcento(fornecedor.cidade)}`,
+      { cidade: fornecedor.cidade, estado: fornecedor.estado.toUpperCase() }
+    );
+  }
   return fornecedores.flatMap((f2) => {
     const questionario = questionariosMap.get(f2.chave);
-    if (f2.estado !== "MS" || !temCoberturaEstadualMs(questionario?.cidadesAtendidas)) return [f2];
-    return MUNICIPIOS_MS.map((cidade) => ({ ...f2, cidade, cidadeBase: f2.cidade, estadoBase: f2.estado }));
+    const abrangencia = obterAbrangenciaAtendimento(questionario);
+    if (abrangencia !== "estado" && abrangencia !== "brasil") return [f2];
+    const cidadesDestino = [...destinos.values()].filter(
+      (destino) => abrangencia === "brasil" || destino.estado === f2.estado.toUpperCase()
+    );
+    if (cidadesDestino.length === 0) return [f2];
+    return cidadesDestino.map((destino) => ({
+      ...f2,
+      cidade: destino.cidade,
+      estado: destino.estado,
+      cidadeBase: f2.cidade,
+      estadoBase: f2.estado
+    }));
   });
+}
+async function carregarMapaCoordenadasMunicipios(db5) {
+  if (cacheMapaMunicipios && cacheMapaMunicipios.expiresAt > Date.now()) return cacheMapaMunicipios.value;
+  if (!carregamentoMapaMunicipios) {
+    carregamentoMapaMunicipios = db5.select({
+      nome: municipiosBrasil.nome,
+      uf: municipiosBrasil.uf,
+      latitude: municipiosBrasil.latitude,
+      longitude: municipiosBrasil.longitude
+    }).from(municipiosBrasil).then((rows) => {
+      const mapa2 = new Map(rows.map((row) => [
+        normalizarChaveMunicipio(row.nome, row.uf),
+        { lat: Number(row.latitude), lng: Number(row.longitude) }
+      ]));
+      cacheMapaMunicipios = { value: mapa2, expiresAt: Date.now() + 30 * 60 * 1e3 };
+      return mapa2;
+    }).catch((error) => {
+      carregamentoMapaMunicipios = null;
+      throw error;
+    });
+  }
+  const mapa = await carregamentoMapaMunicipios;
+  carregamentoMapaMunicipios = null;
+  return mapa;
 }
 async function obterMensagemWhatsapp(db5) {
   const [linha] = await db5.select().from(guiaFornecedoresConfig).where(eq29(guiaFornecedoresConfig.id, 1)).limit(1);
@@ -35149,20 +35320,45 @@ async function carregarFornecedoresCalculados(db5) {
   const fallback = calcularFornecedoresFallbackEstadosVazios(linhas, overridesRows, primario);
   return [...primario, ...fallback];
 }
+function instanteDataOs(dataAprovacao, mes, ano) {
+  const texto4 = dataAprovacao?.trim() ?? "";
+  const iso2 = texto4.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (iso2) return Date.UTC(Number(iso2[1]), Number(iso2[2]) - 1, Number(iso2[3]));
+  const brasileira = texto4.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})/);
+  if (brasileira) return Date.UTC(Number(brasileira[3]), Number(brasileira[2]) - 1, Number(brasileira[1]));
+  return Date.UTC(ano, mes - 1, 1);
+}
+function obterUltimoVendedorPorCliente(linhas) {
+  const ultimos = /* @__PURE__ */ new Map();
+  for (const linha of linhas) {
+    const vendedor = linha.vendedor?.trim();
+    const empresa = linha.empresa?.trim();
+    if (!vendedor || !empresa || !isOsNormalDb(linha)) continue;
+    const chave = normalizeEmpresaKey(empresa);
+    const instante = instanteDataOs(linha.dataAprovacao, linha.mes, linha.ano);
+    const atual = ultimos.get(chave);
+    if (!atual || instante > atual.instante || instante === atual.instante && linha.id > atual.id) {
+      ultimos.set(chave, { vendedor, instante, id: linha.id });
+    }
+  }
+  return new Map([...ultimos].map(([chave, valor2]) => [chave, valor2.vendedor]));
+}
 async function montarGuia() {
   const db5 = await getDb();
   if (!db5) return { geradoEm: (/* @__PURE__ */ new Date()).toISOString(), totalFornecedores: 0, estados: [] };
-  const [fornecedores, mensagemWhatsapp, qMap] = await Promise.all([
+  const [fornecedores, mensagemWhatsapp, qMap, coordenadasMunicipios] = await Promise.all([
     carregarFornecedoresCalculados(db5),
     obterMensagemWhatsapp(db5),
-    carregarQuestionariosMap(db5)
+    carregarQuestionariosMap(db5),
+    carregarMapaCoordenadasMunicipios(db5)
   ]);
-  return agruparPorEstadoCidade(expandirCoberturaEstadualMs(fornecedores, qMap), mensagemWhatsapp, qMap);
+  return agruparPorEstadoCidade(expandirCoberturasDeclaradas(fornecedores, qMap), mensagemWhatsapp, qMap, coordenadasMunicipios);
 }
-var MESES_JANELA_CONTAGEM, MESES_LIMITE_INATIVIDADE, MENSAGEM_WHATSAPP_PADRAO, MENSAGEM_RELATORIO_MENSAL_PADRAO, CONTAS_NAO_SAO_FORNECEDORES, CONECTIVOS_CIDADE, ESTADOS_NOME, guiaFornecedoresRouter;
+var MESES_JANELA_CONTAGEM, MESES_LIMITE_INATIVIDADE, MENSAGEM_WHATSAPP_PADRAO, MENSAGEM_RELATORIO_MENSAL_PADRAO, CONTAS_NAO_SAO_FORNECEDORES, CONECTIVOS_CIDADE, COBERTURAS_PERSISTIDAS, ESTADOS_NOME, cacheMapaMunicipios, carregamentoMapaMunicipios, guiaFornecedoresRouter;
 var init_guiaFornecedores = __esm({
   "server/routers/guiaFornecedores.ts"() {
     "use strict";
+    init_whatsapp_number_check();
     init_trpc();
     init_db();
     init_schema();
@@ -35171,13 +35367,26 @@ var init_guiaFornecedores = __esm({
     init_geolocalizacao();
     init_storage();
     init_uploadthing_token();
-    init_municipios_ms();
+    init_campanhas_whatsapp();
+    init_guia_fornecedores();
     MESES_JANELA_CONTAGEM = 12;
     MESES_LIMITE_INATIVIDADE = 4;
     MENSAGEM_WHATSAPP_PADRAO = "Ol\xE1, vim pela lista de indica\xE7\xF5es da *Letreiros Express*. Preciso de um or\xE7amento de letreiro.";
     MENSAGEM_RELATORIO_MENSAL_PADRAO = "Ol\xE1! Aqui \xE9 a equipe da *Letreiros Express*. \u{1F64C}\n\nEm {{mes}}, enviamos *{{quantidade}}* indica\xE7\xE3o(\xF5es) de cliente para voc\xEA atrav\xE9s do nosso Guia de Fornecedores.\n\nSeguimos firmes nessa parceria para elevar a qualidade do atendimento e trazer mais clientes at\xE9 voc\xEA. Qualquer coisa, estamos \xE0 disposi\xE7\xE3o!";
     CONTAS_NAO_SAO_FORNECEDORES = /* @__PURE__ */ new Set(["mubis", "cliente diversos", "cliente teste contratos"]);
     CONECTIVOS_CIDADE = /* @__PURE__ */ new Set(["de", "da", "do", "das", "dos", "e"]);
+    COBERTURAS_PERSISTIDAS = {
+      estado: {
+        com_instalacao: "__guia_estado_com_instalacao__",
+        sem_instalacao: "__guia_estado_sem_instalacao__",
+        ambos: "__guia_estado_ambos__"
+      },
+      brasil: {
+        com_instalacao: "__guia_brasil_com_instalacao__",
+        sem_instalacao: "__guia_brasil_sem_instalacao__",
+        ambos: "__guia_brasil_ambos__"
+      }
+    };
     ESTADOS_NOME = {
       AC: "Acre",
       AL: "Alagoas",
@@ -35207,9 +35416,11 @@ var init_guiaFornecedores = __esm({
       SE: "Sergipe",
       TO: "Tocantins"
     };
+    cacheMapaMunicipios = null;
+    carregamentoMapaMunicipios = null;
     guiaFornecedoresRouter = router({
-      /** Lista pública — usada pela aba interna (preview) e pelo site espelho. Sem dado sensível:
-       * nem contagem de compras, nem valor, nem cliques — só nome/cidade/telefone. */
+      /** Lista pública para o site espelho, incluindo dados que o parceiro preenche no perfil.
+       * Métricas comerciais, contagens de compras e cliques internos nunca são expostas. */
       listarPublico: publicProcedure.query(() => montarGuia()),
       /** Busca fornecedores por CEP e raio de proximidade (padrão 300 km).
        * Se não houver nenhum em 300 km, retorna os 2 mais próximos de todo o guia.
@@ -35218,18 +35429,22 @@ var init_guiaFornecedores = __esm({
         cep: z25.string().trim().min(8).max(10),
         raioKm: z25.number().int().min(10).max(2e3).default(300)
       })).query(async ({ input }) => {
-        const dadosCep = await consultarDadosCep(input.cep);
-        if (!dadosCep) {
-          throw new TRPCError9({
-            code: "NOT_FOUND",
-            message: "N\xE3o foi poss\xEDvel localizar o CEP informado. Verifique os n\xFAmeros digitados."
-          });
-        }
         const db5 = await getDb();
         if (!db5) {
           throw new TRPCError9({
             code: "INTERNAL_SERVER_ERROR",
             message: "Banco de dados indispon\xEDvel no momento."
+          });
+        }
+        const coordenadasMunicipios = await carregarMapaCoordenadasMunicipios(db5);
+        const dadosCep = await consultarDadosCep(
+          input.cep,
+          (cidade, uf) => coordenadasMunicipios.get(normalizarChaveMunicipio(cidade, uf)) ?? obterCoordenadasMunicipio(cidade, uf)
+        );
+        if (!dadosCep) {
+          throw new TRPCError9({
+            code: "NOT_FOUND",
+            message: "N\xE3o foi poss\xEDvel localizar o CEP informado. Verifique os n\xFAmeros digitados."
           });
         }
         const [fornecedores, mensagemWhatsapp, qMap] = await Promise.all([
@@ -35247,13 +35462,16 @@ var init_guiaFornecedores = __esm({
           },
           mensagemWhatsapp,
           input.raioKm,
-          qMap
+          qMap,
+          coordenadasMunicipios
         );
         return {
           cliente: dadosCep,
           raioMaximoKm: input.raioKm,
           houveNoRaio: resultado.houveNoRaio,
           totalNoRaio: resultado.totalNoRaio,
+          houveCorrespondencia: resultado.houveCorrespondencia,
+          totalCorrespondencias: resultado.totalCorrespondencias,
           fornecedores: resultado.fornecedores
         };
       }),
@@ -35389,11 +35607,27 @@ var init_guiaFornecedores = __esm({
         if (!db5) return { itens: [] };
         const inicio = new Date(input.ano, input.mes - 1, 1, 0, 0, 0);
         const fim = new Date(input.ano, input.mes, 0, 23, 59, 59, 999);
-        const [eventos, fornecedores] = await Promise.all([
+        const [eventos, fornecedores, historicoVendedores, controles] = await Promise.all([
           db5.select().from(guiaFornecedoresCliqueEventos).where(and21(gte8(guiaFornecedoresCliqueEventos.createdAt, inicio), lte7(guiaFornecedoresCliqueEventos.createdAt, fim))),
-          carregarFornecedoresCalculados(db5)
+          carregarFornecedoresCalculados(db5),
+          db5.select({
+            id: historicoOs.id,
+            empresa: historicoOs.empresa,
+            vendedor: historicoOs.vendedor,
+            dataAprovacao: historicoOs.dataAprovacao,
+            mes: historicoOs.mes,
+            ano: historicoOs.ano,
+            tipoOs: historicoOs.tipoOs,
+            status: historicoOs.status
+          }).from(historicoOs),
+          db5.select().from(guiaFornecedoresRelatorioStatus).where(and21(
+            eq29(guiaFornecedoresRelatorioStatus.mes, input.mes),
+            eq29(guiaFornecedoresRelatorioStatus.ano, input.ano)
+          ))
         ]);
         const infoPorChave = new Map(fornecedores.map((f2) => [f2.chave, f2]));
+        const ultimoVendedorPorChave = obterUltimoVendedorPorCliente(historicoVendedores);
+        const controlePorChave = new Map(controles.map((controle) => [controle.empresaChave, controle]));
         const qtdPorChave = /* @__PURE__ */ new Map();
         for (const ev of eventos) {
           const atual = qtdPorChave.get(ev.empresaChave) ?? { empresaNome: ev.empresaNome, quantidade: 0, cidade: ev.cidade || "", estado: ev.estado || "" };
@@ -35403,16 +35637,177 @@ var init_guiaFornecedores = __esm({
         const itens = [...qtdPorChave.entries()].map(([chave, v]) => {
           const info = infoPorChave.get(chave);
           const telefone = info?.telefone ?? null;
+          const controle = controlePorChave.get(chave);
+          const telefoneCanonico = telefone ? normalizarTelefone(telefone) : null;
+          const validacaoAtual = telefoneCanonico && controle?.telefoneValidado === telefoneCanonico ? controle : null;
           return {
+            empresaChave: chave,
             empresaNome: info?.nome ?? v.empresaNome,
             cidade: info?.cidade || v.cidade,
             estado: info?.estado || v.estado,
             telefone,
             whatsappBase: telefone ? formatarLinkWhatsApp(telefone) : null,
-            quantidade: v.quantidade
+            quantidade: v.quantidade,
+            vendedor: ultimoVendedorPorChave.get(chave) ?? null,
+            mensagemEnviada: controle?.mensagemEnviada ?? false,
+            mensagemEnviadaEm: controle?.mensagemEnviadaEm ?? null,
+            mensagemEnviadaPor: controle?.mensagemEnviadaPor ?? null,
+            whatsappTelefoneValido: validacaoAtual?.whatsappTelefoneValido ?? null,
+            whatsappTemConta: validacaoAtual?.whatsappTemConta ?? null,
+            whatsappNumero: validacaoAtual?.whatsappNumero ?? null,
+            whatsappFonte: validacaoAtual?.whatsappFonte ?? null,
+            whatsappDetalhe: validacaoAtual?.whatsappDetalhe ?? null,
+            whatsappVerificadoEm: validacaoAtual?.whatsappVerificadoEm ?? null
           };
         }).sort((a, b) => b.quantidade - a.quantidade || a.empresaNome.localeCompare(b.empresaNome, "pt-BR"));
         return { itens };
+      }),
+      statusValidacaoWhatsapp: protectedProcedure.query(() => ({
+        configurada: proxyboxWhatsappConfigurado(),
+        alternativaCampanhas: true
+      })),
+      validarNumerosWhatsapp: protectedProcedure.input(z25.object({
+        mes: z25.number().int().min(1).max(12),
+        ano: z25.number().int().min(2020).max(2100),
+        itens: z25.array(z25.object({
+          empresaChave: z25.string().trim().min(1).max(256),
+          telefone: z25.string().trim().min(1).max(40)
+        })).min(1).max(100)
+      })).mutation(async ({ input }) => {
+        const db5 = await getDb();
+        if (!db5) throw new TRPCError9({ code: "INTERNAL_SERVER_ERROR", message: "DB indispon\xEDvel." });
+        const chaveTelefone = (telefone) => normalizarTelefone(telefone) ?? telefone.replace(/\D/g, "");
+        const verificadoEm = /* @__PURE__ */ new Date();
+        let resultados;
+        let aviso = null;
+        if (proxyboxWhatsappConfigurado()) {
+          try {
+            const consulta = await validarNumerosWhatsapp(input.itens.map((item) => item.telefone));
+            resultados = consulta.resultados.map((item) => ({
+              ...item,
+              fonte: "proxybox",
+              detalhe: item.temWhatsapp === true ? "N\xFAmero registrado no WhatsApp." : item.temWhatsapp === false ? "N\xFAmero n\xE3o registrado no WhatsApp." : "Consulta sem confirma\xE7\xE3o.",
+              verificadoEm: consulta.verificadoEm
+            }));
+          } catch (error) {
+            aviso = error instanceof Error ? error.message : "A API ProxyBox n\xE3o respondeu; usando o hist\xF3rico de Campanhas.";
+            resultados = [];
+          }
+        } else {
+          aviso = "ProxyBox sem chave; usando somente o hist\xF3rico de entregas das Campanhas.";
+          resultados = [];
+        }
+        if (resultados.length === 0) {
+          const telefonesValidos = [...new Set(input.itens.map((item) => normalizarTelefone(item.telefone)).filter((telefone) => !!telefone))];
+          const linhasHistorico = telefonesValidos.length === 0 ? [] : await db5.select({
+            telefone: campanhasWhatsappDisparoItens.telefone,
+            status: campanhasWhatsappDisparoItens.status,
+            detalhe: campanhasWhatsappDisparoItens.statusDetalhe,
+            consultadoEm: campanhasWhatsappDisparoItens.statusConsultadoEm,
+            criadoEm: campanhasWhatsappDisparoItens.createdAt
+          }).from(campanhasWhatsappDisparoItens).where(inArray12(campanhasWhatsappDisparoItens.telefone, telefonesValidos));
+          const evidenciaPorTelefone = /* @__PURE__ */ new Map();
+          for (const linha of linhasHistorico) {
+            const telefone = normalizarTelefone(linha.telefone);
+            const status = linha.status?.trim().toUpperCase() ?? "";
+            const detalheCru = linha.detalhe ?? "";
+            const entregue = ["DELIVERED", "READ", "ENTREGUE", "LIDO"].includes(status);
+            const naoRegistrado = ["FAILED", "ERROR", "REJECTED", "FALHOU", "ERRO", "REJEITADO"].includes(status) && /(not registered on whatsapp|not on whatsapp|not a whatsapp user|does not have whatsapp|número não registrado no whatsapp|numero nao registrado no whatsapp)/i.test(detalheCru);
+            if (!telefone || !entregue && !naoRegistrado) continue;
+            const instante = (linha.consultadoEm ?? linha.criadoEm).getTime();
+            const atual = evidenciaPorTelefone.get(telefone);
+            if (!atual || instante > atual.instante) {
+              evidenciaPorTelefone.set(telefone, {
+                temWhatsapp: entregue,
+                detalhe: entregue ? status === "READ" || status === "LIDO" ? "Mensagem lida em uma Campanha." : "Mensagem entregue em uma Campanha." : "A WTS.Chat informou que o n\xFAmero n\xE3o est\xE1 registrado no WhatsApp.",
+                instante
+              });
+            }
+          }
+          resultados = input.itens.map((item) => {
+            const telefone = chaveTelefone(item.telefone);
+            const telefoneValido2 = !!normalizarTelefone(item.telefone);
+            const evidencia = telefoneValido2 ? evidenciaPorTelefone.get(telefone) : void 0;
+            return {
+              telefone,
+              telefoneValido: telefoneValido2,
+              temWhatsapp: evidencia?.temWhatsapp ?? null,
+              numeroWhatsapp: null,
+              fonte: "historico_campanhas",
+              detalhe: !telefoneValido2 ? "Formato de telefone inv\xE1lido." : evidencia?.detalhe ?? "Sem entrega ou leitura anterior para confirmar este n\xFAmero.",
+              verificadoEm: evidencia ? new Date(evidencia.instante).toISOString() : verificadoEm.toISOString()
+            };
+          });
+        }
+        const resultadoPorTelefone = new Map(resultados.map((item) => [item.telefone, item]));
+        const atualizacoes = input.itens.map((item) => {
+          const telefone = chaveTelefone(item.telefone);
+          const resultado = resultadoPorTelefone.get(telefone);
+          if (!resultado) throw new TRPCError9({ code: "BAD_GATEWAY", message: "A valida\xE7\xE3o n\xE3o retornou todos os n\xFAmeros." });
+          return {
+            empresaChave: item.empresaChave,
+            mes: input.mes,
+            ano: input.ano,
+            telefoneValidado: telefone,
+            whatsappTelefoneValido: resultado.telefoneValido,
+            whatsappTemConta: resultado.temWhatsapp,
+            whatsappNumero: resultado.numeroWhatsapp,
+            whatsappFonte: resultado.fonte,
+            whatsappDetalhe: resultado.detalhe.slice(0, 200),
+            whatsappVerificadoEm: new Date(resultado.verificadoEm),
+            updatedAt: /* @__PURE__ */ new Date()
+          };
+        });
+        await db5.insert(guiaFornecedoresRelatorioStatus).values(atualizacoes).onConflictDoUpdate({
+          target: [guiaFornecedoresRelatorioStatus.ano, guiaFornecedoresRelatorioStatus.mes, guiaFornecedoresRelatorioStatus.empresaChave],
+          set: {
+            telefoneValidado: sql17`excluded.telefone_validado`,
+            whatsappTelefoneValido: sql17`excluded.whatsapp_telefone_valido`,
+            whatsappTemConta: sql17`excluded.whatsapp_tem_conta`,
+            whatsappNumero: sql17`excluded.whatsapp_numero`,
+            whatsappFonte: sql17`excluded.whatsapp_fonte`,
+            whatsappDetalhe: sql17`excluded.whatsapp_detalhe`,
+            whatsappVerificadoEm: sql17`excluded.whatsapp_verificado_em`,
+            updatedAt: sql17`excluded.updated_at`
+          }
+        });
+        return {
+          resultados,
+          aviso,
+          confirmados: resultados.filter((item) => item.temWhatsapp === true).length,
+          semWhatsapp: resultados.filter((item) => item.temWhatsapp === false).length,
+          semEvidencia: resultados.filter((item) => item.temWhatsapp === null && item.telefoneValido).length,
+          invalidos: resultados.filter((item) => !item.telefoneValido).length
+        };
+      }),
+      atualizarStatusMensagemRelatorio: protectedProcedure.input(z25.object({
+        mes: z25.number().int().min(1).max(12),
+        ano: z25.number().int().min(2020).max(2100),
+        empresaChave: z25.string().trim().min(1).max(256),
+        mensagemEnviada: z25.boolean()
+      })).mutation(async ({ input, ctx }) => {
+        const db5 = await getDb();
+        if (!db5) throw new TRPCError9({ code: "INTERNAL_SERVER_ERROR", message: "DB indispon\xEDvel." });
+        const enviadoEm = input.mensagemEnviada ? /* @__PURE__ */ new Date() : null;
+        const enviadoPor = input.mensagemEnviada ? ctx.user?.name || ctx.user?.email || "Desconhecido" : null;
+        await db5.insert(guiaFornecedoresRelatorioStatus).values({
+          mes: input.mes,
+          ano: input.ano,
+          empresaChave: input.empresaChave,
+          mensagemEnviada: input.mensagemEnviada,
+          mensagemEnviadaEm: enviadoEm,
+          mensagemEnviadaPor: enviadoPor,
+          updatedAt: /* @__PURE__ */ new Date()
+        }).onConflictDoUpdate({
+          target: [guiaFornecedoresRelatorioStatus.ano, guiaFornecedoresRelatorioStatus.mes, guiaFornecedoresRelatorioStatus.empresaChave],
+          set: {
+            mensagemEnviada: input.mensagemEnviada,
+            mensagemEnviadaEm: enviadoEm,
+            mensagemEnviadaPor: enviadoPor,
+            updatedAt: /* @__PURE__ */ new Date()
+          }
+        });
+        return { ok: true };
       }),
       /** Situação do telefone em historico_os, mês a mês (24 meses, ver MESES_BACKFILL_PADRAO), com
        * as janelas de 7 dias que o botão "Completar telefones" percorre. */
@@ -35513,9 +35908,11 @@ var init_guiaFornecedores = __esm({
             token: q?.token ?? "",
             status: q?.status ?? "pendente",
             logoUrl: q?.logoUrl ?? null,
+            abrangenciaAtendimento: obterAbrangenciaAtendimento(q),
+            modalidadeAtendimento: obterModalidadeAtendimento(q),
             atendeCidadesVizinhas: q?.atendeCidadesVizinhas ?? false,
             raioAtendimentoKm: q?.raioAtendimentoKm ?? null,
-            cidadesAtendidas: q?.cidadesAtendidas ?? null,
+            cidadesAtendidas: textoCidadesAtendidas(q),
             produtos: produtos2,
             outrosProdutos,
             telefoneContato: q?.telefoneContato ?? f2.telefone,
@@ -35557,7 +35954,9 @@ var init_guiaFornecedores = __esm({
       salvarQuestionarioAdmin: protectedProcedure.input(z25.object({
         empresaChave: z25.string().trim().min(1),
         logoUrl: z25.string().nullable().optional(),
-        atendeCidadesVizinhas: z25.boolean(),
+        abrangenciaAtendimento: z25.enum(ABRANGENCIAS_ATENDIMENTO).optional(),
+        modalidadeAtendimento: z25.enum(MODALIDADES_ATENDIMENTO).nullable().optional(),
+        atendeCidadesVizinhas: z25.boolean().optional(),
         raioAtendimentoKm: z25.number().int().min(0).max(2e3).nullable().optional(),
         cidadesAtendidas: z25.string().nullable().optional(),
         produtos: z25.array(z25.string()),
@@ -35572,11 +35971,14 @@ var init_guiaFornecedores = __esm({
         const db5 = await getDb();
         if (!db5) throw new Error("DB indispon\xEDvel");
         const agora = /* @__PURE__ */ new Date();
+        const abrangencia = input.abrangenciaAtendimento ?? obterAbrangenciaAtendimento(input);
+        const modalidade = input.modalidadeAtendimento ?? obterModalidadeAtendimento(input);
+        if ((abrangencia === "estado" || abrangencia === "brasil") && !modalidade) {
+          throw new TRPCError9({ code: "BAD_REQUEST", message: "Selecione a modalidade de instala\xE7\xE3o do parceiro." });
+        }
         await db5.update(guiaFornecedoresQuestionarios).set({
           logoUrl: input.logoUrl || null,
-          atendeCidadesVizinhas: input.atendeCidadesVizinhas,
-          raioAtendimentoKm: input.raioAtendimentoKm ?? null,
-          cidadesAtendidas: input.cidadesAtendidas || null,
+          ...salvarCamposAbrangencia(abrangencia, modalidade),
           produtos: JSON.stringify(input.produtos),
           outrosProdutos: JSON.stringify(input.outrosProdutos ?? []),
           telefoneContato: input.telefoneContato || null,
@@ -35610,9 +36012,11 @@ var init_guiaFornecedores = __esm({
           token: q.token,
           status: q.status,
           logoUrl: q.logoUrl,
+          abrangenciaAtendimento: obterAbrangenciaAtendimento(q),
+          modalidadeAtendimento: obterModalidadeAtendimento(q),
           atendeCidadesVizinhas: q.atendeCidadesVizinhas,
           raioAtendimentoKm: q.raioAtendimentoKm,
-          cidadesAtendidas: q.cidadesAtendidas,
+          cidadesAtendidas: textoCidadesAtendidas(q),
           produtos: parseJsonArraySafe(q.produtos),
           outrosProdutos: parseJsonArraySafe(q.outrosProdutos),
           telefoneContato: q.telefoneContato ?? achado?.telefone ?? null,
@@ -35627,7 +36031,9 @@ var init_guiaFornecedores = __esm({
       responderQuestionarioPublico: publicProcedure.input(z25.object({
         token: z25.string().trim().min(8),
         logoUrl: z25.string().nullable().optional(),
-        atendeCidadesVizinhas: z25.boolean(),
+        abrangenciaAtendimento: z25.enum(ABRANGENCIAS_ATENDIMENTO).optional(),
+        modalidadeAtendimento: z25.enum(MODALIDADES_ATENDIMENTO).nullable().optional(),
+        atendeCidadesVizinhas: z25.boolean().optional(),
         raioAtendimentoKm: z25.number().int().min(0).max(2e3).nullable().optional(),
         cidadesAtendidas: z25.string().nullable().optional(),
         produtos: z25.array(z25.string()),
@@ -35645,11 +36051,14 @@ var init_guiaFornecedores = __esm({
           throw new TRPCError9({ code: "NOT_FOUND", message: "Question\xE1rio n\xE3o encontrado." });
         }
         const agora = /* @__PURE__ */ new Date();
+        const abrangencia = input.abrangenciaAtendimento ?? obterAbrangenciaAtendimento(input);
+        const modalidade = input.modalidadeAtendimento ?? obterModalidadeAtendimento(input);
+        if ((abrangencia === "estado" || abrangencia === "brasil") && !modalidade) {
+          throw new TRPCError9({ code: "BAD_REQUEST", message: "Selecione a modalidade de instala\xE7\xE3o do parceiro." });
+        }
         await db5.update(guiaFornecedoresQuestionarios).set({
           logoUrl: input.logoUrl || q.logoUrl || null,
-          atendeCidadesVizinhas: input.atendeCidadesVizinhas,
-          raioAtendimentoKm: input.raioAtendimentoKm ?? null,
-          cidadesAtendidas: input.cidadesAtendidas || null,
+          ...salvarCamposAbrangencia(abrangencia, modalidade),
           produtos: JSON.stringify(input.produtos),
           outrosProdutos: JSON.stringify(input.outrosProdutos ?? []),
           telefoneContato: input.telefoneContato || null,
@@ -36357,7 +36766,7 @@ var relatorioComercialCrm_exports = {};
 __export(relatorioComercialCrm_exports, {
   gerarRelatorioComercialCrm: () => gerarRelatorioComercialCrm
 });
-import { sql as sql19, and as and24, eq as eq34, inArray as inArray12, gte as gte10, lte as lte9, desc as desc16 } from "drizzle-orm";
+import { sql as sql19, and as and24, eq as eq34, inArray as inArray13, gte as gte10, lte as lte9, desc as desc16 } from "drizzle-orm";
 function fmtDateISO(d) {
   const pad3 = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad3(d.getMonth() + 1)}-${pad3(d.getDate())}`;
@@ -36534,11 +36943,11 @@ async function montarRelatorioUsoCrm(opts) {
 }
 async function calcularSugestoesContatoPeriodo(db5, inicioDt, fimDt) {
   const pendentes = await db5.select().from(inteligenciaAcoesClientes).where(and24(
-    inArray12(inteligenciaAcoesClientes.tipo, TIPOS_REENGAJAMENTO),
+    inArray13(inteligenciaAcoesClientes.tipo, TIPOS_REENGAJAMENTO),
     eq34(inteligenciaAcoesClientes.status, "pendente")
   )).orderBy(desc16(inteligenciaAcoesClientes.prioridade));
   const contatadas = await db5.select().from(inteligenciaAcoesClientes).where(and24(
-    inArray12(inteligenciaAcoesClientes.tipo, TIPOS_REENGAJAMENTO),
+    inArray13(inteligenciaAcoesClientes.tipo, TIPOS_REENGAJAMENTO),
     eq34(inteligenciaAcoesClientes.status, "concluida"),
     gte10(inteligenciaAcoesClientes.resolvidoEm, inicioDt),
     lte9(inteligenciaAcoesClientes.resolvidoEm, fimDt)
@@ -36573,7 +36982,7 @@ var init_relatorioComercialCrm = __esm({
 // server/routers/crm.ts
 import { z as z29 } from "zod";
 import { TRPCError as TRPCError10 } from "@trpc/server";
-import { eq as eq35, and as and25, desc as desc17, sql as sql20, inArray as inArray13, gte as gte11 } from "drizzle-orm";
+import { eq as eq35, and as and25, desc as desc17, sql as sql20, inArray as inArray14, gte as gte11 } from "drizzle-orm";
 function calcTurno(date2) {
   const h = date2.getHours();
   const hBrasilia = (h - 3 + 24) % 24;
@@ -37579,7 +37988,7 @@ ${input.detalhe}` : ""}`,
         const db5 = await getDb();
         const tiposReengajamento = ["atraso_recompra", "primeira_sem_segunda"];
         const filtrosPendentes = [
-          inArray13(inteligenciaAcoesClientes.tipo, tiposReengajamento),
+          inArray14(inteligenciaAcoesClientes.tipo, tiposReengajamento),
           eq35(inteligenciaAcoesClientes.status, "pendente")
         ];
         if (input.vendedor) filtrosPendentes.push(eq35(inteligenciaAcoesClientes.vendedor, input.vendedor));
@@ -37588,7 +37997,7 @@ ${input.detalhe}` : ""}`,
         inicioMes.setDate(1);
         inicioMes.setHours(0, 0, 0, 0);
         const filtrosContatadas = [
-          inArray13(inteligenciaAcoesClientes.tipo, tiposReengajamento),
+          inArray14(inteligenciaAcoesClientes.tipo, tiposReengajamento),
           eq35(inteligenciaAcoesClientes.status, "concluida"),
           gte11(inteligenciaAcoesClientes.resolvidoEm, inicioMes)
         ];
@@ -39920,7 +40329,7 @@ var init_fontesErpCampanhas = __esm({
 // server/routers/campanhasWhatsapp.ts
 import { z as z33 } from "zod";
 import { TRPCError as TRPCError11 } from "@trpc/server";
-import { and as and28, count as count6, desc as desc20, eq as eq40, gte as gte12, inArray as inArray14, isNotNull as isNotNull4, lte as lte11, max, sql as sql23 } from "drizzle-orm";
+import { and as and28, count as count6, desc as desc20, eq as eq40, gte as gte12, inArray as inArray15, isNotNull as isNotNull4, lte as lte11, max, sql as sql23 } from "drizzle-orm";
 function templateIdLimpo(v) {
   return v === void 0 ? void 0 : v?.trim() || null;
 }
@@ -39974,7 +40383,7 @@ async function carregarPosVenda(db5, campanhas, hoje) {
     anoMinimo === null ? void 0 : gte12(historicoOs.ano, anoMinimo)
   ))).filter(isOsNormalDb);
   completarTelefonesPeloCadastro(linhas, await carregarTelefonesClientes());
-  const contatadas = await db5.select({ campanhaId: campanhasWhatsappGatilhos.campanhaId, osNumero: campanhasWhatsappGatilhos.osNumero }).from(campanhasWhatsappGatilhos).where(inArray14(campanhasWhatsappGatilhos.campanhaId, gatilho.map((c) => c.id)));
+  const contatadas = await db5.select({ campanhaId: campanhasWhatsappGatilhos.campanhaId, osNumero: campanhasWhatsappGatilhos.osNumero }).from(campanhasWhatsappGatilhos).where(inArray15(campanhasWhatsappGatilhos.campanhaId, gatilho.map((c) => c.id)));
   const contatadasPorCampanha = /* @__PURE__ */ new Map();
   for (const r of contatadas) {
     if (!contatadasPorCampanha.has(r.campanhaId)) contatadasPorCampanha.set(r.campanhaId, /* @__PURE__ */ new Set());
@@ -40198,10 +40607,10 @@ async function gruposAptosParaEnvioProgramado(db5, campanha, envio) {
   const telefones = lista2.aprovados.map((c) => normalizarTelefone(c.telefone)).filter((v) => !!v);
   const inscricoes = telefones.length ? await db5.select().from(campanhasWhatsappFilaInscricoes).where(and28(
     eq40(campanhasWhatsappFilaInscricoes.campanhaId, campanha.id),
-    inArray14(campanhasWhatsappFilaInscricoes.telefone, telefones)
+    inArray15(campanhasWhatsappFilaInscricoes.telefone, telefones)
   )) : [];
   const porTelefone = new Map(inscricoes.map((i) => [i.telefone, i]));
-  const historico = telefones.length ? await db5.select({ telefone: campanhasWhatsappContatosHistorico.telefone, ultimoEnvioEm: campanhasWhatsappContatosHistorico.ultimoEnvioEm }).from(campanhasWhatsappContatosHistorico).where(and28(eq40(campanhasWhatsappContatosHistorico.campanhaId, campanha.id), inArray14(campanhasWhatsappContatosHistorico.telefone, telefones))) : [];
+  const historico = telefones.length ? await db5.select({ telefone: campanhasWhatsappContatosHistorico.telefone, ultimoEnvioEm: campanhasWhatsappContatosHistorico.ultimoEnvioEm }).from(campanhasWhatsappContatosHistorico).where(and28(eq40(campanhasWhatsappContatosHistorico.campanhaId, campanha.id), inArray15(campanhasWhatsappContatosHistorico.telefone, telefones))) : [];
   const historicoPorTelefone = new Map(historico.map((h) => [h.telefone, String(h.ultimoEnvioEm).slice(0, 10)]));
   const aptos = [];
   for (const contato of lista2.aprovados) {
@@ -40541,7 +40950,7 @@ var init_campanhasWhatsapp2 = __esm({
           }))).onConflictDoNothing();
           const inscricoes = telefones.length ? await tx.select().from(campanhasWhatsappFilaInscricoes).where(and28(
             eq40(campanhasWhatsappFilaInscricoes.campanhaId, campanha.id),
-            inArray14(campanhasWhatsappFilaInscricoes.telefone, telefones),
+            inArray15(campanhasWhatsappFilaInscricoes.telefone, telefones),
             eq40(campanhasWhatsappFilaInscricoes.status, "ativa")
           )) : [];
           const inscricaoPorTelefone = new Map(inscricoes.map((i) => [i.telefone, i]));
@@ -40894,7 +41303,7 @@ var init_campanhasWhatsapp2 = __esm({
           eq40(campanhasWhatsappDisparoItens.disparoId, input.disparoId),
           isNotNull4(campanhasWhatsappDisparoItens.wtsMensagemId)
         ];
-        if (input.itemIds) condicoes.push(inArray14(campanhasWhatsappDisparoItens.id, input.itemIds));
+        if (input.itemIds) condicoes.push(inArray15(campanhasWhatsappDisparoItens.id, input.itemIds));
         const alvos = await db5.select().from(campanhasWhatsappDisparoItens).where(and28(...condicoes));
         if (alvos.length === 0) {
           throw new TRPCError11({ code: "BAD_REQUEST", message: "Nenhum item com ID de mensagem para consultar \u2014 adicione o ID na lista manual." });
@@ -41367,7 +41776,7 @@ var init_campanhasWhatsapp2 = __esm({
         const db5 = await obterDb();
         const fontes = await db5.select().from(campanhasWhatsappFontes).orderBy(campanhasWhatsappFontes.tipo, campanhasWhatsappFontes.id);
         const arquivoIds = fontes.map((f2) => f2.arquivoId).filter((id) => id !== null);
-        const arquivos = arquivoIds.length ? await db5.select().from(campanhasWhatsappArquivos).where(inArray14(campanhasWhatsappArquivos.id, arquivoIds)) : [];
+        const arquivos = arquivoIds.length ? await db5.select().from(campanhasWhatsappArquivos).where(inArray15(campanhasWhatsappArquivos.id, arquivoIds)) : [];
         const arquivoPorId = new Map(arquivos.map((a) => [a.id, a]));
         return fontes.map((f2) => ({ ...f2, arquivo: f2.arquivoId ? arquivoPorId.get(f2.arquivoId) ?? null : null }));
       }),
@@ -44272,7 +44681,7 @@ var init_nfCotacaoPdf = __esm({
 // server/routers/nfCompra.ts
 import { z as z40 } from "zod";
 import { TRPCError as TRPCError14 } from "@trpc/server";
-import { eq as eq45, inArray as inArray15, ilike as ilike2, or as or5, and as and32, desc as desc23, sql as sql25, isNotNull as isNotNull5 } from "drizzle-orm";
+import { eq as eq45, inArray as inArray16, ilike as ilike2, or as or5, and as and32, desc as desc23, sql as sql25, isNotNull as isNotNull5 } from "drizzle-orm";
 function digitosCnpj(valor2) {
   return (valor2 ?? "").replace(/\D/g, "");
 }
@@ -44427,7 +44836,7 @@ async function buscarPropostasAnterioresMateriaPrima(db5, materiaPrimaId, fornec
     quantidade: comprasCotacaoItens.quantidade,
     unidade: comprasCotacaoItens.unidade,
     precoUnitario: comprasCotacaoItens.precoUnitario
-  }).from(comprasCotacaoItens).where(inArray15(comprasCotacaoItens.cotacaoId, ids));
+  }).from(comprasCotacaoItens).where(inArray16(comprasCotacaoItens.cotacaoId, ids));
   const linhasPorCotacao = /* @__PURE__ */ new Map();
   for (const linha of linhas) {
     linhasPorCotacao.set(linha.cotacaoId, [...linhasPorCotacao.get(linha.cotacaoId) ?? [], linha]);
@@ -44538,7 +44947,7 @@ var init_nfCompra = __esm({
         const memoriasRows = await db5.select().from(nfMpVinculos).where(
           and32(
             eq45(nfMpVinculos.cnpjFornecedor, nf.cnpjFornecedor),
-            inArray15(nfMpVinculos.codigoFornecedor, codigos)
+            inArray16(nfMpVinculos.codigoFornecedor, codigos)
           )
         );
         const memoriasPorCodigo = /* @__PURE__ */ new Map();
@@ -44556,7 +44965,7 @@ var init_nfCompra = __esm({
         }
         const idsMpsParaCarregar = /* @__PURE__ */ new Set();
         for (const m of memoriasRows) idsMpsParaCarregar.add(m.materiaPrimaId);
-        const mpsMemoria = idsMpsParaCarregar.size > 0 ? await db5.select().from(materiasPrimas).where(inArray15(materiasPrimas.id, Array.from(idsMpsParaCarregar))) : [];
+        const mpsMemoria = idsMpsParaCarregar.size > 0 ? await db5.select().from(materiasPrimas).where(inArray16(materiasPrimas.id, Array.from(idsMpsParaCarregar))) : [];
         const mpsPorId = new Map(mpsMemoria.map((m) => [m.id, m]));
         const cadTecnicos = idsMpsParaCarregar.size > 0 ? await db5.select({
           mpId: materiasPrimas.id,
@@ -44571,7 +44980,7 @@ var init_nfCompra = __esm({
           perfilAlturaMm: materiaPrimaCadastros.perfilAlturaMm,
           perfilLarguraMm: materiaPrimaCadastros.perfilLarguraMm,
           pesoEspecificoKg: materiaPrimaCadastros.pesoEspecificoKg
-        }).from(materiasPrimas).leftJoin(materiaPrimaCadastros, eq45(materiaPrimaCadastros.mubisysMateriaPrimaId, materiasPrimas.mubisysMateriaPrimaId)).leftJoin(materiaPrimaCategorias, eq45(materiaPrimaCategorias.id, materiaPrimaCadastros.categoriaId)).where(inArray15(materiasPrimas.id, Array.from(idsMpsParaCarregar))) : [];
+        }).from(materiasPrimas).leftJoin(materiaPrimaCadastros, eq45(materiaPrimaCadastros.mubisysMateriaPrimaId, materiasPrimas.mubisysMateriaPrimaId)).leftJoin(materiaPrimaCategorias, eq45(materiaPrimaCategorias.id, materiaPrimaCadastros.categoriaId)).where(inArray16(materiasPrimas.id, Array.from(idsMpsParaCarregar))) : [];
         const cadPorMpId = new Map(cadTecnicos.map((c) => [c.mpId, c]));
         const itensComSugestao = nf.itens.map((item) => {
           const memoria = memoriasPorCodigo.get(item.codigoFornecedor) ?? null;
@@ -44819,7 +45228,7 @@ var init_nfCompra = __esm({
           input.itens.flatMap((item) => item.materiaPrimaId ? [item.materiaPrimaId] : [])
         ));
         if (idsMps.length > 0) {
-          const mps = await db5.select({ id: materiasPrimas.id, unidadeMedida: materiasPrimas.unidadeMedida }).from(materiasPrimas).where(inArray15(materiasPrimas.id, idsMps));
+          const mps = await db5.select({ id: materiasPrimas.id, unidadeMedida: materiasPrimas.unidadeMedida }).from(materiasPrimas).where(inArray16(materiasPrimas.id, idsMps));
           const unidadesPorMp = new Map(mps.map((mp) => [mp.id, normalizarUnidadeErp(mp.unidadeMedida)]));
           const destinoDivergente = input.itens.some((item) => {
             if (!item.materiaPrimaId || !item.unidadeErp) return false;
@@ -45442,7 +45851,7 @@ var init_nfCompra = __esm({
           unidadeMedida: materiasPrimas.unidadeMedida,
           custoUnitario: materiasPrimas.custoUnitario,
           ativa: materiasPrimas.ativa
-        }).from(materiasPrimas).where(inArray15(materiasPrimas.id, input.ids));
+        }).from(materiasPrimas).where(inArray16(materiasPrimas.id, input.ids));
         return rows.map((row) => ({
           ...row,
           custoUnitario: row.custoUnitario == null ? null : Number(row.custoUnitario)
@@ -45699,7 +46108,7 @@ var init_compras_cotacoes = __esm({
 // server/routers/compras.ts
 import { z as z42 } from "zod";
 import { TRPCError as TRPCError15 } from "@trpc/server";
-import { and as and33, eq as eq46, desc as desc24, inArray as inArray16, ilike as ilike3, isNull as isNull6, or as or6, sql as sql26 } from "drizzle-orm";
+import { and as and33, eq as eq46, desc as desc24, inArray as inArray17, ilike as ilike3, isNull as isNull6, or as or6, sql as sql26 } from "drizzle-orm";
 async function banco() {
   const db5 = await getDb();
   if (!db5)
@@ -45827,7 +46236,7 @@ var init_compras = __esm({
               )
             )
           ];
-          const mps = ids.length ? await tx.select().from(materiasPrimas).where(inArray16(materiasPrimas.id, ids)) : [];
+          const mps = ids.length ? await tx.select().from(materiasPrimas).where(inArray17(materiasPrimas.id, ids)) : [];
           const catalogo = new Map(mps.map((mp) => [mp.id, mp]));
           const linhas = input.itens.map((i) => {
             const mp = i.materiaPrimaId ? catalogo.get(i.materiaPrimaId) : null;
@@ -45926,11 +46335,11 @@ var init_compras = __esm({
               throw new TRPCError15({ code: "BAD_REQUEST", message: "A cota\xE7\xE3o escolhida n\xE3o corresponde \xE0 ordem." });
             }
             const ids = decisao.data.cotacoesComparadasIds;
-            const propostas2 = await tx.select().from(comprasCotacoes).where(inArray16(comprasCotacoes.id, ids));
+            const propostas2 = await tx.select().from(comprasCotacoes).where(inArray17(comprasCotacoes.id, ids));
             if (propostas2.length !== ids.length) {
               throw new TRPCError15({ code: "BAD_REQUEST", message: "Uma das cota\xE7\xF5es comparadas n\xE3o foi encontrada." });
             }
-            const linhasComparadas = await tx.select().from(comprasCotacaoItens).where(inArray16(comprasCotacaoItens.cotacaoId, ids));
+            const linhasComparadas = await tx.select().from(comprasCotacaoItens).where(inArray17(comprasCotacaoItens.cotacaoId, ids));
             const porCotacao = /* @__PURE__ */ new Map();
             for (const linha of linhasComparadas) porCotacao.set(linha.cotacaoId, [...porCotacao.get(linha.cotacaoId) ?? [], linha]);
             const escopos = propostas2.map((proposta) => ({ itens: (porCotacao.get(proposta.id) ?? []).map((linha) => ({
@@ -46705,7 +47114,7 @@ var init_compras = __esm({
           [...fornecedoresDasCotacoes.values()].flatMap((f2) => f2.cadastro ? [f2.cadastro.id] : [])
         );
         const cotacaoIds = cotacoesSalvas.map((c) => c.id);
-        const itensDasCotacoes = cotacaoIds.length ? await db5.select().from(comprasCotacaoItens).where(inArray16(comprasCotacaoItens.cotacaoId, cotacaoIds)).orderBy(comprasCotacaoItens.id) : [];
+        const itensDasCotacoes = cotacaoIds.length ? await db5.select().from(comprasCotacaoItens).where(inArray17(comprasCotacaoItens.cotacaoId, cotacaoIds)).orderBy(comprasCotacaoItens.id) : [];
         const itensPorCotacao = /* @__PURE__ */ new Map();
         for (const linha of itensDasCotacoes) itensPorCotacao.set(linha.cotacaoId, [...itensPorCotacao.get(linha.cotacaoId) ?? [], linha]);
         const rankingMaisRecentePorFornecedor = /* @__PURE__ */ new Map();
@@ -46781,8 +47190,8 @@ var init_compras = __esm({
           });
         }
         const ids = listaOrdens.map((linha) => linha.ordem.id);
-        const recebimentos = ids.length ? await db5.select().from(comprasOrdemRecebimentos).where(inArray16(comprasOrdemRecebimentos.ordemId, ids)) : [];
-        const nfVinculadas = ids.length ? await db5.select({ ordemId: comprasOrdemNfs.ordemId, item: nfCompraItens }).from(comprasOrdemNfs).innerJoin(nfCompraImportacoes, eq46(nfCompraImportacoes.id, comprasOrdemNfs.importacaoId)).innerJoin(nfCompraItens, eq46(nfCompraItens.importacaoId, nfCompraImportacoes.id)).where(and33(inArray16(comprasOrdemNfs.ordemId, ids), eq46(nfCompraImportacoes.status, "concluida"))) : [];
+        const recebimentos = ids.length ? await db5.select().from(comprasOrdemRecebimentos).where(inArray17(comprasOrdemRecebimentos.ordemId, ids)) : [];
+        const nfVinculadas = ids.length ? await db5.select({ ordemId: comprasOrdemNfs.ordemId, item: nfCompraItens }).from(comprasOrdemNfs).innerJoin(nfCompraImportacoes, eq46(nfCompraImportacoes.id, comprasOrdemNfs.importacaoId)).innerJoin(nfCompraItens, eq46(nfCompraItens.importacaoId, nfCompraImportacoes.id)).where(and33(inArray17(comprasOrdemNfs.ordemId, ids), eq46(nfCompraImportacoes.status, "concluida"))) : [];
         const porOrdemRecebimento = /* @__PURE__ */ new Map();
         for (const recebimento of recebimentos) porOrdemRecebimento.set(recebimento.ordemId, [...porOrdemRecebimento.get(recebimento.ordemId) ?? [], recebimento]);
         const nfsPorOrdem = /* @__PURE__ */ new Map();
@@ -47267,7 +47676,7 @@ var init_priceTableImpact = __esm({
 });
 
 // server/services/priceTableRevenueAnalysis.ts
-import { and as and35, eq as eq48, inArray as inArray17 } from "drizzle-orm";
+import { and as and35, eq as eq48, inArray as inArray18 } from "drizzle-orm";
 function snapshotMatchesItem(snapshotJson, productId, modelId) {
   try {
     const snapshot = JSON.parse(snapshotJson);
@@ -47322,7 +47731,7 @@ async function obterAnaliseReceitaTabela(input) {
     )
   );
   const osIdsPeriodo = [...new Set(vendas.map((v) => v.osId))];
-  const snapshots = osIdsPeriodo.length ? await db5.select().from(estudioCotacaoSnapshots).where(inArray17(estudioCotacaoSnapshots.mubisysOsId, osIdsPeriodo)) : [];
+  const snapshots = osIdsPeriodo.length ? await db5.select().from(estudioCotacaoSnapshots).where(inArray18(estudioCotacaoSnapshots.mubisysOsId, osIdsPeriodo)) : [];
   const pairForSection = /* @__PURE__ */ new Map();
   for (const pair of pairs) {
     pairForSection.set(pair.principalSectionId, pair.id);
@@ -52736,7 +53145,7 @@ var init_cpqCoresMateriais = __esm({
 
 // server/services/cpqRender3d.ts
 import { createHash as createHash4, createHmac as createHmac5, timingSafeEqual as timingSafeEqual7 } from "node:crypto";
-import { and as and37, eq as eq52, inArray as inArray18 } from "drizzle-orm";
+import { and as and37, eq as eq52, inArray as inArray19 } from "drizzle-orm";
 function corHexDoCadastroDeChapa(chapa) {
   const [c, m, y, k] = [chapa.cmykC, chapa.cmykM, chapa.cmykY, chapa.cmykK].map((valor2) => numero6(valor2));
   let rgb = null;
@@ -53290,7 +53699,7 @@ async function carregarAssets(perfilIds) {
   if (!perfilIds.length) return mapa;
   const db5 = await getDb();
   if (!db5) return mapa;
-  const linhas = await db5.select().from(cpqRenderMaterialAssets).where(inArray18(cpqRenderMaterialAssets.profileId, perfilIds));
+  const linhas = await db5.select().from(cpqRenderMaterialAssets).where(inArray19(cpqRenderMaterialAssets.profileId, perfilIds));
   for (const linha of linhas.sort((a, b) => a.id - b.id)) {
     const lista2 = mapa.get(linha.profileId) ?? [];
     lista2.push({
@@ -53358,7 +53767,7 @@ function criarFonteBanco() {
       const db5 = await getDb();
       if (!db5) return mapa;
       const [cadastros, formatos] = await Promise.all([
-        db5.select({ cadastro: materiaPrimaCadastros, categoria: materiaPrimaCategorias }).from(materiaPrimaCadastros).leftJoin(materiaPrimaCategorias, eq52(materiaPrimaCadastros.categoriaId, materiaPrimaCategorias.id)).where(inArray18(materiaPrimaCadastros.mubisysMateriaPrimaId, ids)),
+        db5.select({ cadastro: materiaPrimaCadastros, categoria: materiaPrimaCategorias }).from(materiaPrimaCadastros).leftJoin(materiaPrimaCategorias, eq52(materiaPrimaCadastros.categoriaId, materiaPrimaCategorias.id)).where(inArray19(materiaPrimaCadastros.mubisysMateriaPrimaId, ids)),
         db5.select({
           id: estudioChapas.id,
           materiaPrimaId: estudioChapas.mubisysMateriaPrimaId,
@@ -53369,7 +53778,7 @@ function criarFonteBanco() {
           cmykM: estudioChapas.cmykM,
           cmykY: estudioChapas.cmykY,
           cmykK: estudioChapas.cmykK
-        }).from(estudioChapas).where(and37(inArray18(estudioChapas.mubisysMateriaPrimaId, ids), eq52(estudioChapas.ativo, true)))
+        }).from(estudioChapas).where(and37(inArray19(estudioChapas.mubisysMateriaPrimaId, ids), eq52(estudioChapas.ativo, true)))
       ]);
       const comFormato = new Set(formatos.map((linha) => linha.materiaPrimaId));
       const corChapa = /* @__PURE__ */ new Map();
@@ -53406,9 +53815,9 @@ function criarFonteBanco() {
       if (!ids.length) return resultado;
       const db5 = await getDb();
       if (!db5) return resultado;
-      const vinculos = await db5.select().from(cpqRenderMaterialLinks).where(inArray18(cpqRenderMaterialLinks.mubisysMateriaPrimaId, ids));
+      const vinculos = await db5.select().from(cpqRenderMaterialLinks).where(inArray19(cpqRenderMaterialLinks.mubisysMateriaPrimaId, ids));
       if (!vinculos.length) return resultado;
-      const perfisBanco = await db5.select().from(cpqRenderMaterialProfiles).where(inArray18(cpqRenderMaterialProfiles.id, [...new Set(vinculos.map((vinculo) => vinculo.profileId))]));
+      const perfisBanco = await db5.select().from(cpqRenderMaterialProfiles).where(inArray19(cpqRenderMaterialProfiles.id, [...new Set(vinculos.map((vinculo) => vinculo.profileId))]));
       const perfis = await perfisResolvidos(perfisBanco);
       for (const vinculo of vinculos) {
         const perfil = perfis.get(vinculo.profileId);
@@ -53444,7 +53853,7 @@ function criarFonteFixada(snapshot) {
       if (!aprovados.length) return resultado;
       const db5 = await getDb();
       if (!db5) return resultado;
-      const linhas = await db5.select().from(cpqRenderMaterialProfiles).where(inArray18(cpqRenderMaterialProfiles.id, [...new Set(aprovados.map((item) => item.material.profileId))]));
+      const linhas = await db5.select().from(cpqRenderMaterialProfiles).where(inArray19(cpqRenderMaterialProfiles.id, [...new Set(aprovados.map((item) => item.material.profileId))]));
       const perfis = await perfisResolvidos(linhas);
       for (const { pedido, material } of aprovados) {
         const perfil = perfis.get(material.profileId);
@@ -55351,11 +55760,11 @@ var init_cpqPeso = __esm({
 });
 
 // server/db/materiaPerfil.ts
-import { and as and39, eq as eq56, inArray as inArray19 } from "drizzle-orm";
+import { and as and39, eq as eq56, inArray as inArray20 } from "drizzle-orm";
 async function idsDeMateriasPerfil(db5, materiaPrimaIds) {
   const ids = Array.from(new Set(materiaPrimaIds));
   if (!ids.length) return [];
-  const linhas = await db5.select({ id: materiaPrimaCadastros.mubisysMateriaPrimaId }).from(materiaPrimaCadastros).innerJoin(materiaPrimaCategorias, eq56(materiaPrimaCategorias.id, materiaPrimaCadastros.categoriaId)).where(and39(inArray19(materiaPrimaCadastros.mubisysMateriaPrimaId, ids), eq56(materiaPrimaCategorias.usaDadosPerfil, true)));
+  const linhas = await db5.select({ id: materiaPrimaCadastros.mubisysMateriaPrimaId }).from(materiaPrimaCadastros).innerJoin(materiaPrimaCategorias, eq56(materiaPrimaCategorias.id, materiaPrimaCadastros.categoriaId)).where(and39(inArray20(materiaPrimaCadastros.mubisysMateriaPrimaId, ids), eq56(materiaPrimaCategorias.usaDadosPerfil, true)));
   return linhas.map((linha) => linha.id);
 }
 var MENSAGEM_PERFIL_FORA_DO_NESTING;
@@ -55368,7 +55777,7 @@ var init_materiaPerfil = __esm({
 });
 
 // server/db/politicaCorte.ts
-import { inArray as inArray20 } from "drizzle-orm";
+import { inArray as inArray21 } from "drizzle-orm";
 async function carregarPoliticaCorte(db5, materiaPrimaIds, padraoOrcamento) {
   const ids = Array.from(new Set(materiaPrimaIds));
   const linhas = ids.length ? await db5.select({
@@ -55377,7 +55786,7 @@ async function carregarPoliticaCorte(db5, materiaPrimaIds, padraoOrcamento) {
     rotacaoPermitida: materiaPrimaCadastros.rotacaoPermitida,
     espacamentoMm: materiaPrimaCadastros.espacamentoMm,
     margemBordaMm: materiaPrimaCadastros.margemBordaMm
-  }).from(materiaPrimaCadastros).where(inArray20(materiaPrimaCadastros.mubisysMateriaPrimaId, ids)) : [];
+  }).from(materiaPrimaCadastros).where(inArray21(materiaPrimaCadastros.mubisysMateriaPrimaId, ids)) : [];
   const porId = new Map(linhas.map((linha) => [linha.id, linha]));
   return new Map(ids.map((id) => {
     const linha = porId.get(id);
@@ -55403,7 +55812,7 @@ __export(estudio_nesting_exports, {
   registrarRotasEstudioNesting: () => registrarRotasEstudioNesting
 });
 import { fromNodeHeaders as fromNodeHeaders9 } from "better-auth/node";
-import { and as and40, asc as asc18, eq as eq57, inArray as inArray21 } from "drizzle-orm";
+import { and as and40, asc as asc18, eq as eq57, inArray as inArray22 } from "drizzle-orm";
 import { z as z56 } from "zod";
 function erro(res, status, mensagem) {
   res.status(status).json({ error: mensagem });
@@ -55474,7 +55883,7 @@ async function listarChapas(req, res) {
     asc18(estudioChapas.id)
   );
   res.setHeader("Cache-Control", "private, no-store");
-  const cadastros = rows.length ? await db5.select({ id: materiaPrimaCadastros.mubisysMateriaPrimaId, espessuraMm: materiaPrimaCadastros.espessuraMm, densidadeKgM3: materiaPrimaCadastros.densidadeKgM3, processoCorte: materiaPrimaCadastros.processoCorte, rotacaoPermitida: materiaPrimaCadastros.rotacaoPermitida, espacamentoMm: materiaPrimaCadastros.espacamentoMm, margemBordaMm: materiaPrimaCadastros.margemBordaMm }).from(materiaPrimaCadastros).where(inArray21(materiaPrimaCadastros.mubisysMateriaPrimaId, Array.from(new Set(rows.map((row) => row.mubisysMateriaPrimaId))))) : [];
+  const cadastros = rows.length ? await db5.select({ id: materiaPrimaCadastros.mubisysMateriaPrimaId, espessuraMm: materiaPrimaCadastros.espessuraMm, densidadeKgM3: materiaPrimaCadastros.densidadeKgM3, processoCorte: materiaPrimaCadastros.processoCorte, rotacaoPermitida: materiaPrimaCadastros.rotacaoPermitida, espacamentoMm: materiaPrimaCadastros.espacamentoMm, margemBordaMm: materiaPrimaCadastros.margemBordaMm }).from(materiaPrimaCadastros).where(inArray22(materiaPrimaCadastros.mubisysMateriaPrimaId, Array.from(new Set(rows.map((row) => row.mubisysMateriaPrimaId))))) : [];
   const dadosPorMateria = new Map(cadastros.map((item) => [item.id, {
     espessuraMm: item.espessuraMm == null ? null : Number(item.espessuraMm),
     densidadeGCm3: item.densidadeKgM3 == null ? null : kgM3ParaGCm3(Number(item.densidadeKgM3)),
@@ -55531,8 +55940,8 @@ async function consultarAparenciaMaterias(req, res) {
   const db5 = await getDb();
   if (!db5) return void erro(res, 503, "O banco de dados est\xE1 indispon\xEDvel.");
   const [cadastros, formatos] = await Promise.all([
-    db5.select().from(materiaPrimaCadastros).where(inArray21(materiaPrimaCadastros.mubisysMateriaPrimaId, ids)),
-    db5.select().from(estudioChapas).where(inArray21(estudioChapas.mubisysMateriaPrimaId, ids)).orderBy(asc18(estudioChapas.mubisysMateriaPrimaId), asc18(estudioChapas.id))
+    db5.select().from(materiaPrimaCadastros).where(inArray22(materiaPrimaCadastros.mubisysMateriaPrimaId, ids)),
+    db5.select().from(estudioChapas).where(inArray22(estudioChapas.mubisysMateriaPrimaId, ids)).orderBy(asc18(estudioChapas.mubisysMateriaPrimaId), asc18(estudioChapas.id))
   ]);
   const cadastroPorId = new Map(cadastros.map((item) => [item.mubisysMateriaPrimaId, item]));
   const formatosPorId = /* @__PURE__ */ new Map();
@@ -55593,7 +56002,7 @@ async function calcularPeso(req, res) {
   if (!db5) return void erro(res, 503, "O banco de dados est\xE1 indispon\xEDvel.");
   const ids = Array.from(new Set(parsed.data.linhas.map((linha) => linha.matId)));
   const [cadastros, categorias] = ids.length ? await Promise.all([
-    db5.select().from(materiaPrimaCadastros).where(inArray21(materiaPrimaCadastros.mubisysMateriaPrimaId, ids)),
+    db5.select().from(materiaPrimaCadastros).where(inArray22(materiaPrimaCadastros.mubisysMateriaPrimaId, ids)),
     db5.select().from(materiaPrimaCategorias)
   ]) : [[], []];
   const categoriaPorId = new Map(categorias.map((item) => [item.id, item]));
@@ -55748,7 +56157,7 @@ async function calcularNesting(req, res) {
   const [catalogo, chapas] = await Promise.all([
     listarMateriasPrimasEspelhadas(db5),
     db5.select().from(estudioChapas).where(
-      inArray21(
+      inArray22(
         estudioChapas.mubisysMateriaPrimaId,
         parsed.data.materiaPrimaIds
       )
@@ -56008,7 +56417,7 @@ __export(estudio_factibilidade_exports, {
 });
 import { fromNodeHeaders as fromNodeHeaders10 } from "better-auth/node";
 import { createHash as createHash6 } from "node:crypto";
-import { eq as eq58, inArray as inArray22 } from "drizzle-orm";
+import { eq as eq58, inArray as inArray23 } from "drizzle-orm";
 import { z as z57 } from "zod";
 function respostaErro4(res, status, mensagem) {
   res.status(status).json({ error: mensagem });
@@ -56062,7 +56471,7 @@ async function analisar(req, res) {
   if (!db5) return void respostaErro4(res, 503, "O banco de dados est\xE1 indispon\xEDvel.");
   const [catalogo, chapas, mapeamentosCor] = await Promise.all([
     listarMateriasPrimasEspelhadas(db5),
-    db5.select().from(estudioChapas).where(inArray22(estudioChapas.mubisysMateriaPrimaId, parsed.data.materiaPrimaIds)).then((rows) => rows.filter((row) => row.ativo)),
+    db5.select().from(estudioChapas).where(inArray23(estudioChapas.mubisysMateriaPrimaId, parsed.data.materiaPrimaIds)).then((rows) => rows.filter((row) => row.ativo)),
     parsed.data.camadasMateriais ? db5.select().from(estudioMapeamentoCoresCotacao).where(eq58(estudioMapeamentoCoresCotacao.sourceId, parsed.data.sourceId)) : Promise.resolve([])
   ]);
   const mapeamentosCorAprovados = mapeamentosCor.length > 0 && mapeamentosCor.every((row) => row.aprovado) ? mapeamentosCor : [];
@@ -58198,7 +58607,7 @@ __export(estudio_solda_produtividade_exports, {
   registrarRotasEstudioSoldaProdutividade: () => registrarRotasEstudioSoldaProdutividade
 });
 import { fromNodeHeaders as fromNodeHeaders15 } from "better-auth/node";
-import { desc as desc27, eq as eq61, inArray as inArray23 } from "drizzle-orm";
+import { desc as desc27, eq as eq61, inArray as inArray24 } from "drizzle-orm";
 import { z as z61 } from "zod";
 function validarRegra(regra, context) {
   const semCondicao = !regra.material && !regra.tipoProduto && !regra.fixacaoTipos && !regra.palavrasTitulo.length && !regra.faixa;
@@ -58269,7 +58678,7 @@ async function carregarCandidatas(db5, relacionadas) {
     tipos: materiaPrimaCadastros.produtividadeTiposSolda,
     tamanhos: materiaPrimaCadastros.produtividadeTamanhos,
     materiais: materiaPrimaCadastros.produtividadeMateriais
-  }).from(materiaPrimaCadastros).where(inArray23(materiaPrimaCadastros.mubisysMateriaPrimaId, ids)) : [];
+  }).from(materiaPrimaCadastros).where(inArray24(materiaPrimaCadastros.mubisysMateriaPrimaId, ids)) : [];
   const cadastroPorId = new Map(cadastros.map((cadastro) => [cadastro.id, cadastro]));
   const candidatas = materias.map((materia) => {
     const cadastro = cadastroPorId.get(materia.id);

@@ -76,28 +76,8 @@ function numeroComDdi(tel: string): string {
   return `+${numero}`;
 }
 
-const CHAVE_VALIDACAO_WHATSAPP = "guia-fornecedores-validacao-whatsapp-v1";
-type ValidacaoWhatsappSalva = {
-  telefoneValido: boolean;
-  temWhatsapp: boolean | null;
-  numeroWhatsapp: string | null;
-  verificadoEm: string;
-};
-
 function chaveTelefone(tel: string): string {
   return numeroComDdi(tel).replace(/\D/g, "");
-}
-
-function carregarValidacoesWhatsapp(): Record<string, ValidacaoWhatsappSalva> {
-  try {
-    const salvo = localStorage.getItem(CHAVE_VALIDACAO_WHATSAPP);
-    const dados: unknown = salvo ? JSON.parse(salvo) : {};
-    return dados && typeof dados === "object" && !Array.isArray(dados)
-      ? dados as Record<string, ValidacaoWhatsappSalva>
-      : {};
-  } catch {
-    return {};
-  }
 }
 
 function StatCard({ icon: Icon, label, value, sub }: { icon: React.ComponentType<{ className?: string }>; label: string; value: string; sub?: string }) {
@@ -149,26 +129,19 @@ export default function GuiaFornecedores() {
   const [relAno, setRelAno] = useState(agora.getFullYear());
   const { data: relatorio, isLoading: carregandoRelatorio } = trpc.guiaFornecedores.getRelatorioMensal.useQuery({ mes: relMes, ano: relAno });
   const { data: statusValidacaoWhatsapp } = trpc.guiaFornecedores.statusValidacaoWhatsapp.useQuery();
-  const [validacoesWhatsapp, setValidacoesWhatsapp] = useState<Record<string, ValidacaoWhatsappSalva>>(carregarValidacoesWhatsapp);
-  useEffect(() => {
-    try { localStorage.setItem(CHAVE_VALIDACAO_WHATSAPP, JSON.stringify(validacoesWhatsapp)); } catch { /* cache local best effort */ }
-  }, [validacoesWhatsapp]);
   const validarWhatsappMutation = trpc.guiaFornecedores.validarNumerosWhatsapp.useMutation({
     onSuccess: resultado => {
-      setValidacoesWhatsapp(atual => ({
-        ...atual,
-        ...Object.fromEntries(resultado.resultados.map(item => [item.telefone, {
-          telefoneValido: item.telefoneValido,
-          temWhatsapp: item.temWhatsapp,
-          numeroWhatsapp: item.numeroWhatsapp,
-          verificadoEm: resultado.verificadoEm,
-        }])),
-      }));
-      const semWhatsapp = resultado.resultados.filter(item => item.temWhatsapp === false).length;
-      const invalidos = resultado.resultados.filter(item => !item.telefoneValido).length;
-      if (semWhatsapp > 0) toast.warning(`${semWhatsapp} número(s) não têm WhatsApp.`);
-      else if (invalidos > 0) toast.warning(`${invalidos} telefone(s) inválido(s); os demais números válidos têm WhatsApp.`);
-      else toast.success("Números verificados: todos os telefones válidos têm WhatsApp.");
+      void utils.guiaFornecedores.getRelatorioMensal.invalidate({ mes: relMes, ano: relAno });
+      if (resultado.semWhatsapp > 0) toast.warning(`${resultado.semWhatsapp} numero(s) sem WhatsApp confirmado.`);
+      else if (resultado.aviso || resultado.semEvidencia > 0 || resultado.invalidos > 0) toast.info(`${resultado.confirmados} confirmado(s); ${resultado.semEvidencia} sem historico suficiente; ${resultado.invalidos} telefone(s) invalido(s).${resultado.aviso ? ` ${resultado.aviso}` : ""}`);
+      else toast.success(`${resultado.confirmados} numero(s) confirmado(s) com WhatsApp.`);
+    },
+    onError: erro => toast.error(erro.message),
+  });
+  const atualizarStatusMensagemMutation = trpc.guiaFornecedores.atualizarStatusMensagemRelatorio.useMutation({
+    onSuccess: (_data, variaveis) => {
+      void utils.guiaFornecedores.getRelatorioMensal.invalidate({ mes: relMes, ano: relAno });
+      toast.success(variaveis.mensagemEnviada ? "Mensagem marcada como enviada." : "Mensagem voltou para pendente.");
     },
     onError: erro => toast.error(erro.message),
   });
@@ -176,18 +149,18 @@ export default function GuiaFornecedores() {
   const mensagemRelatorioAtual = mensagemRelatorio ?? config?.mensagemRelatorioMensal ?? "";
 
   function validarTelefonesDoRelatorio() {
-    const telefones = [...new Set((relatorio?.itens ?? [])
-      .filter(item => item.telefone)
-      .map(item => chaveTelefone(item.telefone!)))];
-    if (telefones.length === 0) {
-      toast.info("Este relatório não tem números de telefone para validar.");
+    const itens = (relatorio?.itens ?? [])
+      .filter((item): item is typeof item & { telefone: string } => !!item.telefone)
+      .map(item => ({ empresaChave: item.empresaChave, telefone: item.telefone }));
+    if (itens.length === 0) {
+      toast.info("Este relatorio nao tem numeros de telefone para validar.");
       return;
     }
-    if (telefones.length > 100) {
-      toast.error("A validação aceita até 100 números por vez. Filtre outro mês para continuar.");
+    if (itens.length > 100) {
+      toast.error("A validacao aceita ate 100 numeros por vez. Filtre outro mes para continuar.");
       return;
     }
-    validarWhatsappMutation.mutate({ telefones });
+    validarWhatsappMutation.mutate({ mes: relMes, ano: relAno, itens });
   }
 
   // Simulador de busca por CEP (raio 300 km)
@@ -333,7 +306,7 @@ export default function GuiaFornecedores() {
       `Olá, equipe da *${empresaNome}*! Tudo bem? 🙌\n\n` +
       `Aqui é da equipe da *Letreiros Express*.\n\n` +
       `Estamos atualizando o nosso *Guia de Fornecedores parceiros*, que indicamos diariamente para clientes finais de todo o Brasil.\n\n` +
-      `Gostaríamos de completar o perfil da sua empresa com logo, cidade de atendimento, alcance (cidade, raio de 300 km, estado ou Brasil), se oferece instalação e os produtos/serviços.\n\n` +
+      `Gostaríamos de completar o perfil da sua empresa com logo, cidade de atendimento, alcance (cidade, raio de 300 km, estado ou Brasil), se oferece instalação e os produtos/serviços que fornece.\n\n` +
       `Leva menos de 1 minuto para preencher no link exclusivo abaixo:\n` +
       `👉 ${link}\n\n` +
       `Assim que preencher, seu perfil já entra em destaque para clientes que buscarem parceiros na sua região!`
@@ -905,13 +878,12 @@ export default function GuiaFornecedores() {
           números abaixo para montar sua lista de transmissão no WhatsApp. Use <code>{"{{quantidade}}"}</code> e{" "}
           <code>{"{{mes}}"}</code> no texto, que a tela substitui sozinha.
         </p>
-        <p className="mb-2 text-xs text-slate-500">
-          A validação consulta uma API externa sem enviar mensagens. Os resultados ficam salvos neste navegador.
-          {statusValidacaoWhatsapp && !statusValidacaoWhatsapp.configurada && (
-            <span className="ml-1 text-amber-700">Configure PROXYBOX_WHATSAPP_API_KEY nos segredos do servidor para habilitá-la.</span>
-          )}
+        <p className="mb-2 text-[11px] leading-4 text-slate-500">
+          {statusValidacaoWhatsapp?.configurada
+            ? "Consulta direta via ProxyBox, sem enviar mensagens."
+            : "Sem chave externa: usamos entregas e leituras anteriores das Campanhas; sem evidencia, o numero fica como Sem historico."}
         </p>
-        <Textarea value={mensagemRelatorioAtual} onChange={e => setMensagemRelatorio(e.target.value)} rows={4} className="text-sm" />
+        <Textarea value={mensagemRelatorioAtual} onChange={e => setMensagemRelatorio(e.target.value)} rows={2} className="text-sm" />
         <div className="mt-2 flex justify-end">
           <Button
             size="sm"
@@ -929,92 +901,101 @@ export default function GuiaFornecedores() {
         ) : (
           <>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-slate-500">
-                {relatorio.itens.length} fornecedor(es) receberam indicação em {MESES[relMes - 1]}/{relAno}.
+              <p className="text-[11px] text-slate-600">
+                {relatorio.itens.length} fornecedores &middot; {relatorio.itens.filter(item => !item.telefone).length} sem telefone &middot; {relatorio.itens.filter(item => item.mensagemEnviada).length} enviadas &middot; {relatorio.itens.filter(item => !item.mensagemEnviada).length} pendentes
               </p>
-              <Button
-                size="sm" variant="outline" className="h-7 gap-1.5 text-xs"
-                onClick={() => copiarTexto(
-                  relatorio.itens.filter(i => i.telefone).map(i => `${numeroComDdi(i.telefone!)} — ${i.empresaNome}`).join("\n"),
-                  "Números copiados — cole ao criar a lista de transmissão no WhatsApp.",
-                )}
-              >
-                <Copy className="h-3 w-3" /> Copiar todos os números
-              </Button>
-              <Button
-                size="sm" variant="outline" className="h-7 gap-1.5 text-xs"
-                disabled={statusValidacaoWhatsapp?.configurada !== true || validarWhatsappMutation.isPending || relatorio.itens.filter(item => item.telefone).length === 0}
-                onClick={validarTelefonesDoRelatorio}
-                title="Consulta até 100 telefones por vez, sem enviar mensagens"
-              >
-                {validarWhatsappMutation.isPending
-                  ? <Loader2 className="h-3 w-3 animate-spin" />
-                  : <RefreshCw className="h-3 w-3" />}
-                {validarWhatsappMutation.isPending ? "Validando..." : "Validar WhatsApp"}
-              </Button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  size="sm" variant="outline" className="h-7 gap-1.5 px-2 text-[11px]"
+                  onClick={() => copiarTexto(
+                    relatorio.itens.filter(i => i.telefone).map(i => `${numeroComDdi(i.telefone!)} - ${i.empresaNome}`).join("\n"),
+                    "Numeros copiados para a lista de transmissao.",
+                  )}
+                >
+                  <Copy className="h-3 w-3" /> Copiar numeros
+                </Button>
+                <Button
+                  size="sm" variant="outline" className="h-7 gap-1.5 px-2 text-[11px]"
+                  disabled={validarWhatsappMutation.isPending || relatorio.itens.every(item => !item.telefone)}
+                  onClick={validarTelefonesDoRelatorio}
+                  title="Confere o WhatsApp pela API ou pelo historico de Campanhas"
+                >
+                  {validarWhatsappMutation.isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : <RefreshCw className="h-3 w-3" />}
+                  {validarWhatsappMutation.isPending ? "Validando" : "Validar WhatsApp"}
+                </Button>
+              </div>
             </div>
-            {relatorio.itens.some(item => validacoesWhatsapp[chaveTelefone(item.telefone ?? "")]?.temWhatsapp === false) && (
-              <p className="mt-2 flex items-center gap-1 text-xs font-medium text-red-700">
+            {relatorio.itens.some(item => item.whatsappTemConta === false) && (
+              <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-red-700">
                 <XCircle className="h-3.5 w-3.5" />
-                {relatorio.itens.filter(item => item.telefone && validacoesWhatsapp[chaveTelefone(item.telefone)]?.temWhatsapp === false).length} número(s) do relatório não têm WhatsApp.
+                {relatorio.itens.filter(item => item.whatsappTemConta === false).length} numero(s) sem WhatsApp confirmado.
               </p>
             )}
-            <div className="mt-2 overflow-x-auto">
-            <Table className="min-w-[800px] text-xs">
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Empresa</TableHead>
-                  <TableHead>Cidade/UF</TableHead>
-                  <TableHead>Último vendedor</TableHead>
-                  <TableHead className="text-right">Indicações</TableHead>
-                  <TableHead>WhatsApp</TableHead>
-                  <TableHead className="text-right">Mensagem</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {relatorio.itens.map((item, i) => {
-                  const texto = montarMensagemRelatorio(mensagemRelatorioAtual, item.quantidade, relMes, relAno);
-                  const validacaoWhatsapp = item.telefone ? validacoesWhatsapp[chaveTelefone(item.telefone)] : undefined;
-                  const linkWhatsapp = validacaoWhatsapp?.numeroWhatsapp
-                    ? `https://wa.me/${validacaoWhatsapp.numeroWhatsapp}`
-                    : item.whatsappBase;
-                  return (
-                    <TableRow key={i}>
-                      <TableCell className="font-medium">{item.empresaNome}</TableCell>
-                      <TableCell className="text-slate-500">{[item.cidade, item.estado].filter(Boolean).join("/") || "—"}</TableCell>
-                      <TableCell className="text-slate-600" title="Vendedor registrado na O.S. válida mais recente">{item.vendedor || "—"}</TableCell>
-                      <TableCell className="text-right font-mono">{item.quantidade}</TableCell>
-                      <TableCell>
-                        {!item.telefone ? (
-                          <span className="text-slate-400">Sem telefone</span>
-                        ) : (() => {
-                          const validacao = validacaoWhatsapp;
-                          if (!validacao) return <span className="text-slate-400">Não verificado</span>;
-                          if (!validacao.telefoneValido) return <span className="text-amber-700">Telefone inválido</span>;
-                          if (validacao.temWhatsapp === false) return <span className="inline-flex items-center gap-1 font-medium text-red-700" title={`Verificado em ${fmtDateTime(validacao.verificadoEm)}`}><XCircle className="h-3.5 w-3.5" /> Sem WhatsApp</span>;
-                          if (validacao.temWhatsapp === true) return <span className="inline-flex items-center gap-1 font-medium text-green-700" title={`Verificado em ${fmtDateTime(validacao.verificadoEm)}`}><CheckCircle2 className="h-3.5 w-3.5" /> Tem WhatsApp</span>;
-                          return <span className="text-slate-400">Não confirmado</span>;
-                        })()}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                          <Button size="sm" variant="ghost" className="h-7 gap-1 text-blue-700 hover:bg-blue-50" onClick={() => copiarTexto(texto, "Mensagem copiada.")}>
-                            <Copy className="h-3.5 w-3.5" /> Copiar
-                          </Button>
-                          {linkWhatsapp && validacaoWhatsapp?.telefoneValido !== false && validacaoWhatsapp?.temWhatsapp !== false && (
-                            <a href={`${linkWhatsapp}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener noreferrer">
-                              <Button size="sm" variant="ghost" className="h-7 gap-1 text-green-700 hover:bg-green-50">
-                                <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
-                              </Button>
-                            </a>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+            <div className="mt-2 w-full overflow-hidden rounded-md border border-slate-200">
+              <Table containerClassName="overflow-x-hidden" className="w-full table-fixed text-[11px]">
+                <colgroup>
+                  <col className="w-[22%]" /><col className="w-[13%]" /><col className="w-[15%]" />
+                  <col className="w-[7%]" /><col className="w-[15%]" /><col className="w-[28%]" />
+                </colgroup>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="h-8 px-2">Empresa</TableHead>
+                    <TableHead className="h-8 px-2">Cidade/UF</TableHead>
+                    <TableHead className="h-8 px-2">Ultimo vendedor</TableHead>
+                    <TableHead className="h-8 px-1 text-right">Ind.</TableHead>
+                    <TableHead className="h-8 px-2">WhatsApp</TableHead>
+                    <TableHead className="h-8 px-1 text-right">Mensagem / controle</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {relatorio.itens.map(item => {
+                    const texto = montarMensagemRelatorio(mensagemRelatorioAtual, item.quantidade, relMes, relAno);
+                    const linkWhatsapp = item.whatsappNumero ? `https://wa.me/${item.whatsappNumero}` : item.whatsappBase;
+                    const validacaoAtual = item.telefone && item.whatsappTelefoneValido !== null;
+                    const tituloStatus = [item.whatsappDetalhe, item.whatsappVerificadoEm ? fmtDateTime(item.whatsappVerificadoEm) : null].filter(Boolean).join(" | ");
+                    return (
+                      <TableRow key={item.empresaChave}>
+                        <TableCell className="max-w-0 px-2 py-1.5 font-medium" title={item.empresaNome}><span className="block truncate">{item.empresaNome}</span></TableCell>
+                        <TableCell className="max-w-0 px-2 py-1.5 text-slate-500" title={[item.cidade, item.estado].filter(Boolean).join("/")}><span className="block truncate">{[item.cidade, item.estado].filter(Boolean).join("/") || "-"}</span></TableCell>
+                        <TableCell className="max-w-0 px-2 py-1.5 text-slate-600" title={item.vendedor || "Sem vendedor registrado"}><span className="block truncate">{item.vendedor || "-"}</span></TableCell>
+                        <TableCell className="px-1 py-1.5 text-right font-mono">{item.quantidade}</TableCell>
+                        <TableCell className="max-w-0 px-2 py-1.5" title={tituloStatus}>
+                          {!item.telefone ? <span className="text-slate-400">Sem telefone</span>
+                            : !validacaoAtual ? <span className="text-slate-400">Nao verificado</span>
+                              : item.whatsappTelefoneValido === false ? <span className="text-amber-700">Telefone invalido</span>
+                                : item.whatsappTemConta === false ? <span className="inline-flex items-center gap-1 font-medium text-red-700"><XCircle className="h-3 w-3 shrink-0" />Sem WhatsApp</span>
+                                  : item.whatsappTemConta === true ? <span className="inline-flex items-center gap-1 font-medium text-green-700"><CheckCircle2 className="h-3 w-3 shrink-0" />{item.whatsappFonte === "historico_campanhas" ? (item.whatsappDetalhe?.toLowerCase().includes("lida") ? "Lida antes" : "Entregue antes") : "Tem WhatsApp"}</span>
+                                    : <span className="text-slate-500">Sem historico</span>}
+                        </TableCell>
+                        <TableCell className="px-1 py-1 text-right">
+                          <div className="flex items-center justify-end gap-0.5">
+                            <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0 text-blue-700 hover:bg-blue-50" title="Copiar mensagem" aria-label={`Copiar mensagem para ${item.empresaNome}`} onClick={() => copiarTexto(texto, "Mensagem copiada.")}>
+                              <Copy className="h-3.5 w-3.5" />
+                            </Button>
+                            {linkWhatsapp && item.whatsappTelefoneValido !== false && item.whatsappTemConta !== false && (
+                              <a href={`${linkWhatsapp}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener noreferrer" title="Abrir conversa no WhatsApp">
+                                <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0 text-green-700 hover:bg-green-50" aria-label={`Abrir WhatsApp para ${item.empresaNome}`}>
+                                  <MessageCircle className="h-3.5 w-3.5" />
+                                </Button>
+                              </a>
+                            )}
+                            <Button
+                              size="sm" variant={item.mensagemEnviada ? "secondary" : "outline"}
+                              className={`h-7 shrink-0 gap-1 px-1.5 text-[10px] ${item.mensagemEnviada ? "text-green-700" : "text-slate-600"}`}
+                              disabled={atualizarStatusMensagemMutation.isPending}
+                              title={item.mensagemEnviada ? `Enviada${item.mensagemEnviadaPor ? ` por ${item.mensagemEnviadaPor}` : ""}${item.mensagemEnviadaEm ? ` em ${fmtDateTime(item.mensagemEnviadaEm)}` : ""} - clique para reabrir como pendente` : "Marcar como enviada"}
+                              onClick={() => atualizarStatusMensagemMutation.mutate({ mes: relMes, ano: relAno, empresaChave: item.empresaChave, mensagemEnviada: !item.mensagemEnviada })}
+                            >
+                              {item.mensagemEnviada ? <Check className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+                              {item.mensagemEnviada ? "Enviada" : "Pendente"}
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
             </div>
           </>
         )}

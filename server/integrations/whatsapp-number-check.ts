@@ -29,7 +29,7 @@ async function consultarLoteProxybox(numeros: string[]): Promise<Map<string, { e
       method: "POST",
       headers: { apikey: apiKey, "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify({ numbers: numeros }),
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.timeout(90_000),
     });
   } catch {
     throw new Error("Não foi possível consultar a API de validação do WhatsApp.");

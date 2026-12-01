@@ -3111,6 +3111,30 @@ export const guiaFornecedoresCliqueEventos = pgTable("guia_fornecedores_clique_e
 }));
 export type GuiaFornecedoresCliqueEvento = typeof guiaFornecedoresCliqueEventos.$inferSelect;
 
+// Controle compartilhado do relatório mensal: estado do contato SDR e última evidência de WhatsApp.
+export const guiaFornecedoresRelatorioStatus = pgTable("guia_fornecedores_relatorio_status", {
+  id: serial("id").primaryKey(),
+  empresaChave: varchar("empresa_chave", { length: 256 }).notNull(),
+  mes: integer("mes").notNull(),
+  ano: integer("ano").notNull(),
+  mensagemEnviada: boolean("mensagem_enviada").notNull().default(false),
+  mensagemEnviadaEm: timestamp("mensagem_enviada_em"),
+  mensagemEnviadaPor: varchar("mensagem_enviada_por", { length: 128 }),
+  telefoneValidado: varchar("telefone_validado", { length: 20 }),
+  whatsappTelefoneValido: boolean("whatsapp_telefone_valido"),
+  whatsappTemConta: boolean("whatsapp_tem_conta"),
+  whatsappNumero: varchar("whatsapp_numero", { length: 20 }),
+  whatsappFonte: varchar("whatsapp_fonte", { length: 24 }),
+  whatsappDetalhe: varchar("whatsapp_detalhe", { length: 200 }),
+  whatsappVerificadoEm: timestamp("whatsapp_verificado_em"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, t => ({
+  mesEmpresaUq: uniqueIndex("guia_fornecedores_relatorio_status_mes_empresa_uq").on(t.ano, t.mes, t.empresaChave),
+  telefoneIdx: index("guia_fornecedores_relatorio_status_telefone_idx").on(t.telefoneValidado),
+}));
+export type GuiaFornecedoresRelatorioStatus = typeof guiaFornecedoresRelatorioStatus.$inferSelect;
+
 // Uma linha por carregamento da página pública do Guia de Fornecedores — visitanteId é um
 // UUID gerado pelo navegador (localStorage, sem login/IP), só para diferenciar "quantas vezes
 // a página abriu" (COUNT) de "quantas pessoas diferentes abriram" (COUNT DISTINCT visitanteId).

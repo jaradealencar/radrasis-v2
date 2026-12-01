@@ -2,12 +2,13 @@ import crypto from "crypto";
 import { proxyboxWhatsappConfigurado, validarNumerosWhatsapp as consultarNumerosWhatsapp } from "../integrations/whatsapp-number-check";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db/db";
 import {
   historicoOs, guiaFornecedoresCliques, guiaFornecedoresCliqueEventos, guiaFornecedoresVisitas,
-  guiaFornecedoresOverrides, guiaFornecedoresConfig, guiaFornecedoresQuestionarios, municipiosBrasil,
+  guiaFornecedoresOverrides, guiaFornecedoresConfig, guiaFornecedoresQuestionarios, guiaFornecedoresRelatorioStatus, municipiosBrasil,
+  campanhasWhatsappDisparoItens,
 } from "../../drizzle/schema";
 import { isOsNormalDb, normalizeEmpresaKey, isClienteNovoPorRecencia, formatarLinkWhatsApp } from "./performanceComercial";
 import { planoBackfillTelefone, completarTelefonesJanela, janelaValida } from "../sync/telefone-historico";
@@ -20,6 +21,7 @@ import {
 } from "../utils/geolocalizacao";
 import { storagePut } from "../db/storage";
 import { uploadThingToken } from "../_core/uploadthing-token";
+import { normalizarTelefone } from "../../shared/campanhas-whatsapp";
 import {
   ABRANGENCIAS_ATENDIMENTO,
   MODALIDADES_ATENDIMENTO,
@@ -1133,12 +1135,18 @@ export const guiaFornecedoresRouter = router({
     .input(z.object({ mes: z.number().int().min(1).max(12), ano: z.number().int().min(2020).max(2100) }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return { itens: [] as Array<{ empresaNome: string; cidade: string; estado: string; telefone: string | null; whatsappBase: string | null; quantidade: number; vendedor: string | null }> };
+      if (!db) return { itens: [] as Array<{
+        empresaChave: string; empresaNome: string; cidade: string; estado: string;
+        telefone: string | null; whatsappBase: string | null; quantidade: number; vendedor: string | null;
+        mensagemEnviada: boolean; mensagemEnviadaEm: Date | null; mensagemEnviadaPor: string | null;
+        whatsappTelefoneValido: boolean | null; whatsappTemConta: boolean | null; whatsappNumero: string | null;
+        whatsappFonte: string | null; whatsappDetalhe: string | null; whatsappVerificadoEm: Date | null;
+      }> };
 
       const inicio = new Date(input.ano, input.mes - 1, 1, 0, 0, 0);
       const fim = new Date(input.ano, input.mes, 0, 23, 59, 59, 999);
 
-      const [eventos, fornecedores, historicoVendedores] = await Promise.all([
+      const [eventos, fornecedores, historicoVendedores, controles] = await Promise.all([
         db.select().from(guiaFornecedoresCliqueEventos)
           .where(and(gte(guiaFornecedoresCliqueEventos.createdAt, inicio), lte(guiaFornecedoresCliqueEventos.createdAt, fim))),
         carregarFornecedoresCalculados(db),
@@ -1147,10 +1155,15 @@ export const guiaFornecedoresRouter = router({
           dataAprovacao: historicoOs.dataAprovacao, mes: historicoOs.mes, ano: historicoOs.ano,
           tipoOs: historicoOs.tipoOs, status: historicoOs.status,
         }).from(historicoOs),
+        db.select().from(guiaFornecedoresRelatorioStatus).where(and(
+          eq(guiaFornecedoresRelatorioStatus.mes, input.mes),
+          eq(guiaFornecedoresRelatorioStatus.ano, input.ano),
+        )),
       ]);
 
       const infoPorChave = new Map(fornecedores.map(f => [f.chave, f]));
       const ultimoVendedorPorChave = obterUltimoVendedorPorCliente(historicoVendedores);
+      const controlePorChave = new Map(controles.map(controle => [controle.empresaChave, controle]));
       const qtdPorChave = new Map<string, { empresaNome: string; quantidade: number; cidade: string; estado: string }>();
       for (const ev of eventos) {
         const atual = qtdPorChave.get(ev.empresaChave) ?? { empresaNome: ev.empresaNome, quantidade: 0, cidade: ev.cidade || "", estado: ev.estado || "" };
@@ -1161,7 +1174,11 @@ export const guiaFornecedoresRouter = router({
       const itens = [...qtdPorChave.entries()].map(([chave, v]) => {
         const info = infoPorChave.get(chave);
         const telefone = info?.telefone ?? null;
+        const controle = controlePorChave.get(chave);
+        const telefoneCanonico = telefone ? normalizarTelefone(telefone) : null;
+        const validacaoAtual = telefoneCanonico && controle?.telefoneValidado === telefoneCanonico ? controle : null;
         return {
+          empresaChave: chave,
           empresaNome: info?.nome ?? v.empresaNome,
           cidade: info?.cidade || v.cidade,
           estado: info?.estado || v.estado,
@@ -1169,33 +1186,191 @@ export const guiaFornecedoresRouter = router({
           whatsappBase: telefone ? formatarLinkWhatsApp(telefone) : null,
           quantidade: v.quantidade,
           vendedor: ultimoVendedorPorChave.get(chave) ?? null,
+          mensagemEnviada: controle?.mensagemEnviada ?? false,
+          mensagemEnviadaEm: controle?.mensagemEnviadaEm ?? null,
+          mensagemEnviadaPor: controle?.mensagemEnviadaPor ?? null,
+          whatsappTelefoneValido: validacaoAtual?.whatsappTelefoneValido ?? null,
+          whatsappTemConta: validacaoAtual?.whatsappTemConta ?? null,
+          whatsappNumero: validacaoAtual?.whatsappNumero ?? null,
+          whatsappFonte: validacaoAtual?.whatsappFonte ?? null,
+          whatsappDetalhe: validacaoAtual?.whatsappDetalhe ?? null,
+          whatsappVerificadoEm: validacaoAtual?.whatsappVerificadoEm ?? null,
         };
       }).sort((a, b) => b.quantidade - a.quantidade || a.empresaNome.localeCompare(b.empresaNome, "pt-BR"));
 
       return { itens };
     }),
 
-  /** Consulta a existência do WhatsApp sem enviar mensagens. A API externa não oficial é usada
-   * apenas no painel interno do relatório mensal; os resultados não são expostos no site público. */
-  statusValidacaoWhatsapp: protectedProcedure.query(() => ({ configurada: proxyboxWhatsappConfigurado() })),
+  statusValidacaoWhatsapp: protectedProcedure.query(() => ({
+    configurada: proxyboxWhatsappConfigurado(),
+    alternativaCampanhas: true,
+  })),
 
   validarNumerosWhatsapp: protectedProcedure
-    .input(z.object({ telefones: z.array(z.string().trim().min(1).max(40)).min(1).max(100) }))
+    .input(z.object({
+      mes: z.number().int().min(1).max(12),
+      ano: z.number().int().min(2020).max(2100),
+      itens: z.array(z.object({
+        empresaChave: z.string().trim().min(1).max(256),
+        telefone: z.string().trim().min(1).max(40),
+      })).min(1).max(100),
+    }))
     .mutation(async ({ input }) => {
-      if (!proxyboxWhatsappConfigurado()) {
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: "A validação não está configurada. Defina PROXYBOX_WHATSAPP_API_KEY nos segredos do servidor.",
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível." });
+      const chaveTelefone = (telefone: string) => normalizarTelefone(telefone) ?? telefone.replace(/\D/g, "");
+      const verificadoEm = new Date();
+      let resultados: Array<{
+        telefone: string;
+        telefoneValido: boolean;
+        temWhatsapp: boolean | null;
+        numeroWhatsapp: string | null;
+        fonte: "proxybox" | "historico_campanhas";
+        detalhe: string;
+        verificadoEm: string;
+      }>;
+      let aviso: string | null = null;
+
+      if (proxyboxWhatsappConfigurado()) {
+        try {
+          const consulta = await consultarNumerosWhatsapp(input.itens.map(item => item.telefone));
+          resultados = consulta.resultados.map(item => ({
+            ...item,
+            fonte: "proxybox",
+            detalhe: item.temWhatsapp === true ? "Número registrado no WhatsApp." : item.temWhatsapp === false ? "Número não registrado no WhatsApp." : "Consulta sem confirmação.",
+            verificadoEm: consulta.verificadoEm,
+          }));
+        } catch (error) {
+          aviso = error instanceof Error ? error.message : "A API ProxyBox não respondeu; usando o histórico de Campanhas.";
+          resultados = [];
+        }
+      } else {
+        aviso = "ProxyBox sem chave; usando somente o histórico de entregas das Campanhas.";
+        resultados = [];
+      }
+
+      if (resultados.length === 0) {
+        const telefonesValidos = [...new Set(input.itens
+          .map(item => normalizarTelefone(item.telefone))
+          .filter((telefone): telefone is string => !!telefone))];
+        const linhasHistorico = telefonesValidos.length === 0 ? [] : await db.select({
+          telefone: campanhasWhatsappDisparoItens.telefone,
+          status: campanhasWhatsappDisparoItens.status,
+          detalhe: campanhasWhatsappDisparoItens.statusDetalhe,
+          consultadoEm: campanhasWhatsappDisparoItens.statusConsultadoEm,
+          criadoEm: campanhasWhatsappDisparoItens.createdAt,
+        }).from(campanhasWhatsappDisparoItens)
+          .where(inArray(campanhasWhatsappDisparoItens.telefone, telefonesValidos));
+
+        const evidenciaPorTelefone = new Map<string, { temWhatsapp: boolean; detalhe: string; instante: number }>();
+        for (const linha of linhasHistorico) {
+          const telefone = normalizarTelefone(linha.telefone);
+          const status = linha.status?.trim().toUpperCase() ?? "";
+          const detalheCru = linha.detalhe ?? "";
+          const entregue = ["DELIVERED", "READ", "ENTREGUE", "LIDO"].includes(status);
+          const naoRegistrado = ["FAILED", "ERROR", "REJECTED", "FALHOU", "ERRO", "REJEITADO"].includes(status)
+            && /(not registered on whatsapp|not on whatsapp|not a whatsapp user|does not have whatsapp|número não registrado no whatsapp|numero nao registrado no whatsapp)/i.test(detalheCru);
+          if (!telefone || (!entregue && !naoRegistrado)) continue;
+          const instante = (linha.consultadoEm ?? linha.criadoEm).getTime();
+          const atual = evidenciaPorTelefone.get(telefone);
+          if (!atual || instante > atual.instante) {
+            evidenciaPorTelefone.set(telefone, {
+              temWhatsapp: entregue,
+              detalhe: entregue ? (status === "READ" || status === "LIDO" ? "Mensagem lida em uma Campanha." : "Mensagem entregue em uma Campanha.") : "A WTS.Chat informou que o número não está registrado no WhatsApp.",
+              instante,
+            });
+          }
+        }
+
+        resultados = input.itens.map(item => {
+          const telefone = chaveTelefone(item.telefone);
+          const telefoneValido = !!normalizarTelefone(item.telefone);
+          const evidencia = telefoneValido ? evidenciaPorTelefone.get(telefone) : undefined;
+          return {
+            telefone,
+            telefoneValido,
+            temWhatsapp: evidencia?.temWhatsapp ?? null,
+            numeroWhatsapp: null,
+            fonte: "historico_campanhas" as const,
+            detalhe: !telefoneValido ? "Formato de telefone inválido." : evidencia?.detalhe ?? "Sem entrega ou leitura anterior para confirmar este número.",
+            verificadoEm: evidencia ? new Date(evidencia.instante).toISOString() : verificadoEm.toISOString(),
+          };
         });
       }
-      try {
-        return await consultarNumerosWhatsapp(input.telefones);
-      } catch (error) {
-        throw new TRPCError({
-          code: "BAD_GATEWAY",
-          message: error instanceof Error ? error.message : "Não foi possível consultar a API de validação do WhatsApp.",
-        });
-      }
+
+      const resultadoPorTelefone = new Map(resultados.map(item => [item.telefone, item]));
+      const atualizacoes = input.itens.map(item => {
+        const telefone = chaveTelefone(item.telefone);
+        const resultado = resultadoPorTelefone.get(telefone);
+        if (!resultado) throw new TRPCError({ code: "BAD_GATEWAY", message: "A validação não retornou todos os números." });
+        return {
+          empresaChave: item.empresaChave,
+          mes: input.mes,
+          ano: input.ano,
+          telefoneValidado: telefone,
+          whatsappTelefoneValido: resultado.telefoneValido,
+          whatsappTemConta: resultado.temWhatsapp,
+          whatsappNumero: resultado.numeroWhatsapp,
+          whatsappFonte: resultado.fonte,
+          whatsappDetalhe: resultado.detalhe.slice(0, 200),
+          whatsappVerificadoEm: new Date(resultado.verificadoEm),
+          updatedAt: new Date(),
+        };
+      });
+      await db.insert(guiaFornecedoresRelatorioStatus).values(atualizacoes).onConflictDoUpdate({
+        target: [guiaFornecedoresRelatorioStatus.ano, guiaFornecedoresRelatorioStatus.mes, guiaFornecedoresRelatorioStatus.empresaChave],
+        set: {
+          telefoneValidado: sql`excluded.telefone_validado`,
+          whatsappTelefoneValido: sql`excluded.whatsapp_telefone_valido`,
+          whatsappTemConta: sql`excluded.whatsapp_tem_conta`,
+          whatsappNumero: sql`excluded.whatsapp_numero`,
+          whatsappFonte: sql`excluded.whatsapp_fonte`,
+          whatsappDetalhe: sql`excluded.whatsapp_detalhe`,
+          whatsappVerificadoEm: sql`excluded.whatsapp_verificado_em`,
+          updatedAt: sql`excluded.updated_at`,
+        },
+      });
+
+      return {
+        resultados,
+        aviso,
+        confirmados: resultados.filter(item => item.temWhatsapp === true).length,
+        semWhatsapp: resultados.filter(item => item.temWhatsapp === false).length,
+        semEvidencia: resultados.filter(item => item.temWhatsapp === null && item.telefoneValido).length,
+        invalidos: resultados.filter(item => !item.telefoneValido).length,
+      };
+    }),
+
+  atualizarStatusMensagemRelatorio: protectedProcedure
+    .input(z.object({
+      mes: z.number().int().min(1).max(12),
+      ano: z.number().int().min(2020).max(2100),
+      empresaChave: z.string().trim().min(1).max(256),
+      mensagemEnviada: z.boolean(),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível." });
+      const enviadoEm = input.mensagemEnviada ? new Date() : null;
+      const enviadoPor = input.mensagemEnviada ? (ctx.user?.name || ctx.user?.email || "Desconhecido") : null;
+      await db.insert(guiaFornecedoresRelatorioStatus).values({
+        mes: input.mes,
+        ano: input.ano,
+        empresaChave: input.empresaChave,
+        mensagemEnviada: input.mensagemEnviada,
+        mensagemEnviadaEm: enviadoEm,
+        mensagemEnviadaPor: enviadoPor,
+        updatedAt: new Date(),
+      }).onConflictDoUpdate({
+        target: [guiaFornecedoresRelatorioStatus.ano, guiaFornecedoresRelatorioStatus.mes, guiaFornecedoresRelatorioStatus.empresaChave],
+        set: {
+          mensagemEnviada: input.mensagemEnviada,
+          mensagemEnviadaEm: enviadoEm,
+          mensagemEnviadaPor: enviadoPor,
+          updatedAt: new Date(),
+        },
+      });
+      return { ok: true };
     }),
 
   /** Situação do telefone em historico_os, mês a mês (24 meses, ver MESES_BACKFILL_PADRAO), com
