@@ -23,6 +23,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
+  type AbrangenciaAtendimento,
+  type ModalidadeAtendimento,
   PRODUTOS_FORNECEDOR_MENU_INICIAL,
   PRODUTOS_FORNECEDOR_PADRAO,
 } from "@shared/guia-fornecedores";
@@ -48,9 +50,8 @@ export default function QuestionarioFornecedorPublico() {
   // Estados do formulário
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [enviandoLogo, setEnviandoLogo] = useState(false);
-  const [atendeCidadesVizinhas, setAtendeCidadesVizinhas] = useState(false);
-  const [raioKm, setRaioKm] = useState<string>("");
-  const [cidadesAtendidas, setCidadesAtendidas] = useState("");
+  const [abrangenciaAtendimento, setAbrangenciaAtendimento] = useState<AbrangenciaAtendimento>("cidade");
+  const [modalidadeAtendimento, setModalidadeAtendimento] = useState<ModalidadeAtendimento | "">("");
   const [produtos, setProdutos] = useState<string[]>([]);
   const [outrosProdutos, setOutrosProdutos] = useState<string[]>([]);
   const [novoOutroProduto, setNovoOutroProduto] = useState("");
@@ -67,9 +68,8 @@ export default function QuestionarioFornecedorPublico() {
   useEffect(() => {
     if (q) {
       if (q.logoUrl) setLogoUrl(q.logoUrl);
-      setAtendeCidadesVizinhas(q.atendeCidadesVizinhas ?? false);
-      if (q.raioAtendimentoKm) setRaioKm(String(q.raioAtendimentoKm));
-      if (q.cidadesAtendidas) setCidadesAtendidas(q.cidadesAtendidas);
+      setAbrangenciaAtendimento(q.abrangenciaAtendimento ?? (q.atendeCidadesVizinhas ? "raio" : "cidade"));
+      setModalidadeAtendimento(q.modalidadeAtendimento ?? "");
       if (q.produtos && q.produtos.length > 0) {
         setProdutos(q.produtos);
         setMenuProdutosExpandido(q.produtos.some((produto) =>
@@ -154,14 +154,19 @@ export default function QuestionarioFornecedorPublico() {
       toast.error("Por favor, selecione ao menos um produto que sua empresa fabrica.");
       return;
     }
+    if ((abrangenciaAtendimento === "estado" || abrangenciaAtendimento === "brasil") && !modalidadeAtendimento) {
+      toast.error("Informe se você atende com instalação, sem instalação ou das duas formas.");
+      return;
+    }
 
     try {
       await responderMutation.mutateAsync({
         token,
         logoUrl,
-        atendeCidadesVizinhas,
-        raioAtendimentoKm: raioKm ? parseInt(raioKm, 10) : null,
-        cidadesAtendidas: cidadesAtendidas.trim() || null,
+        abrangenciaAtendimento,
+        modalidadeAtendimento: abrangenciaAtendimento === "estado" || abrangenciaAtendimento === "brasil"
+          ? modalidadeAtendimento as ModalidadeAtendimento
+          : null,
         produtos,
         outrosProdutos,
         telefoneContato: telefoneContato.trim() || null,
@@ -323,56 +328,73 @@ export default function QuestionarioFornecedorPublico() {
             </div>
           </div>
 
-          {/* Card 2: Região de Atendimento */}
+          {/* Card 2: Abrangência de Atendimento */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-800">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-blue-100 text-xs font-bold text-blue-700">2</span>
-              Área de atendimento e cidades vizinhas
+              Onde sua empresa atende?
             </h2>
             <p className="mt-1 text-xs text-slate-500">
-              Muitos clientes procuram instaladores ou fabricantes em cidades vizinhas em um raio de até 300 km.
+              Escolha a cobertura para sua empresa em {q.cidade || "sua cidade-base"}{q.estado ? `, ${q.estado}` : ""}.
             </p>
 
-            <div className="mt-4 space-y-3">
-              <label className="flex items-center gap-3 rounded-xl border border-slate-200 p-3 hover:bg-slate-50 cursor-pointer">
-                <Checkbox
-                  checked={atendeCidadesVizinhas}
-                  onCheckedChange={(v) => setAtendeCidadesVizinhas(v === true)}
-                />
-                <div className="text-sm">
-                  <strong className="text-slate-800">Sim, atendemos cidades vizinhas e outras regiões</strong>
-                  <p className="text-xs text-slate-500">
-                    Sua empresa receberá destaque quando clientes das redondezas procurarem parceiros próximos.
-                  </p>
-                </div>
-              </label>
-
-              {atendeCidadesVizinhas && (
-                <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
-                  <div>
-                    <label className="text-xs font-medium text-slate-600">Raio aproximado de atendimento (em km)</label>
-                    <Input
-                      type="number"
-                      placeholder="Ex: 150 (km)"
-                      value={raioKm}
-                      onChange={(e) => setRaioKm(e.target.value)}
-                      className="mt-1 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs font-medium text-slate-600">Principais cidades ou regiões atendidas (opcional)</label>
-                    <Input
-                      placeholder="Ex: Região Metropolitana, Campinas, etc."
-                      value={cidadesAtendidas}
-                      onChange={(e) => setCidadesAtendidas(e.target.value)}
-                      className="mt-1 text-sm"
-                    />
-                  </div>
-                </div>
-              )}
+            <div className="mt-4 space-y-2" role="radiogroup" aria-label="Abrangência de atendimento">
+              {[
+                { value: "cidade", title: `Somente ${q.cidade || "minha cidade"}`, description: "Apareço para clientes que procuram um parceiro na minha cidade-base." },
+                { value: "raio", title: "Cidades em até 300 km", description: "Apareço para clientes da minha cidade e de cidades próximas dentro do raio de 300 km." },
+                { value: "estado", title: `Todo o estado${q.estado ? ` de ${q.estado}` : ""}`, description: "Apareço nas buscas de qualquer cidade do meu estado." },
+                { value: "brasil", title: "Todo o Brasil", description: "Apareço nas buscas de todo o país, depois dos parceiros com cobertura local." },
+              ].map((opcao) => (
+                <label
+                  key={opcao.value}
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${
+                    abrangenciaAtendimento === opcao.value
+                      ? "border-blue-400 bg-blue-50/70"
+                      : "border-slate-200 hover:bg-slate-50"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="abrangenciaAtendimento"
+                    value={opcao.value}
+                    checked={abrangenciaAtendimento === opcao.value}
+                    onChange={() => setAbrangenciaAtendimento(opcao.value as AbrangenciaAtendimento)}
+                    className="mt-1 accent-blue-700"
+                  />
+                  <span className="text-sm">
+                    <strong className="text-slate-800">{opcao.title}</strong>
+                    <span className="mt-0.5 block text-xs text-slate-500">{opcao.description}</span>
+                  </span>
+                </label>
+              ))}
             </div>
-          </div>
 
+            {(abrangenciaAtendimento === "estado" || abrangenciaAtendimento === "brasil") && (
+              <fieldset className="mt-4 rounded-xl border border-blue-200 bg-blue-50/50 p-3">
+                <legend className="px-1 text-sm font-semibold text-slate-800">Como você atende fora da sua cidade?</legend>
+                <p className="mb-2 text-xs text-slate-500">Informe se o cliente recebe instalação junto com o produto.</p>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {[
+                    { value: "com_instalacao", label: "Com instalação" },
+                    { value: "sem_instalacao", label: "Sem instalação (envio)" },
+                    { value: "ambos", label: "Com ou sem instalação" },
+                  ].map((opcao) => (
+                    <label key={opcao.value} className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white p-2 text-xs text-slate-700">
+                      <input
+                        type="radio"
+                        name="modalidadeAtendimento"
+                        value={opcao.value}
+                        checked={modalidadeAtendimento === opcao.value}
+                        onChange={() => setModalidadeAtendimento(opcao.value as ModalidadeAtendimento)}
+                        className="accent-blue-700"
+                      />
+                      {opcao.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+          </div>
           {/* Card 3: Produtos Fabricados */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-800">

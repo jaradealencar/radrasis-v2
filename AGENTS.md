@@ -362,7 +362,7 @@ server/
                        baixa idempotente pelas O.S. e BOM espelhada)
   routes/              rotas REST fora do tRPC: publico-guia-fornecedores.ts (CORS aberto, site
                        espelho: listagem pública, busca por CEP em raio de 300km com cálculo Haversine e fallback dos 2 mais próximos,
-                       questionário público de enriquecimento de parceiros por token com logo, cidades vizinhas e produtos fabricados;
+                       questionário público de enriquecimento de parceiros por token com logo, cidade, raio, estado ou Brasil, modalidade de instalação para coberturas ampliadas; tabela municipios_brasil guarda 5.571 municipios com codigo IBGE, UF e coordenadas para buscas por CEP; produtos fabricados;
                        tabela `guia_fornecedores_questionarios` na migration 0116), campanhas-whatsapp-api.ts (webhooks e worker da fila com chave CAMPANHAS_API_KEY)
                        e price-table-api.ts (export somente-leitura da Tabela de Preços com chave
                        PRICE_TABLE_API_KEY, para o precificador automatizado externo),

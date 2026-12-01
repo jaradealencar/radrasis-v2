@@ -4,6 +4,7 @@ import {
   check,
   date,
   decimal,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -3170,6 +3171,19 @@ export type GuiaFornecedoresConfig = typeof guiaFornecedoresConfig.$inferSelect;
 // Permite ao Daniel enviar um link público para o parceiro enriquecer o perfil:
 // logo PNG, se atende cidades vizinhas, e os produtos que fabrica (letreiro,
 // banner, adesivos, totens, placas, luminosos, PDV, envelopamento, etc.).
+// Catálogo oficial de municípios brasileiros com coordenadas da sede municipal.
+// Usado pelo Guia de Fornecedores para localizar bases e calcular distâncias.
+export const municipiosBrasil = pgTable("municipios_brasil", {
+  codigoIbge: varchar("codigo_ibge", { length: 7 }).primaryKey(),
+  nome: varchar("nome", { length: 128 }).notNull(),
+  uf: varchar("uf", { length: 2 }).notNull(),
+  latitude: doublePrecision("latitude").notNull(),
+  longitude: doublePrecision("longitude").notNull(),
+}, (t) => ({
+  nomeUfIdx: index("municipios_brasil_nome_uf_idx").on(t.uf, t.nome),
+}));
+export type MunicipioBrasil = typeof municipiosBrasil.$inferSelect;
+
 export const guiaFornecedoresQuestionarioStatusEnum = pgEnum("guia_fornecedores_questionario_status", [
   "pendente",
   "enviado",

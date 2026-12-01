@@ -7,19 +7,25 @@ import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db/db";
 import {
   historicoOs, guiaFornecedoresCliques, guiaFornecedoresCliqueEventos, guiaFornecedoresVisitas,
-  guiaFornecedoresOverrides, guiaFornecedoresConfig, guiaFornecedoresQuestionarios,
+  guiaFornecedoresOverrides, guiaFornecedoresConfig, guiaFornecedoresQuestionarios, municipiosBrasil,
 } from "../../drizzle/schema";
 import { isOsNormalDb, normalizeEmpresaKey, isClienteNovoPorRecencia, formatarLinkWhatsApp } from "./performanceComercial";
 import { planoBackfillTelefone, completarTelefonesJanela, janelaValida } from "../sync/telefone-historico";
 import {
   obterCoordenadasMunicipio,
+  normalizarChaveMunicipio,
   calcularDistanciaHaversineKm,
   consultarDadosCep,
   type ResultadoConsultaCep,
 } from "../utils/geolocalizacao";
 import { storagePut } from "../db/storage";
 import { uploadThingToken } from "../_core/uploadthing-token";
-import { MUNICIPIOS_MS } from "../data/municipios-ms";
+import {
+  ABRANGENCIAS_ATENDIMENTO,
+  MODALIDADES_ATENDIMENTO,
+  type AbrangenciaAtendimento,
+  type ModalidadeAtendimento,
+} from "../../shared/guia-fornecedores";
 
 /**
  * Guia de Fornecedores — página pública (sem login) que indica a consumidor final os clientes
@@ -95,6 +101,73 @@ function titleCase(s: string): string {
 }
 function chaveSemAcento(s: string): string {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+const COBERTURAS_PERSISTIDAS: Record<Exclude<AbrangenciaAtendimento, "cidade" | "raio">, Record<ModalidadeAtendimento, string>> = {
+  estado: {
+    com_instalacao: "__guia_estado_com_instalacao__",
+    sem_instalacao: "__guia_estado_sem_instalacao__",
+    ambos: "__guia_estado_ambos__",
+  },
+  brasil: {
+    com_instalacao: "__guia_brasil_com_instalacao__",
+    sem_instalacao: "__guia_brasil_sem_instalacao__",
+    ambos: "__guia_brasil_ambos__",
+  },
+};
+
+function lerCoberturaPersistida(cidadesAtendidas: string | null | undefined): {
+  abrangenciaAtendimento: AbrangenciaAtendimento | null;
+  modalidadeAtendimento: ModalidadeAtendimento | null;
+} {
+  const texto = chaveSemAcento(cidadesAtendidas ?? "");
+  for (const abrangencia of ["estado", "brasil"] as const) {
+    for (const modalidade of MODALIDADES_ATENDIMENTO) {
+      if (texto === chaveSemAcento(COBERTURAS_PERSISTIDAS[abrangencia][modalidade])) {
+        return { abrangenciaAtendimento: abrangencia, modalidadeAtendimento: modalidade };
+      }
+    }
+  }
+  if (texto === "todascidadesdoms" || texto === "todascidadesdematogrossodosul") {
+    return { abrangenciaAtendimento: "estado", modalidadeAtendimento: "ambos" };
+  }
+  return { abrangenciaAtendimento: null, modalidadeAtendimento: null };
+}
+
+function obterAbrangenciaAtendimento(
+  questionario: { atendeCidadesVizinhas?: boolean | null; cidadesAtendidas?: string | null } | null | undefined,
+): AbrangenciaAtendimento {
+  const persistida = lerCoberturaPersistida(questionario?.cidadesAtendidas);
+  if (persistida.abrangenciaAtendimento) return persistida.abrangenciaAtendimento;
+  return questionario?.atendeCidadesVizinhas ? "raio" : "cidade";
+}
+
+function obterModalidadeAtendimento(
+  questionario: { cidadesAtendidas?: string | null } | null | undefined,
+): ModalidadeAtendimento | null {
+  return lerCoberturaPersistida(questionario?.cidadesAtendidas).modalidadeAtendimento;
+}
+
+function textoCidadesAtendidas(questionario: { cidadesAtendidas?: string | null } | null | undefined): string | null {
+  if (!questionario?.cidadesAtendidas || lerCoberturaPersistida(questionario.cidadesAtendidas).abrangenciaAtendimento) return null;
+  return questionario.cidadesAtendidas;
+}
+
+function salvarCamposAbrangencia(
+  abrangencia: AbrangenciaAtendimento,
+  modalidade: ModalidadeAtendimento | null | undefined,
+): { atendeCidadesVizinhas: boolean; raioAtendimentoKm: number | null; cidadesAtendidas: string | null } {
+  if (abrangencia === "raio") {
+    return { atendeCidadesVizinhas: true, raioAtendimentoKm: 300, cidadesAtendidas: null };
+  }
+  if (abrangencia === "estado" || abrangencia === "brasil") {
+    return {
+      atendeCidadesVizinhas: false,
+      raioAtendimentoKm: null,
+      cidadesAtendidas: COBERTURAS_PERSISTIDAS[abrangencia][modalidade ?? "ambos"],
+    };
+  }
+  return { atendeCidadesVizinhas: false, raioAtendimentoKm: null, cidadesAtendidas: null };
 }
 
 const ESTADOS_NOME: Record<string, string> = {
@@ -283,6 +356,9 @@ export interface FornecedorGuia {
   whatsapp: string | null;
   cidadeBase?: string;
   estadoBase?: string;
+  abrangenciaAtendimento?: AbrangenciaAtendimento;
+  modalidadeAtendimento?: ModalidadeAtendimento | null;
+  /** Compatibilidade com consumidores antigos do site que só conhecem a cobertura de MS. */
   atendeTodoMs?: boolean;
   /** true = fornecedor com mais pedidos na cidade nos últimos 12 meses ("mais procurada"),
    * exibido em destaque (troféu, topo da lista). Só marcado quando há 2+ fornecedores na
@@ -331,6 +407,8 @@ export interface FornecedorProximoGuia {
   mesmaCidade: boolean;
   // Campos enriquecidos pelo questionário de parceiros:
   logoUrl?: string | null;
+  abrangenciaAtendimento?: AbrangenciaAtendimento;
+  modalidadeAtendimento?: ModalidadeAtendimento | null;
   atendeCidadesVizinhas?: boolean;
   raioAtendimentoKm?: number | null;
   cidadesAtendidas?: string | null;
@@ -354,6 +432,8 @@ export interface ResultadoBuscaCepGuia {
   raioMaximoKm: number;
   houveNoRaio: boolean;
   totalNoRaio: number;
+  houveCorrespondencia: boolean;
+  totalCorrespondencias: number;
   fornecedores: FornecedorProximoGuia[];
 }
 
@@ -411,9 +491,11 @@ export function dadosPerfilFornecedorPublico(
 
   return {
     logoUrl: questionario?.logoUrl ?? null,
+    abrangenciaAtendimento: obterAbrangenciaAtendimento(questionario),
+    modalidadeAtendimento: obterModalidadeAtendimento(questionario),
     atendeCidadesVizinhas: questionario?.atendeCidadesVizinhas ?? false,
     raioAtendimentoKm: questionario?.raioAtendimentoKm ?? null,
-    cidadesAtendidas: questionario?.cidadesAtendidas ?? null,
+    cidadesAtendidas: textoCidadesAtendidas(questionario),
     produtos: parseJsonArraySafe(questionario?.produtos),
     outrosProdutos: parseJsonArraySafe(questionario?.outrosProdutos),
     telefoneContato: questionario?.telefoneContato ?? null,
@@ -440,7 +522,8 @@ export function calcularFornecedoresPorProximidade(
   mensagemWhatsapp: string,
   raioKm = 300,
   questionariosMap: Map<string, any> = new Map(),
-): { fornecedores: FornecedorProximoGuia[]; houveNoRaio: boolean; totalNoRaio: number } {
+  coordenadasMunicipios?: MapaCoordenadasMunicipios,
+): { fornecedores: FornecedorProximoGuia[]; houveNoRaio: boolean; totalNoRaio: number; houveCorrespondencia: boolean; totalCorrespondencias: number } {
   const comLocal = fornecedores.filter(f => f.estado && f.cidade);
 
   // Determina quem tem destaque por cidade para manter a mesma coerência
@@ -476,7 +559,8 @@ export function calcularFornecedoresPorProximidade(
   const ufClienteNorm = cliente.uf.toUpperCase().trim();
 
   for (const f of comLocal) {
-    const coords = obterCoordenadasMunicipio(f.cidade, f.estado);
+    const coords = coordenadasMunicipios?.get(normalizarChaveMunicipio(f.cidade, f.estado))
+      ?? obterCoordenadasMunicipio(f.cidade, f.estado);
     if (!coords) continue;
 
     const distanciaKm = calcularDistanciaHaversineKm(cliente.lat, cliente.lng, coords.lat, coords.lng);
@@ -510,17 +594,49 @@ export function calcularFornecedoresPorProximidade(
     return a.nome.localeCompare(b.nome, "pt-BR");
   });
 
-  const dentroDoRaio = listaComDistancia.filter(f => f.distanciaKm <= raioKm);
   const semInternos = (f: typeof listaComDistancia[number]): FornecedorProximoGuia => {
     const { pedidosJanela, destaqueForcado, ...pub } = f;
     return pub;
   };
 
-  if (dentroDoRaio.length > 0) {
+  const correspondencias = listaComDistancia.filter((f) => {
+    const abrangencia = f.abrangenciaAtendimento ?? "cidade";
+    if (abrangencia === "brasil") return true;
+    if (abrangencia === "estado") return f.estado === ufClienteNorm;
+    if (abrangencia === "raio") {
+      return f.distanciaKm <= Math.min(raioKm, f.raioAtendimentoKm ?? 300);
+    }
+    return f.mesmaCidade;
+  });
+
+  const prioridade = (f: typeof listaComDistancia[number]) => {
+    if (f.abrangenciaAtendimento === "brasil") return 3;
+    if (f.mesmaCidade) return 0;
+    if (f.abrangenciaAtendimento === "raio") return 1;
+    if (f.abrangenciaAtendimento === "estado") return 2;
+    return 4;
+  };
+  correspondencias.sort((a, b) => {
+    const ordem = prioridade(a) - prioridade(b);
+    if (ordem !== 0) return ordem;
+    if (a.distanciaKm !== b.distanciaKm) return a.distanciaKm - b.distanciaKm;
+    if (a.destaque && !b.destaque) return -1;
+    if (!a.destaque && b.destaque) return 1;
+    if (b.pedidosJanela !== a.pedidosJanela) return b.pedidosJanela - a.pedidosJanela;
+    return a.nome.localeCompare(b.nome, "pt-BR");
+  });
+
+  const dentroDoRaio = correspondencias.filter(f =>
+    f.abrangenciaAtendimento !== "brasil" && f.distanciaKm <= raioKm
+  );
+
+  if (correspondencias.length > 0) {
     return {
-      houveNoRaio: true,
+      houveNoRaio: dentroDoRaio.length > 0,
       totalNoRaio: dentroDoRaio.length,
-      fornecedores: dentroDoRaio.map(semInternos),
+      houveCorrespondencia: true,
+      totalCorrespondencias: correspondencias.length,
+      fornecedores: correspondencias.map(semInternos),
     };
   }
 
@@ -530,6 +646,8 @@ export function calcularFornecedoresPorProximidade(
   return {
     houveNoRaio: false,
     totalNoRaio: 0,
+    houveCorrespondencia: false,
+    totalCorrespondencias: 0,
     fornecedores: doisMaisProximos.map(semInternos),
   };
 }
@@ -549,10 +667,18 @@ export function calcularFornecedoresPorProximidade(
  *     topo não marca ninguém (não dá para eleger "a mais procurada" sem dado que desempate),
  *     mas a lista continua ordenada por pedidos mesmo assim. */
 export function ordenarComDestaque(lista: Array<FornecedorGuia & { pedidosJanela: number; destaqueForcado: boolean }>): FornecedorGuia[] {
-  const porPedidos = [...lista].sort((a, b) => b.pedidosJanela - a.pedidosJanela || a.nome.localeCompare(b.nome, "pt-BR"));
+  const nacionais = lista
+    .filter(f => f.abrangenciaAtendimento === "brasil")
+    .sort((a, b) => b.pedidosJanela - a.pedidosJanela || a.nome.localeCompare(b.nome, "pt-BR"));
+  const porPedidos = lista
+    .filter(f => f.abrangenciaAtendimento !== "brasil")
+    .sort((a, b) => b.pedidosJanela - a.pedidosJanela || a.nome.localeCompare(b.nome, "pt-BR"));
   const semInternos = (f: (typeof porPedidos)[number]) => { const { pedidosJanela, destaqueForcado, ...pub } = f; return pub; };
+  const semInternosNacional = (f: (typeof nacionais)[number]) => { const { pedidosJanela, destaqueForcado, ...pub } = f; return pub; };
   const forcados = porPedidos.filter(f => f.destaqueForcado);
-  if (porPedidos.length < 2 && forcados.length === 0) return porPedidos.map(semInternos);
+  if (porPedidos.length < 2 && forcados.length === 0) {
+    return [...porPedidos.map(semInternos), ...nacionais.map(semInternosNacional)];
+  }
   const vencedor = forcados.length > 0
     ? [...forcados].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))[0]
     : (() => {
@@ -560,10 +686,14 @@ export function ordenarComDestaque(lista: Array<FornecedorGuia & { pedidosJanela
         const lideres = porPedidos.filter(f => f.pedidosJanela === maxPedidos);
         return maxPedidos > 0 && lideres.length === 1 ? lideres[0] : null;
       })();
-  if (!vencedor) return porPedidos.map(semInternos);
+  if (!vencedor) return [...porPedidos.map(semInternos), ...nacionais.map(semInternosNacional)];
 
   const resto = porPedidos.filter(f => f !== vencedor);
-  return [{ ...semInternos(vencedor), destaque: true }, ...resto.map(semInternos)];
+  return [
+    { ...semInternos(vencedor), destaque: true },
+    ...resto.map(semInternos),
+    ...nacionais.map(semInternosNacional),
+  ];
 }
 
 /** Agrupa por estado > cidade (unificando grafias com/sem acento da mesma cidade) e monta o
@@ -573,6 +703,7 @@ export function agruparPorEstadoCidade(
   fornecedores: FornecedorCalculado[],
   mensagemWhatsapp: string,
   questionariosMap: Map<string, any> = new Map(),
+  coordenadasMunicipios?: MapaCoordenadasMunicipios,
 ): GuiaFornecedoresResultado {
   const comLocal = fornecedores.filter(f => f.estado);
 
@@ -605,7 +736,7 @@ export function agruparPorEstadoCidade(
       ...perfilPublico,
       cidadeBase: f.cidadeBase,
       estadoBase: f.estadoBase,
-      atendeTodoMs: f.estado === "MS" && temCoberturaEstadualMs(q?.cidadesAtendidas) ? true : undefined,
+      atendeTodoMs: f.estado === "MS" && perfilPublico.abrangenciaAtendimento === "estado" ? true : undefined,
       pedidosJanela: f.pedidosJanela,
       destaqueForcado: f.destaqueForcado,
     });
@@ -615,7 +746,8 @@ export function agruparPorEstadoCidade(
   const estados: EstadoGuia[] = ufsOrdenadas.map(uf => {
     const porCidade = porEstado.get(uf)!;
     const cidades: CidadeGuia[] = [...porCidade.keys()].sort((a, b) => a.localeCompare(b, "pt-BR")).map(cidade => {
-      const coords = obterCoordenadasMunicipio(cidade, uf);
+      const coords = coordenadasMunicipios?.get(normalizarChaveMunicipio(cidade, uf))
+        ?? obterCoordenadasMunicipio(cidade, uf);
       return {
         cidade,
         lat: coords?.lat ?? null,
@@ -634,20 +766,68 @@ export function agruparPorEstadoCidade(
   };
 }
 
-function temCoberturaEstadualMs(cidadesAtendidas: string | null | undefined): boolean {
-  const texto = chaveSemAcento(cidadesAtendidas ?? "");
-  return texto === "todasascidadesdoms" || texto === "todasascidadesdematogrossodosul";
-}
-
-function expandirCoberturaEstadualMs(
+function expandirCoberturasDeclaradas(
   fornecedores: FornecedorCalculado[],
   questionariosMap: Map<string, any>,
 ): FornecedorCalculado[] {
+  const destinos = new Map<string, { cidade: string; estado: string }>();
+  for (const fornecedor of fornecedores) {
+    if (!fornecedor.cidade || !fornecedor.estado) continue;
+    destinos.set(
+      `${fornecedor.estado.toUpperCase()}|${chaveSemAcento(fornecedor.cidade)}`,
+      { cidade: fornecedor.cidade, estado: fornecedor.estado.toUpperCase() },
+    );
+  }
+
   return fornecedores.flatMap(f => {
     const questionario = questionariosMap.get(f.chave);
-    if (f.estado !== "MS" || !temCoberturaEstadualMs(questionario?.cidadesAtendidas)) return [f];
-    return MUNICIPIOS_MS.map(cidade => ({ ...f, cidade, cidadeBase: f.cidade, estadoBase: f.estado }));
+    const abrangencia = obterAbrangenciaAtendimento(questionario);
+    if (abrangencia !== "estado" && abrangencia !== "brasil") return [f];
+
+    const cidadesDestino = [...destinos.values()].filter(destino =>
+      abrangencia === "brasil" || destino.estado === f.estado.toUpperCase()
+    );
+    if (cidadesDestino.length === 0) return [f];
+
+    return cidadesDestino.map(destino => ({
+      ...f,
+      cidade: destino.cidade,
+      estado: destino.estado,
+      cidadeBase: f.cidade,
+      estadoBase: f.estado,
+    }));
   });
+}
+
+type MapaCoordenadasMunicipios = Map<string, { lat: number; lng: number }>;
+let cacheMapaMunicipios: { expiresAt: number; value: MapaCoordenadasMunicipios } | null = null;
+let carregamentoMapaMunicipios: Promise<MapaCoordenadasMunicipios> | null = null;
+
+async function carregarMapaCoordenadasMunicipios(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+): Promise<MapaCoordenadasMunicipios> {
+  if (cacheMapaMunicipios && cacheMapaMunicipios.expiresAt > Date.now()) return cacheMapaMunicipios.value;
+  if (!carregamentoMapaMunicipios) {
+    carregamentoMapaMunicipios = db.select({
+      nome: municipiosBrasil.nome,
+      uf: municipiosBrasil.uf,
+      latitude: municipiosBrasil.latitude,
+      longitude: municipiosBrasil.longitude,
+    }).from(municipiosBrasil).then((rows) => {
+      const mapa = new Map(rows.map(row => [
+        normalizarChaveMunicipio(row.nome, row.uf),
+        { lat: Number(row.latitude), lng: Number(row.longitude) },
+      ]));
+      cacheMapaMunicipios = { value: mapa, expiresAt: Date.now() + 30 * 60 * 1000 };
+      return mapa;
+    }).catch((error) => {
+      carregamentoMapaMunicipios = null;
+      throw error;
+    });
+  }
+  const mapa = await carregamentoMapaMunicipios;
+  carregamentoMapaMunicipios = null;
+  return mapa;
 }
 
 async function obterMensagemWhatsapp(db: NonNullable<Awaited<ReturnType<typeof getDb>>>): Promise<string> {
@@ -720,12 +900,13 @@ async function montarGuia(): Promise<GuiaFornecedoresResultado> {
   const db = await getDb();
   if (!db) return { geradoEm: new Date().toISOString(), totalFornecedores: 0, estados: [] };
 
-  const [fornecedores, mensagemWhatsapp, qMap] = await Promise.all([
+  const [fornecedores, mensagemWhatsapp, qMap, coordenadasMunicipios] = await Promise.all([
     carregarFornecedoresCalculados(db),
     obterMensagemWhatsapp(db),
     carregarQuestionariosMap(db),
+    carregarMapaCoordenadasMunicipios(db),
   ]);
-  return agruparPorEstadoCidade(expandirCoberturaEstadualMs(fornecedores, qMap), mensagemWhatsapp, qMap);
+  return agruparPorEstadoCidade(expandirCoberturasDeclaradas(fornecedores, qMap), mensagemWhatsapp, qMap, coordenadasMunicipios);
 }
 
 export const guiaFornecedoresRouter = router({
@@ -742,14 +923,6 @@ export const guiaFornecedoresRouter = router({
       raioKm: z.number().int().min(10).max(2000).default(300),
     }))
     .query(async ({ input }) => {
-      const dadosCep = await consultarDadosCep(input.cep);
-      if (!dadosCep) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Não foi possível localizar o CEP informado. Verifique os números digitados.",
-        });
-      }
-
       const db = await getDb();
       if (!db) {
         throw new TRPCError({
@@ -758,6 +931,17 @@ export const guiaFornecedoresRouter = router({
         });
       }
 
+      const coordenadasMunicipios = await carregarMapaCoordenadasMunicipios(db);
+      const dadosCep = await consultarDadosCep(input.cep, (cidade, uf) =>
+        coordenadasMunicipios.get(normalizarChaveMunicipio(cidade, uf))
+          ?? obterCoordenadasMunicipio(cidade, uf)
+      );
+      if (!dadosCep) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Não foi possível localizar o CEP informado. Verifique os números digitados.",
+        });
+      }
       const [fornecedores, mensagemWhatsapp, qMap] = await Promise.all([
         carregarFornecedoresCalculados(db),
         obterMensagemWhatsapp(db),
@@ -774,7 +958,8 @@ export const guiaFornecedoresRouter = router({
         },
         mensagemWhatsapp,
         input.raioKm,
-        qMap
+        qMap,
+        coordenadasMunicipios,
       );
 
       return {
@@ -782,6 +967,8 @@ export const guiaFornecedoresRouter = router({
         raioMaximoKm: input.raioKm,
         houveNoRaio: resultado.houveNoRaio,
         totalNoRaio: resultado.totalNoRaio,
+        houveCorrespondencia: resultado.houveCorrespondencia,
+        totalCorrespondencias: resultado.totalCorrespondencias,
         fornecedores: resultado.fornecedores,
       };
     }),
@@ -1127,9 +1314,11 @@ export const guiaFornecedoresRouter = router({
         token: q?.token ?? "",
         status: (q?.status ?? "pendente") as "pendente" | "enviado" | "preenchido",
         logoUrl: q?.logoUrl ?? null,
+        abrangenciaAtendimento: obterAbrangenciaAtendimento(q),
+        modalidadeAtendimento: obterModalidadeAtendimento(q),
         atendeCidadesVizinhas: q?.atendeCidadesVizinhas ?? false,
         raioAtendimentoKm: q?.raioAtendimentoKm ?? null,
-        cidadesAtendidas: q?.cidadesAtendidas ?? null,
+        cidadesAtendidas: textoCidadesAtendidas(q),
         produtos,
         outrosProdutos,
         telefoneContato: q?.telefoneContato ?? f.telefone,
@@ -1180,7 +1369,9 @@ export const guiaFornecedoresRouter = router({
     .input(z.object({
       empresaChave: z.string().trim().min(1),
       logoUrl: z.string().nullable().optional(),
-      atendeCidadesVizinhas: z.boolean(),
+      abrangenciaAtendimento: z.enum(ABRANGENCIAS_ATENDIMENTO).optional(),
+      modalidadeAtendimento: z.enum(MODALIDADES_ATENDIMENTO).nullable().optional(),
+      atendeCidadesVizinhas: z.boolean().optional(),
       raioAtendimentoKm: z.number().int().min(0).max(2000).nullable().optional(),
       cidadesAtendidas: z.string().nullable().optional(),
       produtos: z.array(z.string()),
@@ -1196,12 +1387,15 @@ export const guiaFornecedoresRouter = router({
       const db = await getDb();
       if (!db) throw new Error("DB indisponível");
       const agora = new Date();
+      const abrangencia = input.abrangenciaAtendimento ?? obterAbrangenciaAtendimento(input);
+      const modalidade = input.modalidadeAtendimento ?? obterModalidadeAtendimento(input);
+      if ((abrangencia === "estado" || abrangencia === "brasil") && !modalidade) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione a modalidade de instalação do parceiro." });
+      }
       await db.update(guiaFornecedoresQuestionarios)
         .set({
           logoUrl: input.logoUrl || null,
-          atendeCidadesVizinhas: input.atendeCidadesVizinhas,
-          raioAtendimentoKm: input.raioAtendimentoKm ?? null,
-          cidadesAtendidas: input.cidadesAtendidas || null,
+          ...salvarCamposAbrangencia(abrangencia, modalidade),
           produtos: JSON.stringify(input.produtos),
           outrosProdutos: JSON.stringify(input.outrosProdutos ?? []),
           telefoneContato: input.telefoneContato || null,
@@ -1245,9 +1439,11 @@ export const guiaFornecedoresRouter = router({
         token: q.token,
         status: q.status,
         logoUrl: q.logoUrl,
+        abrangenciaAtendimento: obterAbrangenciaAtendimento(q),
+        modalidadeAtendimento: obterModalidadeAtendimento(q),
         atendeCidadesVizinhas: q.atendeCidadesVizinhas,
         raioAtendimentoKm: q.raioAtendimentoKm,
-        cidadesAtendidas: q.cidadesAtendidas,
+        cidadesAtendidas: textoCidadesAtendidas(q),
         produtos: parseJsonArraySafe(q.produtos),
         outrosProdutos: parseJsonArraySafe(q.outrosProdutos),
         telefoneContato: q.telefoneContato ?? achado?.telefone ?? null,
@@ -1264,7 +1460,9 @@ export const guiaFornecedoresRouter = router({
     .input(z.object({
       token: z.string().trim().min(8),
       logoUrl: z.string().nullable().optional(),
-      atendeCidadesVizinhas: z.boolean(),
+      abrangenciaAtendimento: z.enum(ABRANGENCIAS_ATENDIMENTO).optional(),
+      modalidadeAtendimento: z.enum(MODALIDADES_ATENDIMENTO).nullable().optional(),
+      atendeCidadesVizinhas: z.boolean().optional(),
       raioAtendimentoKm: z.number().int().min(0).max(2000).nullable().optional(),
       cidadesAtendidas: z.string().nullable().optional(),
       produtos: z.array(z.string()),
@@ -1288,12 +1486,15 @@ export const guiaFornecedoresRouter = router({
       }
 
       const agora = new Date();
+      const abrangencia = input.abrangenciaAtendimento ?? obterAbrangenciaAtendimento(input);
+      const modalidade = input.modalidadeAtendimento ?? obterModalidadeAtendimento(input);
+      if ((abrangencia === "estado" || abrangencia === "brasil") && !modalidade) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione a modalidade de instalação do parceiro." });
+      }
       await db.update(guiaFornecedoresQuestionarios)
         .set({
           logoUrl: input.logoUrl || q.logoUrl || null,
-          atendeCidadesVizinhas: input.atendeCidadesVizinhas,
-          raioAtendimentoKm: input.raioAtendimentoKm ?? null,
-          cidadesAtendidas: input.cidadesAtendidas || null,
+          ...salvarCamposAbrangencia(abrangencia, modalidade),
           produtos: JSON.stringify(input.produtos),
           outrosProdutos: JSON.stringify(input.outrosProdutos ?? []),
           telefoneContato: input.telefoneContato || null,

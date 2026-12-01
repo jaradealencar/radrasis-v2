@@ -56,6 +56,11 @@ export interface ResultadoConsultaCep {
   lng: number;
 }
 
+export type ResolverCoordenadasMunicipio = (
+  cidade: string,
+  uf: string,
+) => { lat: number; lng: number } | null | Promise<{ lat: number; lng: number } | null>;
+
 // Cache em memória para evitar chamadas de rede repetidas para o mesmo CEP
 const cacheCep = new Map<string, ResultadoConsultaCep>();
 
@@ -63,7 +68,10 @@ const cacheCep = new Map<string, ResultadoConsultaCep>();
  * Consulta os dados e as coordenadas de um CEP brasileiro.
  * Usa BrasilAPI (com fallback para ViaCEP + mapa de coordenadas IBGE).
  */
-export async function consultarDadosCep(cepBruto: string): Promise<ResultadoConsultaCep | null> {
+export async function consultarDadosCep(
+  cepBruto: string,
+  resolverCoordenadas: ResolverCoordenadasMunicipio = obterCoordenadasMunicipio,
+): Promise<ResultadoConsultaCep | null> {
   const digitos = (cepBruto || "").replace(/\D/g, "");
   if (digitos.length !== 8) return null;
 
@@ -90,7 +98,7 @@ export async function consultarDadosCep(cepBruto: string): Promise<ResultadoCons
       let lng = parseFloat(data.location?.coordinates?.longitude);
 
       if (isNaN(lat) || isNaN(lng) || (lat === 0 && lng === 0)) {
-        const coordsCidade = obterCoordenadasMunicipio(cidade, uf);
+        const coordsCidade = await resolverCoordenadas(cidade, uf);
         if (coordsCidade) {
           lat = coordsCidade.lat;
           lng = coordsCidade.lng;
@@ -128,7 +136,7 @@ export async function consultarDadosCep(cepBruto: string): Promise<ResultadoCons
       if (!data.erro) {
         const cidade = String(data.localidade || "").trim();
         const uf = String(data.uf || "").trim().toUpperCase();
-        const coordsCidade = obterCoordenadasMunicipio(cidade, uf);
+        const coordsCidade = await resolverCoordenadas(cidade, uf);
 
         if (cidade && uf && coordsCidade) {
           const resultado: ResultadoConsultaCep = {

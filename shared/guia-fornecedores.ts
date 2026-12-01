@@ -30,10 +30,41 @@ export const PRODUTOS_FORNECEDOR_PADRAO = [
 
 export const PRODUTOS_FORNECEDOR_MENU_INICIAL = 11;
 
+export const ABRANGENCIAS_ATENDIMENTO = ["cidade", "raio", "estado", "brasil"] as const;
+export type AbrangenciaAtendimento = typeof ABRANGENCIAS_ATENDIMENTO[number];
+
+export const MODALIDADES_ATENDIMENTO = ["com_instalacao", "sem_instalacao", "ambos"] as const;
+export type ModalidadeAtendimento = typeof MODALIDADES_ATENDIMENTO[number];
+
+export function rotuloAbrangenciaAtendimento(
+  abrangencia: AbrangenciaAtendimento | null | undefined,
+  uf?: string | null,
+): string {
+  switch (abrangencia) {
+    case "raio": return "Cidade e raio de 300 km";
+    case "estado": return uf ? `Todo o estado (${uf})` : "Todo o estado";
+    case "brasil": return "Todo o Brasil";
+    default: return "Somente a própria cidade";
+  }
+}
+
+export function rotuloModalidadeAtendimento(
+  modalidade: ModalidadeAtendimento | null | undefined,
+): string | null {
+  switch (modalidade) {
+    case "com_instalacao": return "Com instalação";
+    case "sem_instalacao": return "Sem instalação";
+    case "ambos": return "Com ou sem instalação";
+    default: return null;
+  }
+}
+
 export type ProdutoFornecedorId = typeof PRODUTOS_FORNECEDOR_PADRAO[number]["id"];
 
 export interface PerfilFornecedorEnriquecido {
   logoUrl?: string | null;
+  abrangenciaAtendimento?: AbrangenciaAtendimento;
+  modalidadeAtendimento?: ModalidadeAtendimento | null;
   atendeCidadesVizinhas: boolean;
   raioAtendimentoKm?: number | null;
   cidadesAtendidas?: string | null;

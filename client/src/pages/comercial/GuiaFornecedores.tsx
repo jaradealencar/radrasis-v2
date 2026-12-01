@@ -36,6 +36,8 @@ import { fmtDateTime, MESES } from "@/lib/format";
 import {
   PRODUTOS_FORNECEDOR_MENU_INICIAL,
   PRODUTOS_FORNECEDOR_PADRAO,
+  rotuloAbrangenciaAtendimento,
+  rotuloModalidadeAtendimento,
 } from "@shared/guia-fornecedores";
 
 // Site espelho (projeto Vercel separado, "guia-letreiros-express").
@@ -72,16 +74,6 @@ function numeroComDdi(tel: string): string {
   const digitos = tel.replace(/\D/g, "");
   const numero = digitos.length >= 12 && digitos.startsWith("55") ? digitos : `55${digitos}`;
   return `+${numero}`;
-}
-
-function atendeTodoMs(cidadesAtendidas?: string | null): boolean {
-  const texto = (cidadesAtendidas ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-  return texto === "todas as cidades do ms" || texto === "todas as cidades do mato grosso do sul";
 }
 
 const CHAVE_VALIDACAO_WHATSAPP = "guia-fornecedores-validacao-whatsapp-v1";
@@ -499,7 +491,7 @@ export default function GuiaFornecedores() {
                       <TableHead className="px-1 py-2 whitespace-normal">Empresa</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal">Localização</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal">Convite / status</TableHead>
-                      <TableHead className="px-1 py-2 whitespace-normal">Atende Vizinhas?</TableHead>
+                      <TableHead className="px-1 py-2 whitespace-normal">Cobertura</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal">Produtos que Fabrica</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal text-right">Ações</TableHead>
                     </TableRow>
@@ -569,13 +561,14 @@ export default function GuiaFornecedores() {
                           </TableCell>
 
                           <TableCell className="min-w-0 whitespace-normal px-1 py-2">
-                            {p.atendeCidadesVizinhas ? (
-                              <Badge variant="outline" className="border-green-300 text-green-700">
-                                Sim {p.raioAtendimentoKm ? `(${p.raioAtendimentoKm}km)` : ""}
+                            <>
+                              <Badge variant="outline" className={p.abrangenciaAtendimento === "brasil" ? "border-violet-300 text-violet-700" : "border-green-300 text-green-700"}>
+                                {rotuloAbrangenciaAtendimento(p.abrangenciaAtendimento, p.estado)}
                               </Badge>
-                            ) : (
-                              <span className="text-slate-400 text-[11px]">Não</span>
-                            )}
+                              {rotuloModalidadeAtendimento(p.modalidadeAtendimento) && (
+                                <div className="mt-1 text-[10px] text-slate-500">{rotuloModalidadeAtendimento(p.modalidadeAtendimento)}</div>
+                              )}
+                            </>
                           </TableCell>
 
                           <TableCell className="min-w-0 max-w-[260px] break-words whitespace-normal px-1 py-2">
@@ -1070,14 +1063,21 @@ export default function GuiaFornecedores() {
 
         {resultadoCep && (
           <div className="space-y-3">
-            <div className={`p-3 rounded-lg border text-xs ${resultadoCep.houveNoRaio ? "bg-blue-50 border-blue-200 text-blue-900" : "bg-amber-50 border-amber-200 text-amber-900"}`}>
+            <div className={`p-3 rounded-lg border text-xs ${resultadoCep.houveCorrespondencia ? "bg-blue-50 border-blue-200 text-blue-900" : "bg-amber-50 border-amber-200 text-amber-900"}`}>
               {resultadoCep.houveNoRaio ? (
                 <div>
-                  📍 Localização do cliente: <strong>{resultadoCep.cliente.cidade} - {resultadoCep.cliente.uf}</strong> (CEP {resultadoCep.cliente.cep}) — <strong>{resultadoCep.totalNoRaio} parceiro(s)</strong> encontrados em até 300 km.
+                  Localização: <strong>{resultadoCep.cliente.cidade} - {resultadoCep.cliente.uf}</strong> (CEP {resultadoCep.cliente.cep}) — <strong>{resultadoCep.totalNoRaio} parceiro(s)</strong> dentro de 300 km.
+                  {resultadoCep.totalCorrespondencias > resultadoCep.totalNoRaio && (
+                    <span> Também há {resultadoCep.totalCorrespondencias - resultadoCep.totalNoRaio} parceiro(s) com cobertura estadual ou nacional.</span>
+                  )}
+                </div>
+              ) : resultadoCep.houveCorrespondencia ? (
+                <div>
+                  Nenhum parceiro com cobertura local em até 300 km de <strong>{resultadoCep.cliente.cidade} - {resultadoCep.cliente.uf}</strong>. A busca encontrou <strong>{resultadoCep.totalCorrespondencias} parceiro(s)</strong> com cobertura para essa região.
                 </div>
               ) : (
                 <div>
-                  ⚠️ Nenhum parceiro encontrado em até 300 km de <strong>{resultadoCep.cliente.cidade} - {resultadoCep.cliente.uf}</strong>. Indicando abaixo os <strong>2 parceiros mais próximos</strong> de toda a base:
+                  Nenhuma cobertura declarada foi encontrada para <strong>{resultadoCep.cliente.cidade} - {resultadoCep.cliente.uf}</strong>. Indicando os <strong>2 parceiros mais próximos</strong> como alternativa:
                 </div>
               )}
             </div>
@@ -1088,6 +1088,7 @@ export default function GuiaFornecedores() {
                   <TableHead>Distância</TableHead>
                   <TableHead>Empresa</TableHead>
                   <TableHead>Cidade/UF</TableHead>
+                  <TableHead>Abrangência / instalação</TableHead>
                   <TableHead>WhatsApp com Cidade</TableHead>
                 </TableRow>
               </TableHeader>
@@ -1105,6 +1106,12 @@ export default function GuiaFornecedores() {
                       {f.destaque ? "🏆 " : ""}{f.nome}
                     </TableCell>
                     <TableCell className="text-slate-500">{f.cidade} - {f.estado}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{rotuloAbrangenciaAtendimento(f.abrangenciaAtendimento, f.estado)}</Badge>
+                      {rotuloModalidadeAtendimento(f.modalidadeAtendimento) && (
+                        <div className="mt-1 text-[10px] text-slate-500">{rotuloModalidadeAtendimento(f.modalidadeAtendimento)}</div>
+                      )}
+                    </TableCell>
                     <TableCell>
                       {f.whatsapp ? (
                         <a href={f.whatsapp} target="_blank" rel="noopener noreferrer" className="text-green-700 hover:underline flex items-center gap-1">
@@ -1142,7 +1149,7 @@ export default function GuiaFornecedores() {
                     <span className="text-[11px] font-medium text-slate-400">{c.cidade}:</span>
                     {c.fornecedores.map(f => (
                       <span key={f.nome} className="text-[11px] text-slate-600">
-                      {f.destaque ? "🏆 " : ""}{f.nome}{f.atendeTodoMs ? " (atende todo o MS)" : ""}{f.cidadeBase && f.estadoBase ? ` (base em ${f.cidadeBase}/${f.estadoBase})` : ""}{f.telefone ? "" : " (sem telefone)"};
+                      {f.destaque ? "🏆 " : ""}{f.nome}{f.abrangenciaAtendimento === "estado" ? ` (atende todo o ${e.uf})` : ""}{f.abrangenciaAtendimento === "brasil" ? " (atende todo o Brasil)" : ""}{f.cidadeBase && f.estadoBase ? ` (base em ${f.cidadeBase}/${f.estadoBase})` : ""}{f.telefone ? "" : " (sem telefone)"};
                       </span>
                     ))}
                   </div>
@@ -1188,52 +1195,58 @@ export default function GuiaFornecedores() {
           </div>
 
           <div className="space-y-3 rounded-lg border p-3">
-            <label className="flex cursor-pointer items-start gap-2 text-sm">
-              <Checkbox
-                checked={atendeTodoMs(editandoQ.cidadesAtendidas)}
-                onCheckedChange={v => setEditandoQ({
-                  ...editandoQ,
-                  cidadesAtendidas: v === true
-                    ? "Todas as cidades do MS"
-                    : (atendeTodoMs(editandoQ.cidadesAtendidas) ? null : editandoQ.cidadesAtendidas),
-                })}
-              />
-              <span>Atende todas as cidades do MS</span>
-            </label>
-            <p className="pl-6 text-[11px] text-slate-400">
-              O parceiro aparece em cada município. A lista continua mostrando a cidade-base informada no cadastro.
-            </p>
-            <label className="flex cursor-pointer items-start gap-2 text-sm">
-              <Checkbox
-                checked={editandoQ.atendeCidadesVizinhas}
-                onCheckedChange={v => setEditandoQ({ ...editandoQ, atendeCidadesVizinhas: v === true })}
-              />
-              <span>Atende cidades vizinhas e outras regiões</span>
-            </label>
-            {editandoQ.atendeCidadesVizinhas && (
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="text-xs font-medium text-slate-600">Raio de atendimento (km)</label>
-                  <Input
-                    type="number"
-                    min={0}
-                    max={2000}
-                    value={editandoQ.raioAtendimentoKm}
-                    onChange={e => setEditandoQ({ ...editandoQ, raioAtendimentoKm: e.target.value })}
+            <div>
+              <h3 className="text-sm font-semibold text-slate-800">Abrangência do atendimento</h3>
+              <p className="text-xs text-slate-500">As opções usam a cidade e o estado-base informados no cadastro do parceiro.</p>
+            </div>
+            <div className="space-y-2" role="radiogroup" aria-label="Abrangência de atendimento">
+              {[
+                { value: "cidade", label: `Somente ${editandoQ.cidade || "a própria cidade"}` },
+                { value: "raio", label: "Cidade e cidades próximas em até 300 km" },
+                { value: "estado", label: `Todo o estado${editandoQ.estado ? ` (${editandoQ.estado})` : ""}` },
+                { value: "brasil", label: "Todo o Brasil" },
+              ].map(opcao => (
+                <label key={opcao.value} className={`flex cursor-pointer items-center gap-2 rounded-lg border p-2 text-sm ${editandoQ.abrangenciaAtendimento === opcao.value ? "border-blue-400 bg-blue-50" : "border-slate-200"}`}>
+                  <input
+                    type="radio"
+                    name="adminAbrangenciaAtendimento"
+                    value={opcao.value}
+                    checked={editandoQ.abrangenciaAtendimento === opcao.value}
+                    onChange={() => setEditandoQ({ ...editandoQ, abrangenciaAtendimento: opcao.value })}
+                    className="accent-blue-700"
                   />
+                  {opcao.label}
+                </label>
+              ))}
+            </div>
+            {(editandoQ.abrangenciaAtendimento === "estado" || editandoQ.abrangenciaAtendimento === "brasil") && (
+              <fieldset className="rounded-lg border border-blue-200 bg-blue-50/50 p-3">
+                <legend className="px-1 text-xs font-semibold text-slate-700">Instalação fora da cidade-base</legend>
+                {!editandoQ.modalidadeAtendimento && (
+                  <p className="mb-2 text-xs text-amber-700">Selecione uma modalidade para continuar.</p>
+                )}
+                <div className="grid gap-2 sm:grid-cols-3">
+                  {[
+                    { value: "com_instalacao", label: "Com instalação" },
+                    { value: "sem_instalacao", label: "Sem instalação (envio)" },
+                    { value: "ambos", label: "Com ou sem instalação" },
+                  ].map(opcao => (
+                    <label key={opcao.value} className="flex cursor-pointer items-center gap-2 rounded-md border bg-white p-2 text-xs">
+                      <input
+                        type="radio"
+                        name="adminModalidadeAtendimento"
+                        value={opcao.value}
+                        checked={editandoQ.modalidadeAtendimento === opcao.value}
+                        onChange={() => setEditandoQ({ ...editandoQ, modalidadeAtendimento: opcao.value })}
+                        className="accent-blue-700"
+                      />
+                      {opcao.label}
+                    </label>
+                  ))}
                 </div>
-                <div>
-                  <label className="text-xs font-medium text-slate-600">Cidades e regiões atendidas</label>
-                  <Input
-                    value={editandoQ.cidadesAtendidas ?? ""}
-                    onChange={e => setEditandoQ({ ...editandoQ, cidadesAtendidas: e.target.value })}
-                    placeholder="Ex.: Região Metropolitana"
-                  />
-                </div>
-              </div>
+              </fieldset>
             )}
           </div>
-
           <div className="space-y-3">
             <div>
               <h3 className="text-sm font-semibold text-slate-800">Produtos e serviços</h3>
@@ -1362,10 +1375,12 @@ export default function GuiaFornecedores() {
           <DialogFooter>
             <Button variant="outline" onClick={() => { setEditandoQ(null); setNovoOutroItemModal(""); }}>Cancelar</Button>
             <Button
-              disabled={salvarAdminQMutation.isPending}
+              disabled={salvarAdminQMutation.isPending || ((editandoQ.abrangenciaAtendimento === "estado" || editandoQ.abrangenciaAtendimento === "brasil") && !editandoQ.modalidadeAtendimento)}
               onClick={() => salvarAdminQMutation.mutate({
                 empresaChave: editandoQ.empresaChave,
                 logoUrl: editandoQ.logoUrl || null,
+                abrangenciaAtendimento: editandoQ.abrangenciaAtendimento,
+                modalidadeAtendimento: editandoQ.modalidadeAtendimento ?? null,
                 atendeCidadesVizinhas: editandoQ.atendeCidadesVizinhas,
                 raioAtendimentoKm: editandoQ.raioAtendimentoKm === "" ? null : Number(editandoQ.raioAtendimentoKm),
                 cidadesAtendidas: editandoQ.cidadesAtendidas || null,
