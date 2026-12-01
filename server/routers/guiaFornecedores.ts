@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { proxyboxWhatsappConfigurado, validarNumerosWhatsapp as consultarNumerosWhatsapp } from "../integrations/whatsapp-number-check";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
@@ -681,6 +682,40 @@ async function carregarFornecedoresCalculados(db: NonNullable<Awaited<ReturnType
   return [...primario, ...fallback];
 }
 
+function instanteDataOs(dataAprovacao: string | null, mes: number, ano: number): number {
+  const texto = dataAprovacao?.trim() ?? "";
+  const iso = texto.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (iso) return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+  const brasileira = texto.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})/);
+  if (brasileira) return Date.UTC(Number(brasileira[3]), Number(brasileira[2]) - 1, Number(brasileira[1]));
+  return Date.UTC(ano, mes - 1, 1);
+}
+
+function obterUltimoVendedorPorCliente(linhas: Array<{
+  id: number;
+  empresa: string | null;
+  vendedor: string | null;
+  dataAprovacao: string | null;
+  mes: number;
+  ano: number;
+  tipoOs: string | null;
+  status: string | null;
+}>): Map<string, string> {
+  const ultimos = new Map<string, { vendedor: string; instante: number; id: number }>();
+  for (const linha of linhas) {
+    const vendedor = linha.vendedor?.trim();
+    const empresa = linha.empresa?.trim();
+    if (!vendedor || !empresa || !isOsNormalDb(linha)) continue;
+    const chave = normalizeEmpresaKey(empresa);
+    const instante = instanteDataOs(linha.dataAprovacao, linha.mes, linha.ano);
+    const atual = ultimos.get(chave);
+    if (!atual || instante > atual.instante || (instante === atual.instante && linha.id > atual.id)) {
+      ultimos.set(chave, { vendedor, instante, id: linha.id });
+    }
+  }
+  return new Map([...ultimos].map(([chave, valor]) => [chave, valor.vendedor]));
+}
+
 async function montarGuia(): Promise<GuiaFornecedoresResultado> {
   const db = await getDb();
   if (!db) return { geradoEm: new Date().toISOString(), totalFornecedores: 0, estados: [] };
@@ -911,18 +946,24 @@ export const guiaFornecedoresRouter = router({
     .input(z.object({ mes: z.number().int().min(1).max(12), ano: z.number().int().min(2020).max(2100) }))
     .query(async ({ input }) => {
       const db = await getDb();
-      if (!db) return { itens: [] as Array<{ empresaNome: string; cidade: string; estado: string; telefone: string | null; whatsappBase: string | null; quantidade: number }> };
+      if (!db) return { itens: [] as Array<{ empresaNome: string; cidade: string; estado: string; telefone: string | null; whatsappBase: string | null; quantidade: number; vendedor: string | null }> };
 
       const inicio = new Date(input.ano, input.mes - 1, 1, 0, 0, 0);
       const fim = new Date(input.ano, input.mes, 0, 23, 59, 59, 999);
 
-      const [eventos, fornecedores] = await Promise.all([
+      const [eventos, fornecedores, historicoVendedores] = await Promise.all([
         db.select().from(guiaFornecedoresCliqueEventos)
           .where(and(gte(guiaFornecedoresCliqueEventos.createdAt, inicio), lte(guiaFornecedoresCliqueEventos.createdAt, fim))),
         carregarFornecedoresCalculados(db),
+        db.select({
+          id: historicoOs.id, empresa: historicoOs.empresa, vendedor: historicoOs.vendedor,
+          dataAprovacao: historicoOs.dataAprovacao, mes: historicoOs.mes, ano: historicoOs.ano,
+          tipoOs: historicoOs.tipoOs, status: historicoOs.status,
+        }).from(historicoOs),
       ]);
 
       const infoPorChave = new Map(fornecedores.map(f => [f.chave, f]));
+      const ultimoVendedorPorChave = obterUltimoVendedorPorCliente(historicoVendedores);
       const qtdPorChave = new Map<string, { empresaNome: string; quantidade: number; cidade: string; estado: string }>();
       for (const ev of eventos) {
         const atual = qtdPorChave.get(ev.empresaChave) ?? { empresaNome: ev.empresaNome, quantidade: 0, cidade: ev.cidade || "", estado: ev.estado || "" };
@@ -940,10 +981,34 @@ export const guiaFornecedoresRouter = router({
           telefone,
           whatsappBase: telefone ? formatarLinkWhatsApp(telefone) : null,
           quantidade: v.quantidade,
+          vendedor: ultimoVendedorPorChave.get(chave) ?? null,
         };
       }).sort((a, b) => b.quantidade - a.quantidade || a.empresaNome.localeCompare(b.empresaNome, "pt-BR"));
 
       return { itens };
+    }),
+
+  /** Consulta a existência do WhatsApp sem enviar mensagens. A API externa não oficial é usada
+   * apenas no painel interno do relatório mensal; os resultados não são expostos no site público. */
+  statusValidacaoWhatsapp: protectedProcedure.query(() => ({ configurada: proxyboxWhatsappConfigurado() })),
+
+  validarNumerosWhatsapp: protectedProcedure
+    .input(z.object({ telefones: z.array(z.string().trim().min(1).max(40)).min(1).max(100) }))
+    .mutation(async ({ input }) => {
+      if (!proxyboxWhatsappConfigurado()) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "A validação não está configurada. Defina PROXYBOX_WHATSAPP_API_KEY nos segredos do servidor.",
+        });
+      }
+      try {
+        return await consultarNumerosWhatsapp(input.telefones);
+      } catch (error) {
+        throw new TRPCError({
+          code: "BAD_GATEWAY",
+          message: error instanceof Error ? error.message : "Não foi possível consultar a API de validação do WhatsApp.",
+        });
+      }
     }),
 
   /** Situação do telefone em historico_os, mês a mês (24 meses, ver MESES_BACKFILL_PADRAO), com

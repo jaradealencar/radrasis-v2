@@ -319,7 +319,7 @@ server/
   db/                  acesso a dados (Drizzle + pg puro via getPool()): db.ts, db-connection.ts,
                        db-helpers*.ts, storage.ts
   integrations/        clientes de APIs externas: mubisys-client.ts, mubisys-frete.ts,
-                       opencnpj-client.ts (consulta de CNPJ, sem chave), wts-chat-client.ts (envio do template de marketing WTS.Chat para clientes de primeira compra)
+                       opencnpj-client.ts (consulta de CNPJ, sem chave), wts-chat-client.ts (envio do template de marketing WTS.Chat para clientes de primeira compra) e whatsapp-number-check.ts (validação sem envio de números do relatório do Guia de Fornecedores via ProxyBox, requer PROXYBOX_WHATSAPP_API_KEY)
   services/            lógica de domínio reutilizada por routers; manter funções
                        puras quando não precisarem de I/O:
                        inteligenciaClientes.ts (RFM/classificação/funil/previsão
@@ -474,6 +474,7 @@ com dados fictícios servidos por uma fixture Vite local, sem conexão ao banco 
   importante pra entender o estado real do banco/auth agora.**
 - `docs/campanhas-whatsapp.md` — módulo Campanhas WhatsApp (aba ao lado de ROI Marketing): regras de
   cadência/quarentena/pós-venda, modelo de dados e contrato dos webhooks REST.
+- `docs/guia-fornecedores-whatsapp.md` — vendedor da O.S. mais recente no relatório mensal e validação externa de números do WhatsApp.
 - `docs/protecao-ambientes-banco-publicacao.md` — documentação arquivada,
   mantida só como histórico; não seguir os procedimentos de publicação ali descritos.
 - `docs/sprint-migracao-vercel/` — sprint concluída e documentação arquivada;
