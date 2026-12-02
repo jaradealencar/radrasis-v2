@@ -6,7 +6,7 @@ import {
 } from "recharts";
 import {
   Store, Eye, Users, MousePointerClick, MessageCircle, Plus, Trash2, ExternalLink, Loader2, Phone, RefreshCw,
-  CalendarRange, Copy, Megaphone, MapPin, Search, FileText, Send, CheckCircle2, Clock, Building2, Check, XCircle,
+  CalendarRange, Copy, Megaphone, MapPin, Search, FileText, Send, CheckCircle2, Clock, Building2, Check, XCircle, Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -297,6 +297,49 @@ export default function GuiaFornecedores() {
     },
     onError: e => toast.error(e.message),
   });
+
+  const uploadLogoAdminMutation = trpc.guiaFornecedores.uploadLogoPublico.useMutation({
+    onSuccess: (resultado, variaveis) => {
+      utils.guiaFornecedores.listarQuestionarios.invalidate();
+      utils.guiaFornecedores.listarPublico.invalidate();
+      setEditandoQ((atual: any) => atual?.token === variaveis.token ? { ...atual, logoUrl: resultado.logoUrl } : atual);
+      toast.success("Logo enviada com sucesso.");
+    },
+  });
+
+  async function enviarLogoDoPerfil(event: React.ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const arquivo = input.files?.[0];
+    input.value = "";
+    if (!arquivo || !editandoQ) return;
+
+    const tiposAceitos = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
+    if (!tiposAceitos.includes(arquivo.type)) {
+      toast.error("Selecione uma imagem PNG, JPG, WEBP ou SVG.");
+      return;
+    }
+    if (arquivo.size > 5 * 1024 * 1024) {
+      toast.error("A logo deve ter no máximo 5 MB.");
+      return;
+    }
+
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as string);
+        reader.onerror = () => reject(new Error("Não foi possível ler o arquivo selecionado."));
+        reader.readAsDataURL(arquivo);
+      });
+      await uploadLogoAdminMutation.mutateAsync({
+        token: editandoQ.token,
+        base64,
+        contentType: arquivo.type,
+        nomeArquivo: arquivo.name,
+      });
+    } catch (erro: any) {
+      toast.error(erro?.message || "Não foi possível enviar a logo.");
+    }
+  }
 
   function gerarLinkQuestionario(token: string) {
     const origin = window.location.origin;
@@ -1221,7 +1264,7 @@ export default function GuiaFornecedores() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-medium text-slate-700">URL da logo</label>
+            <label className="text-xs font-medium text-slate-700">Logo da empresa</label>
             <div className="flex items-center gap-3">
               {editandoQ.logoUrl && (
                 <img src={editandoQ.logoUrl} alt={`Logo de ${editandoQ.empresaNome}`} className="h-12 w-12 rounded border object-contain p-1" />
@@ -1233,7 +1276,20 @@ export default function GuiaFornecedores() {
                 onChange={e => setEditandoQ({ ...editandoQ, logoUrl: e.target.value })}
               />
             </div>
-            <p className="text-[11px] text-slate-400">Cole a URL pública da imagem da logo.</p>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className={`inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 ${uploadLogoAdminMutation.isPending ? "pointer-events-none opacity-60" : ""}`}>
+                {uploadLogoAdminMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4 text-blue-600" />}
+                {uploadLogoAdminMutation.isPending ? "Enviando logo..." : "Enviar arquivo de logo"}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  className="hidden"
+                  disabled={uploadLogoAdminMutation.isPending}
+                  onChange={enviarLogoDoPerfil}
+                />
+              </label>
+              <p className="text-[11px] text-slate-400">Cole uma URL ou envie PNG, JPG, WEBP ou SVG (até 5 MB).</p>
+            </div>
           </div>
 
           <div className="space-y-3 rounded-lg border p-3">
@@ -1417,7 +1473,7 @@ export default function GuiaFornecedores() {
           <DialogFooter>
             <Button variant="outline" onClick={() => { setEditandoQ(null); setNovoOutroItemModal(""); }}>Cancelar</Button>
             <Button
-              disabled={salvarAdminQMutation.isPending || ((editandoQ.abrangenciaAtendimento === "estado" || editandoQ.abrangenciaAtendimento === "brasil") && !editandoQ.modalidadeAtendimento)}
+              disabled={salvarAdminQMutation.isPending || uploadLogoAdminMutation.isPending || ((editandoQ.abrangenciaAtendimento === "estado" || editandoQ.abrangenciaAtendimento === "brasil") && !editandoQ.modalidadeAtendimento)}
               onClick={() => salvarAdminQMutation.mutate({
                 empresaChave: editandoQ.empresaChave,
                 logoUrl: editandoQ.logoUrl || null,
