@@ -1516,11 +1516,22 @@ export const guiaFornecedoresRouter = router({
       };
     }
 
-    const [fornecedores, questionariosExistentes] = await Promise.all([
+    const [fornecedores, questionariosExistentes, historicoVendedores] = await Promise.all([
       carregarFornecedoresCalculados(db),
       db.select().from(guiaFornecedoresQuestionarios),
+      db.select({
+        id: historicoOs.id,
+        empresa: historicoOs.empresa,
+        vendedor: historicoOs.vendedor,
+        dataAprovacao: historicoOs.dataAprovacao,
+        mes: historicoOs.mes,
+        ano: historicoOs.ano,
+        tipoOs: historicoOs.tipoOs,
+        status: historicoOs.status,
+      }).from(historicoOs),
     ]);
 
+    const ultimoVendedorPorChave = obterUltimoVendedorPorCliente(historicoVendedores);
     const mapaQ = new Map(questionariosExistentes.map(q => [q.empresaChave, q]));
     const novosParaInserir: Array<typeof guiaFornecedoresQuestionarios.$inferInsert> = [];
 
@@ -1557,6 +1568,7 @@ export const guiaFornecedoresRouter = router({
         empresaNome: f.nome,
         cidade: f.cidade,
         estado: f.estado,
+        ultimoVendedor: ultimoVendedorPorChave.get(f.chave) ?? null,
         telefone: q?.whatsapp ?? q?.telefoneContato ?? f.telefone,
         token: q?.token ?? "",
         status: (q?.status ?? "pendente") as "pendente" | "enviado" | "preenchido",

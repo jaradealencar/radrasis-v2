@@ -554,18 +554,20 @@ export default function GuiaFornecedores() {
                 >
                   <colgroup>
                     <col style={{ width: "4%" }} />
-                    <col style={{ width: "22%" }} />
+                    <col style={{ width: "18%" }} />
+                    <col style={{ width: "12%" }} />
+                    <col style={{ width: "13%" }} />
+                    <col style={{ width: "13%" }} />
+                    <col style={{ width: "13%" }} />
                     <col style={{ width: "15%" }} />
                     <col style={{ width: "12%" }} />
-                    <col style={{ width: "12%" }} />
-                    <col style={{ width: "18%" }} />
-                    <col style={{ width: "17%" }} />
                   </colgroup>
                   <TableHeader>
                     <TableRow>
                       <TableHead className="px-1 py-2 whitespace-normal">Logo</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal">Empresa</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal">Localização</TableHead>
+                      <TableHead className="px-1 py-2 whitespace-normal">Último vendedor</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal">Convite / status</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal">Cobertura</TableHead>
                       <TableHead className="px-1 py-2 whitespace-normal">Produtos que Fabrica</TableHead>
@@ -600,6 +602,17 @@ export default function GuiaFornecedores() {
 
                           <TableCell className="min-w-0 break-words whitespace-normal px-1 py-2 text-slate-500">
                             {p.cidade ? `${p.cidade} / ${p.estado}` : "—"}
+                          </TableCell>
+
+                          <TableCell
+                            className="min-w-0 px-1 py-2 text-slate-600"
+                            title={p.ultimoVendedor
+                              ? `Último vendedor em O.S. válida: ${p.ultimoVendedor}`
+                              : "Nenhum vendedor identificado nas O.S. válidas"}
+                          >
+                            {p.ultimoVendedor
+                              ? <span className="block truncate">{p.ultimoVendedor}</span>
+                              : <span className="text-slate-400">Não identificado</span>}
                           </TableCell>
 
                           <TableCell className="min-w-0 whitespace-normal px-1 py-2">
