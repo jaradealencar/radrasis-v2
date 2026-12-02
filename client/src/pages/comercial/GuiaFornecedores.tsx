@@ -387,6 +387,7 @@ export default function GuiaFornecedores() {
             utils.guiaFornecedores.listarQuestionarios.invalidate(),
             utils.guiaFornecedores.listarPublico.invalidate(),
             utils.guiaFornecedores.buscarPorCep.invalidate(),
+            utils.guiaFornecedores.getRelatorioMensal.invalidate({ mes: relMes, ano: relAno }),
           ]);
           const atualizados = lote.telefonesAtualizados ?? 0;
           const semTelefoneValido = lote.fornecedoresSemTelefoneValido ?? 0;
@@ -1019,7 +1020,16 @@ export default function GuiaFornecedores() {
                 </Button>
                 <Button
                   size="sm" variant="outline" className="h-7 gap-1.5 px-2 text-[11px]"
-                  disabled={validarWhatsappMutation.isPending || relatorio.itens.every(item => !item.telefone)}
+                  disabled={atualizandoTelefonesMubisys || validarWhatsappMutation.isPending}
+                  onClick={atualizarTelefonesPeloMubiSys}
+                  title="Busca no cadastro do MubiSys e atualiza os telefones e links de WhatsApp do Guia."
+                >
+                  <RefreshCw className={`h-3 w-3 ${atualizandoTelefonesMubisys ? "animate-spin" : ""}`} />
+                  {atualizandoTelefonesMubisys ? "Atualizando telefones..." : "Atualizar telefones MubiSys"}
+                </Button>
+                <Button
+                  size="sm" variant="outline" className="h-7 gap-1.5 px-2 text-[11px]"
+                  disabled={atualizandoTelefonesMubisys || validarWhatsappMutation.isPending || relatorio.itens.every(item => !item.telefone)}
                   onClick={validarTelefonesDoRelatorio}
                   title="Confere o WhatsApp pela API ou pelo historico de Campanhas"
                 >
@@ -1028,6 +1038,9 @@ export default function GuiaFornecedores() {
                 </Button>
               </div>
             </div>
+            {atualizandoTelefonesMubisys && progressoTelefonesMubisys && (
+              <p className="mb-1 text-[11px] text-blue-700" role="status">{progressoTelefonesMubisys}</p>
+            )}
             {relatorio.itens.some(item => item.whatsappTemConta === false) && (
               <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-red-700">
                 <XCircle className="h-3.5 w-3.5" />
