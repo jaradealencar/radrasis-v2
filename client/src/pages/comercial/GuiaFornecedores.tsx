@@ -271,6 +271,9 @@ export default function GuiaFornecedores() {
 
   // ─── Questionários de Fornecedores Parceiros ──────────────────────────
   const { data: qData, isLoading: carregandoQ } = trpc.guiaFornecedores.listarQuestionarios.useQuery();
+  const atualizarTelefonesCadastroMutation = trpc.guiaFornecedores.atualizarTelefonesCadastroMubisys.useMutation();
+  const [atualizandoTelefonesMubisys, setAtualizandoTelefonesMubisys] = useState(false);
+  const [progressoTelefonesMubisys, setProgressoTelefonesMubisys] = useState<string | null>(null);
   const [filtroStatusQ, setFiltroStatusQ] = useState<"todos" | "nao-preenchido" | "pendente" | "enviado" | "preenchido">("todos");
   const [buscaQ, setBuscaQ] = useState("");
   const [editandoQ, setEditandoQ] = useState<any | null>(null);
@@ -321,6 +324,46 @@ export default function GuiaFornecedores() {
       window.open(urlWhats, "_blank", "noopener,noreferrer");
     }
     marcarEnviadoMutation.mutate({ empresaChave: parceiro.empresaChave });
+  }
+
+  async function atualizarTelefonesPeloMubiSys() {
+    if (atualizandoTelefonesMubisys) return;
+    setAtualizandoTelefonesMubisys(true);
+    setProgressoTelefonesMubisys("Conectando ao cadastro do MubiSys…");
+    let pagina = 1;
+    let paginasSincronizadas = 0;
+    let concluido = false;
+
+    try {
+      for (let chamadas = 0; chamadas < 100; chamadas++) {
+        const lote = await atualizarTelefonesCadastroMutation.mutateAsync({ pagina });
+        paginasSincronizadas += lote.paginasProcessadas;
+        if (lote.proximaPagina === null) {
+          concluido = true;
+          await Promise.all([
+            utils.guiaFornecedores.listarQuestionarios.invalidate(),
+            utils.guiaFornecedores.listarPublico.invalidate(),
+            utils.guiaFornecedores.buscarPorCep.invalidate(),
+          ]);
+          const atualizados = lote.telefonesAtualizados ?? 0;
+          const semTelefoneValido = lote.fornecedoresSemTelefoneValido ?? 0;
+          toast.success(
+            semTelefoneValido > 0
+              ? `${atualizados} telefone(s) atualizado(s); ${semTelefoneValido} parceiro(s) sem telefone válido no MubiSys, com o número anterior preservado.`
+              : `${atualizados} telefone(s) atualizado(s) pelo cadastro do MubiSys.`,
+          );
+          break;
+        }
+        pagina = lote.proximaPagina;
+        setProgressoTelefonesMubisys(`Cadastro sincronizado: ${paginasSincronizadas} de ${lote.ultimaPagina} páginas.`);
+      }
+      if (!concluido) throw new Error("A atualização excedeu o limite de lotes. Tente novamente.");
+    } catch (erro) {
+      toast.error(erro instanceof Error ? erro.message : "Não foi possível atualizar os telefones do MubiSys.");
+    } finally {
+      setAtualizandoTelefonesMubisys(false);
+      setProgressoTelefonesMubisys(null);
+    }
   }
 
   // Filtragem da tabela de questionários
@@ -435,8 +478,22 @@ export default function GuiaFornecedores() {
                     <SelectItem value="pendente">Pendentes ({qData?.metricas.pendentes ?? 0})</SelectItem>
                   </SelectContent>
                 </Select>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-1.5 text-xs"
+                  disabled={atualizandoTelefonesMubisys}
+                  onClick={atualizarTelefonesPeloMubiSys}
+                  title="Sincroniza o cadastro do MubiSys e atualiza os telefones usados nos perfis e convites do Guia."
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${atualizandoTelefonesMubisys ? "animate-spin" : ""}`} />
+                  {atualizandoTelefonesMubisys ? "Atualizando telefones…" : "Atualizar telefones do MubiSys"}
+                </Button>
               </div>
             </div>
+            {progressoTelefonesMubisys && (
+              <p className="-mt-2 mb-3 text-xs text-blue-700" role="status">{progressoTelefonesMubisys}</p>
+            )}
 
             {carregandoQ ? (
               <div className="flex items-center justify-center py-12 text-slate-400">

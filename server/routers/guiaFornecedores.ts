@@ -8,7 +8,7 @@ import { getDb } from "../db/db";
 import {
   historicoOs, guiaFornecedoresCliques, guiaFornecedoresCliqueEventos, guiaFornecedoresVisitas,
   guiaFornecedoresOverrides, guiaFornecedoresConfig, guiaFornecedoresQuestionarios, guiaFornecedoresRelatorioStatus, municipiosBrasil,
-  campanhasWhatsappDisparoItens,
+  campanhasWhatsappDisparoItens, mubisysClientesCache,
 } from "../../drizzle/schema";
 import { isOsNormalDb, normalizeEmpresaKey, isClienteNovoPorRecencia, formatarLinkWhatsApp } from "./performanceComercial";
 import { planoBackfillTelefone, completarTelefonesJanela, janelaValida } from "../sync/telefone-historico";
@@ -22,6 +22,7 @@ import {
 import { storagePut } from "../db/storage";
 import { uploadThingToken } from "../_core/uploadthing-token";
 import { normalizarTelefone } from "../../shared/campanhas-whatsapp";
+import { sincronizarClientesLote } from "../sync/clientes-mubisys";
 import {
   ABRANGENCIAS_ATENDIMENTO,
   MODALIDADES_ATENDIMENTO,
@@ -1433,6 +1434,77 @@ export const guiaFornecedoresRouter = router({
 
   // ─── Questionários de Fornecedores Parceiros ────────────────────────────────
 
+  /** Atualiza o espelho de clientes do MubiSys e, ao concluir todas as páginas, troca os telefones
+   * dos perfis do Guia pelos números atuais do cadastro. A paginação mantém cada chamada dentro
+   * do limite da Vercel; a tela continua até receber `proximaPagina: null`. */
+  atualizarTelefonesCadastroMubisys: protectedProcedure
+    .input(z.object({ pagina: z.number().int().min(1).default(1) }))
+    .mutation(async ({ input }) => {
+      let lote: Awaited<ReturnType<typeof sincronizarClientesLote>>;
+      try {
+        lote = await sincronizarClientesLote(input.pagina);
+      } catch (erro) {
+        throw new TRPCError({
+          code: "BAD_GATEWAY",
+          message: erro instanceof Error ? erro.message : "Não foi possível ler o cadastro do MubiSys.",
+        });
+      }
+
+      if (lote.proximaPagina !== null) {
+        return { ...lote, telefonesAtualizados: null, fornecedoresSemTelefoneValido: null };
+      }
+
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
+
+      const [fornecedores, clientes] = await Promise.all([
+        carregarFornecedoresCalculados(db),
+        db.select({
+          nomeFantasia: mubisysClientesCache.nomeFantasia,
+          razaoSocial: mubisysClientesCache.razaoSocial,
+          telefone: mubisysClientesCache.telefone,
+        }).from(mubisysClientesCache).orderBy(mubisysClientesCache.id),
+      ]);
+
+      const telefonePorNome = new Map<string, string>();
+      for (const cliente of clientes) {
+        if (!cliente.telefone) continue;
+        for (const nome of [cliente.nomeFantasia, cliente.razaoSocial]) {
+          const chave = normalizeEmpresaKey(nome ?? "");
+          if (chave && !telefonePorNome.has(chave)) telefonePorNome.set(chave, cliente.telefone);
+        }
+      }
+
+      const valores = fornecedores.flatMap(f => {
+        const telefone = telefonePorNome.get(f.chave);
+        if (!telefone) return [];
+        return [{
+          empresaChave: f.chave,
+          empresaNome: f.nome,
+          token: crypto.randomBytes(16).toString("hex"),
+          telefoneContato: telefone,
+          whatsapp: telefone,
+        }];
+      });
+
+      if (valores.length > 0) {
+        await db.insert(guiaFornecedoresQuestionarios).values(valores).onConflictDoUpdate({
+          target: guiaFornecedoresQuestionarios.empresaChave,
+          set: {
+            telefoneContato: sql`excluded.telefone_contato`,
+            whatsapp: sql`excluded.whatsapp`,
+            updatedAt: sql`now()`,
+          },
+        });
+      }
+
+      return {
+        ...lote,
+        telefonesAtualizados: valores.length,
+        fornecedoresSemTelefoneValido: fornecedores.length - valores.length,
+      };
+    }),
+
   /** Lista todos os questionários dos parceiros ativos, gerando tokens automaticamente
    * para quem ainda não tem link gerado, e consolidando métricas para o painel. */
   listarQuestionarios: protectedProcedure.query(async () => {
@@ -1485,7 +1557,7 @@ export const guiaFornecedoresRouter = router({
         empresaNome: f.nome,
         cidade: f.cidade,
         estado: f.estado,
-        telefone: f.telefone,
+        telefone: q?.whatsapp ?? q?.telefoneContato ?? f.telefone,
         token: q?.token ?? "",
         status: (q?.status ?? "pendente") as "pendente" | "enviado" | "preenchido",
         logoUrl: q?.logoUrl ?? null,
@@ -1496,8 +1568,8 @@ export const guiaFornecedoresRouter = router({
         cidadesAtendidas: textoCidadesAtendidas(q),
         produtos,
         outrosProdutos,
-        telefoneContato: q?.telefoneContato ?? f.telefone,
-        whatsapp: q?.whatsapp ?? f.telefone,
+        telefoneContato: q?.telefoneContato ?? q?.whatsapp ?? f.telefone,
+        whatsapp: q?.whatsapp ?? q?.telefoneContato ?? f.telefone,
         instagram: q?.instagram ?? null,
         site: q?.site ?? null,
         descricao: q?.descricao ?? null,
