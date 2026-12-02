@@ -127,3 +127,8 @@ scripts/_orcamentos-raw/
 .env*
 playwright-report/
 test-results/
+
+# Atalhos (junctions) das skills do kit-ui; os arquivos versionados ficam em .agents/skills
+.claude/skills/ui-ux-pro-max
+.claude/skills/frontend-design-review
+.claude/skills/kit-ui-*
