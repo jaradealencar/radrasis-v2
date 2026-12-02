@@ -2,20 +2,21 @@ export const ENV = {
   cookieSecret: process.env.JWT_SECRET ?? "",
   databaseUrl: process.env.DATABASE_URL ?? "",
   isProduction: process.env.NODE_ENV === "production",
-  openaiApiKey: process.env.OPENAI_API_KEY ?? "",
-  anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? "",
-  // Consultor de IA do Painel da Meta (server/services/consultorLlm.ts): tenta os provedores
-  // com chave configurada, nesta ordem — Gemini (tem plano gratuito), Claude, OpenAI.
-  // CONSULTOR_IA_PROVEDOR ("gemini" | "anthropic" | "openai") força um só provedor.
+  // Provedor único de LLM (server/_core/llmGateway.ts): uma chave do Vercel AI Gateway (vck_...) ou do
+  // OpenRouter (sk-or-...); o gateway é escolhido pela chave. LLM_PROVIDER ("vercel" | "openrouter") força um.
+  llmApiKey: process.env.LLM_API_KEY || process.env.AI_GATEWAY_API_KEY || process.env.OPENROUTER_API_KEY || "",
+  llmProvider: process.env.LLM_PROVIDER ?? "",
+  // Modelo e esforço de raciocínio de todas as chamadas de texto/visão (o esforço pesa no custo e no tempo).
+  llmModel: process.env.LLM_MODEL || "openai/gpt-6-luna",
+  llmReasoningEffort: process.env.LLM_REASONING_EFFORT || "max",
+  // Edição/geração de imagem (CPQ e redesign de letra caixa).
+  llmImageModel: process.env.LLM_IMAGE_MODEL || "openai/gpt-image-2.5-sunburst",
+  llmImageQuality: process.env.LLM_IMAGE_QUALITY || "low",
+  // Consultor de IA do Painel da Meta (server/services/consultorLlm.ts): tenta Gemini (tem plano gratuito,
+  // chave própria do Google) e depois o gateway de LLM. CONSULTOR_IA_PROVEDOR ("gemini" | "gateway") força um só.
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
   geminiModel: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
   consultorProvedor: process.env.CONSULTOR_IA_PROVEDOR ?? "",
-  consultorModeloAnthropic: process.env.CONSULTOR_ANTHROPIC_MODEL ?? "claude-sonnet-5",
-  // Assistente de Inteligência de Clientes e chat do Painel Financeiro (server/integrations/anthropic-client.ts).
-  // Modelo e "esforço de raciocínio" (low | medium | high | xhigh | max) são o que mais pesa no custo e no
-  // tempo de cada pergunta: dá para ajustar aqui sem mexer no código. Vazio = padrão do código (medium).
-  assistentesModeloAnthropic: process.env.ASSISTENTES_ANTHROPIC_MODEL ?? "claude-opus-5",
-  assistentesEsforcoAnthropic: process.env.ASSISTENTES_ANTHROPIC_EFFORT ?? "",
   MUBISYS_ACCESS_TOKEN: process.env.MUBISYS_ACCESS_TOKEN ?? "",
   MUBISYS_PUBLIC_KEY: process.env.MUBISYS_PUBLIC_KEY ?? "",
   // Radar de Mercado (Inteligência de Clientes) — SerpAPI (serpapi.com). Trocado

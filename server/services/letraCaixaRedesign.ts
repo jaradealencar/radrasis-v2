@@ -89,8 +89,6 @@ export async function redesenharLetreiro(
     })),
     prompt,
     background,
-    model: "gpt-image-2.5-sunburst",
-    quality: "xhigh",
     size: "auto",
   });
 

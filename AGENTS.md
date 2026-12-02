@@ -1322,7 +1322,7 @@ crédito: separa o fundo, agrupa cores (k-means), traça cada cor com marching s
 do Vectorizer.AI). Testado no Node (`server/__tests__/cpq-vetorizador-local.test.ts`) e num Edge real (IoU ≈ 98%).
 Fundo = tudo que é transparente ou perto da cor mais comum da borda, inclusive miolos de letras (viram vazados).
 (2) **GPT escreve o SVG**: `POST /api/letra-caixa/vetorizacao-gpt` (`server/services/cpqPlanoBArte.ts`, modelo
-`gpt-5.5` ou `CPQ_GPT_SVG_MODEL`, saída JSON estrita de camadas `{cor, d}`; só comandos M L H V C S Q T Z fechados,
+de `LLM_MODEL` pelo gateway de LLM — o teste abaixo foi com `gpt-5.5` direto na OpenAI —, saída JSON estrita de camadas `{cor, d}`; só comandos M L H V C S Q T Z fechados,
 sem outros elementos). **Testado com a API real em 05/10/2026** (logo sintético de 2 cores): `gpt-5.5` fez 95% de
 coincidência de silhueta em 45 s; o `gpt-5` fez só 21% em 160 s (letras deformadas) — por isso o padrão é o 5.5.
 Continua aproximado: o SVG passa pela validação de silhueta e pela conferência do vendedor. (3) **Limpar fundo com

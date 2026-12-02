@@ -1,4 +1,5 @@
 import { ENV } from "./env";
+import { configGateway, modeloNoGateway } from "./llmGateway";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -54,14 +55,15 @@ export type ToolChoice =
 
 export type InvokeParams = {
   messages: Message[];
-  model?: string;
   tools?: Tool[];
   toolChoice?: ToolChoice;
   tool_choice?: ToolChoice;
   maxTokens?: number;
   max_tokens?: number;
-  /** Modelos de raciocínio (gpt-5*): quanto "pensar" antes de responder — mais baixo = mais rápido e barato. */
-  reasoningEffort?: "minimal" | "low" | "medium" | "high";
+  /** Modelo no gateway ("fornecedor/modelo"); sem ele vale LLM_MODEL. */
+  model?: string;
+  /** Quanto "pensar" antes de responder — mais baixo = mais rápido e barato. Sem ele vale LLM_REASONING_EFFORT. */
+  reasoningEffort?: "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
   /** Teto de tokens da resposta (nos modelos de raciocínio inclui os tokens de raciocínio). */
   maxCompletionTokens?: number;
   outputSchema?: OutputSchema;
@@ -211,61 +213,13 @@ const normalizeToolChoice = (
   return toolChoice;
 };
 
-const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-const OPENAI_FILES_URL = "https://api.openai.com/v1/files";
-
-const assertApiKey = () => {
-  if (!ENV.openaiApiKey) {
-    throw new Error("OPENAI_API_KEY is not configured");
-  }
-};
-
-// Base64 infla o arquivo em ~33%; acima disso o request combinado passa
-// perto do teto de 32MB da OpenAI, então usamos a Files API em vez de inline.
-const MAX_INLINE_FILE_BYTES = 20 * 1024 * 1024;
-
-async function uploadFileToOpenAI(
-  buffer: Buffer,
-  filename: string
-): Promise<string> {
-  assertApiKey();
-
-  const form = new FormData();
-  form.append("purpose", "user_data");
-  form.append("file", new Blob([new Uint8Array(buffer)]), filename);
-
-  const response = await fetch(OPENAI_FILES_URL, {
-    method: "POST",
-    headers: { authorization: `Bearer ${ENV.openaiApiKey}` },
-    body: form,
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `OpenAI file upload failed: ${response.status} ${response.statusText} – ${errorText}`
-    );
-  }
-
-  const data = (await response.json()) as { id: string };
-  return data.id;
-}
-
-// Monta o content part de arquivo (PDF etc.) pro invokeLLM. Base64 inline
-// pra arquivos pequenos/médios; acima do limite, sobe pra Files API e manda
-// só o file_id.
+// Monta o content part de arquivo (PDF etc.) pro invokeLLM, em base64 inline (os gateways não têm a
+// Files API da OpenAI).
 export async function buildFileContent(
   base64: string,
   mimeType: string,
   filename: string
 ): Promise<FileContent> {
-  const buffer = Buffer.from(base64, "base64");
-
-  if (buffer.byteLength > MAX_INLINE_FILE_BYTES) {
-    const file_id = await uploadFileToOpenAI(buffer, filename);
-    return { type: "file", file: { file_id } };
-  }
-
   return {
     type: "file",
     file: { filename, file_data: `data:${mimeType};base64,${base64}` },
@@ -322,8 +276,6 @@ const normalizeResponseFormat = ({
   };
 };
 
-const OPENAI_IMAGES_EDIT_URL = "https://api.openai.com/v1/images/edits";
-
 export type ImageEditParams = {
   imageBuffer: Buffer;
   /** Nome do arquivo enviado (só para o multipart/form-data; não precisa ser real). */
@@ -331,9 +283,11 @@ export type ImageEditParams = {
   imageMimeType: string;
   prompt: string;
   size?: "1024x1024" | "1536x1024" | "1024x1536" | "auto";
+  /** Sem ele vale LLM_IMAGE_QUALITY. */
   quality?: "low" | "medium" | "high" | "xhigh" | "max" | "auto";
   background?: "transparent" | "opaque" | "auto";
   inputFidelity?: "low" | "high";
+  /** Sem ele vale LLM_IMAGE_MODEL. */
   model?: string;
   /** Imagens de entrada adicionais (referências); vão depois da principal, no mesmo campo `image[]`. */
   imagensExtras?: Array<{ buffer: Buffer; mimeType: string; filename: string }>;
@@ -341,64 +295,92 @@ export type ImageEditParams = {
 
 export type ImageEditResult = {
   buffer: Buffer;
-  /** GPT Image devolve base64; esta chamada força a saída no formato PNG. */
+  /** Vercel: a chamada força PNG. OpenRouter: o formato que o modelo devolver. */
   mimeType: string;
 };
 
 /**
- * Edita uma imagem existente a partir de um prompt textual — endpoint separado do
- * chat completions (`/v1/images/edits`, multipart/form-data, resposta em base64).
- *
- * Os campos enviados, a forma `image[]`, o formato PNG e os parâmetros de
- * fidelidade/qualidade seguem a referência oficial atual da API. A conta não
- * tinha crédito disponível na última chamada real conhecida (28/09/2026), então
- * o acesso a partir do protótipo ainda precisa de uma geração real para validar.
+ * Edita uma imagem existente a partir de um prompt textual.
+ * - Vercel AI Gateway: endpoint de edição no formato da OpenAI (`/v1/images/edits`, multipart/form-data,
+ *   resposta em base64) — verificado com openai/gpt-image-2 em 02/12/2026.
+ * - OpenRouter: não tem esse endpoint; a edição vai pelo chat completions com `modalities: ["image", "text"]`
+ *   e a imagem volta em `message.images` (qualidade, fundo e fidelidade não se aplicam).
  */
 export async function generateImageEdit(params: ImageEditParams): Promise<ImageEditResult> {
-  assertApiKey();
+  const { gateway, apiKey, baseUrl } = configGateway();
+  const model = modeloNoGateway(params.model ?? ENV.llmImageModel);
+  const imagens = [
+    { buffer: params.imageBuffer, mimeType: params.imageMimeType, filename: params.imageFilename },
+    ...(params.imagensExtras ?? []),
+  ];
+
+  if (gateway === "openrouter") {
+    const response = await fetch(`${baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model,
+        modalities: ["image", "text"],
+        messages: [{
+          role: "user",
+          content: [
+            { type: "text", text: params.prompt },
+            ...imagens.map(img => ({
+              type: "image_url",
+              image_url: { url: `data:${img.mimeType};base64,${img.buffer.toString("base64")}` },
+            })),
+          ],
+        }],
+      }),
+      signal: AbortSignal.timeout(180_000),
+    });
+    if (!response.ok) {
+      throw new Error(`Image edit failed: ${response.status} ${response.statusText} – ${await response.text()}`);
+    }
+    const data = (await response.json()) as { choices?: Array<{ message?: { images?: Array<{ image_url?: { url?: string } }> } }> };
+    const url = data.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? "";
+    const match = /^data:([^;]+);base64,(.+)$/s.exec(url);
+    if (!match) throw new Error("Image edit response missing message.images[0]");
+    return { buffer: Buffer.from(match[2], "base64"), mimeType: match[1] };
+  }
 
   const form = new FormData();
-  form.append("model", params.model ?? "gpt-image-1");
+  form.append("model", model);
   form.append("prompt", params.prompt);
   form.append("size", params.size ?? "1024x1024");
-  if (params.quality) form.append("quality", params.quality);
+  form.append("quality", params.quality ?? ENV.llmImageQuality);
   if (params.background) form.append("background", params.background);
   if (params.inputFidelity) form.append("input_fidelity", params.inputFidelity);
   form.append("output_format", "png");
-  form.append(
-    "image[]",
-    new Blob([new Uint8Array(params.imageBuffer)], { type: params.imageMimeType }),
-    params.imageFilename,
-  );
-  for (const extra of params.imagensExtras ?? []) {
-    form.append("image[]", new Blob([new Uint8Array(extra.buffer)], { type: extra.mimeType }), extra.filename);
+  for (const img of imagens) {
+    form.append("image[]", new Blob([new Uint8Array(img.buffer)], { type: img.mimeType }), img.filename);
   }
 
-  const response = await fetch(OPENAI_IMAGES_EDIT_URL, {
+  const response = await fetch(`${baseUrl}/images/edits`, {
     method: "POST",
-    headers: { authorization: `Bearer ${ENV.openaiApiKey}` },
+    headers: { authorization: `Bearer ${apiKey}` },
     body: form,
-    signal: AbortSignal.timeout(120_000),
+    signal: AbortSignal.timeout(180_000),
   });
 
   if (!response.ok) {
     const errorText = await response.text();
     throw new Error(
-      `OpenAI image edit failed: ${response.status} ${response.statusText} – ${errorText}`,
+      `Image edit failed: ${response.status} ${response.statusText} – ${errorText}`,
     );
   }
 
   const data = (await response.json()) as { data?: Array<{ b64_json?: string }> };
   const b64 = data.data?.[0]?.b64_json;
   if (!b64) {
-    throw new Error("OpenAI image edit response missing data[0].b64_json");
+    throw new Error("Image edit response missing data[0].b64_json");
   }
 
   return { buffer: Buffer.from(b64, "base64"), mimeType: "image/png" };
 }
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  assertApiKey();
+  const { gateway, apiKey, baseUrl } = configGateway();
 
   const {
     messages,
@@ -412,14 +394,19 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   } = params;
 
   const payload: Record<string, unknown> = {
-    model: params.model ?? "gpt-5-mini",
+    model: modeloNoGateway(params.model ?? ENV.llmModel),
     messages: messages.map(normalizeMessage),
   };
 
   if (tools && tools.length > 0) {
     payload.tools = tools;
   }
-  if (params.reasoningEffort) payload.reasoning_effort = params.reasoningEffort;
+  const reasoningEffort = params.reasoningEffort ?? ENV.llmReasoningEffort;
+  if (reasoningEffort) {
+    // O OpenRouter usa o formato unificado `reasoning`; o Vercel aceita o `reasoning_effort` da OpenAI.
+    if (gateway === "openrouter") payload.reasoning = { effort: reasoningEffort };
+    else payload.reasoning_effort = reasoningEffort;
+  }
   if (params.maxCompletionTokens) payload.max_completion_tokens = params.maxCompletionTokens;
 
   const normalizedToolChoice = normalizeToolChoice(
@@ -441,11 +428,11 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.response_format = normalizedResponseFormat;
   }
 
-  const response = await fetch(OPENAI_API_URL, {
+  const response = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${ENV.openaiApiKey}`,
+      authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify(payload),
   });

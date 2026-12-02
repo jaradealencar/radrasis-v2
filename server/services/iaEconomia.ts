@@ -1,11 +1,11 @@
 /**
- * Economia de IA: regras comuns aos chats que usam a API paga da Anthropic (Consultor da Meta,
+ * Economia de IA: regras comuns aos chats que usam a API paga de LLM (Consultor da Meta,
  * Assistente de Inteligência de Clientes e chat do Painel Financeiro).
  *
  * O custo de uma pergunta vem de três coisas: os dados que vão junto (contexto), a conversa anterior,
  * que é reenviada e cobrada a cada pergunta, e o tamanho da resposta (a parte mais cara por token).
  * Aqui ficam os limites da conversa, o freio por usuário e a leitura segura da resposta. O reaproveitamento
- * do contexto (cache do prompt) é feito em cada chamada, marcando o último bloco que não muda.
+ * do contexto (cache do prompt) vem de manter o começo da mensagem (prompt + dados) igual entre perguntas.
  *
  * Tudo aqui é puro (sem rede, sem banco).
  */
@@ -64,10 +64,21 @@ export function mensagemLimiteAtingido(reiniciaEmSegundos: number): string {
 /** Anexada quando a resposta bateu no teto de tokens e foi cortada no meio. */
 export const NOTA_RESPOSTA_CORTADA = "\n\n(A resposta foi cortada por ficar longa demais. Peça “continue” para ver o resto.)";
 
-/** Junta os blocos de texto da resposta do Claude (o raciocínio, se houver, fica de fora). Sem texto nenhum
- * é erro com o motivo: com o raciocínio ligado, ele pode gastar o teto de tokens inteiro e não escrever nada. */
-export function extrairTextoClaude(r: { content: Array<{ type: string; text?: string }>; stop_reason: string | null }): string {
-  const texto = r.content.filter(b => b.type === "text").map(b => b.text ?? "").join("\n").trim();
-  if (!texto) throw new Error(`Claude não retornou texto (stop_reason=${r.stop_reason})`);
-  return r.stop_reason === "max_tokens" ? `${texto}${NOTA_RESPOSTA_CORTADA}` : texto;
+/** Texto da resposta do chat completions (o raciocínio não vem no conteúdo). Sem texto nenhum é erro com o
+ * motivo: com o raciocínio ligado, ele pode gastar o teto de tokens inteiro e não escrever nada. */
+export function extrairTextoChat(r: {
+  choices?: Array<{ message?: { content?: unknown }; finish_reason?: string | null }>;
+}): string {
+  const escolha = r.choices?.[0];
+  const conteudo = escolha?.message?.content;
+  const texto = (
+    typeof conteudo === "string"
+      ? conteudo
+      : Array.isArray(conteudo)
+        ? conteudo.filter((c): c is { type: "text"; text: string } => c?.type === "text").map(c => c.text).join("\n")
+        : ""
+  ).trim();
+  const motivo = escolha?.finish_reason ?? null;
+  if (!texto) throw new Error(`A IA não retornou texto (finish_reason=${motivo})`);
+  return motivo === "length" ? `${texto}${NOTA_RESPOSTA_CORTADA}` : texto;
 }

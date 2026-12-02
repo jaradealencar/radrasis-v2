@@ -2,22 +2,22 @@
  * Camada de IA do Consultor da Meta: fala com mais de um provedor e cai para o
  * próximo quando um falha (sem crédito, limite gratuito, chave ausente...).
  *
- * Ordem padrão: Gemini (tem plano gratuito) → Claude → OpenAI, cada um só se a
- * chave estiver configurada no servidor. CONSULTOR_IA_PROVEDOR força um só.
+ * Ordem padrão: Gemini (tem plano gratuito) → gateway de LLM (Vercel AI Gateway ou
+ * OpenRouter, ver server/_core/llmGateway.ts), cada um só se a chave estiver
+ * configurada no servidor. CONSULTOR_IA_PROVEDOR força um só.
  *
  * A lógica de escolha/queda (`conversarComFallback`) é pura e testável; as
  * chamadas reais ficam em `chamadasReais`.
  */
 
-import Anthropic from "@anthropic-ai/sdk";
 import { ENV } from "../_core/env";
 import { invokeLLM } from "../_core/llm";
-import { extrairTextoResposta, MODELO_CONSULTOR_META, type MensagemConsultor } from "./consultorMeta";
-import { extrairTextoClaude } from "./iaEconomia";
+import { type MensagemConsultor } from "./consultorMeta";
+import { extrairTextoChat } from "./iaEconomia";
 
-export type Provedor = "gemini" | "anthropic" | "openai";
+export type Provedor = "gemini" | "gateway";
 
-export const NOME_PROVEDOR: Record<Provedor, string> = { gemini: "Gemini", anthropic: "Claude", openai: "OpenAI" };
+export const NOME_PROVEDOR: Record<Provedor, string> = { gemini: "Gemini", gateway: "IA" };
 
 export interface PedidoIA {
   /** Prompt do consultor + contexto com os números (parte estável, cacheável). */
@@ -48,9 +48,9 @@ export class ErroIA extends Error {
 
 /** Provedores com chave configurada, na ordem de tentativa. */
 export function provedoresDisponiveis(): Provedor[] {
-  const tem: Record<Provedor, boolean> = { gemini: !!ENV.geminiApiKey, anthropic: !!ENV.anthropicApiKey, openai: !!ENV.openaiApiKey };
+  const tem: Record<Provedor, boolean> = { gemini: !!ENV.geminiApiKey, gateway: !!ENV.llmApiKey };
   const forcado = ENV.consultorProvedor as Provedor | "";
-  const ordem: Provedor[] = forcado && forcado in tem ? [forcado] : ["gemini", "anthropic", "openai"];
+  const ordem: Provedor[] = forcado && forcado in tem ? [forcado] : ["gemini", "gateway"];
   return ordem.filter(p => tem[p]);
 }
 
@@ -75,7 +75,7 @@ export async function conversarComFallback(
   aoFalhar?: (provedor: Provedor, erro: unknown) => void,
 ): Promise<RespostaIA> {
   if (provedores.length === 0) {
-    throw new ErroIA("SEM_PROVEDOR", "O consultor de IA ainda não está configurado: falta uma chave de IA no servidor (GEMINI_API_KEY — gratuita —, ANTHROPIC_API_KEY ou OPENAI_API_KEY).");
+    throw new ErroIA("SEM_PROVEDOR", "O consultor de IA ainda não está configurado: falta uma chave de IA no servidor (GEMINI_API_KEY — gratuita — ou LLM_API_KEY).");
   }
   const falhas: string[] = [];
   for (const provedor of provedores) {
@@ -93,7 +93,8 @@ export async function conversarComFallback(
 
 // As respostas reais ficam em ~750 tokens (o prompt pede até ~220 palavras); o teto só segura respostas descontroladas
 // (a resposta é a parte mais cara por token) e, se for atingido, o usuário é avisado de que o texto foi cortado.
-const MAX_TOKENS_RESPOSTA = 1500;
+// Nos modelos de raciocínio o teto inclui o raciocínio, por isso a folga.
+const MAX_TOKENS_RESPOSTA = 16_000;
 
 async function chamarGemini(p: PedidoIA): Promise<RespostaIA> {
   const modelo = ENV.geminiModel;
@@ -116,48 +117,22 @@ async function chamarGemini(p: PedidoIA): Promise<RespostaIA> {
   return { texto, provedor: "gemini", modelo, uso: json.usageMetadata };
 }
 
-async function chamarClaude(p: PedidoIA): Promise<RespostaIA> {
-  const client = new Anthropic({ apiKey: ENV.anthropicApiKey });
-  const modelo = ENV.consultorModeloAnthropic;
-  const r = await client.messages.create({
-    model: modelo,
-    max_tokens: MAX_TOKENS_RESPOSTA,
-    // Sem "raciocínio" prévio: o contexto já traz os cálculos prontos e, com o raciocínio ligado, o modelo
-    // chegou a gastar TODO o teto de tokens pensando e devolver resposta vazia (visto em produção em
-    // 26/09/2026 numa pergunta analítica). Desligado, a resposta é mais rápida e o tempo é previsível
-    // (a função da Vercel tem limite de 60 s).
-    thinking: { type: "disabled" },
-    // O ponto de cache vai no fim da parte estável: tudo até ali (prompt + dados do painel, ~10 mil tokens) é
-    // guardado por 5 min e as perguntas seguintes pagam uma fração. A parte variável fica depois, fora do cache.
-    system: [
-      { type: "text", text: p.system, cache_control: { type: "ephemeral" } },
-      ...(p.sistemaVariavel ? [{ type: "text" as const, text: p.sistemaVariavel }] : []),
-    ],
-    messages: [
-      ...p.historico.map((m): Anthropic.MessageParam => ({ role: m.role, content: m.texto })),
-      { role: "user", content: p.pergunta },
-    ],
-  });
-  return { texto: extrairTextoClaude(r), provedor: "anthropic", modelo, uso: { ...r.usage, stop_reason: r.stop_reason } };
-}
-
-async function chamarOpenAI(p: PedidoIA): Promise<RespostaIA> {
+async function chamarGateway(p: PedidoIA): Promise<RespostaIA> {
+  // A parte estável (prompt + dados do painel) vai primeiro e a variável depois: o cache automático de prompt
+  // do provedor reaproveita o começo igual entre perguntas.
   const r = await invokeLLM({
-    model: MODELO_CONSULTOR_META,
-    reasoningEffort: "low",
-    maxCompletionTokens: 3500,
+    maxCompletionTokens: MAX_TOKENS_RESPOSTA,
     messages: [
-      { role: "system", content: sistemaCompleto(p) },
+      { role: "system", content: p.system },
+      ...(p.sistemaVariavel ? [{ role: "system" as const, content: p.sistemaVariavel }] : []),
       ...p.historico.map(m => ({ role: m.role, content: m.texto })),
       { role: "user" as const, content: p.pergunta },
     ],
   });
-  const texto = extrairTextoResposta(r);
-  if (!texto) throw new Error("OpenAI não retornou texto");
-  return { texto, provedor: "openai", modelo: r.model, uso: r.usage };
+  return { texto: extrairTextoChat(r), provedor: "gateway", modelo: r.model, uso: r.usage };
 }
 
-export const chamadasReais: Record<Provedor, ChamadaIA> = { gemini: chamarGemini, anthropic: chamarClaude, openai: chamarOpenAI };
+export const chamadasReais: Record<Provedor, ChamadaIA> = { gemini: chamarGemini, gateway: chamarGateway };
 
 export function conversarComIA(pedido: PedidoIA, aoFalhar?: (provedor: Provedor, erro: unknown) => void): Promise<RespostaIA> {
   return conversarComFallback(pedido, provedoresDisponiveis(), chamadasReais, aoFalhar);

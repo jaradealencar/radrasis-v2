@@ -30,7 +30,6 @@ export { limitarHistorico, criarLimitador, MAX_MENSAGENS_HISTORICO, MAX_CARACTER
 export type MensagemConsultor = MensagemChat;
 
 export const VERSAO_PROMPT_CONSULTOR_META = "v1";
-export const MODELO_CONSULTOR_META = "gpt-5-mini";
 
 /** Resultado completo de getPainelMeta (o que o consultor "enxerga"). */
 export type PainelCompleto = PainelMeta & {

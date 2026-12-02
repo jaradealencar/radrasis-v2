@@ -481,12 +481,12 @@ Assistente de Inteligência de Clientes: **a IA não calcula, só interpreta**.
   mensagens, papéis alternados começando por "user") e limitador de uso (40
   perguntas/hora por usuário, em memória por instância).
 - `server/services/consultorLlm.ts`: tenta os provedores **com chave configurada**
-  na ordem **Gemini (tem plano gratuito) → Claude → OpenAI** e cai para o próximo
+  na ordem **Gemini (tem plano gratuito) → gateway de LLM** e cai para o próximo
   se um falhar (sem crédito, limite, chave inválida). `CONSULTOR_IA_PROVEDOR`
-  força um só. Variáveis: `GEMINI_API_KEY`, `GEMINI_MODEL` (padrão
-  `gemini-2.5-flash`), `ANTHROPIC_API_KEY`, `CONSULTOR_ANTHROPIC_MODEL` (padrão
-  `claude-sonnet-5`), `OPENAI_API_KEY`. A chamada ao Gemini só foi testada com
-  `fetch` simulado (sem chave real); Claude foi testado de ponta a ponta.
+  (`gemini` | `gateway`) força um só. Variáveis: `GEMINI_API_KEY`, `GEMINI_MODEL` (padrão
+  `gemini-2.5-flash`), `LLM_API_KEY`, `LLM_MODEL`, `LLM_REASONING_EFFORT`. A chamada ao Gemini só foi testada com
+  `fetch` simulado (sem chave real). Até 02/12/2026 o Claude e a OpenAI eram chamados direto, com chaves
+  próprias; desde então os dois passam pelo gateway (Vercel AI Gateway ou OpenRouter).
 - Endpoint `performanceComercial.perguntarConsultorMeta` (**exige login**): o
   contexto é reconstruído do banco a cada pergunta; do navegador só vêm a
   pergunta, o histórico e o cenário do simulador (ids/valores validados por
@@ -537,10 +537,11 @@ pura em `server/services/iaEconomia.ts`, testes em `server/__tests__/ia-economia
 | **Login + limite por usuário/hora** (Consultor 40, Assistente 30, Financeiro 30) e tamanho máximo da pergunta (1.500 caracteres). | Routers | `financeiro.perguntarIA` era **público e sem limite** (qualquer um com a URL gastava a chave); agora exige login |
 | **Uso nos logs**, para conferir o gasto real. | `[consultor-meta] ... uso=` e `[ia:clientes\|financeiro] ... uso=` | ver abaixo |
 
-**Ajustar sem mexer no código** (variáveis de ambiente, opcionais): `ASSISTENTES_ANTHROPIC_MODEL`
-(padrão `claude-opus-5`; `claude-sonnet-5` é mais barato e rápido — numa medição, respondeu bem, mas
-deixou de notar a distorção da conversão no funil), `ASSISTENTES_ANTHROPIC_EFFORT` (`low`, `medium`
-— padrão —, `high`), `CONSULTOR_ANTHROPIC_MODEL` (Consultor).
+**Ajustar sem mexer no código** (variáveis de ambiente): desde 02/12/2026 todos os chats usam o
+gateway de LLM, com `LLM_MODEL` (padrão `openai/gpt-6-luna`) e `LLM_REASONING_EFFORT` (padrão `max`).
+As medições acima foram feitas com a API direta da Anthropic (marca `cache_control`, Opus/Sonnet,
+`ASSISTENTES_ANTHROPIC_*` e `CONSULTOR_ANTHROPIC_MODEL`, que não existem mais); pelo gateway o cache
+de prompt é o automático do provedor, que reaproveita o começo igual da mensagem (prompt + dados).
 
 **Conferir o gasto:** nos logs da Vercel, cada chamada mostra `input_tokens` (preço cheio),
 `cache_creation_input_tokens` (1ª vez, um pouco mais caro que o normal), `cache_read_input_tokens`

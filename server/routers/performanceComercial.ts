@@ -30,7 +30,7 @@ import {
 } from "../services/consultoriaMeta";
 import { construirMapaConversaoClientes, calcularProbabilidade, calcularTaxaConversaoCliente } from "../services/probabilidadeCompra";
 import { isOsNormalDb } from "../utils/os-valida";
-import { perguntarSobreClientes } from "../integrations/anthropic-client";
+import { perguntarSobreClientes } from "../integrations/assistentes-ia";
 import { resolverDesfechoMonitorado, type SituacaoDesfechoMonitorado } from "../services/crmProbabilidadePerformance";
 
 // ─── Cache em memória para evitar chamadas duplicadas à API ────────────────────

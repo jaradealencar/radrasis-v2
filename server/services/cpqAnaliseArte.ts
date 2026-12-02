@@ -163,8 +163,6 @@ export async function analisarArte(params: {
   const imagem = buildImageContent(params.imageBuffer.toString("base64"), params.mimeType);
   imagem.image_url.detail = "high";
   const resposta = await invokeLLM({
-    model: "gpt-5-mini",
-    reasoningEffort: "low",
     maxCompletionTokens: 2500,
     messages: [
       { role: "system", content: montarInstrucoes(params.regrasAdministrador) },

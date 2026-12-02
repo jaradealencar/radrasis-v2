@@ -138,9 +138,7 @@ export async function sugerirPrecoComGPT(args: {
   const contexto = precoContextoSchema.parse(args.contexto);
   if (contexto.custoDireto <= 0) throw new Error("O custo direto está zerado. Revise custos e composição antes de gerar preço automático.");
   const response = await invokeLLM({
-    model: "gpt-5-mini",
     maxCompletionTokens: 1200,
-    reasoningEffort: "low",
     messages: [
       {
         role: "system",

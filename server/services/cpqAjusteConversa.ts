@@ -153,8 +153,6 @@ export async function conversarSobreVetor(entrada: EntradaConversa, regrasAdmini
   };
   const regras = regrasAdministrador.trim();
   const resposta = await invokeLLM({
-    model: "gpt-5-mini",
-    reasoningEffort: "medium",
     maxCompletionTokens: 4000,
     messages: [
       { role: "system", content: regras ? `${INSTRUCOES}\n\nRegras do administrador sobre ajustes de vetorização (valem ao propor "revetorizar"):\n${regras.slice(0, 4000)}` : INSTRUCOES },
