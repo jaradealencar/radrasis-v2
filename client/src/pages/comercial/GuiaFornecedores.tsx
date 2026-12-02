@@ -593,7 +593,10 @@ export default function GuiaFornecedores() {
 
                           <TableCell className="min-w-0 whitespace-normal px-1 py-2">
                             <>
-                              <Badge variant="outline" className={p.abrangenciaAtendimento === "brasil" ? "border-violet-300 text-violet-700" : "border-green-300 text-green-700"}>
+                              <Badge
+                                variant="outline"
+                                className={`max-w-full whitespace-normal break-words text-left leading-tight ${p.abrangenciaAtendimento === "brasil" ? "border-violet-300 text-violet-700" : "border-green-300 text-green-700"}`}
+                              >
                                 {rotuloAbrangenciaAtendimento(p.abrangenciaAtendimento, p.estado)}
                               </Badge>
                               {rotuloModalidadeAtendimento(p.modalidadeAtendimento) && (
