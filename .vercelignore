@@ -2,7 +2,6 @@ node_modules
 dist
 docs/*
 !docs/prompts
-.manus-logs
 attached_assets
 drizzle/meta/*_snapshot.json
 /scripts

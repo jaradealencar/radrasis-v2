@@ -72,7 +72,6 @@ export async function createApp(): Promise<Express> {
       message: {
         error: "Muitas requisições. Tente novamente em alguns instantes.",
       },
-      skip: req => req.path.startsWith("/__manus__"), // Não limitar ferramentas internas
     });
     app.use("/api", generalLimiter);
 
