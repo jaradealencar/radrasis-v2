@@ -89,7 +89,7 @@ Os builds completos (`yarn build` e `yarn build:vercel`) gravam
 `dist/public/build-info.json` com o SHA completo do commit de origem e o estado
 da árvore-fonte (`clean`, `dirty` ou `unknown`), e registram ambos no log do
 build. Na Vercel usam `VERCEL_GIT_COMMIT_SHA`; no GitHub
-Actions usam `GITHUB_SHA`; localmente usam `git rev-parse HEAD`. O arquivo não
+Actions usam `GITHUB_SHA`; no Coolify usam `SOURCE_COMMIT`; localmente usam `git rev-parse HEAD`. O arquivo não
 contém variáveis de ambiente nem credenciais.
 
 **Yarn (classic, 1.x)** — não use `npm install` nem `pnpm`. O projeto foi
