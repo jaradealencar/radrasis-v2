@@ -2001,6 +2001,50 @@ html&gt;body{padding:0}&lt;/style&gt;
       display: grid;
       gap: calc(var(--font-size-base) * .75);
     }
+    #cpq-tempos-processos .center-accordion {
+      --center-accent: #63758b;
+      --center-tint: #f1f4f7;
+      overflow: clip;
+      border: 1px solid var(--cpq-border);
+      border-left: 6px solid var(--center-accent);
+      border-radius: .9rem;
+      background: var(--cpq-surface);
+    }
+    #cpq-tempos-processos .center-tone-router { --center-accent: #087d83; --center-tint: #e8f6f6; }
+    #cpq-tempos-processos .center-tone-co2 { --center-accent: #356eaa; --center-tint: #edf4fb; }
+    #cpq-tempos-processos .center-tone-fibra { --center-accent: #7853a5; --center-tint: #f3eff9; }
+    #cpq-tempos-processos .center-tone-montagem { --center-accent: #a66118; --center-tint: #fff4e7; }
+    #cpq-tempos-processos .center-accordion &gt; summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      cursor: pointer;
+      padding: 1rem 1.15rem;
+      color: var(--cpq-ink);
+      background: var(--center-tint);
+      list-style-position: inside;
+    }
+    #cpq-tempos-processos .center-accordion &gt; summary::marker { color: var(--center-accent); }
+    #cpq-tempos-processos .center-accordion &gt; summary:hover { filter: brightness(.98); }
+    #cpq-tempos-processos .center-card-heading { display: grid; gap: .2rem; min-width: 0; }
+    #cpq-tempos-processos .center-card-title { color: var(--center-accent); font-size: 1.12em; font-weight: 750; }
+    #cpq-tempos-processos .center-card-meta { color: var(--cpq-muted); font-size: .9em; }
+    #cpq-tempos-processos .center-card-count {
+      flex: 0 0 auto;
+      border: 1px solid var(--cpq-border);
+      border-radius: 999px;
+      padding: .25rem .65rem;
+      color: var(--center-accent);
+      background: var(--cpq-surface);
+      font-size: .82em;
+      font-weight: 650;
+    }
+    #cpq-tempos-processos .center-card-close { display: none; }
+    #cpq-tempos-processos .center-accordion[open] .center-card-open { display: none; }
+    #cpq-tempos-processos .center-accordion[open] .center-card-close { display: inline; }
+    #cpq-tempos-processos .center-panel { display: grid; gap: .75rem; padding: .75rem; }
+    #cpq-tempos-processos .center-accordion[open] &gt; summary { border-bottom: 1px solid var(--cpq-border); }
     #cpq-tempos-processos .source-note { min-height: 1.5em; display: grid; gap: .9rem; }
     #cpq-tempos-processos .source-note section {
       display: grid;
@@ -2104,8 +2148,8 @@ html&gt;body{padding:0}&lt;/style&gt;
   &lt;/details&gt;
 
   &lt;section aria-labelledby=&quot;cpq-centers-title&quot;&gt;
-    &lt;h2 id=&quot;cpq-centers-title&quot;&gt;Centros de custo e processos&lt;/h2&gt;
-    &lt;p class=&quot;text-small text-muted&quot;&gt;Ajuste um tempo; os outros processos flexíveis se compensam. Trave os valores que deseja preservar.&lt;/p&gt;
+    &lt;h2 id=&quot;cpq-centers-title&quot;&gt;Centros de custo&lt;/h2&gt;
+    &lt;p class=&quot;text-small text-muted&quot;&gt;Abra um centro para ver os processos, volumes e tempos estimados. Ao ajustar um tempo, os outros processos flexíveis daquele centro se compensam; trave os valores que deseja preservar.&lt;/p&gt;
     &lt;p class=&quot;allocation-warning&quot; role=&quot;status&quot; aria-live=&quot;polite&quot; data-allocation-warning hidden&gt;&lt;/p&gt;
     &lt;div id=&quot;cpq-centers&quot;&gt;&lt;/div&gt;
   &lt;/section&gt;
@@ -2682,6 +2726,22 @@ html&gt;body{padding:0}&lt;/style&gt;
         return options.join(&quot;&quot;);
       }
 
+      function centerToneClass(centerName) {
+        var tones = {
+          &quot;Corte Router&quot;: &quot;center-tone-router&quot;,
+          &quot;Corte CO2&quot;: &quot;center-tone-co2&quot;,
+          &quot;Corte Fibra&quot;: &quot;center-tone-fibra&quot;,
+          &quot;Montagem de Letreiros&quot;: &quot;center-tone-montagem&quot;
+        };
+        return tones[centerName] || &quot;&quot;;
+      }
+
+      function centerOrder(centerName) {
+        var order = [&quot;Corte Router&quot;, &quot;Corte CO2&quot;, &quot;Corte Fibra&quot;, &quot;Montagem de Letreiros&quot;];
+        var index = order.indexOf(centerName);
+        return index &lt; 0 ? order.length : index;
+      }
+
       function renderCenter(center, centerIndex) {
         var processesHtml = center.processes.map(function (process, processIndex) {
           var quantity = processQuantity(process);
@@ -2747,7 +2807,10 @@ html&gt;body{padding:0}&lt;/style&gt;
           &#x27;&lt;/details&gt;&#x27;;
         }).join(&quot;&quot;);
 
-        return &#x27;&lt;section class=&quot;center&quot; data-center data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; aria-label=&quot;Centro de custo &#x27; + escapeHtml(center.name) + &#x27;&quot;&gt;&#x27; +
+        var toneClass = centerToneClass(center.name);
+        return &#x27;&lt;details class=&quot;center center-accordion &#x27; + toneClass + &#x27;&quot; data-center data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; aria-label=&quot;Centro de custo &#x27; + escapeHtml(center.name) + &#x27;&quot;&gt;&#x27; +
+          &#x27;&lt;summary&gt;&lt;span class=&quot;center-card-heading&quot;&gt;&lt;span class=&quot;center-card-title&quot; data-center-card-name&gt;&#x27; + escapeHtml(center.name) + &#x27;&lt;/span&gt;&lt;span class=&quot;center-card-meta&quot; data-center-card-meta&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;center-card-count&quot;&gt;&lt;span class=&quot;center-card-open&quot;&gt;Ver processos&lt;/span&gt;&lt;span class=&quot;center-card-close&quot;&gt;Fechar centro&lt;/span&gt;&lt;/span&gt;&lt;/summary&gt;&#x27; +
+          &#x27;&lt;div class=&quot;center-panel&quot;&gt;&#x27; +
           &#x27;&lt;details class=&quot;center-overview&quot;&gt;&#x27; +
             &#x27;&lt;summary&gt;Configuração, capacidade e custo do centro de custo&lt;/summary&gt;&#x27; +
             &#x27;&lt;div class=&quot;overview-body&quot;&gt;&#x27; +
@@ -2779,15 +2842,30 @@ html&gt;body{padding:0}&lt;/style&gt;
           &#x27;&lt;/div&gt;&#x27; +
           &#x27;&lt;/details&gt;&#x27; +
           &#x27;&lt;div class=&quot;process-list&quot;&gt;&#x27; + processesHtml + &#x27;&lt;/div&gt;&#x27; +
-        &#x27;&lt;/section&gt;&#x27;;
+          &#x27;&lt;/div&gt;&#x27; +
+        &#x27;&lt;/details&gt;&#x27;;
       }
 
       function render() {
+        var centersRoot = root.querySelector(&quot;#cpq-centers&quot;);
+        var openCenterIndexes = Array.from(centersRoot.querySelectorAll(&quot;[data-center][open]&quot;)).map(function (centerNode) {
+          return Number(centerNode.getAttribute(&quot;data-center-index&quot;));
+        });
         root.querySelectorAll(&quot;[data-global]&quot;).forEach(function (input) {
           input.value = state[input.getAttribute(&quot;data-global&quot;)];
         });
         root.querySelector(&quot;#cpq-month-rows&quot;).innerHTML = state.months.map(renderMonth).join(&quot;&quot;);
-        root.querySelector(&quot;#cpq-centers&quot;).innerHTML = state.centers.map(renderCenter).join(&quot;&quot;);
+        var orderedCenters = state.centers.map(function (center, index) { return { center: center, index: index }; });
+        orderedCenters.sort(function (left, right) {
+          return centerOrder(left.center.name) - centerOrder(right.center.name) || left.index - right.index;
+        });
+        centersRoot.innerHTML = orderedCenters.map(function (entry) {
+          return renderCenter(entry.center, entry.index);
+        }).join(&quot;&quot;);
+        openCenterIndexes.forEach(function (centerIndex) {
+          var centerNode = centersRoot.querySelector(&#x27;[data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot;]&#x27;);
+          if (centerNode) centerNode.open = true;
+        });
         updateSourceNote();
         updateScheduleNote();
         state.centers.forEach(function (center) { rebalanceCenter(center); });
@@ -2897,6 +2975,16 @@ html&gt;body{padding:0}&lt;/style&gt;
           var costPerHour = Number.isFinite(periodCost) &amp;&amp; Number.isFinite(capacityHours) &amp;&amp; capacityHours &gt; 0
             ? periodCost / capacityHours
             : NaN;
+          var centerCardName = centerNode.querySelector(&quot;[data-center-card-name]&quot;);
+          if (centerCardName) centerCardName.textContent = center.name;
+          var centerCardMeta = centerNode.querySelector(&quot;[data-center-card-meta]&quot;);
+          if (centerCardMeta) {
+            var employeeLabel = Number.isFinite(employees)
+              ? formatNumber(employees, 0) + (employees === 1 ? &quot; colaborador&quot; : &quot; colaboradores&quot;)
+              : &quot;Colaboradores não informados&quot;;
+            var processCount = center.processes.length;
+            centerCardMeta.textContent = employeeLabel + &quot; · &quot; + processCount + (processCount === 1 ? &quot; processo&quot; : &quot; processos&quot;);
+          }
           var totalAssigned = 0;
           centerNode.querySelectorAll(&quot;[data-process-row]&quot;).forEach(function (row) {
             var processIndex = Number(row.getAttribute(&quot;data-process-index&quot;));
