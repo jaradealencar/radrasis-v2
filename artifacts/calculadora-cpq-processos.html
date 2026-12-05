@@ -1966,7 +1966,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     &lt;h2 id=&quot;cpq-monthly-title&quot;&gt;Volume faturado no período&lt;/h2&gt;
     &lt;div class=&quot;table-responsive&quot;&gt;
       &lt;table class=&quot;table monthly-table&quot;&gt;
-        &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Mês&lt;/th&gt;&lt;th&gt;Dias úteis&lt;/th&gt;&lt;th&gt;Módulos LED vendidos como item separado&lt;/th&gt;&lt;th&gt;Horas úteis — &lt;span data-month-center&gt;Montagem de Letreiros&lt;/span&gt;&lt;/th&gt;&lt;th&gt;Min/módulo se só houvesse fixação&lt;/th&gt;&lt;th&gt;Ação&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+        &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Mês&lt;/th&gt;&lt;th&gt;Dias úteis&lt;/th&gt;&lt;th&gt;Módulos LED faturados&lt;/th&gt;&lt;th&gt;Horas úteis — &lt;span data-month-center&gt;Montagem de Letreiros&lt;/span&gt;&lt;/th&gt;&lt;th&gt;Min/módulo se só houvesse fixação&lt;/th&gt;&lt;th&gt;Ação&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
         &lt;tbody id=&quot;cpq-month-rows&quot;&gt;&lt;/tbody&gt;
         &lt;tfoot&gt;&lt;tr&gt;&lt;th&gt;Total do período&lt;/th&gt;&lt;th data-total-days&gt;—&lt;/th&gt;&lt;th data-total-modules&gt;—&lt;/th&gt;&lt;th data-total-hours&gt;—&lt;/th&gt;&lt;th data-total-ceiling&gt;—&lt;/th&gt;&lt;th&gt;&lt;/th&gt;&lt;/tr&gt;&lt;/tfoot&gt;
       &lt;/table&gt;
@@ -2003,9 +2003,9 @@ html&gt;body{padding:0}&lt;/style&gt;
           walkingSpeedKmh: &quot;4&quot;,
           otherLossMinutes: &quot;&quot;,
           months: [
-            { label: &quot;Setembro 2026&quot;, days: &quot;21&quot;, quantity: &quot;1185&quot; },
-            { label: &quot;Outubro 2026&quot;, days: &quot;21&quot;, quantity: &quot;1033&quot; },
-            { label: &quot;Novembro 2026&quot;, days: &quot;19&quot;, quantity: &quot;2366&quot; }
+            { label: &quot;Setembro 2026&quot;, days: &quot;21&quot;, quantity: &quot;5548&quot; },
+            { label: &quot;Outubro 2026&quot;, days: &quot;21&quot;, quantity: &quot;8485&quot; },
+            { label: &quot;Novembro 2026&quot;, days: &quot;19&quot;, quantity: &quot;7262&quot; }
           ],
           centers: [{
             name: &quot;Montagem de Letreiros&quot;,
@@ -2015,7 +2015,7 @@ html&gt;body{padding:0}&lt;/style&gt;
             processes: [{
               name: &quot;Fixação dos módulos de LED&quot;,
               driver: &quot;unidade&quot;,
-              quantity: &quot;4584&quot;,
+              quantity: &quot;21295&quot;,
               share: 33.33,
               monthlySource: true
             }, {
@@ -2067,7 +2067,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               return {
                 name: textValue(process.name, &quot;Processo &quot; + (processIndex + 1)),
                 driver: consumptionUnits.indexOf(driver) &gt;= 0 ? driver : &quot;unidade&quot;,
-                quantity: textValue(process.quantity, centerIndex === 0 &amp;&amp; processIndex === 0 ? &quot;4584&quot; : &quot;&quot;),
+                quantity: textValue(process.quantity, centerIndex === 0 &amp;&amp; processIndex === 0 ? &quot;21295&quot; : &quot;&quot;),
                 share: boundedNumber(process.share, 0, 100, 0),
                 monthlySource: process.monthlySource === true || (centerIndex === 0 &amp;&amp; processIndex === 0)
               };
@@ -2108,12 +2108,20 @@ html&gt;body{padding:0}&lt;/style&gt;
             quantity: textValue(month.quantity, initial.months[index] ? initial.months[index].quantity : &quot;0&quot;)
           };
         }) : initial.months;
-        if (months.length === 3 &amp;&amp; months[0].label === &quot;Setembro 2026&quot; &amp;&amp; months[0].days === &quot;20&quot; &amp;&amp;
+        if (months.length === 3 &amp;&amp; months[0].label === &quot;Setembro 2026&quot; &amp;&amp;
             months[0].quantity === &quot;1185&quot; &amp;&amp; months[1].label === &quot;Outubro 2026&quot; &amp;&amp;
-            months[1].days === &quot;21&quot; &amp;&amp; months[1].quantity === &quot;1033&quot; &amp;&amp;
-            months[2].label === &quot;Novembro 2026&quot; &amp;&amp; months[2].days === &quot;19&quot; &amp;&amp;
+            months[1].quantity === &quot;1033&quot; &amp;&amp; months[2].label === &quot;Novembro 2026&quot; &amp;&amp;
             months[2].quantity === &quot;2366&quot;) {
-          months[0].days = &quot;21&quot;;
+          months[0].quantity = &quot;5548&quot;;
+          months[1].quantity = &quot;8485&quot;;
+          months[2].quantity = &quot;7262&quot;;
+          if (months[0].days === &quot;20&quot;) months[0].days = &quot;21&quot;;
+        }
+        var ledProcess = centers[0] &amp;&amp; centers[0].processes.find(function (process) {
+          return process.name === &quot;Fixação dos módulos de LED&quot; &amp;&amp; process.monthlySource;
+        });
+        if (ledProcess &amp;&amp; ledProcess.quantity === &quot;4584&quot;) {
+          ledProcess.quantity = &quot;21295&quot;;
         }
         return {
           hoursPerWeek: textValue(saved.hoursPerWeek, &quot;42&quot;),
@@ -2251,7 +2259,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         return &#x27;&lt;tr data-month-row data-month-index=&quot;&#x27; + monthIndex + &#x27;&quot;&gt;&#x27; +
           &#x27;&lt;th scope=&quot;row&quot;&gt;&lt;input class=&quot;form-control&quot; type=&quot;text&quot; data-month-field=&quot;label&quot; data-month-index=&quot;&#x27; + monthIndex + &#x27;&quot; aria-label=&quot;Mês da linha &#x27; + (monthIndex + 1) + &#x27;&quot; value=&quot;&#x27; + escapeHtml(month.label) + &#x27;&quot;&gt;&lt;/th&gt;&#x27; +
           &#x27;&lt;td&gt;&lt;input class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;1&quot; inputmode=&quot;numeric&quot; aria-label=&quot;Dias úteis em &#x27; + escapeHtml(month.label) + &#x27;&quot; data-month-field=&quot;days&quot; data-month-index=&quot;&#x27; + monthIndex + &#x27;&quot; value=&quot;&#x27; + escapeHtml(month.days) + &#x27;&quot;&gt;&lt;/td&gt;&#x27; +
-          &#x27;&lt;td&gt;&lt;input class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;any&quot; inputmode=&quot;decimal&quot; aria-label=&quot;Módulos LED vendidos como item separado em &#x27; + escapeHtml(month.label) + &#x27;&quot; data-month-field=&quot;quantity&quot; data-month-index=&quot;&#x27; + monthIndex + &#x27;&quot; value=&quot;&#x27; + escapeHtml(month.quantity) + &#x27;&quot;&gt;&lt;/td&gt;&#x27; +
+          &#x27;&lt;td&gt;&lt;input class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;any&quot; inputmode=&quot;decimal&quot; aria-label=&quot;Módulos LED faturados em &#x27; + escapeHtml(month.label) + &#x27;&quot; data-month-field=&quot;quantity&quot; data-month-index=&quot;&#x27; + monthIndex + &#x27;&quot; value=&quot;&#x27; + escapeHtml(month.quantity) + &#x27;&quot;&gt;&lt;/td&gt;&#x27; +
           &#x27;&lt;td class=&quot;text-end text-nowrap&quot; data-month-hours&gt;—&lt;/td&gt;&#x27; +
           &#x27;&lt;td class=&quot;text-end text-nowrap&quot; data-month-ceiling&gt;—&lt;/td&gt;&#x27; +
           &#x27;&lt;td&gt;&lt;button type=&quot;button&quot; class=&quot;btn btn-ghost&quot; data-action=&quot;remove-month&quot; data-month-index=&quot;&#x27; + monthIndex + &#x27;&quot; aria-label=&quot;Remover &#x27; + escapeHtml(month.label) + &#x27;&quot;&#x27; + (state.months.length &lt;= 1 ? &#x27; disabled&#x27; : &#x27;&#x27;) + &#x27;&gt;Remover&lt;/button&gt;&lt;/td&gt;&#x27; +
@@ -2334,7 +2342,7 @@ html&gt;body{padding:0}&lt;/style&gt;
 
       function updateSourceNote() {
         root.querySelector(&quot;[data-source-note]&quot;).textContent =
-          &quot;Base (set–nov/2026), 497 O.S. revisadas. Fixação de LED: 4.584 módulos em 31 linhas de venda direta (27 O.S.); o consumo total exige ficha técnica/baixa de material. Colagem Frontlight: 677 m lineares nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo os valores do ERP em metros. Fixação Fundo PVC: 210 objetos, de 15 O.S. distintas com o serviço ‘Instalação de LED e colagem de acrílico [Frontlight]’ (set 4, out 6, nov 5), multiplicadas por 14 objetos/pedido; o perímetro serve só para identificar as O.S. qualificadas. No modelo inicial, os três processos recebem aproximadamente um terço das horas cada, ajustável abaixo. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.&quot;;
+          &quot;Base (set–nov/2026), mês de faturamento. Fixação de LED: 21.295 módulos (set 5.548, out 8.485, nov 7.262), incluindo itens dentro de conjuntos comerciais; conjuntos expandidos até os itens-folha e conferidos pela composição sem duplicar. Pelo mês de aprovação, o total é 25.195 (set 7.968, out 7.365, nov 9.862); os critérios não devem ser misturados. Colagem Frontlight: 677 m lineares nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo os valores do ERP em metros. Fixação Fundo PVC: 210 objetos, de 15 O.S. distintas com o serviço ‘Instalação de LED e colagem de acrílico [Frontlight]’ (set 4, out 6, nov 5), multiplicadas por 14 objetos/pedido; o perímetro serve só para identificar as O.S. qualificadas. No modelo inicial, os três processos recebem aproximadamente um terço das horas cada, ajustável abaixo. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.&quot;;
       }
 
       function updateScheduleNote() {
