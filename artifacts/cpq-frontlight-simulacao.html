@@ -140,9 +140,10 @@
     <p class="intro">Para fazer o preço, some materiais, processos e embalagem. Depois reserve, dentro do valor da venda, as partes de administração, marketing, impostos, comissão e lucro.</p>
   </header>
 
-  <div class="artifact-tabs" role="tablist" aria-label="Abas do guia CPQ">
+  <div class="artifact-tabs" role="tablist" aria-label="Páginas do artefato">
     <button class="artifact-tab" id="tab-pricing" type="button" role="tab" aria-selected="true" aria-controls="pricing-panel" tabindex="0">Precificação</button>
     <button class="artifact-tab" id="tab-backlog" type="button" role="tab" aria-selected="false" aria-controls="backlog-panel" tabindex="-1">Backlog futuro</button>
+    <button class="artifact-tab" id="tab-missing" type="button" role="tab" aria-selected="false" aria-controls="missing-panel" tabindex="-1">Recursos faltantes</button>
   </div>
 
   <div class="artifact-panel" id="pricing-panel" role="tabpanel" aria-labelledby="tab-pricing" tabindex="0">
@@ -556,6 +557,88 @@
       </ul>
     </details>
   </section>
+  </div>
+  <div class="artifact-panel" id="missing-panel" role="tabpanel" aria-labelledby="tab-missing" tabindex="0" hidden>
+    <section class="section" aria-labelledby="missing-title">
+      <h2 id="missing-title">Recursos faltantes no RadraSys</h2>
+      <p class="backlog-note"><strong>Planejado; ainda não disponível no RadraSys.</strong> Esta página registra recursos observados no fluxo do MubiSys que precisam ser incorporados ao RadraSys: venda vinculada à produção e rastreabilidade dos retrabalhos.</p>
+
+      <div class="flow" aria-label="Fluxo planejado de venda e produção">
+        <article class="step blue"><span class="step-num">1</span><h3>Registrar a venda</h3><p>O formulário começa com a natureza “Venda”. Só a venda confirmada segue para produção.</p></article>
+        <article class="step violet"><span class="step-num">2</span><h3>Gerar a OP</h3><p>O RadraSys cria uma ordem de produção vinculada à venda e a envia ao painel de produção.</p></article>
+        <article class="step orange"><span class="step-num">3</span><h3>Executar e acompanhar</h3><p>A equipe atualiza os processos e o status da OP sem alterar o registro comercial da venda.</p></article>
+      </div>
+
+      <div class="backlog-grid">
+        <article class="backlog-card">
+          <span class="backlog-label">RECURSO FALTANTE · VENDA → PRODUÇÃO</span>
+          <h3>Venda e ordem de produção</h3>
+          <p>São registros relacionados, mas não são o mesmo documento: a venda registra o compromisso comercial; a OP organiza a execução interna.</p>
+          <ul>
+            <li>A natureza da nova ordem vem pré-selecionada como <strong>Venda</strong>.</li>
+            <li>Quando a venda é confirmada, gerar a OP e mostrá-la no painel de produção com o vínculo para a venda de origem.</li>
+            <li>Guardar identificadores e status separados. Uma venda pode originar uma ou mais OPs se a produção precisar ser dividida.</li>
+          </ul>
+        </article>
+
+        <article class="backlog-card">
+          <span class="backlog-label">RECURSO FALTANTE · NATUREZA DA ORDEM</span>
+          <h3>Venda ou retrabalho</h3>
+          <p>Na criação, permitir escolher a natureza. “Venda” é o padrão. “Retrabalho” identifica uma execução que corrige uma OP anterior e gera custo interno, sem nova receita por padrão.</p>
+          <ul>
+            <li>Uma reposição cobrada do cliente continua sendo uma venda; pode ficar vinculada à OP original para consulta.</li>
+            <li>Um retrabalho absorvido pela empresa deve ser registrado como custo do retrabalho, não como uma nova venda.</li>
+            <li>Classificar onde foi identificado: <strong>interno, durante a produção</strong>, ou <strong>externo, depois da entrega</strong>.</li>
+          </ul>
+        </article>
+
+        <article class="backlog-card">
+          <span class="backlog-label">RECURSO FALTANTE · ORIGEM OBRIGATÓRIA</span>
+          <h3>Criar retrabalho a partir da OP original</h3>
+          <p>O retrabalho precisa apontar para a ordem de produção que originou o problema.</p>
+          <ul>
+            <li>Na criação manual, selecionar a OP original; sem essa referência, não permitir concluir o cadastro.</li>
+            <li>No painel de produção, abrir uma OP e usar a ação <strong>Gerar retrabalho</strong>. O RadraSys preenche o vínculo automaticamente.</li>
+            <li>Registrar motivo, descrição, data, local da identificação e responsável quando conhecido.</li>
+          </ul>
+        </article>
+
+        <article class="backlog-card">
+          <span class="backlog-label">RECURSO FALTANTE · ESCOPO SELECIONÁVEL</span>
+          <h3>Retrabalho total ou parcial</h3>
+          <p>Ao gerar o retrabalho, copiar a OP inteira ou montar somente o escopo afetado.</p>
+          <ul>
+            <li><strong>Retrabalho total:</strong> replicar os itens e processos da OP original como ponto de partida.</li>
+            <li><strong>Retrabalho parcial:</strong> selecionar os produtos/itens afetados e, dentro de cada um, os processos que serão refeitos.</li>
+            <li>Permitir remover da cópia os produtos e processos que não participam. A OP original permanece intacta.</li>
+            <li>Exemplo: se o defeito for só na pintura de uma letra, incluir a letra e o processo de pintura; não repetir corte, montagem ou os demais itens.</li>
+          </ul>
+        </article>
+
+        <article class="backlog-card">
+          <span class="backlog-label">RECURSO FALTANTE · CUSTO E RASTREABILIDADE</span>
+          <h3>Despesa interna de retrabalho</h3>
+          <p>Manter uma OP própria para o retrabalho, ligada à original, e apurar o custo dos recursos realmente refeitos.</p>
+          <ul>
+            <li>Registrar materiais, tempo de processo, setup e serviço externo usados no retrabalho.</li>
+            <li>Classificar o gasto no centro de custo e processo correspondentes, sem somar receita fictícia nem sobrescrever o custo original.</li>
+            <li>Permitir relatório por OP original, causa, item, processo, centro de custo e retrabalho interno/externo.</li>
+          </ul>
+        </article>
+      </div>
+
+      <details class="developer-rules">
+        <summary>Regras para implementação</summary>
+        <ul>
+          <li>Manter Venda e OP como entidades separadas, com vínculo rastreável. A OP nasce da venda confirmada, não de um rascunho comercial.</li>
+          <li>Usar uma OP filha para cada retrabalho, preservando a ordem e os custos originais para auditoria.</li>
+          <li>Exigir OP original, motivo e escopo antes de liberar a execução do retrabalho.</li>
+          <li>Copiar os dados da OP original como sugestão; permitir retirar itens e processos antes de salvar. Nunca apagar nem editar os itens da OP original por causa do retrabalho.</li>
+          <li>Tratar o retrabalho absorvido como custo interno. Reposição cobrada deve seguir o fluxo de Venda, com vínculo opcional à OP original.</li>
+          <li>Guardar quem abriu, aprovou e concluiu o retrabalho, além do custo efetivo e das diferenças para o previsto.</li>
+        </ul>
+      </details>
+    </section>
   </div>
 </div>
 <script>
