@@ -68,6 +68,22 @@
       gap: calc(var(--font-size-base) * .75);
       align-items: end;
     }
+    #cpq-tempos-processos .team-control-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: .35rem;
+      align-items: center;
+    }
+    #cpq-tempos-processos .team-rate-toggle {
+      white-space: nowrap;
+      padding-inline: .55rem;
+      font-size: .86em;
+    }
+    #cpq-tempos-processos .team-rate-toggle[aria-pressed="true"] {
+      border-color: var(--cpq-primary);
+      color: var(--cpq-primary);
+      background: var(--cpq-tint);
+    }
     #cpq-tempos-processos .center-summary {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
@@ -253,7 +269,7 @@
 
   <section aria-labelledby="cpq-tempos-title">
     <h1 id="cpq-tempos-title">Tempos estimados por centro de custo</h1>
-    <p class="intro">Para custo e rateio, use minutos-pessoa por unidade. A duração de relógio é um cenário separado: só cai quando mais pessoas trabalham juntas na mesma unidade. Se cada colaborador estiver em um processo ou objeto diferente, não divida o tempo por dois. Os tempos flexíveis se redistribuem dentro da capacidade do centro; processos travados mantêm o valor informado.</p>
+    <p class="intro">O rateio parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas; o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE. O custo total do processo já considera os colaboradores do centro. Os tempos flexíveis se redistribuem dentro da capacidade do centro; processos travados mantêm o valor informado.</p>
   </section>
 
   <details class="disclosure" aria-labelledby="cpq-jornada-title">
@@ -329,7 +345,7 @@
 
       function defaultState() {
         return {
-          modelVersion: 8,
+          modelVersion: 9,
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
           breakMinutes: "20",
@@ -345,6 +361,7 @@
           centers: [{
             name: "Montagem de Letreiros",
             employees: "2",
+            teamHourlyRate: false,
             dedication: "100",
             monthlyCost: "",
             processes: [{
@@ -383,6 +400,7 @@
           }, {
             name: "Corte Fibra",
             employees: "2",
+            teamHourlyRate: true,
             dedication: "100",
             monthlyCost: "",
             processes: [{
@@ -403,6 +421,7 @@
           }, {
             name: "Corte CO2",
             employees: "1",
+            teamHourlyRate: false,
             dedication: "100",
             monthlyCost: "",
             processes: [{
@@ -422,6 +441,7 @@
           }, {
             name: "Corte Router",
             employees: "1",
+            teamHourlyRate: false,
             dedication: "100",
             monthlyCost: "",
             processes: [{
@@ -441,6 +461,7 @@
           }, {
             name: "Pintura",
             employees: "2",
+            teamHourlyRate: true,
             dedication: "100",
             monthlyCost: "",
             allocationPending: true,
@@ -504,6 +525,7 @@
           }, {
             name: "Dobra e Vinco de Perfil",
             employees: "1",
+            teamHourlyRate: false,
             dedication: "100",
             monthlyCost: "",
             processes: [{
@@ -569,6 +591,9 @@
               ? initial.centers[0].name
               : textValue(center.name, "Centro de custo " + (centerIndex + 1)),
             employees: textValue(center.employees, "1"),
+            teamHourlyRate: typeof center.teamHourlyRate === "boolean"
+              ? center.teamHourlyRate
+              : center.name === "Corte Fibra" || center.name === "Pintura",
             dedication: textValue(center.dedication, textValue(center.availability, "100")),
             monthlyCost: textValue(center.monthlyCost, ""),
             allocationPending: center.name === "Pintura" ? paintingSplitMigration || paintingVernizMigration || center.allocationPending !== false : center.allocationPending === true,
@@ -791,6 +816,7 @@
           centers.push({
             name: defaultCenter.name,
             employees: defaultCenter.employees,
+            teamHourlyRate: defaultCenter.teamHourlyRate === true,
             dedication: defaultCenter.dedication,
             monthlyCost: defaultCenter.monthlyCost,
             allocationPending: defaultCenter.allocationPending === true,
@@ -848,7 +874,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 8,
+          modelVersion: 9,
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
           breakMinutes: textValue(saved.breakMinutes, "20"),
@@ -1185,10 +1211,14 @@
             '<label class="form-label field center-name">Centro de custo' +
               '<input class="form-control" type="text" data-field="center-name" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.name) + '">' +
             '</label>' +
-            '<label class="form-label field">Colaboradores equivalentes (FTE)' +
-              '<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-field="employees" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.employees) + '">' +
+            '<div class="form-label field center-team-field">' +
+              '<label for="center-employees-' + centerIndex + '">Colaboradores equivalentes (FTE)</label>' +
+              '<div class="team-control-row">' +
+                '<input id="center-employees-' + centerIndex + '" class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-field="employees" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.employees) + '">' +
+                '<button type="button" class="btn btn-ghost team-rate-toggle" data-action="toggle-team-hourly-rate" data-center-index="' + centerIndex + '" aria-pressed="' + String(center.teamHourlyRate === true) + '" title="Alterna entre custo por hora-pessoa e custo por hora da equipe simultânea">' + (center.teamHourlyRate ? 'Equipe × ' + escapeHtml(center.employees) : 'Por pessoa') + '</button>' +
+              '</div>' +
               '<span class="text-small worker-help">Aceita frações: 1,5 equivale a 1,5 colaborador dedicado ao centro.</span>' +
-            '</label>' +
+            '</div>' +
             '<label class="form-label field">Dedicação ao centro (%)' +
               '<input class="form-control" type="number" min="0" max="100" step="1" inputmode="decimal" data-field="dedication" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.dedication) + '">' +
             '</label>' +
@@ -1201,9 +1231,10 @@
             '<div class="card viz-stat"><span class="text-muted">Horas-pessoa úteis disponíveis no período</span><strong class="viz-stat-value tabular-nums" data-center-hours aria-live="polite">—</strong></div>' +
             '<div class="card viz-stat"><span class="text-muted">Horas-pessoa distribuídas nos processos</span><strong class="viz-stat-value tabular-nums" data-center-assigned aria-live="polite">—</strong></div>' +
             '<div class="card viz-stat"><span class="text-muted">Custo atribuído no período</span><strong class="viz-stat-value tabular-nums" data-center-period-cost aria-live="polite">Pendente</strong></div>' +
-            '<div class="card viz-stat"><span class="text-muted">Custo por hora-pessoa útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-hour aria-live="polite">Pendente</strong></div>' +
-            '<div class="card viz-stat"><span class="text-muted">Custo por minuto-pessoa útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-minute aria-live="polite">Pendente</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted" data-center-cost-hour-label>Custo por hora-pessoa útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-hour aria-live="polite">Pendente</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted" data-center-cost-minute-label>Custo por minuto-pessoa útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-minute aria-live="polite">Pendente</strong></div>' +
           '</div>' +
+          '<p class="text-small text-muted" data-center-rate-memory aria-live="polite"></p>' +
           '<div class="section-actions center-actions">' +
             '<button type="button" class="btn" data-action="add-process" data-center-index="' + centerIndex + '">Adicionar processo</button>' +
             (state.centers.length > 1 && centerIndex > 0 ? '<button type="button" class="btn btn-ghost" data-action="remove-center" data-center-index="' + centerIndex + '">Remover centro</button>' : '') +
@@ -1364,9 +1395,13 @@
             Number.isFinite(employees) && Number.isFinite(dedication)
             ? Math.max(0, days) * netPerPersonDay * Math.max(0, employees) * dedication / 100
             : NaN;
-          var costPerHour = Number.isFinite(periodCost) && Number.isFinite(capacityHours) && capacityHours > 0
+          var costPerPersonHour = Number.isFinite(periodCost) && Number.isFinite(capacityHours) && capacityHours > 0
             ? periodCost / capacityHours
             : NaN;
+          var teamRateMultiplier = center.teamHourlyRate === true && Number.isFinite(employees)
+            ? Math.max(0, employees)
+            : 1;
+          var costPerHour = Number.isFinite(costPerPersonHour) ? costPerPersonHour * teamRateMultiplier : NaN;
           var costPerMinute = Number.isFinite(costPerHour) ? costPerHour / 60 : NaN;
           var centerCardName = centerNode.querySelector("[data-center-card-name]");
           if (centerCardName) centerCardName.textContent = center.name;
@@ -1382,11 +1417,31 @@
           var centerCardCost = centerNode.querySelector("[data-center-card-cost]");
           if (centerCardCost) {
             centerCardCost.textContent = Number.isFinite(costPerHour)
-              ? formatCurrency(costPerHour) + " / hora-pessoa útil · " + formatCurrency(costPerMinute, 4) + " / minuto-pessoa útil"
+              ? formatCurrency(costPerHour) + (center.teamHourlyRate === true
+                ? " / hora-equipe útil · " + formatCurrency(costPerMinute, 4) + " / minuto-equipe útil"
+                : " / hora-pessoa útil · " + formatCurrency(costPerMinute, 4) + " / minuto-pessoa útil")
               : Number.isFinite(periodCost)
                 ? "Capacidade útil indisponível — confira colaboradores, dedicação e jornada"
-                : "Custo por hora-pessoa pendente — informe o custo mensal";
+                : "Custo-hora pendente — informe o custo mensal";
           }
+          var teamRateToggle = centerNode.querySelector('[data-action="toggle-team-hourly-rate"]');
+          if (teamRateToggle) {
+            teamRateToggle.setAttribute("aria-pressed", String(center.teamHourlyRate === true));
+            teamRateToggle.textContent = center.teamHourlyRate === true
+              ? "Equipe × " + formatNumber(employees, 2)
+              : "Por pessoa";
+            teamRateToggle.title = center.teamHourlyRate === true
+              ? "Custo por hora da equipe = custo por hora-pessoa × " + formatNumber(employees, 2) + " FTE"
+              : "Alterna entre custo por hora-pessoa e custo por hora da equipe simultânea";
+          }
+          var hourlyLabel = centerNode.querySelector("[data-center-cost-hour-label]");
+          if (hourlyLabel) hourlyLabel.textContent = center.teamHourlyRate === true
+            ? "Custo por hora-equipe útil"
+            : "Custo por hora-pessoa útil";
+          var minuteLabel = centerNode.querySelector("[data-center-cost-minute-label]");
+          if (minuteLabel) minuteLabel.textContent = center.teamHourlyRate === true
+            ? "Custo por minuto-equipe útil"
+            : "Custo por minuto-pessoa útil";
           var totalAssigned = 0;
           var allocationPending = center.allocationPending === true;
           centerNode.querySelectorAll("[data-process-row]").forEach(function (row) {
@@ -1484,6 +1539,16 @@
           centerNode.querySelector("[data-center-cost-minute]").textContent = Number.isFinite(costPerMinute)
             ? formatCurrency(costPerMinute, 4)
             : Number.isFinite(periodCost) ? "—" : "Pendente";
+          var rateMemory = centerNode.querySelector("[data-center-rate-memory]");
+          if (rateMemory) {
+            rateMemory.textContent = Number.isFinite(costPerPersonHour) && center.teamHourlyRate === true
+              ? "Custo por hora-equipe = " + formatCurrency(costPerPersonHour) + " por hora-pessoa × " +
+                formatNumber(employees, 2) + " FTE = " + formatCurrency(costPerHour) +
+                ". O custo total rateado dos processos já inclui a equipe e não é multiplicado novamente."
+              : Number.isFinite(costPerPersonHour)
+                ? "Custo por hora-pessoa = custo atribuído no período ÷ horas-pessoa úteis = " + formatCurrency(costPerHour) + "."
+                : "Informe custo mensal, colaboradores e capacidade útil para calcular o custo-hora.";
+          }
         });
       }
 
@@ -1566,6 +1631,15 @@
         var processIndex = Number(button.getAttribute("data-process-index"));
         var monthIndex = Number(button.getAttribute("data-month-index"));
 
+        if (action === "toggle-team-hourly-rate") {
+          var rateCenter = state.centers[centerIndex];
+          if (!rateCenter) return;
+          rateCenter.teamHourlyRate = rateCenter.teamHourlyRate !== true;
+          saveState();
+          updateOutputs();
+          return;
+        }
+
         if (action === "toggle-lock") {
           var lockCenter = state.centers[centerIndex];
           var lockProcess = lockCenter && lockCenter.processes[processIndex];
@@ -1600,6 +1674,7 @@
           state.centers.push({
             name: "Novo centro de custo",
             employees: "1",
+            teamHourlyRate: false,
             dedication: "100",
             monthlyCost: "",
             processes: [{ name: "Processo 1", driver: "unidade", quantity: "", share: 100, locked: false, lockedMinutes: null, simultaneousWorkers: "1" }]
