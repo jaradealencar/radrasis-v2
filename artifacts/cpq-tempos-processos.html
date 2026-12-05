@@ -201,7 +201,7 @@
   </style>
 
   <section aria-labelledby="cpq-tempos-title">
-    <h1 id="cpq-tempos-title">Tempos estimados — Montagem de Letreiros</h1>
+    <h1 id="cpq-tempos-title">Tempos estimados por centro de custo</h1>
     <p class="intro">Para custo e rateio, use minutos-pessoa por unidade. A duração de relógio é um cenário separado: só cai quando mais pessoas trabalham juntas na mesma unidade. Se cada colaborador estiver em um processo ou objeto diferente, não divida o tempo por dois. Os tempos flexíveis se redistribuem dentro da capacidade do centro; processos travados mantêm o valor informado.</p>
   </section>
 
@@ -241,7 +241,7 @@
     <p class="text-small text-muted">A tabela mostra dias úteis e módulos faturados por mês; os módulos são usados no volume do processo de fixação de LED.</p>
     <div class="table-responsive">
       <table class="table monthly-table">
-        <thead><tr><th>Mês</th><th>Dias úteis</th><th>Módulos LED faturados</th><th>Horas úteis — <span data-month-center>Montagem de Letreiros</span></th><th>Min-pessoa/módulo se só houvesse fixação</th><th>Ação</th></tr></thead>
+        <thead><tr><th>Mês</th><th>Dias úteis</th><th>Módulos LED faturados</th><th>Horas-pessoa úteis — <span data-month-center>Montagem de Letreiros</span></th><th>Min-pessoa/módulo se só houvesse fixação</th><th>Ação</th></tr></thead>
         <tbody id="cpq-month-rows"></tbody>
         <tfoot><tr><th>Total do período</th><th data-total-days>—</th><th data-total-modules>—</th><th data-total-hours>—</th><th data-total-ceiling>—</th><th></th></tr></tfoot>
       </table>
@@ -257,7 +257,7 @@
   </details>
 
   <section aria-labelledby="cpq-centers-title">
-    <h2 id="cpq-centers-title">Processos do centro de custo</h2>
+    <h2 id="cpq-centers-title">Centros de custo e processos</h2>
     <p class="text-small text-muted">Ajuste um tempo; os outros processos flexíveis se compensam. Trave os valores que deseja preservar.</p>
     <p class="allocation-warning" role="status" aria-live="polite" data-allocation-warning hidden></p>
     <div id="cpq-centers"></div>
@@ -328,6 +328,48 @@
               simultaneousWorkers: "1",
               monthlySource: false
             }]
+          }, {
+            name: "Corte Fibra",
+            employees: "",
+            dedication: "",
+            monthlyCost: "",
+            processes: [{
+              name: "Corte de chapa metálica fina",
+              description: defaultProcessDescription("Corte de chapa metálica fina"),
+              driver: "m²",
+              quantity: "868.49422",
+              share: 100,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }]
+          }, {
+            name: "Corte CO2",
+            employees: "",
+            dedication: "",
+            monthlyCost: "",
+            processes: [{
+              name: "Corte Acrílico Geral",
+              description: defaultProcessDescription("Corte Acrílico Geral"),
+              driver: "m²",
+              quantity: "283.50034",
+              share: 100,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }]
+          }, {
+            name: "Corte Router",
+            employees: "",
+            dedication: "",
+            monthlyCost: "",
+            processes: [{
+              name: "Corte Router Geral",
+              description: defaultProcessDescription("Corte Router Geral"),
+              driver: "m²",
+              quantity: "346.64474",
+              share: 100,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }]
           }]
         };
       }
@@ -347,7 +389,10 @@
           "Fixação dos módulos de LED": "1. Cortar os módulos da sequência em que vêm presos na embalagem.\n2. Retirar a película da fita dupla-face de cada módulo.\n3. Colar cada módulo na letra.\n4. Aplicar selante em cada módulo para reforçar a fixação.",
           "Colagem de Acrílico Frontlight": "1. Buscar a letra na cabine de pintura antes de iniciar.\n2. Retirar o plástico protetor do acrílico.\n3. Inserir o acrílico dentro da letra; se não encaixar, fazer o desbaste necessário.\n4. Prender as travas de reforço usando fita dupla-face e retirar o filme protetor.\n5. Colar cada trava com cola instantânea.\n6. Depois de prender o acrílico, aplicar selante para fixá-lo à estrutura.\n7. Colocar a letra no armário de armazenagem.",
           "Fixação Fundo PVC": "Fixar o fundo de PVC no objeto/letra contemplado pelo processo. A quantidade usa a premissa média de 14 objetos por O.S. qualificada; a seleção da O.S. pelo serviço cobrado não confirma, por si só, a execução física da fixação.",
-          "Ponto energia": "Um ponto de energia por letra iluminada.\n1. Cortar o fio de energia.\n2. Desencapar as pontas do fio.\n3. Cortar o tubo termorretrátil.\n4. Soldar o fio no ponto de conexão.\n5. Aquecer o tubo para selar a solda.\n6. Colar o ponto de energia na peça.\n7. Testar a iluminação."
+          "Ponto energia": "Um ponto de energia por letra iluminada.\n1. Cortar o fio de energia.\n2. Desencapar as pontas do fio.\n3. Cortar o tubo termorretrátil.\n4. Soldar o fio no ponto de conexão.\n5. Aquecer o tubo para selar a solda.\n6. Colar o ponto de energia na peça.\n7. Testar a iluminação.",
+          "Corte de chapa metálica fina": "Corte de chapas de aço galvanizado e inox atribuídas ao setor Corte Fibra, conforme as composições das O.S. faturadas. Volume de referência aproximado: 868,49422 m² no período. Não inclui perfis nem confirma qual máquina executou cada corte.",
+          "Corte Acrílico Geral": "Corte de chapas com acrílico no nome, de todas as cores e espessuras atribuídas ao setor Corte CO2. Volume aproximado: 283,50034 m². Inclui 2,10 m² de Acrílico Cristal 3mm em O.S. 7413 e 7457, com nome histórico não localizado no catálogo atual. Não inclui quatro O.S. de produtos personalizados sem composição ou medidas.",
+          "Corte Router Geral": "Corte de chapas com PVC Expandido ou policarbonato no nome, atribuídas ao setor Corte Router. Volume aproximado: 346,64474 m². Não inclui perfis e não confirma qual máquina executou cada corte."
         };
         return descriptions[name] || "";
       }
@@ -457,6 +502,28 @@
           return result;
         });
         if (!centers.length) centers = initial.centers;
+        initial.centers.slice(1).forEach(function (defaultCenter) {
+          if (centers.some(function (center) { return center.name === defaultCenter.name; })) return;
+          centers.push({
+            name: defaultCenter.name,
+            employees: defaultCenter.employees,
+            dedication: defaultCenter.dedication,
+            monthlyCost: defaultCenter.monthlyCost,
+            processes: defaultCenter.processes.map(function (process) {
+              return {
+                name: process.name,
+                description: process.description,
+                driver: process.driver,
+                quantity: process.quantity,
+                share: process.share,
+                simultaneousWorkers: process.simultaneousWorkers,
+                locked: process.locked,
+                lockedMinutes: process.lockedMinutes,
+                monthlySource: process.monthlySource
+              };
+            })
+          });
+        });
         var months = Array.isArray(saved.months) && saved.months.length ? saved.months.map(function (month, index) {
           return {
             label: textValue(month.label, initial.months[index] ? initial.months[index].label : "Mês " + (index + 1)),
@@ -805,8 +872,8 @@
             '</label>' +
           '</div>' +
           '<div class="center-summary">' +
-            '<div class="card viz-stat"><span class="text-muted">Horas úteis disponíveis no período</span><strong class="viz-stat-value tabular-nums" data-center-hours aria-live="polite">—</strong></div>' +
-            '<div class="card viz-stat"><span class="text-muted">Horas distribuídas nos processos</span><strong class="viz-stat-value tabular-nums" data-center-assigned aria-live="polite">—</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Horas-pessoa úteis disponíveis no período</span><strong class="viz-stat-value tabular-nums" data-center-hours aria-live="polite">—</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Horas-pessoa distribuídas nos processos</span><strong class="viz-stat-value tabular-nums" data-center-assigned aria-live="polite">—</strong></div>' +
             '<div class="card viz-stat"><span class="text-muted">Custo atribuído no período</span><strong class="viz-stat-value tabular-nums" data-center-period-cost aria-live="polite">Pendente</strong></div>' +
             '<div class="card viz-stat"><span class="text-muted">Custo por pessoa-hora útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-hour aria-live="polite">Pendente</strong></div>' +
           '</div>' +
@@ -844,7 +911,24 @@
             '<p><strong>Conferência pendente:</strong> o resumo informa 44 itens-folha, mas a tabela mensal soma 43 linhas (1 + 12 + 3 + 14 + 13). Além disso, o Serviço B é informado como 40 O.S. distintas (13 + 14 + 13), enquanto a tabela soma 39 linhas (12 + 14 + 13). Os metros mensais e o total seguem os valores apurados; reconcilie a contagem de O.S., linhas e itens-folha antes de tratar esses totais como equivalentes.</p></section>',
           '<section><h3>Fundo PVC e ponto de energia — 560 objetos cada</h3><p>560 = 40 O.S. distintas com o serviço faturado “Serviço de instalação de LED e colagem de acrílico [Frontlight]” × média de 14 objetos por pedido. É uma estimativa, não uma contagem de execução. O serviço qualifica a O.S., mas não comprova que cada fundo PVC foi fixado ou que cada objeto recebeu ponto de energia.</p>' +
             '<p>Para ponto de energia, o ERP não fornece contador de letras iluminadas ou conexões: <code>extra_modelo</code> e <code>extra_variacao</code> estão zerados; não há itens nem descrições com “ponto energia”. “Fio Bicolor Paralelo” aparece apenas como matéria-prima, não como registro de pontos montados.</p></section>',
-          '<section><h3>Capacidade e limites da estimativa</h3><p>2 colaboradores × 42 h/semana, 5 dias/semana, 20 min de pausas e 7,2 min de caminhada por pessoa/dia (120 m × 4 trechos a 4 km/h). Outras perdas = 0 min é uma premissa. Em 61 dias úteis, a capacidade líquida é 58.169,6 min-pessoa; no rateio inicial de 25% por processo, cabem 14.542,4 min-pessoa para cada um.</p>' +
+          '<section><h3>Volumes dos setores de corte — O.S. faturadas</h3><p>Volumes aproximados das matérias-primas nas composições faturadas entre 01/09/2026 e 30/11/2026. Foram expandidos os conjuntos agrupados; a quantidade comercial do produto não foi reaplicada e perfis foram excluídos.</p>' +
+            '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Setor</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total antes do arredondamento</th></tr></thead><tbody>' +
+              '<tr><th>Corte Fibra — galvanizado + inox</th><td>303,49 m²</td><td>343,42 m²</td><td>221,59 m²</td><td>868,49422 m²</td></tr>' +
+              '<tr><th>Corte CO2 — acrílico</th><td>94,93 m²</td><td>100,32 m²</td><td>88,24 m²</td><td>283,50034 m²</td></tr>' +
+              '<tr><th>Corte Router — PVC + policarbonato</th><td>102,72 m²</td><td>147,70 m²</td><td>96,23 m²</td><td>346,64474 m²</td></tr>' +
+              '<tr><th>Total</th><td>501,14 m²</td><td>591,44 m²</td><td>406,06 m²</td><td><strong>1.498,63930 m²</strong></td></tr></tbody></table></div>' +
+            '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Material</th><th>Setor</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
+              '<tr><th>Galvanizado</th><td>Corte Fibra</td><td>261,89 m²</td><td>278,12 m²</td><td>182,45 m²</td><td>722,45 m²</td></tr>' +
+              '<tr><th>Inox</th><td>Corte Fibra</td><td>41,60 m²</td><td>65,30 m²</td><td>39,14 m²</td><td>146,04 m²</td></tr>' +
+              '<tr><th>Acrílico</th><td>Corte CO2</td><td>94,93 m²</td><td>100,32 m²</td><td>88,24 m²</td><td>283,50 m²</td></tr>' +
+              '<tr><th>PVC Expandido</th><td>Corte Router</td><td>102,72 m²</td><td>141,50 m²</td><td>88,03 m²</td><td>332,24 m²</td></tr>' +
+              '<tr><th>Policarbonato</th><td>Corte Router</td><td>0,00 m²</td><td>6,20 m²</td><td>8,20 m²</td><td>14,40 m²</td></tr></tbody></table></div>' +
+            '<p><strong>Materiais e regra de atribuição:</strong> Corte Fibra = galvanizado e inox; Corte CO2 = qualquer chapa com acrílico no nome, incluindo Acrílico Branco 4 mm sem categoria; Corte Router = PVC Expandido e policarbonato (ocorrências do período em 3 mm). Não entram perfis, fitas, colas, fixadores, parafusos, prolongadores, produtividade nem adicionais de pintura.</p>' +
+            '<p><strong>Ressalvas de unidade:</strong> parte das composições tem unidade histórica <code>un</code> embora a chapa esteja cadastrada em m²; foram incluídos como área 14,52 m² em Fibra, 58,29 m² em CO2 e 9,75 m² em Router. A inclusão é aproximada e requer revisão. Os 2,10 m² de “Acrílico Cristal 3mm” nas O.S. 7413 e 7457 foram mantidos como estimativa sem correspondência no catálogo atual. Acrílico espelhado prata lançado em metro linear foi convertido pela largura assumida de 1 m: 2,004 m².</p>' +
+            '<p><strong>Lacunas sem estimativa:</strong> O.S. 7190, 7243, 6996 e 7298 têm produto personalizado em acrílico sem composição nem medidas e ficaram fora. A classificação por material segue a regra do setor; não confirma qual máquina executou o corte. Faturamento não confirma o mês de produção. A extração fechou em 730 linhas de composição, sem duplicação, com 12/12 páginas e 497 O.S. no período.</p>' +
+            '<p><strong>Comparação correta:</strong> os 868,49422 m² de Corte Fibra são por faturamento. Os 939,74 m² citados anteriormente eram por aprovação da venda.</p></section>',
+          '<section><h3>Capacidade e limites da estimativa</h3><p>Montagem de Letreiros mantém 2 colaboradores × 42 h/semana, 5 dias/semana, 20 min de pausas e 7,2 min de caminhada por pessoa/dia (120 m × 4 trechos a 4 km/h). Outras perdas = 0 min é uma premissa. Em 61 dias úteis, são 29.084,8 min-pessoa por colaborador e 58.169,6 no centro; o rateio inicial de 25% por processo aplica-se somente a esse centro.</p>' +
+            '<p>Para Corte Fibra, Corte CO2 e Corte Router ainda faltam número de colaboradores e dedicação ao corte por centro; por isso a calculadora deixa os respectivos tempos por m² pendentes. Não se reaplicam a esses setores os 2 colaboradores nem o rateio de Montagem de Letreiros.</p>' +
             '<p>O faturamento não garante execução no mesmo mês. O resultado é esforço em minutos-pessoa, não duração de relógio; duas pessoas trabalhando simultaneamente no mesmo objeto poderiam reduzir a duração ideal à metade, mas isso não foi medido. O rateio integral também não inclui ociosidade adicional.</p>' +
             '<p>Os totais vieram de 12/12 páginas da consulta (522 registros com folga de um dia nas bordas; 497 O.S. distintas no período), com IDs das páginas iguais à extração anterior. A extração usou <code>status=TODOS</code>, filtrou a data de faturamento exata e não excluiu linhas dos dois serviços: todas tinham valor final e quantidade positivos e status não cancelado. Ajuste os dias úteis ao calendário da fábrica; os volumes podem ser editados e não sincronizam automaticamente.</p></section>'
         ].join("");
