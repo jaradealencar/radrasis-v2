@@ -2173,7 +2173,7 @@ html&gt;body{padding:0}&lt;/style&gt;
 
       function defaultState() {
         return {
-          modelVersion: 6,
+          modelVersion: 7,
           hoursPerWeek: &quot;42&quot;,
           workdaysPerWeek: &quot;5&quot;,
           breakMinutes: &quot;20&quot;,
@@ -2233,12 +2233,13 @@ html&gt;body{padding:0}&lt;/style&gt;
               name: &quot;Corte de chapa metálica fina&quot;,
               description: defaultProcessDescription(&quot;Corte de chapa metálica fina&quot;),
               driver: &quot;m²&quot;,
-              quantity: &quot;868.49422&quot;,
+              quantity: &quot;874.12222&quot;,
               monthlyVolumes: [
-                { label: &quot;Setembro 2026&quot;, quantity: &quot;303.49&quot; },
-                { label: &quot;Outubro 2026&quot;, quantity: &quot;343.42&quot; },
-                { label: &quot;Novembro 2026&quot;, quantity: &quot;221.59&quot; }
+                { label: &quot;Setembro 2026&quot;, quantity: &quot;304.34186&quot; },
+                { label: &quot;Outubro 2026&quot;, quantity: &quot;344.73620&quot; },
+                { label: &quot;Novembro 2026&quot;, quantity: &quot;225.04416&quot; }
               ],
+              monthlyVolumeDigits: 5,
               share: 100,
               simultaneousWorkers: &quot;2&quot;,
               monthlySource: false
@@ -2364,7 +2365,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           &quot;Colagem de Acrílico Frontlight&quot;: &quot;1. Buscar a letra na cabine de pintura antes de iniciar.\n2. Retirar o plástico protetor do acrílico.\n3. Inserir o acrílico dentro da letra; se não encaixar, fazer o desbaste necessário.\n4. Prender as travas de reforço usando fita dupla-face e retirar o filme protetor.\n5. Colar cada trava com cola instantânea.\n6. Depois de prender o acrílico, aplicar selante para fixá-lo à estrutura.\n7. Colocar a letra no armário de armazenagem.&quot;,
           &quot;Fixação Fundo PVC&quot;: &quot;Fixar o fundo de PVC no objeto/letra contemplado pelo processo. A quantidade usa a premissa média de 14 objetos por O.S. qualificada; a seleção da O.S. pelo serviço cobrado não confirma, por si só, a execução física da fixação.&quot;,
           &quot;Ponto energia&quot;: &quot;Um ponto de energia por letra iluminada.\n1. Cortar o fio de energia.\n2. Desencapar as pontas do fio.\n3. Cortar o tubo termorretrátil.\n4. Soldar o fio no ponto de conexão.\n5. Aquecer o tubo para selar a solda.\n6. Colar o ponto de energia na peça.\n7. Testar a iluminação.&quot;,
-          &quot;Corte de chapa metálica fina&quot;: &quot;Corte de chapas de aço galvanizado e inox atribuídas ao setor Corte Fibra, conforme as composições das O.S. faturadas. Volume de referência aproximado: 868,49422 m² no período. Não inclui perfis nem confirma qual máquina executou cada corte.&quot;,
+          &quot;Corte de chapa metálica fina&quot;: &quot;Corte de chapas finas de aço galvanizado, inox e latão atribuídas ao Corte Fibra, conforme as composições das O.S. faturadas. Volume de referência: 874,12222 m². O latão soma 5,628 m² em 10 linhas de 10 O.S., todas de Latão Mole 24\&quot; — 1200 × 600 × 0,56 mm, cadastrado em m². Perfis de latão não entram aqui; permanecem em Vinco e Dobra. O volume representa consumo registrado, não área líquida cortada, e não confirma qual máquina executou cada corte.&quot;,
           &quot;Corte Acrílico Geral&quot;: &quot;Corte de chapas com acrílico no nome, de todas as cores e espessuras atribuídas ao setor Corte CO2. Volume aproximado: 283,50034 m². Inclui 2,10 m² de Acrílico Cristal 3mm em O.S. 7413 e 7457, com nome histórico não localizado no catálogo atual. Não inclui quatro O.S. de produtos personalizados sem composição ou medidas.&quot;,
           &quot;Corte Router Geral&quot;: &quot;Corte de PVC Expandido, policarbonato e ACM atribuídos ao setor Corte Router. Total calculado provisoriamente: 439,67474 m², incluindo 93,03 m² de ACM. Na O.S. 7398, 60 lançados como ‘mt’ foram considerados provisoriamente como m²; confirme a unidade física. Sem esses 60, o total calculado é 379,67474 m². Não inclui perfis e não confirma qual máquina executou cada corte.&quot;,
           &quot;Pintura PU Galvanizado&quot;: &quot;Pintura PU em peças de galvanizado, com m² líquidos informados nos serviços vendidos. Volume de referência: 93,356 m². Não multiplica por cores ou demãos.&quot;,
@@ -2382,6 +2383,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         var needsVersionFourMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) &lt; 4;
         var needsVersionFiveMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) &lt; 5;
         var needsVersionSixMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) &lt; 6;
+        var needsVersionSevenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) &lt; 7;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
           var processes = Array.isArray(center.processes) ? center.processes : [];
@@ -2436,6 +2438,19 @@ html&gt;body{padding:0}&lt;/style&gt;
                 : defaultProcess &amp;&amp; defaultProcess.monthlyVolumeDigits != null &amp;&amp; Number.isFinite(Number(defaultProcess.monthlyVolumeDigits))
                   ? Number(defaultProcess.monthlyVolumeDigits)
                   : null;
+              var oldFiberMonths = [&quot;303.49&quot;, &quot;343.42&quot;, &quot;221.59&quot;];
+              var savedFiberMonthsMatch = !Array.isArray(process.monthlyVolumes) ||
+                (process.monthlyVolumes.length === 3 &amp;&amp; process.monthlyVolumes.every(function (month, monthIndex) {
+                  return month.label === [&quot;Setembro 2026&quot;, &quot;Outubro 2026&quot;, &quot;Novembro 2026&quot;][monthIndex] &amp;&amp;
+                    month.quantity === oldFiberMonths[monthIndex];
+                }));
+              if (needsVersionSevenMigration &amp;&amp; center.name === &quot;Corte Fibra&quot; &amp;&amp;
+                  processName === &quot;Corte de chapa metálica fina&quot; &amp;&amp; processQuantityValue === &quot;868.49422&quot; &amp;&amp;
+                  savedFiberMonthsMatch &amp;&amp; defaultProcess) {
+                processQuantityValue = &quot;874.12222&quot;;
+                monthlyVolumes = defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; });
+                monthlyVolumeDigits = defaultProcess.monthlyVolumeDigits;
+              }
               var oldRouterMonths = [&quot;102.72&quot;, &quot;147.70&quot;, &quot;96.23&quot;];
               var savedRouterMonthsMatch = !Array.isArray(process.monthlyVolumes) ||
                 (process.monthlyVolumes.length === 3 &amp;&amp; process.monthlyVolumes.every(function (month, monthIndex) {
@@ -2448,9 +2463,14 @@ html&gt;body{padding:0}&lt;/style&gt;
                 monthlyVolumes = defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; });
               }
               var oldRouterDescription = &quot;Corte de chapas com PVC Expandido ou policarbonato no nome, atribuídas ao setor Corte Router. Volume aproximado: 346,64474 m². Não inclui perfis e não confirma qual máquina executou cada corte.&quot;;
+              var oldFiberDescription = &quot;Corte de chapas de aço galvanizado e inox atribuídas ao setor Corte Fibra, conforme as composições das O.S. faturadas. Volume de referência aproximado: 868,49422 m² no período. Não inclui perfis nem confirma qual máquina executou cada corte.&quot;;
               var processDescription = migratingCombinedPu
                 ? defaultProcessDescription(processName)
                 : textValue(process.description, defaultProcessDescription(processName));
+              if (needsVersionSevenMigration &amp;&amp; center.name === &quot;Corte Fibra&quot; &amp;&amp;
+                  processName === &quot;Corte de chapa metálica fina&quot; &amp;&amp; processDescription === oldFiberDescription) {
+                processDescription = defaultProcessDescription(processName);
+              }
               if (needsVersionFourMigration &amp;&amp; center.name === &quot;Dobra e Vinco de Perfil&quot; &amp;&amp;
                   processName === &quot;Vinco e Dobra de Perfil&quot; &amp;&amp; processDescription.indexOf(&quot;10.116,75&quot;) &gt;= 0) {
                 processDescription = defaultProcessDescription(processName);
@@ -2627,7 +2647,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           pvcProcess.quantity = &quot;560&quot;;
         }
         return {
-          modelVersion: 6,
+          modelVersion: 7,
           hoursPerWeek: textValue(saved.hoursPerWeek, &quot;42&quot;),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, &quot;5&quot;),
           breakMinutes: textValue(saved.breakMinutes, &quot;20&quot;),
@@ -3035,24 +3055,26 @@ html&gt;body{padding:0}&lt;/style&gt;
             &#x27;&lt;p&gt;Para ponto de energia, o ERP não fornece contador de letras iluminadas ou conexões: &lt;code&gt;extra_modelo&lt;/code&gt; e &lt;code&gt;extra_variacao&lt;/code&gt; estão zerados; não há itens nem descrições com “ponto energia”. “Fio Bicolor Paralelo” aparece apenas como matéria-prima, não como registro de pontos montados.&lt;/p&gt;&lt;/section&gt;&#x27;,
           &#x27;&lt;section&gt;&lt;h3&gt;Volumes dos setores de corte — O.S. faturadas&lt;/h3&gt;&lt;p&gt;Volumes aproximados das matérias-primas nas composições faturadas entre 01/09/2026 e 30/11/2026. Foram expandidos os conjuntos agrupados; a quantidade comercial do produto não foi reaplicada e perfis foram excluídos.&lt;/p&gt;&#x27; +
             &#x27;&lt;div class=&quot;table-responsive&quot;&gt;&lt;table class=&quot;table source-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Setor&lt;/th&gt;&lt;th&gt;Setembro&lt;/th&gt;&lt;th&gt;Outubro&lt;/th&gt;&lt;th&gt;Novembro&lt;/th&gt;&lt;th&gt;Total antes do arredondamento&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27; +
-              &#x27;&lt;tr&gt;&lt;th&gt;Corte Fibra — galvanizado + inox&lt;/th&gt;&lt;td&gt;303,49 m²&lt;/td&gt;&lt;td&gt;343,42 m²&lt;/td&gt;&lt;td&gt;221,59 m²&lt;/td&gt;&lt;td&gt;868,49422 m²&lt;/td&gt;&lt;/tr&gt;&#x27; +
+              &#x27;&lt;tr&gt;&lt;th&gt;Corte Fibra — galvanizado + inox + chapas de latão&lt;/th&gt;&lt;td&gt;304,34 m²&lt;/td&gt;&lt;td&gt;344,74 m²&lt;/td&gt;&lt;td&gt;225,04 m²&lt;/td&gt;&lt;td&gt;874,12222 m²&lt;/td&gt;&lt;/tr&gt;&#x27; +
               &#x27;&lt;tr&gt;&lt;th&gt;Corte CO2 — acrílico&lt;/th&gt;&lt;td&gt;94,93 m²&lt;/td&gt;&lt;td&gt;100,32 m²&lt;/td&gt;&lt;td&gt;88,24 m²&lt;/td&gt;&lt;td&gt;283,50034 m²&lt;/td&gt;&lt;/tr&gt;&#x27; +
               &#x27;&lt;tr&gt;&lt;th&gt;Corte Router — PVC + policarbonato + ACM&lt;/th&gt;&lt;td&gt;108,42 m²&lt;/td&gt;&lt;td&gt;229,70 m²&lt;/td&gt;&lt;td&gt;101,56 m²&lt;/td&gt;&lt;td&gt;439,67474 m²*&lt;/td&gt;&lt;/tr&gt;&#x27; +
-              &#x27;&lt;tr&gt;&lt;th&gt;Total&lt;/th&gt;&lt;td&gt;506,84 m²&lt;/td&gt;&lt;td&gt;673,44 m²&lt;/td&gt;&lt;td&gt;411,39 m²&lt;/td&gt;&lt;td&gt;&lt;strong&gt;1.591,66930 m²*&lt;/strong&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&#x27; +
+              &#x27;&lt;tr&gt;&lt;th&gt;Total&lt;/th&gt;&lt;td&gt;507,69 m²&lt;/td&gt;&lt;td&gt;674,76 m²&lt;/td&gt;&lt;td&gt;414,85 m²&lt;/td&gt;&lt;td&gt;&lt;strong&gt;1.597,29730 m²*&lt;/strong&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&#x27; +
             &#x27;&lt;div class=&quot;table-responsive&quot;&gt;&lt;table class=&quot;table source-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Material&lt;/th&gt;&lt;th&gt;Setor&lt;/th&gt;&lt;th&gt;Setembro&lt;/th&gt;&lt;th&gt;Outubro&lt;/th&gt;&lt;th&gt;Novembro&lt;/th&gt;&lt;th&gt;Total&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27; +
               &#x27;&lt;tr&gt;&lt;th&gt;Galvanizado&lt;/th&gt;&lt;td&gt;Corte Fibra&lt;/td&gt;&lt;td&gt;261,89 m²&lt;/td&gt;&lt;td&gt;278,12 m²&lt;/td&gt;&lt;td&gt;182,45 m²&lt;/td&gt;&lt;td&gt;722,45 m²&lt;/td&gt;&lt;/tr&gt;&#x27; +
               &#x27;&lt;tr&gt;&lt;th&gt;Inox&lt;/th&gt;&lt;td&gt;Corte Fibra&lt;/td&gt;&lt;td&gt;41,60 m²&lt;/td&gt;&lt;td&gt;65,30 m²&lt;/td&gt;&lt;td&gt;39,14 m²&lt;/td&gt;&lt;td&gt;146,04 m²&lt;/td&gt;&lt;/tr&gt;&#x27; +
+              &#x27;&lt;tr&gt;&lt;th&gt;Latão Mole 24″&lt;/th&gt;&lt;td&gt;Corte Fibra&lt;/td&gt;&lt;td&gt;0,852 m²&lt;/td&gt;&lt;td&gt;1,320 m²&lt;/td&gt;&lt;td&gt;3,456 m²&lt;/td&gt;&lt;td&gt;5,628 m²&lt;/td&gt;&lt;/tr&gt;&#x27; +
               &#x27;&lt;tr&gt;&lt;th&gt;Acrílico&lt;/th&gt;&lt;td&gt;Corte CO2&lt;/td&gt;&lt;td&gt;94,93 m²&lt;/td&gt;&lt;td&gt;100,32 m²&lt;/td&gt;&lt;td&gt;88,24 m²&lt;/td&gt;&lt;td&gt;283,50 m²&lt;/td&gt;&lt;/tr&gt;&#x27; +
               &#x27;&lt;tr&gt;&lt;th&gt;PVC Expandido&lt;/th&gt;&lt;td&gt;Corte Router&lt;/td&gt;&lt;td&gt;102,72 m²&lt;/td&gt;&lt;td&gt;141,50 m²&lt;/td&gt;&lt;td&gt;88,03 m²&lt;/td&gt;&lt;td&gt;332,24 m²&lt;/td&gt;&lt;/tr&gt;&#x27; +
               &#x27;&lt;tr&gt;&lt;th&gt;Policarbonato&lt;/th&gt;&lt;td&gt;Corte Router&lt;/td&gt;&lt;td&gt;0,00 m²&lt;/td&gt;&lt;td&gt;6,20 m²&lt;/td&gt;&lt;td&gt;8,20 m²&lt;/td&gt;&lt;td&gt;14,40 m²&lt;/td&gt;&lt;/tr&gt;&#x27; +
               &#x27;&lt;tr&gt;&lt;th&gt;ACM&lt;/th&gt;&lt;td&gt;Corte Router&lt;/td&gt;&lt;td&gt;5,70 m²&lt;/td&gt;&lt;td&gt;82,00 m²*&lt;/td&gt;&lt;td&gt;5,33 m²&lt;/td&gt;&lt;td&gt;93,03 m²*&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&#x27; +
             &#x27;&lt;p&gt;&lt;strong&gt;ACM — inclusão provisória:&lt;/strong&gt; 16 linhas de composição em 14 O.S., incluindo ACM espelhado prata, dourado, colorido sortido e azul. Na O.S. 7398, faturada em 22/10/2026, 22 m² estão em unidade m² e 60 estão registrados como &lt;code&gt;mt&lt;/code&gt; para ACM Azul Brilho. Para estimar, esses 60 foram tratados como m²; confirme a unidade física. Sem essa parcela, o total do Corte Router pelo cálculo exato é 379,67474 m². A soma dos meses arredondados é 439,68 m², enquanto o campo de volume usa o total-base exato de 346,64474 + 93,03 de ACM = 439,67474 m²; a diferença de 0,00526 m² decorre dos arredondamentos mensais.&lt;/p&gt;&#x27; +
-            &#x27;&lt;p&gt;&lt;strong&gt;Materiais e regra de atribuição:&lt;/strong&gt; Corte Fibra = galvanizado e inox; Corte CO2 = qualquer chapa com acrílico no nome, incluindo Acrílico Branco 4 mm sem categoria; Corte Router = PVC Expandido, policarbonato e ACM. Não entram perfis, fitas, colas, fixadores, parafusos, prolongadores, produtividade nem adicionais de pintura.&lt;/p&gt;&#x27; +
+            &#x27;&lt;p&gt;&lt;strong&gt;Latão em Corte Fibra:&lt;/strong&gt; 10 linhas de composição em 10 O.S., todas de Latão Mole 24″ — 1200 × 600 × 0,56 mm. O cadastro informa m² como unidade de movimentação e custo. As chapas somam 5,628 m²; os produtos com “Latão” no nome nas O.S. 7033 e 7386 ficaram fora porque não têm chapa de latão na composição. Perfis de latão permanecem no centro Vinco e Dobra. O volume é consumo registrado, não área líquida cortada.&lt;/p&gt;&#x27; +
+            &#x27;&lt;p&gt;&lt;strong&gt;Materiais e regra de atribuição:&lt;/strong&gt; Corte Fibra = chapas de galvanizado, inox e latão; Corte CO2 = qualquer chapa com acrílico no nome, incluindo Acrílico Branco 4 mm sem categoria; Corte Router = PVC Expandido, policarbonato e ACM. Não entram perfis, fitas, colas, fixadores, parafusos, prolongadores, produtividade nem adicionais de pintura.&lt;/p&gt;&#x27; +
             &#x27;&lt;p&gt;&lt;strong&gt;Ressalvas de unidade:&lt;/strong&gt; parte das composições tem unidade histórica &lt;code&gt;un&lt;/code&gt; embora a chapa esteja cadastrada em m²; foram incluídos como área 14,52 m² em Fibra, 58,29 m² em CO2 e 9,75 m² em Router. A inclusão é aproximada e requer revisão. Os 2,10 m² de “Acrílico Cristal 3mm” nas O.S. 7413 e 7457 foram mantidos como estimativa sem correspondência no catálogo atual. Acrílico espelhado prata lançado em metro linear foi convertido pela largura assumida de 1 m: 2,004 m².&lt;/p&gt;&#x27; +
             &#x27;&lt;p&gt;&lt;strong&gt;Lacunas sem estimativa:&lt;/strong&gt; O.S. 7190, 7243, 6996 e 7298 têm produto personalizado em acrílico sem composição nem medidas e ficaram fora. A classificação por material segue a regra do setor; não confirma qual máquina executou o corte. Faturamento não confirma o mês de produção. A extração fechou em 730 linhas de composição, sem duplicação, com 12/12 páginas e 497 O.S. no período.&lt;/p&gt;&#x27; +
-            &#x27;&lt;p&gt;&lt;strong&gt;Comparação correta:&lt;/strong&gt; os 868,49422 m² de Corte Fibra são por faturamento. Os 939,74 m² citados anteriormente eram por aprovação da venda.&lt;/p&gt;&lt;/section&gt;&#x27;,
+            &#x27;&lt;p&gt;&lt;strong&gt;Comparação correta:&lt;/strong&gt; os 874,12222 m² de Corte Fibra são por faturamento. Os 939,74 m² citados anteriormente eram por aprovação da venda, antes da inclusão destas chapas de latão.&lt;/p&gt;&lt;/section&gt;&#x27;,
           &#x27;&lt;section&gt;&lt;h3&gt;Capacidade e limites da estimativa&lt;/h3&gt;&lt;p&gt;Montagem de Letreiros mantém 2 colaboradores × 42 h/semana, 5 dias/semana, 20 min de pausas e 7,2 min de caminhada por pessoa/dia (120 m × 4 trechos a 4 km/h). Outras perdas = 0 min é uma premissa. Em 61 dias úteis, são 29.084,8 min-pessoa por colaborador e 58.169,6 no centro; o rateio inicial de 25% por processo aplica-se somente a esse centro.&lt;/p&gt;&#x27; +
-          &#x27;&lt;p&gt;&lt;strong&gt;Estimativa dos setores de corte, com dedicação provisória de 100%:&lt;/strong&gt; Fibra usa 2 colaboradores; CO2 e Router usam 1 cada, conforme informado. Cada pessoa dispõe de 29.084,8 min-pessoa nos 61 dias úteis. Logo, Corte Fibra = 58.169,6 ÷ 868,49422 = &lt;strong&gt;66,98 min-pessoa/m²&lt;/strong&gt;; Corte CO2 = 29.084,8 ÷ 283,50034 = &lt;strong&gt;102,59 min-pessoa/m²&lt;/strong&gt;; Corte Router com ACM = 29.084,8 ÷ 439,67474 = &lt;strong&gt;66,15 min-pessoa/m²&lt;/strong&gt;. O total do Router e o tempo por m² são provisórios enquanto não se confirmar se os 60 &lt;code&gt;mt&lt;/code&gt; da O.S. 7398 equivalem a m². A dedicação está em 100% como hipótese inicial; reduza-a se houver setup, manuseio, manutenção ou outras tarefas fora do corte.&lt;/p&gt;&#x27; +
+          &#x27;&lt;p&gt;&lt;strong&gt;Estimativa dos setores de corte, com dedicação provisória de 100%:&lt;/strong&gt; Fibra usa 2 colaboradores; CO2 e Router usam 1 cada, conforme informado. Cada pessoa dispõe de 29.084,8 min-pessoa nos 61 dias úteis. Logo, Corte Fibra = 58.169,6 ÷ 874,12222 = &lt;strong&gt;66,55 min-pessoa/m²&lt;/strong&gt;; com a dupla trabalhando na mesma peça, o cenário ideal é &lt;strong&gt;33,27 min de relógio/m²&lt;/strong&gt;. Corte CO2 = 29.084,8 ÷ 283,50034 = &lt;strong&gt;102,59 min-pessoa/m²&lt;/strong&gt;; Corte Router com ACM = 29.084,8 ÷ 439,67474 = &lt;strong&gt;66,15 min-pessoa/m²&lt;/strong&gt;. O total do Router e o tempo por m² são provisórios enquanto não se confirmar se os 60 &lt;code&gt;mt&lt;/code&gt; da O.S. 7398 equivalem a m². A dedicação está em 100% como hipótese inicial; reduza-a se houver setup, manuseio, manutenção ou outras tarefas fora do corte.&lt;/p&gt;&#x27; +
             &#x27;&lt;p&gt;O faturamento não garante execução no mesmo mês. O resultado é esforço em minutos-pessoa, não duração de relógio; duas pessoas trabalhando simultaneamente no mesmo objeto poderiam reduzir a duração ideal à metade, mas isso não foi medido. O rateio integral também não inclui ociosidade adicional.&lt;/p&gt;&#x27; +
             &#x27;&lt;p&gt;Os totais vieram de 12/12 páginas da consulta (522 registros com folga de um dia nas bordas; 497 O.S. distintas no período), com IDs das páginas iguais à extração anterior. A extração usou &lt;code&gt;status=TODOS&lt;/code&gt;, filtrou a data de faturamento exata e não excluiu linhas dos dois serviços: todas tinham valor final e quantidade positivos e status não cancelado. Ajuste os dias úteis ao calendário da fábrica; os volumes podem ser editados e não sincronizam automaticamente.&lt;/p&gt;&lt;/section&gt;&#x27;,
           &#x27;&lt;section&gt;&lt;h3&gt;Pintura — três processos&lt;/h3&gt;&lt;p&gt;Volumes faturados com metragem informada no serviço vendido entre setembro e novembro de 2026; unidade interpretada como área líquida em m², sem remedição geométrica.&lt;/p&gt;&#x27; +
