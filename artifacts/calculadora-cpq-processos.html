@@ -1845,9 +1845,19 @@ html&gt;body{padding:0}&lt;/style&gt;
 &lt;div id=&quot;cpq-tempos-processos&quot;&gt;
   &lt;style&gt;
     #cpq-tempos-processos {
-      color: var(--foreground);
+      --cpq-page: #f4f7fb;
+      --cpq-surface: #ffffff;
+      --cpq-tint: #eef4fa;
+      --cpq-border: #d6e0ea;
+      --cpq-ink: #24364b;
+      --cpq-muted: #5f7083;
+      --cpq-primary: #285f8f;
+      color: var(--cpq-ink);
+      background: var(--cpq-page);
       display: grid;
       gap: calc(var(--font-size-base) * 1);
+      padding: 1rem;
+      border-radius: .9rem;
     }
     #cpq-tempos-processos h1,
     #cpq-tempos-processos h2,
@@ -1856,6 +1866,39 @@ html&gt;body{padding:0}&lt;/style&gt;
     #cpq-tempos-processos h1 { margin-bottom: calc(var(--font-size-base) * .5); }
     #cpq-tempos-processos h2 { margin-bottom: calc(var(--font-size-base) * .5); }
     #cpq-tempos-processos h3 { margin-bottom: calc(var(--font-size-base) * .25); }
+    #cpq-tempos-processos .intro { color: var(--cpq-muted); max-width: 72ch; }
+    #cpq-tempos-processos .text-muted { color: var(--cpq-muted) !important; }
+    #cpq-tempos-processos .form-label { color: var(--cpq-ink); }
+    #cpq-tempos-processos .form-control {
+      color: var(--cpq-ink) !important;
+      background: var(--cpq-surface) !important;
+      border-color: var(--cpq-border) !important;
+    }
+    #cpq-tempos-processos .btn-ghost {
+      color: var(--cpq-ink);
+      background: var(--cpq-surface);
+      border-color: var(--cpq-border);
+    }
+    #cpq-tempos-processos .table { color: var(--cpq-ink); }
+    #cpq-tempos-processos .disclosure,
+    #cpq-tempos-processos .center-overview,
+    #cpq-tempos-processos .calc-memory {
+      border: 1px solid var(--cpq-border);
+      border-radius: .75rem;
+      background: var(--cpq-surface);
+      color: var(--cpq-ink);
+    }
+    #cpq-tempos-processos .disclosure &gt; summary,
+    #cpq-tempos-processos .center-overview &gt; summary,
+    #cpq-tempos-processos .calc-memory &gt; summary {
+      cursor: pointer;
+      padding: .85rem 1rem;
+      font-weight: 650;
+    }
+    #cpq-tempos-processos .disclosure-body,
+    #cpq-tempos-processos .overview-body,
+    #cpq-tempos-processos .memory-body { padding: 0 1rem 1rem; }
+    #cpq-tempos-processos .disclosure-body { display: grid; gap: .75rem; }
     #cpq-tempos-processos .global-fields {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1876,24 +1919,68 @@ html&gt;body{padding:0}&lt;/style&gt;
     }
     #cpq-tempos-processos .process-list {
       display: grid;
-      gap: calc(var(--font-size-base) * .5);
+      gap: calc(var(--font-size-base) * .65);
     }
-    #cpq-tempos-processos .process-row {
+    #cpq-tempos-processos .process-item {
+      min-width: 0;
+      border: 1px solid var(--cpq-border);
+      border-radius: .85rem;
+      background: var(--cpq-surface);
+      overflow: clip;
+    }
+    #cpq-tempos-processos .process-item[open] {
+      border-color: var(--cpq-primary);
+    }
+    #cpq-tempos-processos .process-summary {
       display: grid;
-      grid-template-columns: minmax(130px, 1.2fr) minmax(110px, 1fr) minmax(100px, .8fr) minmax(120px, .9fr);
+      grid-template-columns: minmax(12rem, 1.3fr) minmax(8rem, .8fr) minmax(12rem, 1.2fr) auto;
+      gap: .75rem 1rem;
+      align-items: center;
+      cursor: pointer;
+      list-style-position: inside;
+      padding: 1rem 1.1rem;
+    }
+    #cpq-tempos-processos .process-summary::marker { color: var(--cpq-primary); }
+    #cpq-tempos-processos .process-summary:hover { background: var(--cpq-tint); }
+    #cpq-tempos-processos .process-summary-title { font-weight: 700; }
+    #cpq-tempos-processos .process-summary-meta,
+    #cpq-tempos-processos .process-lock-state { color: var(--cpq-muted); font-size: .92em; }
+    #cpq-tempos-processos .process-summary-estimate { display: grid; gap: .1rem; }
+    #cpq-tempos-processos .process-summary-estimate strong {
+      font-size: 1.45em;
+      line-height: 1.15;
+      color: var(--cpq-primary);
+      font-variant-numeric: tabular-nums;
+    }
+    #cpq-tempos-processos .process-summary-estimate span { color: var(--cpq-muted); font-size: .88em; }
+    #cpq-tempos-processos .process-body {
+      display: grid;
+      gap: 1rem;
+      padding: 0 1rem 1rem;
+    }
+    #cpq-tempos-processos .process-edit-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: calc(var(--font-size-base) * .5);
       align-items: end;
     }
     #cpq-tempos-processos .process-description { grid-column: 1 / -1; }
     #cpq-tempos-processos .process-description textarea { min-height: 7rem; resize: vertical; }
+    #cpq-tempos-processos .time-lock-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: .75rem;
+    }
+    #cpq-tempos-processos .time-field { width: min(100%, 20rem); }
+    #cpq-tempos-processos .lock-help { color: var(--cpq-muted); max-width: 68ch; }
     #cpq-tempos-processos .results {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: calc(var(--font-size-base) * .5);
       min-width: 0;
-      grid-column: 1 / -1;
     }
-    #cpq-tempos-processos .process-remove { grid-column: 1 / -1; justify-self: start; }
+    #cpq-tempos-processos .process-remove { justify-self: start; }
     #cpq-tempos-processos .result {
       display: grid;
       gap: .25rem;
@@ -1915,29 +2002,45 @@ html&gt;body{padding:0}&lt;/style&gt;
     #cpq-tempos-processos .monthly-summary { display: grid; gap: calc(var(--font-size-base) * .5); }
     #cpq-tempos-processos .monthly-table { width: 100%; }
     #cpq-tempos-processos .monthly-table input { min-width: 5.5rem; }
+    #cpq-tempos-processos .allocation-warning {
+      border: 1px solid #f0b66c;
+      border-radius: .65rem;
+      padding: .75rem 1rem;
+      color: #873d12;
+      background: #fff4e6;
+    }
+    #cpq-tempos-processos .center-actions { margin-top: .25rem; }
+    #cpq-tempos-processos .memory-body { display: grid; gap: .75rem; }
+    #cpq-tempos-processos .memory-note { color: var(--cpq-muted); }
     @media (max-width: 720px) {
       #cpq-tempos-processos .global-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-name { grid-column: 1 / -1; }
-      #cpq-tempos-processos .process-row {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        align-items: end;
+      #cpq-tempos-processos .process-summary {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       }
-      #cpq-tempos-processos .process-name,
-      #cpq-tempos-processos .process-driver,
-      #cpq-tempos-processos .results { grid-column: span 2; }
-      #cpq-tempos-processos .process-remove { grid-column: span 2; }
+      #cpq-tempos-processos .process-summary-title,
+      #cpq-tempos-processos .process-summary-estimate { grid-column: 1 / -1; }
+      #cpq-tempos-processos .process-edit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 420px) {
       #cpq-tempos-processos .global-fields { grid-template-columns: 1fr; }
       #cpq-tempos-processos .center-summary { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .process-edit-grid,
+      #cpq-tempos-processos .results { grid-template-columns: 1fr; }
     }
   &lt;/style&gt;
 
   &lt;section aria-labelledby=&quot;cpq-tempos-title&quot;&gt;
-    &lt;h1 id=&quot;cpq-tempos-title&quot;&gt;Controle de tempos e custos do CPQ&lt;/h1&gt;
-    &lt;h2&gt;Jornada comum a todos os centros&lt;/h2&gt;
+    &lt;h1 id=&quot;cpq-tempos-title&quot;&gt;Tempos estimados — Montagem de Letreiros&lt;/h1&gt;
+    &lt;p class=&quot;intro&quot;&gt;Ajuste o tempo de cada processo em minutos-pessoa por unidade. Os tempos flexíveis se redistribuem dentro da capacidade do centro; processos travados mantêm o valor informado.&lt;/p&gt;
+  &lt;/section&gt;
+
+  &lt;details class=&quot;disclosure&quot; aria-labelledby=&quot;cpq-jornada-title&quot;&gt;
+    &lt;summary id=&quot;cpq-jornada-title&quot;&gt;Jornada e capacidade útil &lt;span class=&quot;text-small text-muted&quot;&gt;Parâmetros compartilhados pelos processos&lt;/span&gt;&lt;/summary&gt;
+    &lt;div class=&quot;disclosure-body&quot;&gt;
     &lt;div class=&quot;global-fields&quot;&gt;
       &lt;label class=&quot;form-label field&quot;&gt;Horas semanais por pessoa
         &lt;input class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;0.25&quot; inputmode=&quot;decimal&quot; data-global=&quot;hoursPerWeek&quot; placeholder=&quot;Horas por semana&quot;&gt;
@@ -1962,10 +2065,13 @@ html&gt;body{padding:0}&lt;/style&gt;
       &lt;/label&gt;
     &lt;/div&gt;
     &lt;p class=&quot;text-small text-muted&quot; data-schedule-note aria-live=&quot;polite&quot;&gt;&lt;/p&gt;
-  &lt;/section&gt;
+    &lt;/div&gt;
+  &lt;/details&gt;
 
-  &lt;section class=&quot;monthly-summary&quot; aria-labelledby=&quot;cpq-monthly-title&quot;&gt;
-    &lt;h2 id=&quot;cpq-monthly-title&quot;&gt;Volume faturado no período&lt;/h2&gt;
+  &lt;details class=&quot;disclosure monthly-summary&quot; aria-labelledby=&quot;cpq-monthly-title&quot;&gt;
+    &lt;summary id=&quot;cpq-monthly-title&quot;&gt;Dados mensais usados na capacidade e no volume de LED&lt;/summary&gt;
+    &lt;div class=&quot;disclosure-body&quot;&gt;
+    &lt;p class=&quot;text-small text-muted&quot;&gt;A tabela mostra dias úteis e módulos faturados por mês; os módulos são usados no volume do processo de fixação de LED.&lt;/p&gt;
     &lt;div class=&quot;table-responsive&quot;&gt;
       &lt;table class=&quot;table monthly-table&quot;&gt;
         &lt;thead&gt;&lt;tr&gt;&lt;th&gt;Mês&lt;/th&gt;&lt;th&gt;Dias úteis&lt;/th&gt;&lt;th&gt;Módulos LED faturados&lt;/th&gt;&lt;th&gt;Horas úteis — &lt;span data-month-center&gt;Montagem de Letreiros&lt;/span&gt;&lt;/th&gt;&lt;th&gt;Min-pessoa/módulo se só houvesse fixação&lt;/th&gt;&lt;th&gt;Ação&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
@@ -1976,18 +2082,26 @@ html&gt;body{padding:0}&lt;/style&gt;
     &lt;div class=&quot;section-actions&quot;&gt;
       &lt;button type=&quot;button&quot; class=&quot;btn&quot; data-action=&quot;add-month&quot;&gt;Adicionar mês ao período&lt;/button&gt;
     &lt;/div&gt;
-    &lt;p class=&quot;text-small text-muted source-note&quot; data-source-note aria-live=&quot;polite&quot;&gt;&lt;/p&gt;
-  &lt;/section&gt;
+    &lt;details class=&quot;calc-memory&quot;&gt;
+      &lt;summary&gt;Origem da base e critérios de apuração&lt;/summary&gt;
+      &lt;div class=&quot;memory-body&quot;&gt;&lt;p class=&quot;text-small text-muted source-note&quot; data-source-note aria-live=&quot;polite&quot;&gt;&lt;/p&gt;&lt;/div&gt;
+    &lt;/details&gt;
+    &lt;/div&gt;
+  &lt;/details&gt;
 
   &lt;section aria-labelledby=&quot;cpq-centers-title&quot;&gt;
-    &lt;h2 id=&quot;cpq-centers-title&quot;&gt;Centros de custo e processos&lt;/h2&gt;
+    &lt;h2 id=&quot;cpq-centers-title&quot;&gt;Processos do centro de custo&lt;/h2&gt;
+    &lt;p class=&quot;text-small text-muted&quot;&gt;Ajuste um tempo; os outros processos flexíveis se compensam. Trave os valores que deseja preservar.&lt;/p&gt;
+    &lt;p class=&quot;allocation-warning&quot; role=&quot;status&quot; aria-live=&quot;polite&quot; data-allocation-warning hidden&gt;&lt;/p&gt;
     &lt;div id=&quot;cpq-centers&quot;&gt;&lt;/div&gt;
   &lt;/section&gt;
 
-  &lt;div class=&quot;section-actions&quot;&gt;
-    &lt;button type=&quot;button&quot; class=&quot;btn&quot; data-action=&quot;add-center&quot;&gt;Adicionar centro de custo&lt;/button&gt;
-  &lt;/div&gt;
-  &lt;p class=&quot;text-small text-muted&quot;&gt;Banheiro, água e distrações ainda não têm desconto numérico; informe a média diária acima. O custo do período considera um custo mensal completo para cada mês cadastrado. Rateie o custo entre centros quando uma equipe atender mais de um. A parcela de horas rateia o custo entre processos: ao reduzir uma parcela, o restante se redistribui entre os demais.&lt;/p&gt;
+  &lt;details class=&quot;disclosure&quot;&gt;
+    &lt;summary&gt;Observações gerais&lt;/summary&gt;
+    &lt;div class=&quot;disclosure-body&quot;&gt;&lt;p class=&quot;text-small text-muted&quot;&gt;Banheiro, água e distrações ainda não têm desconto numérico; informe a média diária na jornada. O custo do período considera um custo mensal completo para cada mês cadastrado. Rateie o custo entre centros quando uma equipe atender mais de um.&lt;/p&gt;
+      &lt;button type=&quot;button&quot; class=&quot;btn btn-ghost&quot; data-action=&quot;add-center&quot;&gt;Adicionar outro centro de custo&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/details&gt;
 
   &lt;script&gt;
     (function () {
@@ -2094,6 +2208,10 @@ html&gt;body{padding:0}&lt;/style&gt;
                 driver: consumptionUnits.indexOf(driver) &gt;= 0 ? driver : &quot;unidade&quot;,
                 quantity: textValue(process.quantity, centerIndex === 0 &amp;&amp; processIndex === 0 ? &quot;21295&quot; : &quot;&quot;),
                 share: boundedNumber(process.share, 0, 100, 0),
+                locked: process.locked === true,
+                lockedMinutes: process.lockedMinutes != null &amp;&amp; Number.isFinite(Number(process.lockedMinutes))
+                  ? Number(process.lockedMinutes)
+                  : null,
                 monthlySource: process.monthlySource === true || (centerIndex === 0 &amp;&amp; processIndex === 0)
               };
             })
@@ -2302,6 +2420,92 @@ html&gt;body{padding:0}&lt;/style&gt;
         return process.monthlySource ? monthlyTotal(&quot;quantity&quot;) : numberValue(process.quantity);
       }
 
+      function centerCapacityMinutes(center) {
+        var days = monthlyTotal(&quot;days&quot;);
+        var netPerPersonDay = netHoursPerPersonDay();
+        var employees = numberValue(center.employees);
+        var dedication = boundedNumber(numberValue(center.dedication), 0, 100, NaN);
+        if (!Number.isFinite(days) || !Number.isFinite(netPerPersonDay) ||
+            !Number.isFinite(employees) || !Number.isFinite(dedication)) return NaN;
+        return Math.max(0, days) * netPerPersonDay * 60 * Math.max(0, employees) * dedication / 100;
+      }
+
+      function setAllocationWarning(message) {
+        var warning = root.querySelector(&quot;[data-allocation-warning]&quot;);
+        if (!warning) return;
+        warning.hidden = !message;
+        warning.textContent = message || &quot;&quot;;
+      }
+
+      function rebalanceCenter(center, keepProcessIndex) {
+        var capacity = centerCapacityMinutes(center);
+        if (!Number.isFinite(capacity) || capacity &lt;= 0) return;
+        var lockedTotal = 0;
+        center.processes.forEach(function (process) {
+          if (!process.locked) return;
+          var quantity = processQuantity(process);
+          var fixedMinutes = Number(process.lockedMinutes);
+          if (!Number.isFinite(fixedMinutes) || !Number.isFinite(quantity) || quantity &lt;= 0) {
+            process.share = 0;
+            return;
+          }
+          process.share = fixedMinutes * quantity / capacity * 100;
+          lockedTotal += process.share;
+        });
+
+        var keptProcess = keepProcessIndex == null ? null : center.processes[keepProcessIndex];
+        var keptShare = keptProcess &amp;&amp; !keptProcess.locked ? keptProcess.share : 0;
+        var protectedTotal = lockedTotal + keptShare;
+        var available = Math.max(0, 100 - protectedTotal);
+        var flexible = center.processes.filter(function (process, index) {
+          return !process.locked &amp;&amp; index !== keepProcessIndex;
+        });
+        var weightTotal = flexible.reduce(function (sum, process) {
+          return sum + Math.max(0, Number(process.share) || 0);
+        }, 0);
+        flexible.forEach(function (process) {
+          var weight = Math.max(0, Number(process.share) || 0);
+          process.share = weightTotal &gt; 0 ? available * weight / weightTotal : available / flexible.length;
+        });
+
+        if (lockedTotal &gt; 100.000001) {
+          setAllocationWarning(&quot;Os tempos travados de &quot; + center.name + &quot; exigem &quot; + formatNumber(lockedTotal, 1) + &quot;% da capacidade disponível. Reduza algum tempo travado ou aumente a capacidade do período.&quot;);
+        } else if (keptProcess &amp;&amp; protectedTotal &gt; 100.000001) {
+          setAllocationWarning(&quot;Esse ajuste ultrapassaria a capacidade disponível depois de respeitar os tempos travados. Reduza o valor informado ou destrave outro processo.&quot;);
+        } else {
+          setAllocationWarning(&quot;&quot;);
+        }
+      }
+
+      function setProcessMinutes(center, processIndex, rawMinutes) {
+        var process = center.processes[processIndex];
+        var capacity = centerCapacityMinutes(center);
+        if (!process) return false;
+        var quantity = processQuantity(process);
+        var minutes = numberValue(rawMinutes);
+        if (process.locked || !Number.isFinite(minutes) || minutes &lt; 0 ||
+            !Number.isFinite(capacity) || capacity &lt;= 0 || !Number.isFinite(quantity) || quantity &lt;= 0) {
+          setAllocationWarning(&quot;Informe um tempo e um volume válidos; confirme também que o centro tem capacidade útil no período.&quot;);
+          return false;
+        }
+        var lockedShare = center.processes.reduce(function (sum, item) {
+          if (!item.locked) return sum;
+          var itemQuantity = processQuantity(item);
+          var fixedMinutes = Number(item.lockedMinutes);
+          return sum + (Number.isFinite(itemQuantity) &amp;&amp; itemQuantity &gt; 0 &amp;&amp; Number.isFinite(fixedMinutes)
+            ? fixedMinutes * itemQuantity / capacity * 100
+            : 0);
+        }, 0);
+        var targetShare = minutes * quantity / capacity * 100;
+        if (lockedShare + targetShare &gt; 100.000001) {
+          setAllocationWarning(&quot;Esse tempo consumiria &quot; + formatNumber(targetShare, 1) + &quot;% da capacidade e, somado aos processos travados, ultrapassaria 100%. Reduza o valor informado ou destrave outro processo.&quot;);
+          return false;
+        }
+        process.share = targetShare;
+        rebalanceCenter(center, processIndex);
+        return true;
+      }
+
       function renderMonth(month, monthIndex) {
         return &#x27;&lt;tr data-month-row data-month-index=&quot;&#x27; + monthIndex + &#x27;&quot;&gt;&#x27; +
           &#x27;&lt;th scope=&quot;row&quot;&gt;&lt;input class=&quot;form-control&quot; type=&quot;text&quot; data-month-field=&quot;label&quot; data-month-index=&quot;&#x27; + monthIndex + &#x27;&quot; aria-label=&quot;Mês da linha &#x27; + (monthIndex + 1) + &#x27;&quot; value=&quot;&#x27; + escapeHtml(month.label) + &#x27;&quot;&gt;&lt;/th&gt;&#x27; +
@@ -2322,36 +2526,58 @@ html&gt;body{padding:0}&lt;/style&gt;
       function renderCenter(center, centerIndex) {
         var processesHtml = center.processes.map(function (process, processIndex) {
           var quantity = processQuantity(process);
-          return &#x27;&lt;div class=&quot;process-row&quot; data-process-row data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot;&gt;&#x27; +
-            &#x27;&lt;label class=&quot;form-label process-name&quot;&gt;Processo&#x27; +
-              &#x27;&lt;input class=&quot;form-control&quot; type=&quot;text&quot; data-field=&quot;process-name&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; value=&quot;&#x27; + escapeHtml(process.name) + &#x27;&quot;&gt;&#x27; +
-            &#x27;&lt;/label&gt;&#x27; +
-            &#x27;&lt;label class=&quot;form-label process-driver&quot;&gt;Unidade de consumo&#x27; +
-              &#x27;&lt;select class=&quot;form-control&quot; data-field=&quot;process-driver&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot;&gt;&#x27; + renderUnitOptions(process.driver) + &#x27;&lt;/select&gt;&#x27; +
-            &#x27;&lt;/label&gt;&#x27; +
-            &#x27;&lt;label class=&quot;form-label&quot;&gt;Volume no período&#x27; +
-              &#x27;&lt;input class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;any&quot; inputmode=&quot;decimal&quot; data-field=&quot;quantity&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; value=&quot;&#x27; + (Number.isFinite(quantity) ? String(quantity) : &quot;&quot;) + &#x27;&quot; placeholder=&quot;Quantidade&quot;&#x27; + (process.monthlySource ? &#x27; readonly aria-label=&quot;Volume do período somado da base mensal do MubiSys&quot;&#x27; : &#x27;&#x27;) + &#x27;&gt;&#x27; +
-            &#x27;&lt;/label&gt;&#x27; +
-            &#x27;&lt;label class=&quot;form-label&quot;&gt;Parcela do centro (%)&#x27; +
-              &#x27;&lt;input class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; max=&quot;100&quot; step=&quot;0.1&quot; inputmode=&quot;decimal&quot; data-field=&quot;share&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; value=&quot;&#x27; + String(Math.round(process.share * 100) / 100) + &#x27;&quot;&gt;&#x27; +
-            &#x27;&lt;/label&gt;&#x27; +
-            &#x27;&lt;label class=&quot;form-label process-description&quot;&gt;Descrição das etapas&#x27; +
-              &#x27;&lt;textarea class=&quot;form-control&quot; rows=&quot;4&quot; data-field=&quot;description&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; aria-label=&quot;Descrição das etapas de &#x27; + escapeHtml(process.name) + &#x27;&quot;&gt;&#x27; + escapeHtml(process.description || &quot;&quot;) + &#x27;&lt;/textarea&gt;&#x27; +
-            &#x27;&lt;/label&gt;&#x27; +
-            &#x27;&lt;div class=&quot;results&quot;&gt;&#x27; +
-              &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Horas-pessoa alocadas&lt;/span&gt;&lt;strong data-out=&quot;hours&quot; aria-live=&quot;polite&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&#x27; +
-              &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Min-pessoa / &lt;span data-out=&quot;unit&quot;&gt;unidade&lt;/span&gt;&lt;/span&gt;&lt;strong data-out=&quot;minutes&quot; aria-live=&quot;polite&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&#x27; +
-              &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Se fosse o único processo&lt;/span&gt;&lt;strong data-out=&quot;ceiling&quot; aria-live=&quot;polite&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&#x27; +
-              &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Custo alocado no período&lt;/span&gt;&lt;strong data-out=&quot;cost&quot; aria-live=&quot;polite&quot;&gt;Pendente&lt;/strong&gt;&lt;/div&gt;&#x27; +
-              &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Custo / &lt;span data-out=&quot;cost-unit&quot;&gt;unidade&lt;/span&gt;&lt;/span&gt;&lt;strong data-out=&quot;cost-per-unit&quot; aria-live=&quot;polite&quot;&gt;Pendente&lt;/strong&gt;&lt;/div&gt;&#x27; +
+          return &#x27;&lt;details class=&quot;process-item&quot; data-process-row data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot;&gt;&#x27; +
+            &#x27;&lt;summary class=&quot;process-summary&quot;&gt;&#x27; +
+              &#x27;&lt;span class=&quot;process-summary-title&quot; data-summary=&quot;name&quot;&gt;&#x27; + escapeHtml(process.name) + &#x27;&lt;/span&gt;&#x27; +
+              &#x27;&lt;span class=&quot;process-summary-meta&quot;&gt;&lt;span data-summary=&quot;quantity&quot;&gt;&#x27; + formatNumber(quantity, 2) + &#x27;&lt;/span&gt; &lt;span data-summary=&quot;unit&quot;&gt;&#x27; + escapeHtml(process.driver || &quot;unidade&quot;) + &#x27;&lt;/span&gt;&lt;br&gt;&lt;span data-summary=&quot;share&quot;&gt;&#x27; + formatNumber(process.share, 1) + &#x27;% da capacidade&lt;/span&gt;&lt;/span&gt;&#x27; +
+              &#x27;&lt;span class=&quot;process-summary-estimate&quot;&gt;&lt;strong data-out=&quot;minutes&quot; aria-live=&quot;polite&quot;&gt;—&lt;/strong&gt;&lt;span&gt;min-pessoa / &lt;span data-out=&quot;unit&quot;&gt;&#x27; + escapeHtml(process.driver || &quot;unidade&quot;) + &#x27;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&#x27; +
+              &#x27;&lt;span class=&quot;process-lock-state&quot; data-lock-state&gt;&#x27; + (process.locked ? &#x27;🔒 Travado&#x27; : &#x27;🔓 Flexível&#x27;) + &#x27;&lt;/span&gt;&#x27; +
+            &#x27;&lt;/summary&gt;&#x27; +
+            &#x27;&lt;div class=&quot;process-body&quot;&gt;&#x27; +
+              &#x27;&lt;div class=&quot;time-lock-row&quot;&gt;&#x27; +
+                &#x27;&lt;label class=&quot;form-label time-field&quot;&gt;Tempo estimado (min-pessoa por unidade)&#x27; +
+                  &#x27;&lt;input class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;any&quot; inputmode=&quot;decimal&quot; data-field=&quot;target-minutes&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; value=&quot;&quot;&#x27; + (process.locked ? &#x27; disabled&#x27; : &#x27;&#x27;) + &#x27;&gt;&#x27; +
+                &#x27;&lt;/label&gt;&#x27; +
+                &#x27;&lt;button type=&quot;button&quot; class=&quot;btn btn-ghost&quot; data-action=&quot;toggle-lock&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot;&gt;&#x27; + (process.locked ? &#x27;🔒 Destravar este tempo&#x27; : &#x27;🔓 Travar este tempo&#x27;) + &#x27;&lt;/button&gt;&#x27; +
+                &#x27;&lt;span class=&quot;text-small lock-help&quot; data-lock-help&gt;&#x27; + (process.locked ? &#x27;Este valor permanece fixo enquanto os outros processos flexíveis se compensam.&#x27; : &#x27;Ao travar, este valor fica protegido nos próximos ajustes.&#x27;) + &#x27;&lt;/span&gt;&#x27; +
+              &#x27;&lt;/div&gt;&#x27; +
+              &#x27;&lt;div class=&quot;process-edit-grid&quot;&gt;&#x27; +
+                &#x27;&lt;label class=&quot;form-label&quot;&gt;Nome do processo&#x27; +
+                  &#x27;&lt;input class=&quot;form-control&quot; type=&quot;text&quot; data-field=&quot;process-name&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; value=&quot;&#x27; + escapeHtml(process.name) + &#x27;&quot;&gt;&#x27; +
+                &#x27;&lt;/label&gt;&#x27; +
+                &#x27;&lt;label class=&quot;form-label&quot;&gt;Unidade de consumo&#x27; +
+                  &#x27;&lt;select class=&quot;form-control&quot; data-field=&quot;process-driver&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot;&gt;&#x27; + renderUnitOptions(process.driver) + &#x27;&lt;/select&gt;&#x27; +
+                &#x27;&lt;/label&gt;&#x27; +
+                &#x27;&lt;label class=&quot;form-label&quot;&gt;Volume no período&#x27; +
+                  &#x27;&lt;input class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;any&quot; inputmode=&quot;decimal&quot; data-field=&quot;quantity&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; value=&quot;&#x27; + (Number.isFinite(quantity) ? String(quantity) : &quot;&quot;) + &#x27;&quot; placeholder=&quot;Quantidade&quot;&#x27; + (process.monthlySource ? &#x27; readonly aria-label=&quot;Volume do período somado da base mensal do MubiSys&quot;&#x27; : &#x27;&#x27;) + &#x27;&gt;&#x27; +
+                &#x27;&lt;/label&gt;&#x27; +
+                &#x27;&lt;label class=&quot;form-label process-description&quot;&gt;Etapas incluídas neste processo&#x27; +
+                  &#x27;&lt;textarea class=&quot;form-control&quot; rows=&quot;4&quot; data-field=&quot;description&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; aria-label=&quot;Etapas de &#x27; + escapeHtml(process.name) + &#x27;&quot;&gt;&#x27; + escapeHtml(process.description || &quot;&quot;) + &#x27;&lt;/textarea&gt;&#x27; +
+                &#x27;&lt;/label&gt;&#x27; +
+              &#x27;&lt;/div&gt;&#x27; +
+              &#x27;&lt;div class=&quot;results&quot;&gt;&#x27; +
+                &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Horas-pessoa alocadas&lt;/span&gt;&lt;strong data-out=&quot;hours&quot; aria-live=&quot;polite&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&#x27; +
+                &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Parcela da capacidade&lt;/span&gt;&lt;strong data-out=&quot;share&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&#x27; +
+                &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Limite se fosse o único processo&lt;/span&gt;&lt;strong data-out=&quot;ceiling&quot; aria-live=&quot;polite&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&#x27; +
+                &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Custo / unidade&lt;/span&gt;&lt;strong data-out=&quot;cost-per-unit&quot; aria-live=&quot;polite&quot;&gt;Pendente&lt;/strong&gt;&lt;/div&gt;&#x27; +
+              &#x27;&lt;/div&gt;&#x27; +
+              &#x27;&lt;details class=&quot;calc-memory&quot;&gt;&#x27; +
+                &#x27;&lt;summary&gt;Memória de cálculo e custo&lt;/summary&gt;&#x27; +
+                &#x27;&lt;div class=&quot;memory-body&quot;&gt;&lt;p class=&quot;text-small memory-note&quot; data-memory-calculation&gt;&lt;/p&gt;&#x27; +
+                  &#x27;&lt;div class=&quot;results&quot;&gt;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Custo atribuído no período&lt;/span&gt;&lt;strong data-out=&quot;cost&quot; aria-live=&quot;polite&quot;&gt;Pendente&lt;/strong&gt;&lt;/div&gt;&#x27; +
+                    &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Capacidade do centro no período&lt;/span&gt;&lt;strong data-out=&quot;capacity&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&lt;/div&gt;&#x27; +
+                &#x27;&lt;/div&gt;&#x27; +
+              &#x27;&lt;/details&gt;&#x27; +
+              &#x27;&lt;button type=&quot;button&quot; class=&quot;btn btn-ghost process-remove&quot; data-action=&quot;remove-process&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot;&#x27; + (center.processes.length &lt;= 1 || process.monthlySource ? &#x27; disabled&#x27; : &#x27;&#x27;) + &#x27;&gt;Remover processo&lt;/button&gt;&#x27; +
             &#x27;&lt;/div&gt;&#x27; +
-          &#x27;&lt;button type=&quot;button&quot; class=&quot;btn btn-ghost process-remove&quot; data-action=&quot;remove-process&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot;&#x27; + (center.processes.length &lt;= 1 || process.monthlySource ? &#x27; disabled&#x27; : &#x27;&#x27;) + &#x27;&gt;Remover&lt;/button&gt;&#x27; +
-          &#x27;&lt;/div&gt;&#x27;;
+          &#x27;&lt;/details&gt;&#x27;;
         }).join(&quot;&quot;);
 
         return &#x27;&lt;section class=&quot;center&quot; data-center data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; aria-label=&quot;Centro de custo &#x27; + escapeHtml(center.name) + &#x27;&quot;&gt;&#x27; +
-          &#x27;&lt;hr&gt;&#x27; +
-          &#x27;&lt;div class=&quot;center-header&quot;&gt;&#x27; +
+          &#x27;&lt;details class=&quot;center-overview&quot;&gt;&#x27; +
+            &#x27;&lt;summary&gt;Configuração, capacidade e custo do centro de custo&lt;/summary&gt;&#x27; +
+            &#x27;&lt;div class=&quot;overview-body&quot;&gt;&#x27; +
+            &#x27;&lt;div class=&quot;center-header&quot;&gt;&#x27; +
             &#x27;&lt;label class=&quot;form-label field center-name&quot;&gt;Centro de custo&#x27; +
               &#x27;&lt;input class=&quot;form-control&quot; type=&quot;text&quot; data-field=&quot;center-name&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; value=&quot;&#x27; + escapeHtml(center.name) + &#x27;&quot;&gt;&#x27; +
             &#x27;&lt;/label&gt;&#x27; +
@@ -2371,11 +2597,13 @@ html&gt;body{padding:0}&lt;/style&gt;
             &#x27;&lt;div class=&quot;card viz-stat&quot;&gt;&lt;span class=&quot;text-muted&quot;&gt;Custo atribuído no período&lt;/span&gt;&lt;strong class=&quot;viz-stat-value tabular-nums&quot; data-center-period-cost aria-live=&quot;polite&quot;&gt;Pendente&lt;/strong&gt;&lt;/div&gt;&#x27; +
             &#x27;&lt;div class=&quot;card viz-stat&quot;&gt;&lt;span class=&quot;text-muted&quot;&gt;Custo por hora útil&lt;/span&gt;&lt;strong class=&quot;viz-stat-value tabular-nums&quot; data-center-cost-hour aria-live=&quot;polite&quot;&gt;Pendente&lt;/strong&gt;&lt;/div&gt;&#x27; +
           &#x27;&lt;/div&gt;&#x27; +
-          &#x27;&lt;div class=&quot;process-list&quot;&gt;&#x27; + processesHtml + &#x27;&lt;/div&gt;&#x27; +
-          &#x27;&lt;div class=&quot;section-actions&quot;&gt;&#x27; +
+          &#x27;&lt;div class=&quot;section-actions center-actions&quot;&gt;&#x27; +
             &#x27;&lt;button type=&quot;button&quot; class=&quot;btn&quot; data-action=&quot;add-process&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot;&gt;Adicionar processo&lt;/button&gt;&#x27; +
             (state.centers.length &gt; 1 &amp;&amp; centerIndex &gt; 0 ? &#x27;&lt;button type=&quot;button&quot; class=&quot;btn btn-ghost&quot; data-action=&quot;remove-center&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot;&gt;Remover centro&lt;/button&gt;&#x27; : &#x27;&#x27;) +
           &#x27;&lt;/div&gt;&#x27; +
+          &#x27;&lt;/div&gt;&#x27; +
+          &#x27;&lt;/details&gt;&#x27; +
+          &#x27;&lt;div class=&quot;process-list&quot;&gt;&#x27; + processesHtml + &#x27;&lt;/div&gt;&#x27; +
         &#x27;&lt;/section&gt;&#x27;;
       }
 
@@ -2387,12 +2615,13 @@ html&gt;body{padding:0}&lt;/style&gt;
         root.querySelector(&quot;#cpq-centers&quot;).innerHTML = state.centers.map(renderCenter).join(&quot;&quot;);
         updateSourceNote();
         updateScheduleNote();
+        state.centers.forEach(function (center) { rebalanceCenter(center); });
         updateOutputs();
       }
 
       function updateSourceNote() {
         root.querySelector(&quot;[data-source-note]&quot;).textContent =
-          &quot;Base (set–nov/2026), faturamento, extração completa (12/12 páginas), status=TODOS, 497 O.S. distintas. Fixação de LED: 21.295 módulos (set 5.548, out 8.485, nov 7.262), incluindo itens dentro de conjuntos comerciais; conjuntos expandidos até os itens-folha e conferidos pela composição sem duplicar. Pelo mês de aprovação, o total é 25.195 (set 7.968, out 7.365, nov 9.862); os critérios não devem ser misturados. Colagem Frontlight: 677 m lineares nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo os valores do ERP em metros. Fixação Fundo PVC: 560 objetos estimados a partir de 40 O.S. distintas faturadas com o item exato ‘Serviço de instalação de LED e colagem de acrílico [Frontlight]’, quantidade e valor final positivos (set 13/182 objetos, out 14/196, nov 13/182), multiplicadas por 14 objetos por O.S. Ponto energia: volume inicial de 560 objetos, usando as mesmas 40 O.S. × 14 como aproximação; ajustar se nem todos os objetos dessas O.S. forem iluminados. O serviço faturado qualifica a O.S., mas não comprova separadamente a execução física do Fundo PVC nem do ponto de energia. Os tempos são estimativas em minutos-pessoa, calculadas pela capacidade e pelo rateio, não tempos cronometrados nem minutos de relógio. No padrão novo, cada um dos quatro processos começa com 25%; em uma configuração já ajustada, a inclusão de Ponto energia reserva 25% para ele e preserva a proporção entre os demais. Ao editar uma parcela, o restante se redistribui proporcionalmente. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.&quot;;
+          &quot;Base (set–nov/2026), faturamento, extração completa (12/12 páginas), status=TODOS, 497 O.S. distintas. Fixação de LED: 21.295 módulos (set 5.548, out 8.485, nov 7.262), incluindo itens dentro de conjuntos comerciais; conjuntos expandidos até os itens-folha e conferidos pela composição sem duplicar. Pelo mês de aprovação, o total é 25.195 (set 7.968, out 7.365, nov 9.862); os critérios não devem ser misturados. Colagem Frontlight: 677 m lineares nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo os valores do ERP em metros. Fixação Fundo PVC: 560 objetos estimados a partir de 40 O.S. distintas faturadas com o item exato ‘Serviço de instalação de LED e colagem de acrílico [Frontlight]’, quantidade e valor final positivos (set 13/182 objetos, out 14/196, nov 13/182), multiplicadas por 14 objetos por O.S. Ponto energia: volume inicial de 560 objetos, usando as mesmas 40 O.S. × 14 como aproximação; ajustar se nem todos os objetos dessas O.S. forem iluminados. O serviço faturado qualifica a O.S., mas não comprova separadamente a execução física do Fundo PVC nem do ponto de energia. Os tempos são estimativas em minutos-pessoa, não minutos de relógio. Ao editar um tempo, a calculadora atualiza sua parcela da capacidade e redistribui o saldo entre os processos flexíveis; os valores travados permanecem fixos. Se os tempos travados excederem a capacidade, será exibido um alerta. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.&quot;;
       }
 
       function updateScheduleNote() {
@@ -2469,9 +2698,14 @@ html&gt;body{padding:0}&lt;/style&gt;
             var process = center.processes[processIndex];
             if (!process) return;
             var quantity = processQuantity(process);
-            var hours = Number.isFinite(capacityHours) ? capacityHours * process.share / 100 : NaN;
+            var capacityMinutes = Number.isFinite(capacityHours) ? capacityHours * 60 : NaN;
+            var hours = process.locked &amp;&amp; Number.isFinite(Number(process.lockedMinutes)) &amp;&amp; Number.isFinite(quantity)
+              ? Number(process.lockedMinutes) * Math.max(0, quantity) / 60
+              : Number.isFinite(capacityHours) ? capacityHours * process.share / 100 : NaN;
             var ceiling = Number.isFinite(capacityHours) &amp;&amp; quantity &gt; 0 ? capacityHours * 60 / quantity : NaN;
-            var minutes = Number.isFinite(hours) &amp;&amp; quantity &gt; 0 ? hours * 60 / quantity : NaN;
+            var minutes = process.locked &amp;&amp; Number.isFinite(Number(process.lockedMinutes))
+              ? Number(process.lockedMinutes)
+              : Number.isFinite(hours) &amp;&amp; quantity &gt; 0 ? hours * 60 / quantity : NaN;
             var allocatedCost = Number.isFinite(periodCost) ? periodCost * process.share / 100 : NaN;
             var costPerUnit = Number.isFinite(allocatedCost) &amp;&amp; Number.isFinite(quantity) &amp;&amp; quantity &gt; 0
               ? allocatedCost / quantity
@@ -2481,15 +2715,35 @@ html&gt;body{padding:0}&lt;/style&gt;
               var volumeInput = row.querySelector(&#x27;[data-field=&quot;quantity&quot;]&#x27;);
               if (volumeInput) volumeInput.value = String(quantity);
             }
+            row.querySelector(&#x27;[data-summary=&quot;name&quot;]&#x27;).textContent = process.name;
+            row.querySelector(&#x27;[data-summary=&quot;quantity&quot;]&#x27;).textContent = Number.isFinite(quantity) ? formatNumber(quantity, 2) : &quot;—&quot;;
+            row.querySelector(&#x27;[data-summary=&quot;unit&quot;]&#x27;).textContent = process.driver || &quot;unidade&quot;;
+            row.querySelector(&#x27;[data-summary=&quot;share&quot;]&#x27;).textContent = formatNumber(process.share, 1) + &quot;% da capacidade&quot;;
             row.querySelector(&#x27;[data-out=&quot;unit&quot;]&#x27;).textContent = process.driver || &quot;unidade&quot;;
-            row.querySelector(&#x27;[data-out=&quot;cost-unit&quot;]&#x27;).textContent = process.driver || &quot;unidade&quot;;
+            row.querySelector(&#x27;[data-out=&quot;minutes&quot;]&#x27;).textContent = Number.isFinite(minutes) ? formatNumber(minutes, 2) : &quot;—&quot;;
             row.querySelector(&#x27;[data-out=&quot;hours&quot;]&#x27;).textContent = Number.isFinite(hours) ? formatNumber(hours, 2) + &quot; h&quot; : &quot;—&quot;;
-            row.querySelector(&#x27;[data-out=&quot;minutes&quot;]&#x27;).textContent = Number.isFinite(minutes) ? formatNumber(minutes, 2) + &quot; min&quot; : &quot;—&quot;;
+            row.querySelector(&#x27;[data-out=&quot;share&quot;]&#x27;).textContent = formatNumber(process.share, 2) + &quot;%&quot;;
             row.querySelector(&#x27;[data-out=&quot;ceiling&quot;]&#x27;).textContent = Number.isFinite(ceiling) ? formatNumber(ceiling, 2) + &quot; min&quot; : &quot;—&quot;;
             row.querySelector(&#x27;[data-out=&quot;cost&quot;]&#x27;).textContent = Number.isFinite(allocatedCost) ? formatCurrency(allocatedCost) : &quot;Pendente&quot;;
             row.querySelector(&#x27;[data-out=&quot;cost-per-unit&quot;]&#x27;).textContent = Number.isFinite(costPerUnit)
               ? formatCurrency(costPerUnit)
               : Number.isFinite(allocatedCost) ? &quot;Informe volume&quot; : &quot;Pendente&quot;;
+            row.querySelector(&#x27;[data-out=&quot;capacity&quot;]&#x27;).textContent = Number.isFinite(capacityMinutes)
+              ? formatNumber(capacityMinutes, 2) + &quot; min-pessoa&quot;
+              : &quot;—&quot;;
+            var minuteInput = row.querySelector(&#x27;[data-field=&quot;target-minutes&quot;]&#x27;);
+            minuteInput.disabled = process.locked;
+            minuteInput.value = Number.isFinite(minutes) ? String(Math.round(minutes * 1000000) / 1000000) : &quot;&quot;;
+            var lockButton = row.querySelector(&#x27;[data-action=&quot;toggle-lock&quot;]&#x27;);
+            lockButton.textContent = process.locked ? &quot;🔒 Destravar este tempo&quot; : &quot;🔓 Travar este tempo&quot;;
+            lockButton.setAttribute(&quot;aria-pressed&quot;, String(process.locked));
+            row.querySelector(&#x27;[data-lock-state]&#x27;).textContent = process.locked ? &quot;🔒 Travado&quot; : &quot;🔓 Flexível&quot;;
+            row.querySelector(&#x27;[data-lock-help]&#x27;).textContent = process.locked
+              ? &quot;Este valor permanece fixo enquanto os outros processos flexíveis se compensam.&quot;
+              : &quot;Ao travar, este valor fica protegido nos próximos ajustes.&quot;;
+            row.querySelector(&#x27;[data-memory-calculation]&#x27;).textContent = process.locked
+              ? &quot;Travado: &quot; + formatNumber(minutes, 4) + &quot; min-pessoa por &quot; + process.driver + &quot; × &quot; + formatNumber(quantity, 2) + &quot; &quot; + process.driver + &quot; = &quot; + formatNumber(minutes * quantity, 2) + &quot; min-pessoa alocados.&quot;
+              : &quot;Estimativa = (capacidade útil de &quot; + formatNumber(capacityMinutes, 2) + &quot; min-pessoa × &quot; + formatNumber(process.share, 2) + &quot;% da capacidade) ÷ &quot; + formatNumber(quantity, 2) + &quot; &quot; + process.driver + &quot; = &quot; + formatNumber(minutes, 4) + &quot; min-pessoa por &quot; + process.driver + &quot;.&quot;;
           });
           centerNode.querySelector(&quot;[data-center-hours]&quot;).textContent = Number.isFinite(capacityHours)
             ? formatNumber(capacityHours, 2) + &quot; h&quot;
@@ -2515,13 +2769,14 @@ html&gt;body{padding:0}&lt;/style&gt;
         var field = input.getAttribute(&quot;data-global&quot;);
         if (field) {
           state[field] = fieldValue(input);
+          state.centers.forEach(function (center) { rebalanceCenter(center); });
           saveState();
           updateScheduleNote();
           updateOutputs();
           return;
         }
         field = input.getAttribute(&quot;data-field&quot;);
-        if (!field || field === &quot;share&quot;) return;
+        if (!field || field === &quot;share&quot; || field === &quot;target-minutes&quot;) return;
         var centerIndex = Number(input.getAttribute(&quot;data-center-index&quot;));
         var processIndex = Number(input.getAttribute(&quot;data-process-index&quot;));
         var center = state.centers[centerIndex];
@@ -2534,8 +2789,12 @@ html&gt;body{padding:0}&lt;/style&gt;
           if (field === &quot;process-name&quot;) center.processes[processIndex].name = input.value;
           if (field === &quot;description&quot;) center.processes[processIndex].description = input.value;
           if (field === &quot;process-driver&quot;) center.processes[processIndex].driver = input.value;
-          if (field === &quot;quantity&quot;) center.processes[processIndex].quantity = input.value;
+          if (field === &quot;quantity&quot;) {
+            center.processes[processIndex].quantity = input.value;
+            rebalanceCenter(center);
+          }
         }
+        if (field === &quot;employees&quot; || field === &quot;dedication&quot;) rebalanceCenter(center);
         saveState();
         updateOutputs();
       }
@@ -2547,6 +2806,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           var month = state.months[monthIndex];
           if (month) {
             month[input.getAttribute(&quot;data-month-field&quot;)] = input.value;
+            state.centers.forEach(function (center) { rebalanceCenter(center); });
             saveState();
             updateOutputs();
           }
@@ -2558,14 +2818,13 @@ html&gt;body{padding:0}&lt;/style&gt;
 
       root.addEventListener(&quot;change&quot;, function (event) {
         var input = event.target;
-        if (input.matches(&#x27;[data-field=&quot;share&quot;]&#x27;)) {
+        if (input.matches(&#x27;[data-field=&quot;target-minutes&quot;]&#x27;)) {
           var centerIndex = Number(input.getAttribute(&quot;data-center-index&quot;));
           var processIndex = Number(input.getAttribute(&quot;data-process-index&quot;));
           var center = state.centers[centerIndex];
           if (!center || !center.processes[processIndex]) return;
-          setShare(center, processIndex, numberValue(input.value));
-          saveState();
-          render();
+          if (setProcessMinutes(center, processIndex, input.value)) saveState();
+          updateOutputs();
           return;
         }
         if (input.matches(&#x27;[data-field=&quot;process-driver&quot;]&#x27;)) updateFromInput(input);
@@ -2578,6 +2837,25 @@ html&gt;body{padding:0}&lt;/style&gt;
         var centerIndex = Number(button.getAttribute(&quot;data-center-index&quot;));
         var processIndex = Number(button.getAttribute(&quot;data-process-index&quot;));
         var monthIndex = Number(button.getAttribute(&quot;data-month-index&quot;));
+
+        if (action === &quot;toggle-lock&quot;) {
+          var lockCenter = state.centers[centerIndex];
+          var lockProcess = lockCenter &amp;&amp; lockCenter.processes[processIndex];
+          if (!lockProcess) return;
+          if (lockProcess.locked) {
+            lockProcess.locked = false;
+            lockProcess.lockedMinutes = null;
+          } else {
+            var currentMinutes = numberValue(button.closest(&quot;[data-process-row]&quot;).querySelector(&#x27;[data-field=&quot;target-minutes&quot;]&#x27;).value);
+            if (!Number.isFinite(currentMinutes)) return;
+            lockProcess.locked = true;
+            lockProcess.lockedMinutes = currentMinutes;
+          }
+          rebalanceCenter(lockCenter);
+          saveState();
+          updateOutputs();
+          return;
+        }
 
         if (action === &quot;add-month&quot;) {
           var monthNames = [&quot;Janeiro&quot;, &quot;Fevereiro&quot;, &quot;Março&quot;, &quot;Abril&quot;, &quot;Maio&quot;, &quot;Junho&quot;, &quot;Julho&quot;, &quot;Agosto&quot;, &quot;Setembro&quot;, &quot;Outubro&quot;, &quot;Novembro&quot;, &quot;Dezembro&quot;];
@@ -2596,21 +2874,24 @@ html&gt;body{padding:0}&lt;/style&gt;
             employees: &quot;1&quot;,
             dedication: &quot;100&quot;,
             monthlyCost: &quot;&quot;,
-            processes: [{ name: &quot;Processo 1&quot;, driver: &quot;unidade&quot;, quantity: &quot;&quot;, share: 100 }]
+            processes: [{ name: &quot;Processo 1&quot;, driver: &quot;unidade&quot;, quantity: &quot;&quot;, share: 100, locked: false, lockedMinutes: null }]
           });
         } else if (action === &quot;remove-center&quot; &amp;&amp; centerIndex &gt; 0 &amp;&amp; state.centers.length &gt; 1) {
           state.centers.splice(centerIndex, 1);
         } else if (action === &quot;add-process&quot; &amp;&amp; state.centers[centerIndex]) {
           var center = state.centers[centerIndex];
           var newIndex = center.processes.length;
+          var unlockedProcesses = center.processes.filter(function (process) { return !process.locked; });
+          var unlockedShare = unlockedProcesses.reduce(function (sum, process) { return sum + process.share; }, 0);
           center.processes.push({
             name: &quot;Processo &quot; + (newIndex + 1),
             description: &quot;&quot;,
             driver: &quot;unidade&quot;,
             quantity: &quot;&quot;,
-            share: 0
+            share: unlockedProcesses.length ? unlockedShare / unlockedProcesses.length : 0,
+            locked: false,
+            lockedMinutes: null
           });
-          setShare(center, newIndex, 100 / center.processes.length);
         } else if (action === &quot;remove-process&quot; &amp;&amp; state.centers[centerIndex] &amp;&amp; state.centers[centerIndex].processes.length &gt; 1) {
           var selectedCenter = state.centers[centerIndex];
           selectedCenter.processes.splice(processIndex, 1);
