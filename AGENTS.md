@@ -1430,3 +1430,9 @@ As ordens de compra salvas permitem abrir/editar itens e dados comerciais, baixa
 Na análise de cotações em PDF, a simulação apresenta lado a lado o preço puro original e o final por unidade, além dos totais puros/finais por item em destaque. O final usa ICMS de 10% sobre mercadoria + frete, como na auditoria de NF. Frete R$/kg usa o peso total explícito no documento ou a soma dos pesos totais extraídos por item; também aceita soma de quantidades quando todos os itens estão em KG ou peso manual. Sem peso o total final fica pendente e a ordem não pode ser gerada.
 
 As alíquotas/valores de ICMS e IPI destacados no orçamento do fornecedor e os pesos unitário/total por produto são salvos por item e copiados para a ordem e seu PDF. A extração preserva as coordenadas do texto para associar números às colunas corretas. Quando o PDF informa o total exato da linha após impostos, a ordem usa esse total; se apenas uma espécie de imposto for destacada, só ela é registrada. ICMS identificado apenas por alíquota não é somado novamente ao preço unitário; a simulação interna de 10% continua separada. Ver `docs/compras-cotacoes-ordens.md` e migrations `0154_compras_impostos_fornecedor` e `0155_compras_cotacao_peso_item`.
+
+## Modelo dos subagentes Codex (regra inviolável do autor, 2026-12-05)
+
+- Todo subagente Codex sobe com o modelo `gpt-6-luna` no esforço `max`. Passe sempre o modelo e o esforço na chamada: `codex exec -m gpt-6-luna -c model_reasoning_effort="max" ...`.
+- Nunca dependa do modelo padrão do `~/.codex/config.toml`.
+- Use outro modelo só quando o autor pedir de forma explícita naquela tarefa.
