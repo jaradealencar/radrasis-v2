@@ -329,7 +329,7 @@
 
       function defaultState() {
         return {
-          modelVersion: 3,
+          modelVersion: 4,
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
           breakMinutes: "20",
@@ -481,7 +481,7 @@
               name: "Vinco e Dobra de Perfil",
               description: defaultProcessDescription("Vinco e Dobra de Perfil"),
               driver: "metro linear",
-              quantity: "10116.75",
+              quantity: "10970.35",
               share: 100,
               simultaneousWorkers: "1",
               monthlySource: false
@@ -511,7 +511,7 @@
           "Corte Router Geral": "Corte de PVC Expandido, policarbonato e ACM atribuídos ao setor Corte Router. Total calculado provisoriamente: 439,67474 m², incluindo 93,03 m² de ACM. Na O.S. 7398, 60 lançados como ‘mt’ foram considerados provisoriamente como m²; confirme a unidade física. Sem esses 60, o total calculado é 379,67474 m². Não inclui perfis e não confirma qual máquina executou cada corte.",
           "Pintura PU": "Pintura PU com metragem líquida informada no serviço vendido. O volume de referência é 97,244 m²; não multiplica por número de cores ou demãos. A O.S. 7159 tem cobrança mínima de objeto e tinta PU na composição, mas não informa metragem e ficou fora deste volume.",
           "Pintura Poliéster": "Pintura premium metalizada poliéster com metragem informada no serviço vendido. O volume de referência é 4,392 m². Não multiplica por cores ou demãos; o rateio de capacidade entre PU e Poliéster permanece pendente de um tempo informado.",
-          "Vinco e Dobra de Perfil": "Vinco e dobra de perfis metálicos, usando como volume operacional confirmado 10.116,75 metros lineares. Outros 853,60 registros do consolidado têm unidade ‘un’, cadastro genérico ou perfil histórico e ficaram fora até confirmação. Os 49 Perfil Flat sem material identificado também estão separados."
+          "Vinco e Dobra de Perfil": "Vinco e dobra de perfis metálicos. Volume provisório de 10.970,35 metros lineares, incluindo 40 de perfis de alumínio. A equivalência em metros lineares de 853,60 do total depende de confirmação; o alumínio tem unidade genérica, apesar da composição por perímetro. Os 49 Perfil Flat sem material identificado também estão separados."
         };
         return descriptions[name] || "";
       }
@@ -520,6 +520,7 @@
         var initial = defaultState();
         if (!saved || typeof saved !== "object") return initial;
         var needsVersionTwoMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 2;
+        var needsVersionFourMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 4;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
           var processes = Array.isArray(center.processes) ? center.processes : [];
@@ -547,6 +548,10 @@
               }
               var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === center.name; });
               var defaultProcess = defaultCenter && defaultCenter.processes.find(function (candidate) { return candidate.name === processName; });
+              if (needsVersionFourMigration && center.name === "Dobra e Vinco de Perfil" &&
+                  processName === "Vinco e Dobra de Perfil" && processQuantityValue === "10116.75") {
+                processQuantityValue = "10970.35";
+              }
               var monthlyVolumes = Array.isArray(process.monthlyVolumes)
                 ? process.monthlyVolumes.map(function (month, monthIndex) {
                     return {
@@ -575,6 +580,10 @@
               }
               var oldRouterDescription = "Corte de chapas com PVC Expandido ou policarbonato no nome, atribuídas ao setor Corte Router. Volume aproximado: 346,64474 m². Não inclui perfis e não confirma qual máquina executou cada corte.";
               var processDescription = textValue(process.description, defaultProcessDescription(processName));
+              if (needsVersionFourMigration && center.name === "Dobra e Vinco de Perfil" &&
+                  processName === "Vinco e Dobra de Perfil" && processDescription.indexOf("10.116,75") >= 0) {
+                processDescription = defaultProcessDescription(processName);
+              }
               if (center.name === "Corte Router" && processName === "Corte Router Geral" && processDescription === oldRouterDescription) {
                 processDescription = defaultProcessDescription(processName);
               }
@@ -728,7 +737,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 3,
+          modelVersion: 4,
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
           breakMinutes: textValue(saved.breakMinutes, "20"),
@@ -1163,14 +1172,14 @@
               '<tr><th>Total com metragem</th><td>37,371 m²</td><td>37,991 m²</td><td>26,274 m²</td><td>101,636 m²</td></tr></tbody></table></div>' +
             '<p>PU: 79 linhas; 93,356 m² em galvanizado e 3,888 m² em PVC. Poliéster: 11 linhas, todas em serviço de pintura de galvanizado. Os dois processos aparecem em 82 O.S. distintas; algumas têm mais de uma linha de pintura. A metragem veio de quantidade × largura × altura, com cadastro histórico 1 × 1 × altura. Não multiplicamos por cores ou demãos e não usamos a quantidade de tinta como área.</p>' +
             '<p><strong>Rateio pendente:</strong> o centro tem 2 colaboradores, mas o histórico não informa quanto tempo foi dedicado a cada processo. Os processos começam sem divisão automática 50/50; informe um tempo inicial em um deles para definir a parcela e distribuir o restante ao processo flexível. A O.S. 7159 tem cobrança mínima por objeto e tinta PU, mas não tem metragem nem outra linha de pintura; ficou fora dos 97,244 m². Portanto, o volume PU medido não representa necessariamente todo o trabalho de pintura executado.</p></section>',
-          '<section><h3>Dobra e Vinco de Perfil</h3><p>Consolidado de perfis metálicos faturados no trimestre; a tabela está em metros lineares provisórios. Para o volume operacional da calculadora, usamos apenas os <strong>10.116,75 metros lineares</strong> com suporte no cadastro linear e na composição por perímetro. Com 1 colaborador e 100% de dedicação, isso equivale a aproximadamente <strong>2,87 min-pessoa por metro linear</strong> no período; é rateio por capacidade, não tempo cronometrado.</p>' +
+          '<section><h3>Dobra e Vinco de Perfil</h3><p>Consolidado de perfis metálicos faturados no trimestre; a tabela está em metros lineares provisórios. A calculadora usa o total provisório de <strong>10.970,35 metros lineares</strong>, incluindo os 40 de alumínio. Com 1 colaborador e 100% de dedicação, isso equivale a aproximadamente <strong>2,65 min-pessoa por metro linear</strong>; o resultado depende da confirmação das unidades e é rateio por capacidade, não tempo cronometrado.</p>' +
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Material</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total provisório</th></tr></thead><tbody>' +
               '<tr><th>Galvanizado</th><td>3.076,00</td><td>3.239,00</td><td>2.235,75</td><td>8.550,75</td></tr>' +
               '<tr><th>Inox</th><td>691,00</td><td>978,00</td><td>572,00</td><td>2.241,00</td></tr>' +
               '<tr><th>Latão</th><td>6,00</td><td>27,60</td><td>105,00</td><td>138,60</td></tr>' +
               '<tr><th>Alumínio</th><td>22,00</td><td>0,00</td><td>18,00</td><td>40,00</td></tr>' +
               '<tr><th>Total no relatório</th><td>3.795,00</td><td>4.244,60</td><td>2.930,75</td><td>10.970,35</td></tr></tbody></table></div>' +
-            '<p><strong>Unidades pendentes:</strong> 853,60 do total de 10.970,35 dependem de confirmação por registros em <code>un</code>, cadastro genérico ou perfil histórico sem cadastro atual; não entraram no volume operacional de 10.116,75 m. Os 49 Perfis Flat sem material identificado também ficaram separados e fora do total. Alumínio foi incluído como metálico; não houve consumo de perfis de acrílico ou ACM no universo analisado.</p></section>'
+            '<p><strong>Unidades pendentes:</strong> 853,60 do total dependem de confirmação por registros em <code>un</code>, cadastro genérico ou perfil histórico sem cadastro atual. Entre eles, os 40 de alumínio têm unidade genérica, embora a composição esteja por perímetro. Esses valores foram mantidos no volume provisório e, por isso, os 2,65 min-pessoa/m dependem de validar sua equivalência em metros lineares. Os 49 Perfis Flat sem material identificado também ficaram separados e fora do total. Não houve consumo de perfis de acrílico ou ACM no universo analisado.</p></section>'
         ].join("");
       }
 
