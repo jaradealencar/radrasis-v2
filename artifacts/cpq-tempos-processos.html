@@ -147,7 +147,7 @@
     (function () {
       var root = document.getElementById("cpq-tempos-processos");
       if (!root) return;
-      var consumptionUnits = ["m²", "metro linear", "unidade", "perímetro"];
+      var consumptionUnits = ["m²", "metro linear", "unidade", "perímetro", "Objetos"];
 
       function defaultState() {
         return {
@@ -172,13 +172,19 @@
               name: "Fixação dos módulos de LED",
               driver: "unidade",
               quantity: "4584",
-              share: 50,
+              share: 33.33,
               monthlySource: true
             }, {
               name: "Colagem de Acrílico Frontlight",
               driver: "metro linear",
               quantity: "677",
-              share: 50,
+              share: 33.33,
+              monthlySource: false
+            }, {
+              name: "Fixação Fundo PVC",
+              driver: "Objetos",
+              quantity: "210",
+              share: 33.34,
               monthlySource: false
             }]
           }]
@@ -213,6 +219,7 @@
               var driver = textValue(process.driver, "unidade");
               if (driver === "unidades" || driver === "módulos de LED") driver = "unidade";
               if (process.name === "Colagem de Acrílico Frontlight" && driver === "perímetro") driver = "metro linear";
+              if (process.name === "Fixação Fundo PVC" && driver === "unidade") driver = "Objetos";
               return {
                 name: textValue(process.name, "Processo " + (processIndex + 1)),
                 driver: consumptionUnits.indexOf(driver) >= 0 ? driver : "unidade",
@@ -234,6 +241,18 @@
               monthlySource: false
             });
             setShare(result, result.processes.length - 1, 50);
+          }
+          if (centerIndex === 0 && result.name === initial.centers[0].name &&
+              !result.processes.some(function (process) { return process.name === initial.centers[0].processes[2].name; })) {
+            var pvcProcess = initial.centers[0].processes[2];
+            result.processes.push({
+              name: pvcProcess.name,
+              driver: pvcProcess.driver,
+              quantity: pvcProcess.quantity,
+              share: 33.34,
+              monthlySource: false
+            });
+            setShare(result, result.processes.length - 1, 33.34);
           }
           return result;
         });
@@ -471,7 +490,7 @@
 
       function updateSourceNote() {
         root.querySelector("[data-source-note]").textContent =
-          "Base (set–nov/2026), 497 O.S. revisadas. Fixação: 4.584 módulos em 31 linhas de venda direta (27 O.S.); há ainda 26 linhas de instalação de LED, com 943 quantidades lançadas por perímetro, que não equivalem a módulos. Colagem Frontlight: 677 m lineares de perímetro nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo que os valores do ERP estão em metros. Serviços identificados como sem colagem de acrílico ficaram fora deste processo. No modelo inicial, os dois processos começam com 50% das horas cada, ajustáveis abaixo. A ficha técnica e a baixa de material são necessárias para completar o consumo de módulos. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.";
+          "Base (set–nov/2026), 497 O.S. revisadas. Fixação de LED: 4.584 módulos em 31 linhas de venda direta (27 O.S.); o consumo total exige ficha técnica/baixa de material. Colagem Frontlight: 677 m lineares nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo os valores do ERP em metros. Fixação Fundo PVC: 210 objetos, de 15 O.S. distintas com o serviço ‘Instalação de LED e colagem de acrílico [Frontlight]’ (set 4, out 6, nov 5), multiplicadas por 14 objetos/pedido; o perímetro serve só para identificar as O.S. qualificadas. No modelo inicial, os três processos recebem aproximadamente um terço das horas cada, ajustável abaixo. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.";
       }
 
       function updateScheduleNote() {

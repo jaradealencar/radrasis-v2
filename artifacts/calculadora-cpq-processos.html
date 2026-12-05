@@ -1991,7 +1991,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     (function () {
       var root = document.getElementById(&quot;cpq-tempos-processos&quot;);
       if (!root) return;
-      var consumptionUnits = [&quot;m²&quot;, &quot;metro linear&quot;, &quot;unidade&quot;, &quot;perímetro&quot;];
+      var consumptionUnits = [&quot;m²&quot;, &quot;metro linear&quot;, &quot;unidade&quot;, &quot;perímetro&quot;, &quot;Objetos&quot;];
 
       function defaultState() {
         return {
@@ -2016,13 +2016,19 @@ html&gt;body{padding:0}&lt;/style&gt;
               name: &quot;Fixação dos módulos de LED&quot;,
               driver: &quot;unidade&quot;,
               quantity: &quot;4584&quot;,
-              share: 50,
+              share: 33.33,
               monthlySource: true
             }, {
               name: &quot;Colagem de Acrílico Frontlight&quot;,
               driver: &quot;metro linear&quot;,
               quantity: &quot;677&quot;,
-              share: 50,
+              share: 33.33,
+              monthlySource: false
+            }, {
+              name: &quot;Fixação Fundo PVC&quot;,
+              driver: &quot;Objetos&quot;,
+              quantity: &quot;210&quot;,
+              share: 33.34,
               monthlySource: false
             }]
           }]
@@ -2057,6 +2063,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               var driver = textValue(process.driver, &quot;unidade&quot;);
               if (driver === &quot;unidades&quot; || driver === &quot;módulos de LED&quot;) driver = &quot;unidade&quot;;
               if (process.name === &quot;Colagem de Acrílico Frontlight&quot; &amp;&amp; driver === &quot;perímetro&quot;) driver = &quot;metro linear&quot;;
+              if (process.name === &quot;Fixação Fundo PVC&quot; &amp;&amp; driver === &quot;unidade&quot;) driver = &quot;Objetos&quot;;
               return {
                 name: textValue(process.name, &quot;Processo &quot; + (processIndex + 1)),
                 driver: consumptionUnits.indexOf(driver) &gt;= 0 ? driver : &quot;unidade&quot;,
@@ -2078,6 +2085,18 @@ html&gt;body{padding:0}&lt;/style&gt;
               monthlySource: false
             });
             setShare(result, result.processes.length - 1, 50);
+          }
+          if (centerIndex === 0 &amp;&amp; result.name === initial.centers[0].name &amp;&amp;
+              !result.processes.some(function (process) { return process.name === initial.centers[0].processes[2].name; })) {
+            var pvcProcess = initial.centers[0].processes[2];
+            result.processes.push({
+              name: pvcProcess.name,
+              driver: pvcProcess.driver,
+              quantity: pvcProcess.quantity,
+              share: 33.34,
+              monthlySource: false
+            });
+            setShare(result, result.processes.length - 1, 33.34);
           }
           return result;
         });
@@ -2315,7 +2334,7 @@ html&gt;body{padding:0}&lt;/style&gt;
 
       function updateSourceNote() {
         root.querySelector(&quot;[data-source-note]&quot;).textContent =
-          &quot;Base (set–nov/2026), 497 O.S. revisadas. Fixação: 4.584 módulos em 31 linhas de venda direta (27 O.S.); há ainda 26 linhas de instalação de LED, com 943 quantidades lançadas por perímetro, que não equivalem a módulos. Colagem Frontlight: 677 m lineares de perímetro nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo que os valores do ERP estão em metros. Serviços identificados como sem colagem de acrílico ficaram fora deste processo. No modelo inicial, os dois processos começam com 50% das horas cada, ajustáveis abaixo. A ficha técnica e a baixa de material são necessárias para completar o consumo de módulos. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.&quot;;
+          &quot;Base (set–nov/2026), 497 O.S. revisadas. Fixação de LED: 4.584 módulos em 31 linhas de venda direta (27 O.S.); o consumo total exige ficha técnica/baixa de material. Colagem Frontlight: 677 m lineares nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo os valores do ERP em metros. Fixação Fundo PVC: 210 objetos, de 15 O.S. distintas com o serviço ‘Instalação de LED e colagem de acrílico [Frontlight]’ (set 4, out 6, nov 5), multiplicadas por 14 objetos/pedido; o perímetro serve só para identificar as O.S. qualificadas. No modelo inicial, os três processos recebem aproximadamente um terço das horas cada, ajustável abaixo. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.&quot;;
       }
 
       function updateScheduleNote() {
