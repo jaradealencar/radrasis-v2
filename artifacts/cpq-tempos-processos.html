@@ -70,7 +70,7 @@
     }
     #cpq-tempos-processos .center-summary {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
       gap: calc(var(--font-size-base) * .75);
     }
     #cpq-tempos-processos .process-list {
@@ -110,6 +110,7 @@
     }
     #cpq-tempos-processos .process-summary-estimate span { color: var(--cpq-muted); font-size: .88em; }
     #cpq-tempos-processos .process-summary-clock { color: var(--cpq-muted); font-size: .84em; }
+    #cpq-tempos-processos .process-summary-cost { color: var(--cpq-primary); font-size: .86em; font-weight: 650; }
     #cpq-tempos-processos .process-body {
       display: grid;
       gap: 1rem;
@@ -135,7 +136,7 @@
     #cpq-tempos-processos .worker-help { display: block; margin-top: .3rem; font-weight: 400; color: var(--cpq-muted); }
     #cpq-tempos-processos .results {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
       gap: calc(var(--font-size-base) * .5);
       min-width: 0;
     }
@@ -186,6 +187,7 @@
     #cpq-tempos-processos .center-card-heading { display: grid; gap: .2rem; min-width: 0; }
     #cpq-tempos-processos .center-card-title { color: var(--center-accent); font-size: 1.12em; font-weight: 750; }
     #cpq-tempos-processos .center-card-meta { color: var(--cpq-muted); font-size: .9em; }
+    #cpq-tempos-processos .center-card-cost { color: var(--center-accent); font-size: .88em; font-weight: 650; }
     #cpq-tempos-processos .center-card-count {
       flex: 0 0 auto;
       border: 1px solid var(--cpq-border);
@@ -325,6 +327,7 @@
 
       function defaultState() {
         return {
+          modelVersion: 2,
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
           breakMinutes: "20",
@@ -391,7 +394,7 @@
                 { label: "Novembro 2026", quantity: "221.59" }
               ],
               share: 100,
-              simultaneousWorkers: "1",
+              simultaneousWorkers: "2",
               monthlySource: false
             }]
           }, {
@@ -462,6 +465,7 @@
       function cleanState(saved) {
         var initial = defaultState();
         if (!saved || typeof saved !== "object") return initial;
+        var needsVersionTwoMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 2;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
           var processes = Array.isArray(center.processes) ? center.processes : [];
@@ -481,7 +485,11 @@
               if (process.name === "Ponto energia" && driver === "unidade") driver = "Objetos";
               var processName = textValue(process.name, "Processo " + (processIndex + 1));
               var processQuantityValue = textValue(process.quantity, centerIndex === 0 && processIndex === 0 ? "21295" : "");
-              var maxConcurrentWorkers = Math.max(1, Math.floor(numberValue(center.employees) || 1));
+              var simultaneousWorkersValue = String(Math.max(1, Math.floor(numberValue(process.simultaneousWorkers) || 1)));
+              if (needsVersionTwoMigration && center.name === "Corte Fibra" &&
+                  processName === "Corte de chapa metálica fina" && simultaneousWorkersValue === "1") {
+                simultaneousWorkersValue = "2";
+              }
               var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === center.name; });
               var defaultProcess = defaultCenter && defaultCenter.processes.find(function (candidate) { return candidate.name === processName; });
               var monthlyVolumes = Array.isArray(process.monthlyVolumes)
@@ -524,7 +532,7 @@
                 lockedMinutes: process.lockedMinutes != null && Number.isFinite(Number(process.lockedMinutes))
                   ? Number(process.lockedMinutes)
                   : null,
-                simultaneousWorkers: String(Math.floor(boundedNumber(numberValue(process.simultaneousWorkers), 1, maxConcurrentWorkers, 1))),
+                simultaneousWorkers: simultaneousWorkersValue,
                 monthlySource: process.monthlySource === true || (centerIndex === 0 && processIndex === 0)
               };
             })
@@ -653,6 +661,7 @@
           pvcProcess.quantity = "560";
         }
         return {
+          modelVersion: 2,
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
           breakMinutes: textValue(saved.breakMinutes, "20"),
@@ -693,9 +702,15 @@
         }).format(value);
       }
 
-      function formatCurrency(value) {
+      function formatCurrency(value, digits) {
         if (!Number.isFinite(value)) return "—";
-        return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+        var fractionDigits = digits == null ? 2 : digits;
+        return new Intl.NumberFormat("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+          minimumFractionDigits: fractionDigits,
+          maximumFractionDigits: fractionDigits
+        }).format(value);
       }
 
       function saveState() {
@@ -887,17 +902,6 @@
         }).join("");
       }
 
-      function renderWorkerOptions(selectedWorkers, employeeCount) {
-        var maxWorkers = Math.max(1, Math.floor(numberValue(employeeCount) || 1));
-        var selected = Math.floor(boundedNumber(numberValue(selectedWorkers), 1, maxWorkers, 1));
-        var options = [];
-        for (var workers = 1; workers <= maxWorkers; workers += 1) {
-          options.push('<option value="' + workers + '"' + (workers === selected ? ' selected' : '') + '>' +
-            workers + (workers === 1 ? ' pessoa' : ' pessoas') + '</option>');
-        }
-        return options.join("");
-      }
-
       function centerToneClass(centerName) {
         var tones = {
           "Corte Router": "center-tone-router",
@@ -931,7 +935,7 @@
             '<summary class="process-summary">' +
               '<span class="process-summary-title" data-summary="name">' + escapeHtml(process.name) + '</span>' +
               '<span class="process-summary-meta"><span data-summary="quantity">' + formatNumber(quantity, 2) + '</span> <span data-summary="unit">' + escapeHtml(process.driver || "unidade") + '</span><br><span data-summary="share">' + formatNumber(process.share, 1) + '% da capacidade</span></span>' +
-              '<span class="process-summary-estimate"><strong data-out="minutes" aria-live="polite">—</strong><span>min-pessoa / <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span></span><span class="process-summary-clock"><span data-out="clock-minutes">—</span> min de relógio · <span data-out="clock-workers-label">1 pessoa na mesma unidade</span></span></span>' +
+              '<span class="process-summary-estimate"><strong data-out="minutes" aria-live="polite">—</strong><span>min-pessoa / <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span></span><span class="process-summary-clock"><span data-out="clock-minutes">—</span> min de relógio · <span data-out="clock-workers-label">1 pessoa na mesma unidade</span></span><span class="process-summary-cost" data-out="cost-per-unit-summary">Custo pendente</span></span>' +
               '<span class="process-lock-state" data-lock-state>' + (process.locked ? '🔒 Travado' : '🔓 Flexível') + '</span>' +
             '</summary>' +
             '<div class="process-body">' +
@@ -952,9 +956,9 @@
                 '<label class="form-label">Volume no período' +
                   '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="quantity" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + (Number.isFinite(quantity) ? String(quantity) : "") + '" placeholder="Quantidade"' + (process.monthlySource ? ' readonly aria-label="Volume do período somado da base mensal do MubiSys"' : '') + '>' +
                 '</label>' +
-                '<label class="form-label worker-field">Pessoas simultâneas nesta unidade' +
-                  '<select class="form-control" data-field="simultaneous-workers" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' + renderWorkerOptions(process.simultaneousWorkers, center.employees) + '</select>' +
-                  '<span class="text-small worker-help">Escolha 2 somente se ambas trabalharem juntas no mesmo objeto.</span>' +
+                '<label class="form-label worker-field">Pessoas trabalhando juntas na mesma unidade' +
+                  '<input class="form-control" type="number" min="1" step="1" inputmode="numeric" data-field="simultaneous-workers" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + escapeHtml(process.simultaneousWorkers) + '">' +
+                  '<span class="text-small worker-help">Informe quantas pessoas atuam juntas na mesma peça. Ex.: 2 no Corte Fibra. Isso muda só o tempo de relógio, não o custo por unidade.</span>' +
                 '</label>' +
                 '<label class="form-label process-description">Etapas incluídas neste processo' +
                   '<textarea class="form-control" rows="4" data-field="description" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" aria-label="Etapas de ' + escapeHtml(process.name) + '">' + escapeHtml(process.description || "") + '</textarea>' +
@@ -965,13 +969,13 @@
                 '<div class="result"><span class="text-small text-muted">Horas-pessoa alocadas</span><strong data-out="hours" aria-live="polite">—</strong></div>' +
                 '<div class="result"><span class="text-small text-muted">Parcela da capacidade</span><strong data-out="share">—</strong></div>' +
                 '<div class="result"><span class="text-small text-muted">Limite se fosse o único processo</span><strong data-out="ceiling" aria-live="polite">—</strong></div>' +
+                '<div class="result"><span class="text-small text-muted">Custo total do processo no período</span><strong data-out="cost" aria-live="polite">Pendente</strong></div>' +
                 '<div class="result"><span class="text-small text-muted">Custo / unidade</span><strong data-out="cost-per-unit" aria-live="polite">Pendente</strong></div>' +
               '</div>' +
               '<details class="calc-memory">' +
-                '<summary>Memória de cálculo e custo</summary>' +
-                '<div class="memory-body"><p class="text-small memory-note" data-memory-calculation></p><p class="text-small memory-note" data-memory-clock></p>' +
-                  '<div class="results"><div class="result"><span class="text-small text-muted">Custo atribuído no período</span><strong data-out="cost" aria-live="polite">Pendente</strong></div>' +
-                    '<div class="result"><span class="text-small text-muted">Capacidade do centro no período</span><strong data-out="capacity">—</strong></div></div>' +
+                '<summary>Memória de cálculo</summary>' +
+                '<div class="memory-body"><p class="text-small memory-note" data-memory-calculation></p><p class="text-small memory-note" data-memory-clock></p><p class="text-small memory-note" data-memory-cost></p>' +
+                  '<div class="results"><div class="result"><span class="text-small text-muted">Capacidade do centro no período</span><strong data-out="capacity">—</strong></div></div>' +
                 '</div>' +
               '</details>' +
               '<button type="button" class="btn btn-ghost process-remove" data-action="remove-process" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '"' + (center.processes.length <= 1 || process.monthlySource ? ' disabled' : '') + '>Remover processo</button>' +
@@ -981,7 +985,7 @@
 
         var toneClass = centerToneClass(center.name);
         return '<details class="center center-accordion ' + toneClass + '" data-center data-center-index="' + centerIndex + '" aria-label="Centro de custo ' + escapeHtml(center.name) + '">' +
-          '<summary><span class="center-card-heading"><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span><span class="center-card-meta" data-center-card-meta></span></span><span class="center-card-count"><span class="center-card-open">Ver processos</span><span class="center-card-close">Fechar centro</span></span></summary>' +
+          '<summary><span class="center-card-heading"><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span><span class="center-card-meta" data-center-card-meta></span><span class="center-card-cost" data-center-card-cost>Custo por hora-pessoa: pendente</span></span><span class="center-card-count"><span class="center-card-open">Ver processos</span><span class="center-card-close">Fechar centro</span></span></summary>' +
           '<div class="center-panel">' +
           '<details class="center-overview">' +
             '<summary>Configuração, capacidade e custo do centro de custo</summary>' +
@@ -990,22 +994,24 @@
             '<label class="form-label field center-name">Centro de custo' +
               '<input class="form-control" type="text" data-field="center-name" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.name) + '">' +
             '</label>' +
-            '<label class="form-label field">Colaboradores' +
-              '<input class="form-control" type="number" min="0" step="1" inputmode="numeric" data-field="employees" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.employees) + '">' +
+            '<label class="form-label field">Colaboradores equivalentes (FTE)' +
+              '<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-field="employees" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.employees) + '">' +
+              '<span class="text-small worker-help">Aceita frações: 1,5 equivale a 1,5 colaborador dedicado ao centro.</span>' +
             '</label>' +
             '<label class="form-label field">Dedicação ao centro (%)' +
               '<input class="form-control" type="number" min="0" max="100" step="1" inputmode="decimal" data-field="dedication" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.dedication) + '">' +
             '</label>' +
-            '<label class="form-label field">Custo mensal total de mão de obra da equipe (R$)' +
+            '<label class="form-label field">Custo mensal da mão de obra alocada ao centro (R$)' +
               '<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-field="monthly-cost" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.monthlyCost) + '" placeholder="Informe o custo mensal">' +
-              '<span class="text-small worker-help">Informe a soma do custo completo de todos os colaboradores deste centro.</span>' +
+              '<span class="text-small worker-help">Se alguém divide setores, informe neste campo apenas a parte do custo mensal alocada a este centro.</span>' +
             '</label>' +
           '</div>' +
           '<div class="center-summary">' +
             '<div class="card viz-stat"><span class="text-muted">Horas-pessoa úteis disponíveis no período</span><strong class="viz-stat-value tabular-nums" data-center-hours aria-live="polite">—</strong></div>' +
             '<div class="card viz-stat"><span class="text-muted">Horas-pessoa distribuídas nos processos</span><strong class="viz-stat-value tabular-nums" data-center-assigned aria-live="polite">—</strong></div>' +
             '<div class="card viz-stat"><span class="text-muted">Custo atribuído no período</span><strong class="viz-stat-value tabular-nums" data-center-period-cost aria-live="polite">Pendente</strong></div>' +
-            '<div class="card viz-stat"><span class="text-muted">Custo por pessoa-hora útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-hour aria-live="polite">Pendente</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Custo por hora-pessoa útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-hour aria-live="polite">Pendente</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Custo por minuto-pessoa útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-minute aria-live="polite">Pendente</strong></div>' +
           '</div>' +
           '<div class="section-actions center-actions">' +
             '<button type="button" class="btn" data-action="add-process" data-center-index="' + centerIndex + '">Adicionar processo</button>' +
@@ -1149,15 +1155,24 @@
           var costPerHour = Number.isFinite(periodCost) && Number.isFinite(capacityHours) && capacityHours > 0
             ? periodCost / capacityHours
             : NaN;
+          var costPerMinute = Number.isFinite(costPerHour) ? costPerHour / 60 : NaN;
           var centerCardName = centerNode.querySelector("[data-center-card-name]");
           if (centerCardName) centerCardName.textContent = center.name;
           var centerCardMeta = centerNode.querySelector("[data-center-card-meta]");
           if (centerCardMeta) {
             var employeeLabel = Number.isFinite(employees)
-              ? formatNumber(employees, 0) + (employees === 1 ? " colaborador" : " colaboradores")
+              ? formatNumber(employees, 2) + (employees === 1 ? " colaborador equivalente" : " colaboradores equivalentes")
               : "Colaboradores não informados";
             var processCount = center.processes.length;
             centerCardMeta.textContent = employeeLabel + " · " + processCount + (processCount === 1 ? " processo" : " processos");
+          }
+          var centerCardCost = centerNode.querySelector("[data-center-card-cost]");
+          if (centerCardCost) {
+            centerCardCost.textContent = Number.isFinite(costPerHour)
+              ? formatCurrency(costPerHour) + " / hora-pessoa útil · " + formatCurrency(costPerMinute, 4) + " / minuto-pessoa útil"
+              : Number.isFinite(periodCost)
+                ? "Capacidade útil indisponível — confira colaboradores, dedicação e jornada"
+                : "Custo por hora-pessoa pendente — informe o custo mensal";
           }
           var totalAssigned = 0;
           centerNode.querySelectorAll("[data-process-row]").forEach(function (row) {
@@ -1173,8 +1188,7 @@
             var minutes = process.locked && Number.isFinite(Number(process.lockedMinutes))
               ? Number(process.lockedMinutes)
               : Number.isFinite(hours) && quantity > 0 ? hours * 60 / quantity : NaN;
-            var maxConcurrentWorkers = Math.max(1, Math.floor(numberValue(center.employees) || 1));
-            var concurrentWorkers = Math.floor(boundedNumber(numberValue(process.simultaneousWorkers), 1, maxConcurrentWorkers, 1));
+            var concurrentWorkers = Math.max(1, Math.floor(numberValue(process.simultaneousWorkers) || 1));
             process.simultaneousWorkers = String(concurrentWorkers);
             var clockMinutes = Number.isFinite(minutes) && concurrentWorkers > 0 ? minutes / concurrentWorkers : NaN;
             var allocatedCost = Number.isFinite(periodCost) ? periodCost * process.share / 100 : NaN;
@@ -1201,8 +1215,11 @@
             row.querySelector('[data-out="ceiling"]').textContent = Number.isFinite(ceiling) ? formatNumber(ceiling, 2) + " min" : "—";
             row.querySelector('[data-out="cost"]').textContent = Number.isFinite(allocatedCost) ? formatCurrency(allocatedCost) : "Pendente";
             row.querySelector('[data-out="cost-per-unit"]').textContent = Number.isFinite(costPerUnit)
-              ? formatCurrency(costPerUnit)
+              ? formatCurrency(costPerUnit, 4)
               : Number.isFinite(allocatedCost) ? "Informe volume" : "Pendente";
+            row.querySelector('[data-out="cost-per-unit-summary"]').textContent = Number.isFinite(costPerUnit)
+              ? formatCurrency(costPerUnit, 4) + " / " + process.driver
+              : "Custo por unidade pendente";
             row.querySelector('[data-out="capacity"]').textContent = Number.isFinite(capacityMinutes)
               ? formatNumber(capacityMinutes, 2) + " min-pessoa"
               : "—";
@@ -1222,11 +1239,13 @@
             row.querySelector('[data-memory-clock]').textContent = "Cenário de relógio: " + formatNumber(minutes, 4) + " min-pessoa ÷ " + concurrentWorkers +
               " pessoa(s) simultânea(s) na mesma unidade = " + formatNumber(clockMinutes, 4) +
               " min de relógio teóricos. Esse cenário não muda o custo nem a parcela de capacidade.";
-            var workerSelect = row.querySelector('[data-field="simultaneous-workers"]');
-            if (workerSelect.options.length !== maxConcurrentWorkers) {
-              workerSelect.innerHTML = renderWorkerOptions(process.simultaneousWorkers, center.employees);
-            }
-            workerSelect.value = process.simultaneousWorkers;
+            row.querySelector('[data-memory-cost]').textContent = Number.isFinite(allocatedCost)
+              ? "Custo do processo = " + formatCurrency(periodCost) + " do centro no período × " + formatNumber(process.share, 2) + "% = " +
+                formatCurrency(allocatedCost) + "; custo por unidade = " + formatCurrency(allocatedCost) + " ÷ " +
+                formatNumber(quantity, 2) + " " + process.driver + " = " + formatCurrency(costPerUnit, 4) + "."
+              : "Informe o custo mensal alocado ao centro para calcular os custos deste processo.";
+            var concurrentInput = row.querySelector('[data-field="simultaneous-workers"]');
+            concurrentInput.value = process.simultaneousWorkers;
           });
           centerNode.querySelector("[data-center-hours]").textContent = Number.isFinite(capacityHours)
             ? formatNumber(capacityHours, 2) + " h"
@@ -1239,6 +1258,9 @@
             : "Informe o custo mensal";
           centerNode.querySelector("[data-center-cost-hour]").textContent = Number.isFinite(costPerHour)
             ? formatCurrency(costPerHour)
+            : Number.isFinite(periodCost) ? "—" : "Pendente";
+          centerNode.querySelector("[data-center-cost-minute]").textContent = Number.isFinite(costPerMinute)
+            ? formatCurrency(costPerMinute, 4)
             : Number.isFinite(periodCost) ? "—" : "Pendente";
         });
       }
@@ -1311,7 +1333,7 @@
           updateOutputs();
           return;
         }
-        if (input.matches('[data-field="process-driver"], [data-field="simultaneous-workers"]')) updateFromInput(input);
+        if (input.matches('[data-field="process-driver"]')) updateFromInput(input);
       });
 
       root.addEventListener("click", function (event) {
