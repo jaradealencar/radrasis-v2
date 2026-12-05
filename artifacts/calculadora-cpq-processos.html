@@ -1991,6 +1991,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     (function () {
       var root = document.getElementById(&quot;cpq-tempos-processos&quot;);
       if (!root) return;
+      var consumptionUnits = [&quot;m²&quot;, &quot;metro linear&quot;, &quot;unidade&quot;, &quot;perímetro&quot;];
 
       function defaultState() {
         return {
@@ -2013,10 +2014,16 @@ html&gt;body{padding:0}&lt;/style&gt;
             monthlyCost: &quot;&quot;,
             processes: [{
               name: &quot;Fixação dos módulos de LED&quot;,
-              driver: &quot;módulos de LED&quot;,
+              driver: &quot;unidade&quot;,
               quantity: &quot;4584&quot;,
-              share: 100,
+              share: 50,
               monthlySource: true
+            }, {
+              name: &quot;Colagem de Acrílico Frontlight&quot;,
+              driver: &quot;metro linear&quot;,
+              quantity: &quot;677&quot;,
+              share: 50,
+              monthlySource: false
             }]
           }]
         };
@@ -2047,9 +2054,12 @@ html&gt;body{padding:0}&lt;/style&gt;
             dedication: textValue(center.dedication, textValue(center.availability, &quot;100&quot;)),
             monthlyCost: textValue(center.monthlyCost, &quot;&quot;),
             processes: processes.map(function (process, processIndex) {
+              var driver = textValue(process.driver, &quot;unidade&quot;);
+              if (driver === &quot;unidades&quot; || driver === &quot;módulos de LED&quot;) driver = &quot;unidade&quot;;
+              if (process.name === &quot;Colagem de Acrílico Frontlight&quot; &amp;&amp; driver === &quot;perímetro&quot;) driver = &quot;metro linear&quot;;
               return {
                 name: textValue(process.name, &quot;Processo &quot; + (processIndex + 1)),
-                driver: textValue(process.driver, &quot;unidades&quot;),
+                driver: consumptionUnits.indexOf(driver) &gt;= 0 ? driver : &quot;unidade&quot;,
                 quantity: textValue(process.quantity, centerIndex === 0 &amp;&amp; processIndex === 0 ? &quot;4584&quot; : &quot;&quot;),
                 share: boundedNumber(process.share, 0, 100, 0),
                 monthlySource: process.monthlySource === true || (centerIndex === 0 &amp;&amp; processIndex === 0)
@@ -2057,6 +2067,18 @@ html&gt;body{padding:0}&lt;/style&gt;
             })
           };
           normalizeShares(result);
+          if (centerIndex === 0 &amp;&amp; result.name === initial.centers[0].name &amp;&amp;
+              !result.processes.some(function (process) { return process.name === initial.centers[0].processes[1].name; })) {
+            var acrylicProcess = initial.centers[0].processes[1];
+            result.processes.push({
+              name: acrylicProcess.name,
+              driver: acrylicProcess.driver,
+              quantity: acrylicProcess.quantity,
+              share: 50,
+              monthlySource: false
+            });
+            setShare(result, result.processes.length - 1, 50);
+          }
           return result;
         });
         if (!centers.length) centers = initial.centers;
@@ -2217,6 +2239,12 @@ html&gt;body{padding:0}&lt;/style&gt;
         &#x27;&lt;/tr&gt;&#x27;;
       }
 
+      function renderUnitOptions(selectedUnit) {
+        return consumptionUnits.map(function (unit) {
+          return &#x27;&lt;option value=&quot;&#x27; + escapeHtml(unit) + &#x27;&quot;&#x27; + (unit === selectedUnit ? &#x27; selected&#x27; : &#x27;&#x27;) + &#x27;&gt;&#x27; + escapeHtml(unit) + &#x27;&lt;/option&gt;&#x27;;
+        }).join(&quot;&quot;);
+      }
+
       function renderCenter(center, centerIndex) {
         var processesHtml = center.processes.map(function (process, processIndex) {
           var quantity = processQuantity(process);
@@ -2224,8 +2252,8 @@ html&gt;body{padding:0}&lt;/style&gt;
             &#x27;&lt;label class=&quot;form-label process-name&quot;&gt;Processo&#x27; +
               &#x27;&lt;input class=&quot;form-control&quot; type=&quot;text&quot; data-field=&quot;process-name&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; value=&quot;&#x27; + escapeHtml(process.name) + &#x27;&quot;&gt;&#x27; +
             &#x27;&lt;/label&gt;&#x27; +
-            &#x27;&lt;label class=&quot;form-label process-driver&quot;&gt;Unidade do volume&#x27; +
-              &#x27;&lt;input class=&quot;form-control&quot; type=&quot;text&quot; data-field=&quot;process-driver&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; value=&quot;&#x27; + escapeHtml(process.driver) + &#x27;&quot;&gt;&#x27; +
+            &#x27;&lt;label class=&quot;form-label process-driver&quot;&gt;Unidade de consumo&#x27; +
+              &#x27;&lt;select class=&quot;form-control&quot; data-field=&quot;process-driver&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot;&gt;&#x27; + renderUnitOptions(process.driver) + &#x27;&lt;/select&gt;&#x27; +
             &#x27;&lt;/label&gt;&#x27; +
             &#x27;&lt;label class=&quot;form-label&quot;&gt;Volume no período&#x27; +
               &#x27;&lt;input class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;any&quot; inputmode=&quot;decimal&quot; data-field=&quot;quantity&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; value=&quot;&#x27; + (Number.isFinite(quantity) ? String(quantity) : &quot;&quot;) + &#x27;&quot; placeholder=&quot;Quantidade&quot;&#x27; + (process.monthlySource ? &#x27; readonly aria-label=&quot;Volume do período somado da base mensal do MubiSys&quot;&#x27; : &#x27;&#x27;) + &#x27;&gt;&#x27; +
@@ -2287,7 +2315,7 @@ html&gt;body{padding:0}&lt;/style&gt;
 
       function updateSourceNote() {
         root.querySelector(&quot;[data-source-note]&quot;).textContent =
-          &quot;Base inicial (set–nov/2026), apurada no MubiSys: 497 O.S. revisadas. 4.584 módulos aparecem em 31 linhas de venda direta, distribuídas em 27 O.S. Foram identificadas também 26 linhas de serviços de instalação de LED, somando 943 quantidades informadas como perímetro; isso não é contagem de módulos. A ficha técnica e a baixa de material são necessárias para obter o consumo total. Os volumes abaixo refletem apenas as vendas diretas, são editáveis e não sincronizam automaticamente. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.&quot;;
+          &quot;Base (set–nov/2026), 497 O.S. revisadas. Fixação: 4.584 módulos em 31 linhas de venda direta (27 O.S.); há ainda 26 linhas de instalação de LED, com 943 quantidades lançadas por perímetro, que não equivalem a módulos. Colagem Frontlight: 677 m lineares de perímetro nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo que os valores do ERP estão em metros. Serviços identificados como sem colagem de acrílico ficaram fora deste processo. No modelo inicial, os dois processos começam com 50% das horas cada, ajustáveis abaixo. A ficha técnica e a baixa de material são necessárias para completar o consumo de módulos. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.&quot;;
       }
 
       function updateScheduleNote() {
@@ -2452,14 +2480,17 @@ html&gt;body{padding:0}&lt;/style&gt;
 
       root.addEventListener(&quot;change&quot;, function (event) {
         var input = event.target;
-        if (!input.matches(&#x27;[data-field=&quot;share&quot;]&#x27;)) return;
-        var centerIndex = Number(input.getAttribute(&quot;data-center-index&quot;));
-        var processIndex = Number(input.getAttribute(&quot;data-process-index&quot;));
-        var center = state.centers[centerIndex];
-        if (!center || !center.processes[processIndex]) return;
-        setShare(center, processIndex, numberValue(input.value));
-        saveState();
-        render();
+        if (input.matches(&#x27;[data-field=&quot;share&quot;]&#x27;)) {
+          var centerIndex = Number(input.getAttribute(&quot;data-center-index&quot;));
+          var processIndex = Number(input.getAttribute(&quot;data-process-index&quot;));
+          var center = state.centers[centerIndex];
+          if (!center || !center.processes[processIndex]) return;
+          setShare(center, processIndex, numberValue(input.value));
+          saveState();
+          render();
+          return;
+        }
+        if (input.matches(&#x27;[data-field=&quot;process-driver&quot;]&#x27;)) updateFromInput(input);
       });
 
       root.addEventListener(&quot;click&quot;, function (event) {
@@ -2487,7 +2518,7 @@ html&gt;body{padding:0}&lt;/style&gt;
             employees: &quot;1&quot;,
             dedication: &quot;100&quot;,
             monthlyCost: &quot;&quot;,
-            processes: [{ name: &quot;Processo 1&quot;, driver: &quot;unidades&quot;, quantity: &quot;&quot;, share: 100 }]
+            processes: [{ name: &quot;Processo 1&quot;, driver: &quot;unidade&quot;, quantity: &quot;&quot;, share: 100 }]
           });
         } else if (action === &quot;remove-center&quot; &amp;&amp; centerIndex &gt; 0 &amp;&amp; state.centers.length &gt; 1) {
           state.centers.splice(centerIndex, 1);
@@ -2496,7 +2527,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           var newIndex = center.processes.length;
           center.processes.push({
             name: &quot;Processo &quot; + (newIndex + 1),
-            driver: &quot;unidades&quot;,
+            driver: &quot;unidade&quot;,
             quantity: &quot;&quot;,
             share: 0
           });
