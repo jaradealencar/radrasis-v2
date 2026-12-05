@@ -329,7 +329,7 @@
 
       function defaultState() {
         return {
-          modelVersion: 4,
+          modelVersion: 5,
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
           breakMinutes: "20",
@@ -444,14 +444,28 @@
             monthlyCost: "",
             allocationPending: true,
             processes: [{
-              name: "Pintura PU",
-              description: defaultProcessDescription("Pintura PU"),
+              name: "Pintura PU Galvanizado",
+              description: defaultProcessDescription("Pintura PU Galvanizado"),
               driver: "m²",
-              quantity: "97.244",
+              quantity: "93.356",
               monthlyVolumes: [
-                { label: "Setembro 2026", quantity: "36.336" },
-                { label: "Outubro 2026", quantity: "36.082" },
-                { label: "Novembro 2026", quantity: "24.826" }
+                { label: "Setembro 2026", quantity: "33.498" },
+                { label: "Outubro 2026", quantity: "35.726" },
+                { label: "Novembro 2026", quantity: "24.132" }
+              ],
+              monthlyVolumeDigits: 3,
+              share: 0,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Pintura PU PVC",
+              description: defaultProcessDescription("Pintura PU PVC"),
+              driver: "m²",
+              quantity: "3.888",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "2.838" },
+                { label: "Outubro 2026", quantity: "0.356" },
+                { label: "Novembro 2026", quantity: "0.694" }
               ],
               monthlyVolumeDigits: 3,
               share: 0,
@@ -509,8 +523,9 @@
           "Corte de chapa metálica fina": "Corte de chapas de aço galvanizado e inox atribuídas ao setor Corte Fibra, conforme as composições das O.S. faturadas. Volume de referência aproximado: 868,49422 m² no período. Não inclui perfis nem confirma qual máquina executou cada corte.",
           "Corte Acrílico Geral": "Corte de chapas com acrílico no nome, de todas as cores e espessuras atribuídas ao setor Corte CO2. Volume aproximado: 283,50034 m². Inclui 2,10 m² de Acrílico Cristal 3mm em O.S. 7413 e 7457, com nome histórico não localizado no catálogo atual. Não inclui quatro O.S. de produtos personalizados sem composição ou medidas.",
           "Corte Router Geral": "Corte de PVC Expandido, policarbonato e ACM atribuídos ao setor Corte Router. Total calculado provisoriamente: 439,67474 m², incluindo 93,03 m² de ACM. Na O.S. 7398, 60 lançados como ‘mt’ foram considerados provisoriamente como m²; confirme a unidade física. Sem esses 60, o total calculado é 379,67474 m². Não inclui perfis e não confirma qual máquina executou cada corte.",
-          "Pintura PU": "Pintura PU com metragem líquida informada no serviço vendido. O volume de referência é 97,244 m²; não multiplica por número de cores ou demãos. A O.S. 7159 tem cobrança mínima de objeto e tinta PU na composição, mas não informa metragem e ficou fora deste volume.",
-          "Pintura Poliéster": "Pintura premium metalizada poliéster com metragem informada no serviço vendido. O volume de referência é 4,392 m². Não multiplica por cores ou demãos; o rateio de capacidade entre PU e Poliéster permanece pendente de um tempo informado.",
+          "Pintura PU Galvanizado": "Pintura PU em peças de galvanizado, com m² líquidos informados nos serviços vendidos. Volume de referência: 93,356 m². Não multiplica por cores ou demãos.",
+          "Pintura PU PVC": "Pintura PU em peças de PVC, com m² líquidos informados nos serviços vendidos. Volume de referência: 3,888 m². Não multiplica por cores ou demãos.",
+          "Pintura Poliéster": "Pintura premium metalizada poliéster com metragem informada no serviço vendido. O volume de referência é 4,392 m². Não multiplica por cores ou demãos; o rateio de capacidade entre os três processos de Pintura permanece pendente de um tempo informado.",
           "Vinco e Dobra de Perfil": "Vinco e dobra de perfis metálicos. Volume provisório de 10.970,35 metros lineares, incluindo 40 de perfis de alumínio. A equivalência em metros lineares de 853,60 do total depende de confirmação; o alumínio tem unidade genérica, apesar da composição por perímetro. Os 49 Perfil Flat sem material identificado também estão separados."
         };
         return descriptions[name] || "";
@@ -521,10 +536,13 @@
         if (!saved || typeof saved !== "object") return initial;
         var needsVersionTwoMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 2;
         var needsVersionFourMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 4;
+        var needsVersionFiveMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 5;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
           var processes = Array.isArray(center.processes) ? center.processes : [];
           if (!processes.length) processes = initial.centers[0].processes;
+          var paintingSplitMigration = needsVersionFiveMigration && center.name === "Pintura" &&
+            processes.some(function (process) { return process.name === "Pintura PU"; });
           var result = {
             name: centerIndex === 0 && center.name === "Colagem de módulos LED"
               ? initial.centers[0].name
@@ -532,7 +550,7 @@
             employees: textValue(center.employees, "1"),
             dedication: textValue(center.dedication, textValue(center.availability, "100")),
             monthlyCost: textValue(center.monthlyCost, ""),
-            allocationPending: center.name === "Pintura" ? center.allocationPending !== false : center.allocationPending === true,
+            allocationPending: center.name === "Pintura" ? paintingSplitMigration || center.allocationPending !== false : center.allocationPending === true,
             processes: processes.map(function (process, processIndex) {
               var driver = textValue(process.driver, "unidade");
               if (driver === "unidades" || driver === "módulos de LED") driver = "unidade";
@@ -540,7 +558,9 @@
               if (process.name === "Fixação Fundo PVC" && driver === "unidade") driver = "Objetos";
               if (process.name === "Ponto energia" && driver === "unidade") driver = "Objetos";
               var processName = textValue(process.name, "Processo " + (processIndex + 1));
-              var processQuantityValue = textValue(process.quantity, centerIndex === 0 && processIndex === 0 ? "21295" : "");
+              var migratingCombinedPu = paintingSplitMigration && processName === "Pintura PU";
+              if (migratingCombinedPu) processName = "Pintura PU Galvanizado";
+              var processQuantityValue = migratingCombinedPu ? "93.356" : textValue(process.quantity, centerIndex === 0 && processIndex === 0 ? "21295" : "");
               var simultaneousWorkersValue = String(Math.max(1, Math.floor(numberValue(process.simultaneousWorkers) || 1)));
               if (needsVersionTwoMigration && center.name === "Corte Fibra" &&
                   processName === "Corte de chapa metálica fina" && simultaneousWorkersValue === "1") {
@@ -562,6 +582,9 @@
                 : defaultProcess && Array.isArray(defaultProcess.monthlyVolumes)
                   ? defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; })
                   : null;
+              if (migratingCombinedPu && defaultProcess && Array.isArray(defaultProcess.monthlyVolumes)) {
+                monthlyVolumes = defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; });
+              }
               var monthlyVolumeDigits = process.monthlyVolumeDigits != null && Number.isFinite(Number(process.monthlyVolumeDigits))
                 ? boundedNumber(Number(process.monthlyVolumeDigits), 0, 6, 2)
                 : defaultProcess && defaultProcess.monthlyVolumeDigits != null && Number.isFinite(Number(defaultProcess.monthlyVolumeDigits))
@@ -579,7 +602,9 @@
                 monthlyVolumes = defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; });
               }
               var oldRouterDescription = "Corte de chapas com PVC Expandido ou policarbonato no nome, atribuídas ao setor Corte Router. Volume aproximado: 346,64474 m². Não inclui perfis e não confirma qual máquina executou cada corte.";
-              var processDescription = textValue(process.description, defaultProcessDescription(processName));
+              var processDescription = migratingCombinedPu
+                ? defaultProcessDescription(processName)
+                : textValue(process.description, defaultProcessDescription(processName));
               if (needsVersionFourMigration && center.name === "Dobra e Vinco de Perfil" &&
                   processName === "Vinco e Dobra de Perfil" && processDescription.indexOf("10.116,75") >= 0) {
                 processDescription = defaultProcessDescription(processName);
@@ -597,9 +622,9 @@
                 quantity: processQuantityValue,
                 monthlyVolumes: monthlyVolumes,
                 monthlyVolumeDigits: monthlyVolumeDigits,
-                share: boundedNumber(process.share, 0, 100, 0),
-                locked: process.locked === true,
-                lockedMinutes: process.lockedMinutes != null && Number.isFinite(Number(process.lockedMinutes))
+                share: migratingCombinedPu ? 0 : boundedNumber(process.share, 0, 100, 0),
+                locked: migratingCombinedPu ? false : process.locked === true,
+                lockedMinutes: !migratingCombinedPu && process.lockedMinutes != null && Number.isFinite(Number(process.lockedMinutes))
                   ? Number(process.lockedMinutes)
                   : null,
                 simultaneousWorkers: simultaneousWorkersValue,
@@ -607,6 +632,25 @@
               };
             })
           };
+          if (paintingSplitMigration) {
+            var paintingDefaults = initial.centers.find(function (candidate) { return candidate.name === "Pintura"; });
+            var pvcPaintingDefault = paintingDefaults && paintingDefaults.processes.find(function (process) { return process.name === "Pintura PU PVC"; });
+            if (pvcPaintingDefault && !result.processes.some(function (process) { return process.name === pvcPaintingDefault.name; })) {
+              result.processes.push({
+                name: pvcPaintingDefault.name,
+                description: pvcPaintingDefault.description,
+                driver: pvcPaintingDefault.driver,
+                quantity: pvcPaintingDefault.quantity,
+                monthlyVolumes: pvcPaintingDefault.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; }),
+                monthlyVolumeDigits: pvcPaintingDefault.monthlyVolumeDigits,
+                share: 0,
+                locked: false,
+                lockedMinutes: null,
+                simultaneousWorkers: pvcPaintingDefault.simultaneousWorkers,
+                monthlySource: false
+              });
+            }
+          }
           if (result.allocationPending) {
             result.processes.forEach(function (process) { process.share = 0; });
           } else {
@@ -737,7 +781,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 4,
+          modelVersion: 5,
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
           breakMinutes: textValue(saved.breakMinutes, "20"),
@@ -1099,7 +1143,7 @@
           '</div>' +
           '</div>' +
           '</details>' +
-          '<p class="allocation-warning center-allocation-warning" data-allocation-pending-banner' + (center.allocationPending ? '' : ' hidden') + '>Rateio pendente: a calculadora não divide a equipe de Pintura em 50/50. Informe e confirme o tempo de um processo; a capacidade restante será atribuída ao processo flexível. Depois, trave o tempo se quiser preservá-lo.</p>' +
+          '<p class="allocation-warning center-allocation-warning" data-allocation-pending-banner' + (center.allocationPending ? '' : ' hidden') + '>Rateio pendente: a calculadora não divide a equipe de Pintura em partes iguais. Informe e confirme o tempo de um processo; a capacidade restante será distribuída entre os outros processos flexíveis. Depois, trave o tempo se quiser preservá-lo.</p>' +
           '<div class="process-list">' + processesHtml + '</div>' +
           '</div>' +
         '</details>';
@@ -1165,13 +1209,14 @@
           '<p><strong>Estimativa dos setores de corte, com dedicação provisória de 100%:</strong> Fibra usa 2 colaboradores; CO2 e Router usam 1 cada, conforme informado. Cada pessoa dispõe de 29.084,8 min-pessoa nos 61 dias úteis. Logo, Corte Fibra = 58.169,6 ÷ 868,49422 = <strong>66,98 min-pessoa/m²</strong>; Corte CO2 = 29.084,8 ÷ 283,50034 = <strong>102,59 min-pessoa/m²</strong>; Corte Router com ACM = 29.084,8 ÷ 439,67474 = <strong>66,15 min-pessoa/m²</strong>. O total do Router e o tempo por m² são provisórios enquanto não se confirmar se os 60 <code>mt</code> da O.S. 7398 equivalem a m². A dedicação está em 100% como hipótese inicial; reduza-a se houver setup, manuseio, manutenção ou outras tarefas fora do corte.</p>' +
             '<p>O faturamento não garante execução no mesmo mês. O resultado é esforço em minutos-pessoa, não duração de relógio; duas pessoas trabalhando simultaneamente no mesmo objeto poderiam reduzir a duração ideal à metade, mas isso não foi medido. O rateio integral também não inclui ociosidade adicional.</p>' +
             '<p>Os totais vieram de 12/12 páginas da consulta (522 registros com folga de um dia nas bordas; 497 O.S. distintas no período), com IDs das páginas iguais à extração anterior. A extração usou <code>status=TODOS</code>, filtrou a data de faturamento exata e não excluiu linhas dos dois serviços: todas tinham valor final e quantidade positivos e status não cancelado. Ajuste os dias úteis ao calendário da fábrica; os volumes podem ser editados e não sincronizam automaticamente.</p></section>',
-          '<section><h3>Pintura — PU e Poliéster</h3><p>Volumes faturados com metragem informada no serviço vendido entre setembro e novembro de 2026; unidade interpretada como área líquida em m², sem remedição geométrica.</p>' +
+          '<section><h3>Pintura — três processos</h3><p>Volumes faturados com metragem informada no serviço vendido entre setembro e novembro de 2026; unidade interpretada como área líquida em m², sem remedição geométrica.</p>' +
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Processo</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
-              '<tr><th>Pintura PU</th><td>36,336 m²</td><td>36,082 m²</td><td>24,826 m²</td><td>97,244 m²</td></tr>' +
+              '<tr><th>Pintura PU Galvanizado</th><td>33,498 m²</td><td>35,726 m²</td><td>24,132 m²</td><td>93,356 m²</td></tr>' +
+              '<tr><th>Pintura PU PVC</th><td>2,838 m²</td><td>0,356 m²</td><td>0,694 m²</td><td>3,888 m²</td></tr>' +
               '<tr><th>Pintura Poliéster</th><td>1,035 m²</td><td>1,909 m²</td><td>1,448 m²</td><td>4,392 m²</td></tr>' +
               '<tr><th>Total com metragem</th><td>37,371 m²</td><td>37,991 m²</td><td>26,274 m²</td><td>101,636 m²</td></tr></tbody></table></div>' +
-            '<p>PU: 79 linhas; 93,356 m² em galvanizado e 3,888 m² em PVC. Poliéster: 11 linhas, todas em serviço de pintura de galvanizado. Os dois processos aparecem em 82 O.S. distintas; algumas têm mais de uma linha de pintura. A metragem veio de quantidade × largura × altura, com cadastro histórico 1 × 1 × altura. Não multiplicamos por cores ou demãos e não usamos a quantidade de tinta como área.</p>' +
-            '<p><strong>Rateio pendente:</strong> o centro tem 2 colaboradores, mas o histórico não informa quanto tempo foi dedicado a cada processo. Os processos começam sem divisão automática 50/50; informe um tempo inicial em um deles para definir a parcela e distribuir o restante ao processo flexível. A O.S. 7159 tem cobrança mínima por objeto e tinta PU, mas não tem metragem nem outra linha de pintura; ficou fora dos 97,244 m². Portanto, o volume PU medido não representa necessariamente todo o trabalho de pintura executado.</p></section>',
+            '<p>PU: 79 linhas ao todo, agora separadas por material em 93,356 m² de galvanizado e 3,888 m² de PVC. Poliéster: 11 linhas, todas em serviço de pintura de galvanizado. Os três processos aparecem em 82 O.S. distintas; algumas têm mais de uma linha de pintura. A metragem veio de quantidade × largura × altura, com cadastro histórico 1 × 1 × altura. Não multiplicamos por cores ou demãos e não usamos a quantidade de tinta como área.</p>' +
+            '<p><strong>Rateio pendente:</strong> o centro tem 2 colaboradores compartilhados e capacidade de 58.169,6 min-pessoa no trimestre, sob a jornada, perdas e dedicação integral configuradas. O histórico não informa quanto tempo foi dedicado a cada processo. A capacidade não é dividida automaticamente em partes iguais; informe um tempo inicial em um dos três processos para definir a parcela e distribuir o restante aos processos flexíveis. A O.S. 7159 tem cobrança mínima por objeto e tinta PU, mas não tem metragem nem outra linha de pintura; ficou fora dos 97,244 m² de PU. Portanto, o volume medido não representa necessariamente todo o trabalho de pintura executado.</p></section>',
           '<section><h3>Dobra e Vinco de Perfil</h3><p>Consolidado de perfis metálicos faturados no trimestre; a tabela está em metros lineares provisórios. A calculadora usa o total provisório de <strong>10.970,35 metros lineares</strong>, incluindo os 40 de alumínio. Com 1 colaborador e 100% de dedicação, isso equivale a aproximadamente <strong>2,65 min-pessoa por metro linear</strong>; o resultado depende da confirmação das unidades e é rateio por capacidade, não tempo cronometrado.</p>' +
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Material</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total provisório</th></tr></thead><tbody>' +
               '<tr><th>Galvanizado</th><td>3.076,00</td><td>3.239,00</td><td>2.235,75</td><td>8.550,75</td></tr>' +
