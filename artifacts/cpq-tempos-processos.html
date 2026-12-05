@@ -122,7 +122,7 @@
     <h2 id="cpq-monthly-title">Volume faturado no período</h2>
     <div class="table-responsive">
       <table class="table monthly-table">
-        <thead><tr><th>Mês</th><th>Dias úteis</th><th>Módulos LED faturados</th><th>Horas úteis — <span data-month-center>Montagem de Letreiros</span></th><th>Min/módulo se só houvesse fixação</th><th>Ação</th></tr></thead>
+        <thead><tr><th>Mês</th><th>Dias úteis</th><th>Módulos LED vendidos como item separado</th><th>Horas úteis — <span data-month-center>Montagem de Letreiros</span></th><th>Min/módulo se só houvesse fixação</th><th>Ação</th></tr></thead>
         <tbody id="cpq-month-rows"></tbody>
         <tfoot><tr><th>Total do período</th><th data-total-days>—</th><th data-total-modules>—</th><th data-total-hours>—</th><th data-total-ceiling>—</th><th></th></tr></tfoot>
       </table>
@@ -366,7 +366,7 @@
         return '<tr data-month-row data-month-index="' + monthIndex + '">' +
           '<th scope="row"><input class="form-control" type="text" data-month-field="label" data-month-index="' + monthIndex + '" aria-label="Mês da linha ' + (monthIndex + 1) + '" value="' + escapeHtml(month.label) + '"></th>' +
           '<td><input class="form-control" type="number" min="0" step="1" inputmode="numeric" aria-label="Dias úteis em ' + escapeHtml(month.label) + '" data-month-field="days" data-month-index="' + monthIndex + '" value="' + escapeHtml(month.days) + '"></td>' +
-          '<td><input class="form-control" type="number" min="0" step="any" inputmode="decimal" aria-label="Módulos LED faturados em ' + escapeHtml(month.label) + '" data-month-field="quantity" data-month-index="' + monthIndex + '" value="' + escapeHtml(month.quantity) + '"></td>' +
+          '<td><input class="form-control" type="number" min="0" step="any" inputmode="decimal" aria-label="Módulos LED vendidos como item separado em ' + escapeHtml(month.label) + '" data-month-field="quantity" data-month-index="' + monthIndex + '" value="' + escapeHtml(month.quantity) + '"></td>' +
           '<td class="text-end text-nowrap" data-month-hours>—</td>' +
           '<td class="text-end text-nowrap" data-month-ceiling>—</td>' +
           '<td><button type="button" class="btn btn-ghost" data-action="remove-month" data-month-index="' + monthIndex + '" aria-label="Remover ' + escapeHtml(month.label) + '"' + (state.months.length <= 1 ? ' disabled' : '') + '>Remover</button></td>' +
@@ -443,7 +443,7 @@
 
       function updateSourceNote() {
         root.querySelector("[data-source-note]").textContent =
-          "Base inicial apurada no MubiSys: linhas faturadas com nome de item contendo “módulo” e “LED”; volumes são editáveis aqui e não sincronizam automaticamente. Venda direta de módulos não revela o consumo real da composição técnica dos letreiros. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.";
+          "Base inicial (set–nov/2026), apurada no MubiSys: 497 O.S. revisadas. 4.584 módulos aparecem em 31 linhas de venda direta, distribuídas em 27 O.S. Foram identificadas também 26 linhas de serviços de instalação de LED, somando 943 quantidades informadas como perímetro; isso não é contagem de módulos. A ficha técnica e a baixa de material são necessárias para obter o consumo total. Os volumes abaixo refletem apenas as vendas diretas, são editáveis e não sincronizam automaticamente. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.";
       }
 
       function updateScheduleNote() {
