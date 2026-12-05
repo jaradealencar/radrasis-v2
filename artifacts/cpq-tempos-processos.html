@@ -40,6 +40,8 @@
       gap: calc(var(--font-size-base) * .5);
       align-items: end;
     }
+    #cpq-tempos-processos .process-description { grid-column: 1 / -1; }
+    #cpq-tempos-processos .process-description textarea { min-height: 7rem; resize: vertical; }
     #cpq-tempos-processos .results {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -170,21 +172,31 @@
             monthlyCost: "",
             processes: [{
               name: "Fixação dos módulos de LED",
+              description: defaultProcessDescription("Fixação dos módulos de LED"),
               driver: "unidade",
               quantity: "21295",
-              share: 33.33,
+              share: 25,
               monthlySource: true
             }, {
               name: "Colagem de Acrílico Frontlight",
+              description: defaultProcessDescription("Colagem de Acrílico Frontlight"),
               driver: "metro linear",
               quantity: "677",
-              share: 33.33,
+              share: 25,
               monthlySource: false
             }, {
               name: "Fixação Fundo PVC",
+              description: defaultProcessDescription("Fixação Fundo PVC"),
               driver: "Objetos",
               quantity: "560",
-              share: 33.34,
+              share: 25,
+              monthlySource: false
+            }, {
+              name: "Ponto energia",
+              description: defaultProcessDescription("Ponto energia"),
+              driver: "Objetos",
+              quantity: "560",
+              share: 25,
               monthlySource: false
             }]
           }]
@@ -199,6 +211,16 @@
         var parsed = Number(value);
         if (!Number.isFinite(parsed)) return fallback;
         return Math.min(max, Math.max(min, parsed));
+      }
+
+      function defaultProcessDescription(name) {
+        var descriptions = {
+          "Fixação dos módulos de LED": "1. Cortar os módulos da sequência em que vêm presos na embalagem.\n2. Retirar a película da fita dupla-face de cada módulo.\n3. Colar cada módulo na letra.\n4. Aplicar selante em cada módulo para reforçar a fixação.",
+          "Colagem de Acrílico Frontlight": "1. Buscar a letra na cabine de pintura antes de iniciar.\n2. Retirar o plástico protetor do acrílico.\n3. Inserir o acrílico dentro da letra; se não encaixar, fazer o desbaste necessário.\n4. Prender as travas de reforço usando fita dupla-face e retirar o filme protetor.\n5. Colar cada trava com cola instantânea.\n6. Depois de prender o acrílico, aplicar selante para fixá-lo à estrutura.\n7. Colocar a letra no armário de armazenagem.",
+          "Fixação Fundo PVC": "Fixar o fundo de PVC no objeto/letra contemplado pelo processo. A quantidade usa a premissa média de 14 objetos por O.S. qualificada; a seleção da O.S. pelo serviço cobrado não confirma, por si só, a execução física da fixação.",
+          "Ponto energia": "Um ponto de energia por letra iluminada.\n1. Cortar o fio de energia.\n2. Desencapar as pontas do fio.\n3. Cortar o tubo termorretrátil.\n4. Soldar o fio no ponto de conexão.\n5. Aquecer o tubo para selar a solda.\n6. Colar o ponto de energia na peça.\n7. Testar a iluminação."
+        };
+        return descriptions[name] || "";
       }
 
       function cleanState(saved) {
@@ -220,8 +242,11 @@
               if (driver === "unidades" || driver === "módulos de LED") driver = "unidade";
               if (process.name === "Colagem de Acrílico Frontlight" && driver === "perímetro") driver = "metro linear";
               if (process.name === "Fixação Fundo PVC" && driver === "unidade") driver = "Objetos";
+              if (process.name === "Ponto energia" && driver === "unidade") driver = "Objetos";
+              var processName = textValue(process.name, "Processo " + (processIndex + 1));
               return {
-                name: textValue(process.name, "Processo " + (processIndex + 1)),
+                name: processName,
+                description: textValue(process.description, defaultProcessDescription(processName)),
                 driver: consumptionUnits.indexOf(driver) >= 0 ? driver : "unidade",
                 quantity: textValue(process.quantity, centerIndex === 0 && processIndex === 0 ? "21295" : ""),
                 share: boundedNumber(process.share, 0, 100, 0),
@@ -235,6 +260,7 @@
             var acrylicProcess = initial.centers[0].processes[1];
             result.processes.push({
               name: acrylicProcess.name,
+              description: acrylicProcess.description,
               driver: acrylicProcess.driver,
               quantity: acrylicProcess.quantity,
               share: 50,
@@ -247,12 +273,27 @@
             var pvcProcess = initial.centers[0].processes[2];
             result.processes.push({
               name: pvcProcess.name,
+              description: pvcProcess.description,
               driver: pvcProcess.driver,
               quantity: pvcProcess.quantity,
               share: 33.34,
               monthlySource: false
             });
             setShare(result, result.processes.length - 1, 33.34);
+          }
+          if (centerIndex === 0 && result.name === initial.centers[0].name &&
+              !result.processes.some(function (process) { return process.name === initial.centers[0].processes[3].name; })) {
+            var energyProcess = initial.centers[0].processes[3];
+            var energyIndex = result.processes.length;
+            result.processes.push({
+              name: energyProcess.name,
+              description: energyProcess.description,
+              driver: energyProcess.driver,
+              quantity: energyProcess.quantity,
+              share: 0,
+              monthlySource: false
+            });
+            setShare(result, energyIndex, 25);
           }
           return result;
         });
@@ -450,6 +491,9 @@
             '<label class="form-label">Parcela do centro (%)' +
               '<input class="form-control" type="number" min="0" max="100" step="0.1" inputmode="decimal" data-field="share" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + String(Math.round(process.share * 100) / 100) + '">' +
             '</label>' +
+            '<label class="form-label process-description">Descrição das etapas' +
+              '<textarea class="form-control" rows="4" data-field="description" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" aria-label="Descrição das etapas de ' + escapeHtml(process.name) + '">' + escapeHtml(process.description || "") + '</textarea>' +
+            '</label>' +
             '<div class="results">' +
               '<div class="result"><span class="text-small text-muted">Horas-pessoa alocadas</span><strong data-out="hours" aria-live="polite">—</strong></div>' +
               '<div class="result"><span class="text-small text-muted">Min-pessoa / <span data-out="unit">unidade</span></span><strong data-out="minutes" aria-live="polite">—</strong></div>' +
@@ -504,7 +548,7 @@
 
       function updateSourceNote() {
         root.querySelector("[data-source-note]").textContent =
-          "Base (set–nov/2026), faturamento, extração completa (12/12 páginas), status=TODOS, 497 O.S. distintas. Fixação de LED: 21.295 módulos (set 5.548, out 8.485, nov 7.262), incluindo itens dentro de conjuntos comerciais; conjuntos expandidos até os itens-folha e conferidos pela composição sem duplicar. Pelo mês de aprovação, o total é 25.195 (set 7.968, out 7.365, nov 9.862); os critérios não devem ser misturados. Colagem Frontlight: 677 m lineares nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo os valores do ERP em metros. Fixação Fundo PVC: 560 objetos estimados a partir de 40 O.S. distintas faturadas com o item exato ‘Serviço de instalação de LED e colagem de acrílico [Frontlight]’, quantidade e valor final positivos (set 13/182 objetos, out 14/196, nov 13/182), multiplicadas por 14 objetos por O.S. A parcela inicial de 33,34% é premissa ajustável. O faturamento qualifica a O.S., mas não comprova separadamente a execução física da fixação do fundo PVC. O tempo por unidade é estimativa em minutos-pessoa, calculada pela capacidade e pelo rateio do processo; não é tempo cronometrado nem tempo de relógio. No modelo inicial, os três processos recebem aproximadamente um terço das horas cada, ajustável abaixo. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.";
+          "Base (set–nov/2026), faturamento, extração completa (12/12 páginas), status=TODOS, 497 O.S. distintas. Fixação de LED: 21.295 módulos (set 5.548, out 8.485, nov 7.262), incluindo itens dentro de conjuntos comerciais; conjuntos expandidos até os itens-folha e conferidos pela composição sem duplicar. Pelo mês de aprovação, o total é 25.195 (set 7.968, out 7.365, nov 9.862); os critérios não devem ser misturados. Colagem Frontlight: 677 m lineares nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo os valores do ERP em metros. Fixação Fundo PVC: 560 objetos estimados a partir de 40 O.S. distintas faturadas com o item exato ‘Serviço de instalação de LED e colagem de acrílico [Frontlight]’, quantidade e valor final positivos (set 13/182 objetos, out 14/196, nov 13/182), multiplicadas por 14 objetos por O.S. Ponto energia: volume inicial de 560 objetos, usando as mesmas 40 O.S. × 14 como aproximação; ajustar se nem todos os objetos dessas O.S. forem iluminados. O serviço faturado qualifica a O.S., mas não comprova separadamente a execução física do Fundo PVC nem do ponto de energia. Os tempos são estimativas em minutos-pessoa, calculadas pela capacidade e pelo rateio, não tempos cronometrados nem minutos de relógio. No padrão novo, cada um dos quatro processos começa com 25%; em uma configuração já ajustada, a inclusão de Ponto energia reserva 25% para ele e preserva a proporção entre os demais. Ao editar uma parcela, o restante se redistribui proporcionalmente. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.";
       }
 
       function updateScheduleNote() {
@@ -644,6 +688,7 @@
         else if (field === "monthly-cost") center.monthlyCost = input.value;
         else if (center.processes[processIndex]) {
           if (field === "process-name") center.processes[processIndex].name = input.value;
+          if (field === "description") center.processes[processIndex].description = input.value;
           if (field === "process-driver") center.processes[processIndex].driver = input.value;
           if (field === "quantity") center.processes[processIndex].quantity = input.value;
         }
@@ -716,6 +761,7 @@
           var newIndex = center.processes.length;
           center.processes.push({
             name: "Processo " + (newIndex + 1),
+            description: "",
             driver: "unidade",
             quantity: "",
             share: 0

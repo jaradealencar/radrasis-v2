@@ -1884,6 +1884,8 @@ html&gt;body{padding:0}&lt;/style&gt;
       gap: calc(var(--font-size-base) * .5);
       align-items: end;
     }
+    #cpq-tempos-processos .process-description { grid-column: 1 / -1; }
+    #cpq-tempos-processos .process-description textarea { min-height: 7rem; resize: vertical; }
     #cpq-tempos-processos .results {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -2014,21 +2016,31 @@ html&gt;body{padding:0}&lt;/style&gt;
             monthlyCost: &quot;&quot;,
             processes: [{
               name: &quot;Fixação dos módulos de LED&quot;,
+              description: defaultProcessDescription(&quot;Fixação dos módulos de LED&quot;),
               driver: &quot;unidade&quot;,
               quantity: &quot;21295&quot;,
-              share: 33.33,
+              share: 25,
               monthlySource: true
             }, {
               name: &quot;Colagem de Acrílico Frontlight&quot;,
+              description: defaultProcessDescription(&quot;Colagem de Acrílico Frontlight&quot;),
               driver: &quot;metro linear&quot;,
               quantity: &quot;677&quot;,
-              share: 33.33,
+              share: 25,
               monthlySource: false
             }, {
               name: &quot;Fixação Fundo PVC&quot;,
+              description: defaultProcessDescription(&quot;Fixação Fundo PVC&quot;),
               driver: &quot;Objetos&quot;,
               quantity: &quot;560&quot;,
-              share: 33.34,
+              share: 25,
+              monthlySource: false
+            }, {
+              name: &quot;Ponto energia&quot;,
+              description: defaultProcessDescription(&quot;Ponto energia&quot;),
+              driver: &quot;Objetos&quot;,
+              quantity: &quot;560&quot;,
+              share: 25,
               monthlySource: false
             }]
           }]
@@ -2043,6 +2055,16 @@ html&gt;body{padding:0}&lt;/style&gt;
         var parsed = Number(value);
         if (!Number.isFinite(parsed)) return fallback;
         return Math.min(max, Math.max(min, parsed));
+      }
+
+      function defaultProcessDescription(name) {
+        var descriptions = {
+          &quot;Fixação dos módulos de LED&quot;: &quot;1. Cortar os módulos da sequência em que vêm presos na embalagem.\n2. Retirar a película da fita dupla-face de cada módulo.\n3. Colar cada módulo na letra.\n4. Aplicar selante em cada módulo para reforçar a fixação.&quot;,
+          &quot;Colagem de Acrílico Frontlight&quot;: &quot;1. Buscar a letra na cabine de pintura antes de iniciar.\n2. Retirar o plástico protetor do acrílico.\n3. Inserir o acrílico dentro da letra; se não encaixar, fazer o desbaste necessário.\n4. Prender as travas de reforço usando fita dupla-face e retirar o filme protetor.\n5. Colar cada trava com cola instantânea.\n6. Depois de prender o acrílico, aplicar selante para fixá-lo à estrutura.\n7. Colocar a letra no armário de armazenagem.&quot;,
+          &quot;Fixação Fundo PVC&quot;: &quot;Fixar o fundo de PVC no objeto/letra contemplado pelo processo. A quantidade usa a premissa média de 14 objetos por O.S. qualificada; a seleção da O.S. pelo serviço cobrado não confirma, por si só, a execução física da fixação.&quot;,
+          &quot;Ponto energia&quot;: &quot;Um ponto de energia por letra iluminada.\n1. Cortar o fio de energia.\n2. Desencapar as pontas do fio.\n3. Cortar o tubo termorretrátil.\n4. Soldar o fio no ponto de conexão.\n5. Aquecer o tubo para selar a solda.\n6. Colar o ponto de energia na peça.\n7. Testar a iluminação.&quot;
+        };
+        return descriptions[name] || &quot;&quot;;
       }
 
       function cleanState(saved) {
@@ -2064,8 +2086,11 @@ html&gt;body{padding:0}&lt;/style&gt;
               if (driver === &quot;unidades&quot; || driver === &quot;módulos de LED&quot;) driver = &quot;unidade&quot;;
               if (process.name === &quot;Colagem de Acrílico Frontlight&quot; &amp;&amp; driver === &quot;perímetro&quot;) driver = &quot;metro linear&quot;;
               if (process.name === &quot;Fixação Fundo PVC&quot; &amp;&amp; driver === &quot;unidade&quot;) driver = &quot;Objetos&quot;;
+              if (process.name === &quot;Ponto energia&quot; &amp;&amp; driver === &quot;unidade&quot;) driver = &quot;Objetos&quot;;
+              var processName = textValue(process.name, &quot;Processo &quot; + (processIndex + 1));
               return {
-                name: textValue(process.name, &quot;Processo &quot; + (processIndex + 1)),
+                name: processName,
+                description: textValue(process.description, defaultProcessDescription(processName)),
                 driver: consumptionUnits.indexOf(driver) &gt;= 0 ? driver : &quot;unidade&quot;,
                 quantity: textValue(process.quantity, centerIndex === 0 &amp;&amp; processIndex === 0 ? &quot;21295&quot; : &quot;&quot;),
                 share: boundedNumber(process.share, 0, 100, 0),
@@ -2079,6 +2104,7 @@ html&gt;body{padding:0}&lt;/style&gt;
             var acrylicProcess = initial.centers[0].processes[1];
             result.processes.push({
               name: acrylicProcess.name,
+              description: acrylicProcess.description,
               driver: acrylicProcess.driver,
               quantity: acrylicProcess.quantity,
               share: 50,
@@ -2091,12 +2117,27 @@ html&gt;body{padding:0}&lt;/style&gt;
             var pvcProcess = initial.centers[0].processes[2];
             result.processes.push({
               name: pvcProcess.name,
+              description: pvcProcess.description,
               driver: pvcProcess.driver,
               quantity: pvcProcess.quantity,
               share: 33.34,
               monthlySource: false
             });
             setShare(result, result.processes.length - 1, 33.34);
+          }
+          if (centerIndex === 0 &amp;&amp; result.name === initial.centers[0].name &amp;&amp;
+              !result.processes.some(function (process) { return process.name === initial.centers[0].processes[3].name; })) {
+            var energyProcess = initial.centers[0].processes[3];
+            var energyIndex = result.processes.length;
+            result.processes.push({
+              name: energyProcess.name,
+              description: energyProcess.description,
+              driver: energyProcess.driver,
+              quantity: energyProcess.quantity,
+              share: 0,
+              monthlySource: false
+            });
+            setShare(result, energyIndex, 25);
           }
           return result;
         });
@@ -2294,6 +2335,9 @@ html&gt;body{padding:0}&lt;/style&gt;
             &#x27;&lt;label class=&quot;form-label&quot;&gt;Parcela do centro (%)&#x27; +
               &#x27;&lt;input class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; max=&quot;100&quot; step=&quot;0.1&quot; inputmode=&quot;decimal&quot; data-field=&quot;share&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; value=&quot;&#x27; + String(Math.round(process.share * 100) / 100) + &#x27;&quot;&gt;&#x27; +
             &#x27;&lt;/label&gt;&#x27; +
+            &#x27;&lt;label class=&quot;form-label process-description&quot;&gt;Descrição das etapas&#x27; +
+              &#x27;&lt;textarea class=&quot;form-control&quot; rows=&quot;4&quot; data-field=&quot;description&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; aria-label=&quot;Descrição das etapas de &#x27; + escapeHtml(process.name) + &#x27;&quot;&gt;&#x27; + escapeHtml(process.description || &quot;&quot;) + &#x27;&lt;/textarea&gt;&#x27; +
+            &#x27;&lt;/label&gt;&#x27; +
             &#x27;&lt;div class=&quot;results&quot;&gt;&#x27; +
               &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Horas-pessoa alocadas&lt;/span&gt;&lt;strong data-out=&quot;hours&quot; aria-live=&quot;polite&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&#x27; +
               &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Min-pessoa / &lt;span data-out=&quot;unit&quot;&gt;unidade&lt;/span&gt;&lt;/span&gt;&lt;strong data-out=&quot;minutes&quot; aria-live=&quot;polite&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&#x27; +
@@ -2348,7 +2392,7 @@ html&gt;body{padding:0}&lt;/style&gt;
 
       function updateSourceNote() {
         root.querySelector(&quot;[data-source-note]&quot;).textContent =
-          &quot;Base (set–nov/2026), faturamento, extração completa (12/12 páginas), status=TODOS, 497 O.S. distintas. Fixação de LED: 21.295 módulos (set 5.548, out 8.485, nov 7.262), incluindo itens dentro de conjuntos comerciais; conjuntos expandidos até os itens-folha e conferidos pela composição sem duplicar. Pelo mês de aprovação, o total é 25.195 (set 7.968, out 7.365, nov 9.862); os critérios não devem ser misturados. Colagem Frontlight: 677 m lineares nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo os valores do ERP em metros. Fixação Fundo PVC: 560 objetos estimados a partir de 40 O.S. distintas faturadas com o item exato ‘Serviço de instalação de LED e colagem de acrílico [Frontlight]’, quantidade e valor final positivos (set 13/182 objetos, out 14/196, nov 13/182), multiplicadas por 14 objetos por O.S. A parcela inicial de 33,34% é premissa ajustável. O faturamento qualifica a O.S., mas não comprova separadamente a execução física da fixação do fundo PVC. O tempo por unidade é estimativa em minutos-pessoa, calculada pela capacidade e pelo rateio do processo; não é tempo cronometrado nem tempo de relógio. No modelo inicial, os três processos recebem aproximadamente um terço das horas cada, ajustável abaixo. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.&quot;;
+          &quot;Base (set–nov/2026), faturamento, extração completa (12/12 páginas), status=TODOS, 497 O.S. distintas. Fixação de LED: 21.295 módulos (set 5.548, out 8.485, nov 7.262), incluindo itens dentro de conjuntos comerciais; conjuntos expandidos até os itens-folha e conferidos pela composição sem duplicar. Pelo mês de aprovação, o total é 25.195 (set 7.968, out 7.365, nov 9.862); os critérios não devem ser misturados. Colagem Frontlight: 677 m lineares nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo os valores do ERP em metros. Fixação Fundo PVC: 560 objetos estimados a partir de 40 O.S. distintas faturadas com o item exato ‘Serviço de instalação de LED e colagem de acrílico [Frontlight]’, quantidade e valor final positivos (set 13/182 objetos, out 14/196, nov 13/182), multiplicadas por 14 objetos por O.S. Ponto energia: volume inicial de 560 objetos, usando as mesmas 40 O.S. × 14 como aproximação; ajustar se nem todos os objetos dessas O.S. forem iluminados. O serviço faturado qualifica a O.S., mas não comprova separadamente a execução física do Fundo PVC nem do ponto de energia. Os tempos são estimativas em minutos-pessoa, calculadas pela capacidade e pelo rateio, não tempos cronometrados nem minutos de relógio. No padrão novo, cada um dos quatro processos começa com 25%; em uma configuração já ajustada, a inclusão de Ponto energia reserva 25% para ele e preserva a proporção entre os demais. Ao editar uma parcela, o restante se redistribui proporcionalmente. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.&quot;;
       }
 
       function updateScheduleNote() {
@@ -2488,6 +2532,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         else if (field === &quot;monthly-cost&quot;) center.monthlyCost = input.value;
         else if (center.processes[processIndex]) {
           if (field === &quot;process-name&quot;) center.processes[processIndex].name = input.value;
+          if (field === &quot;description&quot;) center.processes[processIndex].description = input.value;
           if (field === &quot;process-driver&quot;) center.processes[processIndex].driver = input.value;
           if (field === &quot;quantity&quot;) center.processes[processIndex].quantity = input.value;
         }
@@ -2560,6 +2605,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           var newIndex = center.processes.length;
           center.processes.push({
             name: &quot;Processo &quot; + (newIndex + 1),
+            description: &quot;&quot;,
             driver: &quot;unidade&quot;,
             quantity: &quot;&quot;,
             share: 0
