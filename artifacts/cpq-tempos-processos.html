@@ -422,11 +422,11 @@
               name: "Corte Router Geral",
               description: defaultProcessDescription("Corte Router Geral"),
               driver: "m²",
-              quantity: "346.64474",
+              quantity: "439.67474",
               monthlyVolumes: [
-                { label: "Setembro 2026", quantity: "102.72" },
-                { label: "Outubro 2026", quantity: "147.70" },
-                { label: "Novembro 2026", quantity: "96.23" }
+                { label: "Setembro 2026", quantity: "108.42" },
+                { label: "Outubro 2026", quantity: "229.70" },
+                { label: "Novembro 2026", quantity: "101.56" }
               ],
               share: 100,
               simultaneousWorkers: "1",
@@ -454,7 +454,7 @@
           "Ponto energia": "Um ponto de energia por letra iluminada.\n1. Cortar o fio de energia.\n2. Desencapar as pontas do fio.\n3. Cortar o tubo termorretrátil.\n4. Soldar o fio no ponto de conexão.\n5. Aquecer o tubo para selar a solda.\n6. Colar o ponto de energia na peça.\n7. Testar a iluminação.",
           "Corte de chapa metálica fina": "Corte de chapas de aço galvanizado e inox atribuídas ao setor Corte Fibra, conforme as composições das O.S. faturadas. Volume de referência aproximado: 868,49422 m² no período. Não inclui perfis nem confirma qual máquina executou cada corte.",
           "Corte Acrílico Geral": "Corte de chapas com acrílico no nome, de todas as cores e espessuras atribuídas ao setor Corte CO2. Volume aproximado: 283,50034 m². Inclui 2,10 m² de Acrílico Cristal 3mm em O.S. 7413 e 7457, com nome histórico não localizado no catálogo atual. Não inclui quatro O.S. de produtos personalizados sem composição ou medidas.",
-          "Corte Router Geral": "Corte de chapas com PVC Expandido ou policarbonato no nome, atribuídas ao setor Corte Router. Volume aproximado: 346,64474 m². Não inclui perfis e não confirma qual máquina executou cada corte."
+          "Corte Router Geral": "Corte de PVC Expandido, policarbonato e ACM atribuídos ao setor Corte Router. Total calculado provisoriamente: 439,67474 m², incluindo 93,03 m² de ACM. Na O.S. 7398, 60 lançados como ‘mt’ foram considerados provisoriamente como m²; confirme a unidade física. Sem esses 60, o total calculado é 379,67474 m². Não inclui perfis e não confirma qual máquina executou cada corte."
         };
         return descriptions[name] || "";
       }
@@ -494,12 +494,28 @@
                 : defaultProcess && Array.isArray(defaultProcess.monthlyVolumes)
                   ? defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; })
                   : null;
+              var oldRouterMonths = ["102.72", "147.70", "96.23"];
+              var savedRouterMonthsMatch = !Array.isArray(process.monthlyVolumes) ||
+                (process.monthlyVolumes.length === 3 && process.monthlyVolumes.every(function (month, monthIndex) {
+                  return month.label === ["Setembro 2026", "Outubro 2026", "Novembro 2026"][monthIndex] &&
+                    month.quantity === oldRouterMonths[monthIndex];
+                }));
+              if (center.name === "Corte Router" && processName === "Corte Router Geral" &&
+                  processQuantityValue === "346.64474" && savedRouterMonthsMatch && defaultProcess) {
+                processQuantityValue = "439.67474";
+                monthlyVolumes = defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; });
+              }
+              var oldRouterDescription = "Corte de chapas com PVC Expandido ou policarbonato no nome, atribuídas ao setor Corte Router. Volume aproximado: 346,64474 m². Não inclui perfis e não confirma qual máquina executou cada corte.";
+              var processDescription = textValue(process.description, defaultProcessDescription(processName));
+              if (center.name === "Corte Router" && processName === "Corte Router Geral" && processDescription === oldRouterDescription) {
+                processDescription = defaultProcessDescription(processName);
+              }
               if (processName === "Colagem de Acrílico Frontlight" && processQuantityValue === "677") {
                 processQuantityValue = "1779";
               }
               return {
                 name: processName,
-                description: textValue(process.description, defaultProcessDescription(processName)),
+                description: processDescription,
                 driver: consumptionUnits.indexOf(driver) >= 0 ? driver : "unidade",
                 quantity: processQuantityValue,
                 monthlyVolumes: monthlyVolumes,
@@ -1044,20 +1060,22 @@
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Setor</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total antes do arredondamento</th></tr></thead><tbody>' +
               '<tr><th>Corte Fibra — galvanizado + inox</th><td>303,49 m²</td><td>343,42 m²</td><td>221,59 m²</td><td>868,49422 m²</td></tr>' +
               '<tr><th>Corte CO2 — acrílico</th><td>94,93 m²</td><td>100,32 m²</td><td>88,24 m²</td><td>283,50034 m²</td></tr>' +
-              '<tr><th>Corte Router — PVC + policarbonato</th><td>102,72 m²</td><td>147,70 m²</td><td>96,23 m²</td><td>346,64474 m²</td></tr>' +
-              '<tr><th>Total</th><td>501,14 m²</td><td>591,44 m²</td><td>406,06 m²</td><td><strong>1.498,63930 m²</strong></td></tr></tbody></table></div>' +
+              '<tr><th>Corte Router — PVC + policarbonato + ACM</th><td>108,42 m²</td><td>229,70 m²</td><td>101,56 m²</td><td>439,67474 m²*</td></tr>' +
+              '<tr><th>Total</th><td>506,84 m²</td><td>673,44 m²</td><td>411,39 m²</td><td><strong>1.591,66930 m²*</strong></td></tr></tbody></table></div>' +
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Material</th><th>Setor</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
               '<tr><th>Galvanizado</th><td>Corte Fibra</td><td>261,89 m²</td><td>278,12 m²</td><td>182,45 m²</td><td>722,45 m²</td></tr>' +
               '<tr><th>Inox</th><td>Corte Fibra</td><td>41,60 m²</td><td>65,30 m²</td><td>39,14 m²</td><td>146,04 m²</td></tr>' +
               '<tr><th>Acrílico</th><td>Corte CO2</td><td>94,93 m²</td><td>100,32 m²</td><td>88,24 m²</td><td>283,50 m²</td></tr>' +
               '<tr><th>PVC Expandido</th><td>Corte Router</td><td>102,72 m²</td><td>141,50 m²</td><td>88,03 m²</td><td>332,24 m²</td></tr>' +
-              '<tr><th>Policarbonato</th><td>Corte Router</td><td>0,00 m²</td><td>6,20 m²</td><td>8,20 m²</td><td>14,40 m²</td></tr></tbody></table></div>' +
-            '<p><strong>Materiais e regra de atribuição:</strong> Corte Fibra = galvanizado e inox; Corte CO2 = qualquer chapa com acrílico no nome, incluindo Acrílico Branco 4 mm sem categoria; Corte Router = PVC Expandido e policarbonato (ocorrências do período em 3 mm). Não entram perfis, fitas, colas, fixadores, parafusos, prolongadores, produtividade nem adicionais de pintura.</p>' +
+              '<tr><th>Policarbonato</th><td>Corte Router</td><td>0,00 m²</td><td>6,20 m²</td><td>8,20 m²</td><td>14,40 m²</td></tr>' +
+              '<tr><th>ACM</th><td>Corte Router</td><td>5,70 m²</td><td>82,00 m²*</td><td>5,33 m²</td><td>93,03 m²*</td></tr></tbody></table></div>' +
+            '<p><strong>ACM — inclusão provisória:</strong> 16 linhas de composição em 14 O.S., incluindo ACM espelhado prata, dourado, colorido sortido e azul. Na O.S. 7398, faturada em 22/10/2026, 22 m² estão em unidade m² e 60 estão registrados como <code>mt</code> para ACM Azul Brilho. Para estimar, esses 60 foram tratados como m²; confirme a unidade física. Sem essa parcela, o total do Corte Router pelo cálculo exato é 379,67474 m². A soma dos meses arredondados é 439,68 m², enquanto o campo de volume usa o total-base exato de 346,64474 + 93,03 de ACM = 439,67474 m²; a diferença de 0,00526 m² decorre dos arredondamentos mensais.</p>' +
+            '<p><strong>Materiais e regra de atribuição:</strong> Corte Fibra = galvanizado e inox; Corte CO2 = qualquer chapa com acrílico no nome, incluindo Acrílico Branco 4 mm sem categoria; Corte Router = PVC Expandido, policarbonato e ACM. Não entram perfis, fitas, colas, fixadores, parafusos, prolongadores, produtividade nem adicionais de pintura.</p>' +
             '<p><strong>Ressalvas de unidade:</strong> parte das composições tem unidade histórica <code>un</code> embora a chapa esteja cadastrada em m²; foram incluídos como área 14,52 m² em Fibra, 58,29 m² em CO2 e 9,75 m² em Router. A inclusão é aproximada e requer revisão. Os 2,10 m² de “Acrílico Cristal 3mm” nas O.S. 7413 e 7457 foram mantidos como estimativa sem correspondência no catálogo atual. Acrílico espelhado prata lançado em metro linear foi convertido pela largura assumida de 1 m: 2,004 m².</p>' +
             '<p><strong>Lacunas sem estimativa:</strong> O.S. 7190, 7243, 6996 e 7298 têm produto personalizado em acrílico sem composição nem medidas e ficaram fora. A classificação por material segue a regra do setor; não confirma qual máquina executou o corte. Faturamento não confirma o mês de produção. A extração fechou em 730 linhas de composição, sem duplicação, com 12/12 páginas e 497 O.S. no período.</p>' +
             '<p><strong>Comparação correta:</strong> os 868,49422 m² de Corte Fibra são por faturamento. Os 939,74 m² citados anteriormente eram por aprovação da venda.</p></section>',
           '<section><h3>Capacidade e limites da estimativa</h3><p>Montagem de Letreiros mantém 2 colaboradores × 42 h/semana, 5 dias/semana, 20 min de pausas e 7,2 min de caminhada por pessoa/dia (120 m × 4 trechos a 4 km/h). Outras perdas = 0 min é uma premissa. Em 61 dias úteis, são 29.084,8 min-pessoa por colaborador e 58.169,6 no centro; o rateio inicial de 25% por processo aplica-se somente a esse centro.</p>' +
-          '<p><strong>Estimativa dos setores de corte, com dedicação provisória de 100%:</strong> Fibra usa 2 colaboradores; CO2 e Router usam 1 cada, conforme informado. Cada pessoa dispõe de 29.084,8 min-pessoa nos 61 dias úteis. Logo, Corte Fibra = 58.169,6 ÷ 868,49422 = <strong>66,98 min-pessoa/m²</strong>; Corte CO2 = 29.084,8 ÷ 283,50034 = <strong>102,59 min-pessoa/m²</strong>; Corte Router = 29.084,8 ÷ 346,64474 = <strong>83,90 min-pessoa/m²</strong>. A dedicação está em 100% como hipótese inicial; reduza-a se houver setup, manuseio, manutenção ou outras tarefas fora do corte.</p>' +
+          '<p><strong>Estimativa dos setores de corte, com dedicação provisória de 100%:</strong> Fibra usa 2 colaboradores; CO2 e Router usam 1 cada, conforme informado. Cada pessoa dispõe de 29.084,8 min-pessoa nos 61 dias úteis. Logo, Corte Fibra = 58.169,6 ÷ 868,49422 = <strong>66,98 min-pessoa/m²</strong>; Corte CO2 = 29.084,8 ÷ 283,50034 = <strong>102,59 min-pessoa/m²</strong>; Corte Router com ACM = 29.084,8 ÷ 439,67474 = <strong>66,15 min-pessoa/m²</strong>. O total do Router e o tempo por m² são provisórios enquanto não se confirmar se os 60 <code>mt</code> da O.S. 7398 equivalem a m². A dedicação está em 100% como hipótese inicial; reduza-a se houver setup, manuseio, manutenção ou outras tarefas fora do corte.</p>' +
             '<p>O faturamento não garante execução no mesmo mês. O resultado é esforço em minutos-pessoa, não duração de relógio; duas pessoas trabalhando simultaneamente no mesmo objeto poderiam reduzir a duração ideal à metade, mas isso não foi medido. O rateio integral também não inclui ociosidade adicional.</p>' +
             '<p>Os totais vieram de 12/12 páginas da consulta (522 registros com folga de um dia nas bordas; 497 O.S. distintas no período), com IDs das páginas iguais à extração anterior. A extração usou <code>status=TODOS</code>, filtrou a data de faturamento exata e não excluiu linhas dos dois serviços: todas tinham valor final e quantidade positivos e status não cancelado. Ajuste os dias úteis ao calendário da fábrica; os volumes podem ser editados e não sincronizam automaticamente.</p></section>'
         ].join("");
