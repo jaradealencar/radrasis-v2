@@ -148,7 +148,7 @@
   </header>
 
   <div class="cpq-note" role="note">
-    Valores em azul são editáveis. Os custos de materiais, tempos de operação e capacidade de 160 horas são premissas de demonstração, não dados de produção confirmados.
+    Valores em azul são editáveis. A área média de 324,405 m²/mês vem das O.S. de setembro a novembro de 2026 informadas para esta simulação. Materiais, tempos de operação e capacidade de 160 horas por centro continuam sendo premissas de demonstração. O mesmo volume de área foi usado para ilustrar o rateio administrativo; confirme essa base antes de adotá-la no CPQ.
   </div>
 
   <section aria-labelledby="cpq-cost-inputs">
@@ -159,8 +159,8 @@
         <input id="cpq-pack-month" type="number" min="0" step="100" value="12500">
       </div>
       <div class="cpq-field">
-        <label for="cpq-finished-area">Área acabada faturável/mês (m²)</label>
-        <input id="cpq-finished-area" type="number" min="1" step="10" value="800">
+        <label for="cpq-finished-area">Área geral calculável de letreiros/mês (m²)</label>
+        <input id="cpq-finished-area" type="number" min="0.001" step="0.001" value="324.405">
       </div>
       <div class="cpq-field">
         <label for="cpq-center-month">Custo mensal por centro (R$)</label>
@@ -237,17 +237,31 @@
   </section>
 
   <section class="cpq-section" aria-labelledby="cpq-package">
-    <h2 id="cpq-package">Kit de embalagem por área acabada</h2>
-    <p>O kit reúne cantoneira, fita de arquear, papelão, fita d’água, fita kraft e cola instantânea. Para 1 m² acabado, cobra-se 1 m² do kit, independentemente do número de camadas do letreiro.</p>
+    <h2 id="cpq-package">Embalagem: rateio pela área geral do letreiro</h2>
+    <p>O kit reúne cantoneira, fita de arquear, papelão, fita d’água, fita kraft e cola instantânea. Para cada linha de letreiro, calcule largura × altura × quantidade e some as linhas com medidas válidas. Conte a área geral do letreiro uma vez; não some as áreas de galvanizado, acrílico, PVC ou outras camadas.</p>
+    <div class="cpq-table-wrap">
+      <table>
+        <thead><tr><th>Período</th><th class="cpq-num">O.S. com área</th><th class="cpq-num">Área geral dos letreiros</th></tr></thead>
+        <tbody>
+          <tr><td>Setembro/2026</td><td class="cpq-num">167</td><td class="cpq-num">351,957 m²</td></tr>
+          <tr><td>Outubro/2026</td><td class="cpq-num">148</td><td class="cpq-num">363,037 m²</td></tr>
+          <tr><td>Novembro/2026</td><td class="cpq-num">137</td><td class="cpq-num">258,221 m²</td></tr>
+          <tr class="cpq-total"><td>Total dos 3 meses</td><td class="cpq-num">452</td><td class="cpq-num">973,215 m²</td></tr>
+          <tr><td>Média mensal</td><td class="cpq-num">150,7</td><td class="cpq-num">324,405 m²</td></tr>
+        </tbody>
+      </table>
+    </div>
     <div class="cpq-table-wrap">
       <table>
         <tbody>
           <tr><td>Consumo mensal do kit</td><td class="cpq-num" id="cpq-pack-month-display">—</td></tr>
-          <tr><td>Área acabada faturável/mês</td><td class="cpq-num" id="cpq-area-display">—</td></tr>
-          <tr class="cpq-total"><td>Custo do kit por m² acabado</td><td class="cpq-num" id="cpq-pack-rate">—</td></tr>
+          <tr><td>Área geral calculável/mês</td><td class="cpq-num" id="cpq-area-display">—</td></tr>
+          <tr class="cpq-total"><td>Custo do kit por m² de letreiro</td><td class="cpq-num" id="cpq-pack-rate">—</td></tr>
         </tbody>
       </table>
     </div>
+    <p class="cpq-small">Cálculo do exemplo: R$ 12.500 ÷ 324,405 m² = R$ 38,53 por m². Um letreiro de 1,220 × 2,440 m tem 2,9768 m² e recebe cerca de R$ 114,70 de embalagem. Em pedidos com várias linhas, some a área geral das linhas válidas antes de aplicar a tarifa.</p>
+    <p class="cpq-small">A base contém 497 O.S. faturadas; 45 ficaram sem área calculável. Foram identificadas 10 linhas de letreiro sem medidas em 8 O.S. Parte das O.S. pode ser venda direta de insumos, mas não se deve presumir que as 45 sejam todas vendas diretas. Medidas faltantes podem aumentar a área e reduzir a tarifa por m².</p>
   </section>
 
   <section class="cpq-section" aria-labelledby="cpq-price">
