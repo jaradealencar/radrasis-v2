@@ -1,418 +1,340 @@
-<div id="cpq-frontlight-simulation" role="group" aria-label="Simulação de preço do front light galvanizado">
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Como o CPQ forma o preço</title>
+</head>
+<body>
+<div id="cpq-pricing-guide" role="group" aria-label="Guia visual de formação de preço do CPQ">
 <style>
-#cpq-frontlight-simulation {
-  width: 100%;
-  color: #202a37;
-  background: #ffffff;
-  font-family: Arial, Helvetica, sans-serif;
-  line-height: 1.45;
-  box-sizing: border-box;
-}
-#cpq-frontlight-simulation * { box-sizing: border-box; }
-#cpq-frontlight-simulation .cpq-sheet {
-  width: 100%;
-  padding: 20px;
-  color: #202a37;
-  background: #ffffff;
-}
-#cpq-frontlight-simulation .cpq-eyebrow {
-  margin: 0 0 6px;
-  color: #345fc2;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-}
-#cpq-frontlight-simulation h1,
-#cpq-frontlight-simulation h2,
-#cpq-frontlight-simulation p { margin-top: 0; }
-#cpq-frontlight-simulation h1 {
-  margin-bottom: 5px;
-  font-size: 25px;
-  font-weight: 500;
-}
-#cpq-frontlight-simulation h2 {
-  margin-bottom: 8px;
-  font-size: 18px;
-  font-weight: 500;
-}
-#cpq-frontlight-simulation .cpq-subtitle {
-  margin-bottom: 14px;
-  color: #596574;
-}
-#cpq-frontlight-simulation .cpq-note {
-  margin: 12px 0 20px;
-  padding: 10px 12px;
-  border-left: 3px solid #5278d8;
-  background: #f3f6fc;
-  color: #334155;
-}
-#cpq-frontlight-simulation .cpq-section {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid #d9e0e8;
-}
-#cpq-frontlight-simulation .cpq-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 12px;
-  margin: 12px 0 4px;
-}
-#cpq-frontlight-simulation .cpq-field label {
-  display: block;
-  margin-bottom: 5px;
-  color: #485465;
-}
-#cpq-frontlight-simulation .cpq-field input,
-#cpq-frontlight-simulation .cpq-field select {
-  display: block;
-  width: 100%;
-  min-height: 40px;
-  padding: 8px 10px;
-  border: 1px solid #cbd4df;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #202a37;
-  font: inherit;
-}
-#cpq-frontlight-simulation .cpq-table-wrap {
-  width: 100%;
-  overflow-x: auto;
-}
-#cpq-frontlight-simulation table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-#cpq-frontlight-simulation th,
-#cpq-frontlight-simulation td {
-  padding: 8px 7px;
-  border-bottom: 1px solid #e3e8ee;
-  text-align: left;
-  vertical-align: top;
-}
-#cpq-frontlight-simulation th {
-  color: #536071;
-  font-weight: 500;
-}
-#cpq-frontlight-simulation .cpq-num {
-  text-align: right;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-#cpq-frontlight-simulation .cpq-muted {
-  color: #596574;
-}
-#cpq-frontlight-simulation .cpq-total td {
-  border-top: 1px solid #aeb9c7;
-  color: #202a37;
-  font-weight: 500;
-}
-#cpq-frontlight-simulation .cpq-price-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 20px;
-  margin-top: 12px;
-  padding: 12px 0;
-  border-top: 2px solid #202a37;
-}
-#cpq-frontlight-simulation .cpq-price {
-  color: #234fa9;
-  font-size: 26px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-#cpq-frontlight-simulation .cpq-small {
-  margin: 7px 0 0;
-  color: #596574;
-  font-size: 12px;
-}
-#cpq-frontlight-simulation .cpq-alert {
-  margin: 8px 0;
-  color: #9b2c2c;
-}
-@media (max-width: 520px) {
-  #cpq-frontlight-simulation .cpq-sheet { padding: 14px; }
-  #cpq-frontlight-simulation h1 { font-size: 22px; }
-  #cpq-frontlight-simulation th,
-  #cpq-frontlight-simulation td { padding: 7px 5px; }
-}
+#cpq-pricing-guide{width:100%;background:#fff;color:#1f2937;font:15px/1.5 Arial,Helvetica,sans-serif;box-sizing:border-box}
+#cpq-pricing-guide *{box-sizing:border-box}
+#cpq-pricing-guide .sheet{max-width:1120px;margin:auto;padding:22px;background:#fff}
+#cpq-pricing-guide h1,#cpq-pricing-guide h2,#cpq-pricing-guide h3,#cpq-pricing-guide p{margin-top:0}
+#cpq-pricing-guide h1{font-size:28px;line-height:1.2;margin-bottom:7px;color:#172554}
+#cpq-pricing-guide h2{font-size:20px;margin-bottom:8px;color:#1e293b}
+#cpq-pricing-guide h3{font-size:15px;margin-bottom:6px;color:#334155}
+#cpq-pricing-guide .kicker{margin:0 0 7px;color:#3159b8;font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+#cpq-pricing-guide .intro{max-width:850px;color:#475569;margin-bottom:16px}
+#cpq-pricing-guide .note{background:#f3f6fc;border:1px solid #dbe5fa;border-left:4px solid #5278d8;border-radius:8px;padding:12px 14px;margin:14px 0;color:#334155}
+#cpq-pricing-guide .warning{background:#fff8e7;border:1px solid #f3dfab;border-left:4px solid #e1a62a;border-radius:8px;padding:11px 13px;margin:12px 0;color:#594515}
+#cpq-pricing-guide .metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:9px;margin:16px 0}
+#cpq-pricing-guide .metric{border:1px solid #e2e8f0;border-radius:9px;padding:10px 12px;background:#fff}
+#cpq-pricing-guide .metric strong{display:block;font-size:18px;color:#1e3a8a}
+#cpq-pricing-guide .metric span{display:block;color:#64748b;font-size:12px}
+#cpq-pricing-guide .section{margin-top:22px;padding-top:18px;border-top:1px solid #e2e8f0}
+#cpq-pricing-guide .flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+#cpq-pricing-guide .step{border:1px solid #dbe3ef;border-radius:10px;padding:12px;min-height:132px;background:#fff}
+#cpq-pricing-guide .step-num{display:inline-flex;width:25px;height:25px;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;margin-bottom:7px}
+#cpq-pricing-guide .blue .step-num{background:#315fc1}
+#cpq-pricing-guide .violet .step-num{background:#7c55b6}
+#cpq-pricing-guide .orange .step-num{background:#cb7b19}
+#cpq-pricing-guide .slate .step-num{background:#64748b}
+#cpq-pricing-guide .step p{font-size:13px;color:#64748b;margin-bottom:0}
+#cpq-pricing-guide .equation{padding:13px 15px;border-radius:9px;background:#eef4ff;text-align:center;color:#1e3a8a;font-size:17px;font-weight:700;margin:12px 0}
+#cpq-pricing-guide .equation small{display:block;font-size:12px;color:#536987;font-weight:400;margin-top:3px}
+#cpq-pricing-guide .final-formula{padding:13px 15px;border:1px solid #bfdbfe;border-radius:9px;text-align:center;background:#fff;color:#172554;font-weight:700;font-size:16px}
+#cpq-pricing-guide .table-wrap{width:100%;overflow-x:auto;margin:10px 0}
+#cpq-pricing-guide table{width:100%;border-collapse:collapse;font-size:13px}
+#cpq-pricing-guide th,#cpq-pricing-guide td{padding:8px 9px;border-bottom:1px solid #e5eaf1;text-align:left;vertical-align:top}
+#cpq-pricing-guide th{background:#f8fafc;color:#475569;font-weight:700}
+#cpq-pricing-guide td.num,#cpq-pricing-guide th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#cpq-pricing-guide .total td{font-weight:700;border-top:1px solid #94a3b8;color:#1e293b}
+#cpq-pricing-guide .small{font-size:12px;color:#64748b;margin:8px 0}
+#cpq-pricing-guide .controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0}
+#cpq-pricing-guide label{display:block;font-size:12px;color:#475569;margin-bottom:5px}
+#cpq-pricing-guide input,#cpq-pricing-guide select{width:100%;min-height:39px;border:1px solid #cbd5e1;border-radius:7px;padding:8px 9px;color:#1f2937;background:#fff;font:inherit}
+#cpq-pricing-guide .highlight{color:#1e40af;font-weight:700}
+#cpq-pricing-guide .bar-track{display:flex;height:30px;overflow:hidden;border-radius:7px;background:#eef2f7;margin:10px 0}
+#cpq-pricing-guide .bar-seg{height:100%;min-width:1px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden}
+#cpq-pricing-guide .bar-mat{background:#4776c8}
+#cpq-pricing-guide .bar-proc{background:#8a66bc}
+#cpq-pricing-guide .bar-pack{background:#d68a35}
+#cpq-pricing-guide .bar-admin{background:#718096}
+#cpq-pricing-guide .price-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}
+#cpq-pricing-guide .price-card{border:1px solid #dbe3ef;border-radius:10px;padding:13px;background:#fff}
+#cpq-pricing-guide .price-card .label{font-size:12px;color:#64748b}
+#cpq-pricing-guide .price-card .value{font-size:24px;font-weight:700;color:#1e40af;font-variant-numeric:tabular-nums}
+#cpq-pricing-guide .alert{color:#9a3412;background:#fff7ed;border:1px solid #fed7aa;padding:9px 11px;border-radius:7px}
+#cpq-pricing-guide .muted{color:#64748b}
+#cpq-pricing-guide ul{padding-left:20px;margin:8px 0}
+#cpq-pricing-guide li{margin:5px 0}
+@media(max-width:720px){#cpq-pricing-guide .sheet{padding:15px}#cpq-pricing-guide .flow{grid-template-columns:repeat(2,minmax(0,1fr))}#cpq-pricing-guide h1{font-size:24px}}
+@media(max-width:430px){#cpq-pricing-guide .flow{grid-template-columns:1fr}#cpq-pricing-guide .step{min-height:0}}
 </style>
-<div class="cpq-sheet">
+<div class="sheet">
   <header>
-    <p class="cpq-eyebrow">CPQ Letreiros Express · Simulação didática</p>
-    <h1>Front light galvanizado</h1>
-    <p class="cpq-subtitle">1 m² de letreiro acabado · 4 letras · 5 camadas de materiais</p>
+    <p class="kicker">CPQ Letreiros Express · guia simples para você e seu programador</p>
+    <h1>Como um pedido vira preço</h1>
+    <p class="intro">Pense em quatro caixas que somamos: o que vai no letreiro, o trabalho para fabricar, a embalagem e a parte da fábrica. Depois o sistema acrescenta imposto, comissão e o lucro escolhido. Cada custo entra uma vez só.</p>
   </header>
 
-  <div class="cpq-note" role="note">
-    Valores em azul são editáveis. A área média de 324,405 m²/mês vem das O.S. de setembro a novembro de 2026 informadas para esta simulação. Materiais, tempos de operação e capacidade de 160 horas por centro continuam sendo premissas de demonstração. O mesmo volume de área foi usado para ilustrar o rateio administrativo; confirme essa base antes de adotá-la no CPQ.
+  <div class="metrics" aria-label="Dados usados na simulação">
+    <div class="metric"><strong>R$ 220.000/mês</strong><span>custos fixos totais informados</span></div>
+    <div class="metric"><strong>R$ 12.500/mês</strong><span>gasto médio com embalagem</span></div>
+    <div class="metric"><strong>324,405 m²/mês</strong><span>área média geral calculável</span></div>
+    <div class="metric"><strong>4% + 10%</strong><span>comissão e imposto usados como exemplo</span></div>
   </div>
 
-  <section aria-labelledby="cpq-cost-inputs">
-    <h2 id="cpq-cost-inputs">Premissas mensais</h2>
-    <div class="cpq-fields">
-      <div class="cpq-field">
-        <label for="cpq-pack-month">Consumo de embalagem/mês (R$)</label>
-        <input id="cpq-pack-month" type="number" min="0" step="100" value="12500">
-      </div>
-      <div class="cpq-field">
-        <label for="cpq-finished-area">Área geral calculável de letreiros/mês (m²)</label>
-        <input id="cpq-finished-area" type="number" min="0.001" step="0.001" value="324.405">
-      </div>
-      <div class="cpq-field">
-        <label for="cpq-center-month">Custo mensal por centro (R$)</label>
-        <input id="cpq-center-month" type="number" min="0" step="100" value="22000">
-      </div>
-      <div class="cpq-field">
-        <label for="cpq-center-hours">Horas produtivas por centro/mês</label>
-        <input id="cpq-center-hours" type="number" min="1" step="1" value="160">
-      </div>
-      <div class="cpq-field">
-        <label for="cpq-admin-month">Custo administrativo/mês (R$)</label>
-        <input id="cpq-admin-month" type="number" min="0" step="100" value="22000">
-      </div>
-      <div class="cpq-field">
-        <label for="cpq-tax-rate">Impostos sobre a venda (%)</label>
-        <input id="cpq-tax-rate" type="number" min="0" max="99" step="0.1" value="10">
-      </div>
-      <div class="cpq-field">
-        <label for="cpq-commission-rate">Comissão sobre a venda (%)</label>
-        <input id="cpq-commission-rate" type="number" min="0" max="99" step="0.1" value="3">
-      </div>
-      <div class="cpq-field">
-        <label for="cpq-margin-rate">Faixa de margem escolhida</label>
-        <select id="cpq-margin-rate">
-          <option value="45">Até R$ 350 · margem 45%</option>
-          <option value="40">R$ 350 a menos de R$ 700 · margem 40%</option>
-          <option value="35" selected>R$ 700 a menos de R$ 1.500 · margem 35%</option>
-          <option value="30">R$ 1.500 a menos de R$ 3.000 · margem 30%</option>
-          <option value="25">R$ 3.000 a menos de R$ 7.000 · margem 25%</option>
-          <option value="20">R$ 7.000 ou mais · margem 20%</option>
-        </select>
-      </div>
+  <div class="note"><strong>Importante:</strong> o exemplo usa R$ 22.000/mês para ilustrar um centro e a administração. Se os R$ 22.000 da administração estiverem dentro dos R$ 220.000 fixos totais, eles não podem ser somados novamente. O financeiro do CPQ deve reconciliar todos os centros e a administração com os R$ 220.000, sem duplicidade.</div>
+
+  <section class="section" aria-labelledby="flow-title">
+    <h2 id="flow-title">O caminho do custo até o preço</h2>
+    <div class="flow">
+      <article class="step blue"><span class="step-num">1</span><h3>Materiais</h3><p>Liste as peças do letreiro. Cada material tem sua própria medida: área, contorno, metros ou quantidade.</p></article>
+      <article class="step violet"><span class="step-num">2</span><h3>Processos</h3><p>Para cada tarefa: centro de custo × tempo usado. Ex.: cortar no laser por 8 minutos.</p></article>
+      <article class="step orange"><span class="step-num">3</span><h3>Embalagem</h3><p>Some a área geral do letreiro e aplique R$ 38,53 por m². As camadas não multiplicam a cobrança.</p></article>
+      <article class="step slate"><span class="step-num">4</span><h3>Parte da fábrica</h3><p>Centros produtivos entram pela taxa por minuto. Administração entra por m² geral no exemplo.</p></article>
     </div>
+    <div class="equation">Materiais + processos + embalagem + administração = custo completo<small>Este é o custo-base do pedido. Imposto, comissão e lucro ainda serão acrescentados.</small></div>
+    <div class="final-formula">Preço de venda = custo completo ÷ (1 − imposto − comissão − lucro-alvo)<small>Exemplo usa imposto de 10% e comissão de 4%. O lucro é percentual do preço final, não um acréscimo direto sobre o custo.</small></div>
   </section>
 
-  <section class="cpq-section" aria-labelledby="cpq-layers">
-    <h2 id="cpq-layers">Materiais do letreiro</h2>
-    <div class="cpq-table-wrap">
+  <section class="section" aria-labelledby="product-title">
+    <h2 id="product-title">1. Materiais do front light</h2>
+    <p>O sistema conta cada camada para saber quanto material comprar. Para a embalagem, conta a área externa do letreiro uma única vez.</p>
+    <div class="table-wrap">
       <table>
-        <thead><tr><th>Camada</th><th>Material</th><th>Unidade de cálculo</th><th class="cpq-num">Custo exemplo</th></tr></thead>
+        <thead><tr><th>Camada</th><th>Material</th><th>Como calcular</th></tr></thead>
         <tbody>
-          <tr><td>1</td><td>Aro galvanizado</td><td>Consumo do nesting/contorno</td><td class="cpq-num">R$ 130,00</td></tr>
-          <tr><td>2</td><td>Acrílico frontal</td><td>Área aproveitada</td><td class="cpq-num">R$ 150,00</td></tr>
-          <tr><td>3</td><td>Perfil</td><td>Metros pelo contorno</td><td class="cpq-num">R$ 75,00</td></tr>
-          <tr><td>4</td><td>PVC expandido</td><td>Área aproveitada</td><td class="cpq-num">R$ 45,00</td></tr>
-          <tr><td>5</td><td>Módulos de LED e fonte</td><td>Quantidade de módulos/unidades</td><td class="cpq-num">R$ 105,00</td></tr>
-          <tr class="cpq-total"><td colspan="3">Total de materiais (simulado)</td><td class="cpq-num">R$ 505,00</td></tr>
+          <tr><td>1</td><td>Aro galvanizado</td><td>Geometria/corte do aro</td></tr>
+          <tr><td>2</td><td>Acrílico frontal</td><td>Área que sai da chapa</td></tr>
+          <tr><td>3</td><td>Perfil</td><td>Metros pelo contorno das letras</td></tr>
+          <tr><td>4</td><td>PVC expandido</td><td>Área que sai da chapa</td></tr>
+          <tr><td>5</td><td>Módulos de LED e fonte</td><td>Quantidade de módulos e especificação da fonte</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="cpq-small">Cada camada usa sua própria unidade. As camadas não são somadas para calcular a embalagem.</p>
+    <p class="small">As áreas de galvanizado, acrílico e PVC podem ser diferentes para comprar material. Mas não se somam para cobrar a embalagem.</p>
   </section>
 
-  <section class="cpq-section" aria-labelledby="cpq-processes">
-    <h2 id="cpq-processes">Processos do roteiro</h2>
-    <div class="cpq-table-wrap">
+  <section class="section" aria-labelledby="process-title">
+    <h2 id="process-title">2. Trabalho de cada centro de custo</h2>
+    <p>O centro tem um custo mensal. Divida esse custo pelos minutos produtivos normais do mês. Assim o sistema sabe quanto custa cada minuto de máquina ou de trabalho.</p>
+    <div class="final-formula">Taxa do centro por minuto = custo mensal do centro ÷ minutos produtivos normais do centro</div>
+    <div class="table-wrap">
       <table>
-        <thead><tr><th>Processo</th><th>Centro de custo</th><th class="cpq-num">Tempo</th><th class="cpq-num">Custo exemplo</th></tr></thead>
+        <thead><tr><th>Trabalho no letreiro de exemplo</th><th>Centro responsável</th><th class="num">Tempo de exemplo</th></tr></thead>
         <tbody>
-          <tr data-cpq-operation data-minutes="8"><td>Corte do aro galvanizado</td><td>Corte fibra</td><td class="cpq-num">8 min</td><td class="cpq-num" data-cpq-row-cost>—</td></tr>
-          <tr data-cpq-operation data-minutes="6"><td>Corte a laser do acrílico</td><td>Corte CO₂</td><td class="cpq-num">6 min</td><td class="cpq-num" data-cpq-row-cost>—</td></tr>
-          <tr data-cpq-operation data-minutes="5"><td>Vinco e dobra do perfil</td><td>Dobra e vinco</td><td class="cpq-num">5 min</td><td class="cpq-num" data-cpq-row-cost>—</td></tr>
-          <tr data-cpq-operation data-minutes="3"><td>Corte do PVC</td><td>Router</td><td class="cpq-num">3 min</td><td class="cpq-num" data-cpq-row-cost>—</td></tr>
-          <tr data-cpq-operation data-minutes="12"><td>Inserção dos módulos de LED</td><td>Montagem/Elétrica*</td><td class="cpq-num">12 min</td><td class="cpq-num" data-cpq-row-cost>—</td></tr>
-          <tr data-cpq-operation data-minutes="18"><td>Instalação dos módulos de LED</td><td>Montagem/Elétrica*</td><td class="cpq-num">18 min</td><td class="cpq-num" data-cpq-row-cost>—</td></tr>
-          <tr data-cpq-operation data-minutes="10"><td>Colagem do acrílico</td><td>Montagem/Elétrica*</td><td class="cpq-num">10 min</td><td class="cpq-num" data-cpq-row-cost>—</td></tr>
-          <tr data-cpq-operation data-minutes="12"><td>Pintura</td><td>Pintura</td><td class="cpq-num">12 min</td><td class="cpq-num" data-cpq-row-cost>—</td></tr>
-          <tr data-cpq-operation data-minutes="15"><td>Ponto elétrico (4 letras × 3,75 min)</td><td>Montagem/Elétrica*</td><td class="cpq-num">15 min</td><td class="cpq-num" data-cpq-row-cost>—</td></tr>
-          <tr class="cpq-total"><td colspan="2">Total (tempos simulados)</td><td class="cpq-num" id="cpq-process-minutes">89 min</td><td class="cpq-num" id="cpq-process-total">—</td></tr>
+          <tr><td>Cortar aro galvanizado</td><td>Corte fibra</td><td class="num">8 min</td></tr>
+          <tr><td>Cortar acrílico</td><td>Corte CO₂</td><td class="num">6 min</td></tr>
+          <tr><td>Vincar e dobrar perfil</td><td>Dobra e vinco</td><td class="num">5 min</td></tr>
+          <tr><td>Cortar PVC</td><td>Router</td><td class="num">3 min</td></tr>
+          <tr><td>Inserir e instalar LEDs</td><td>Montagem/Elétrica — confirmar</td><td class="num">30 min</td></tr>
+          <tr><td>Colar acrílico</td><td>Montagem/Elétrica — confirmar</td><td class="num">10 min</td></tr>
+          <tr><td>Pintura</td><td>Pintura</td><td class="num">12 min</td></tr>
+          <tr><td>Fazer pontos elétricos (4 letras)</td><td>Montagem/Elétrica — confirmar</td><td class="num">15 min</td></tr>
         </tbody>
+        <tfoot><tr class="total"><td colspan="2">Tempo total demonstrativo</td><td class="num">89 min</td></tr></tfoot>
       </table>
     </div>
-    <p class="cpq-small">* Centro provisório: confirme se Montagem/Elétrica será um centro próprio ou se essas etapas entrarão em centros existentes. Todos os centros usam a mesma taxa apenas nesta simulação.</p>
+    <p class="small">No exemplo didático, cada centro custa R$ 22.000/mês e tem 160 horas produtivas: R$ 137,50/h ou cerca de R$ 2,29/min. Cadastre os centros Corte CO₂, Router, Fibra, Impressão 3D, Dobra e Vinco, Solda, Pintura, Expedição e Projeto. A impressão de gabarito é uma operação do centro Projeto. Confirme onde entram montagem de LED e elétrica. O custo dos 89 minutos, com arredondamento por operação, é cerca de R$ 203,97.</p>
   </section>
 
-  <section class="cpq-section" aria-labelledby="cpq-package">
-    <h2 id="cpq-package">Embalagem: rateio pela área geral do letreiro</h2>
-    <p>O kit reúne cantoneira, fita de arquear, papelão, fita d’água, fita kraft e cola instantânea. Para cada linha de letreiro, calcule largura × altura × quantidade e some as linhas com medidas válidas. Conte a área geral do letreiro uma vez; não some as áreas de galvanizado, acrílico, PVC ou outras camadas.</p>
-    <div class="cpq-table-wrap">
+  <section class="section" aria-labelledby="package-title">
+    <h2 id="package-title">3. Kit de embalagem por m² geral</h2>
+    <p>O kit pode ser cadastrado como um único custo por m². Ele representa estes insumos juntos, até termos o consumo separado de cada um:</p>
+    <div class="metrics">
+      <div class="metric"><strong>Cantoneira</strong><span>protege as quinas</span></div>
+      <div class="metric"><strong>Fita de arquear</strong><span>segura a embalagem</span></div>
+      <div class="metric"><strong>Papelão</strong><span>protege as faces</span></div>
+      <div class="metric"><strong>Fita d’água</strong><span>fecha o pacote</span></div>
+      <div class="metric"><strong>Fita kraft</strong><span>reforça as emendas</span></div>
+      <div class="metric"><strong>Cola instantânea</strong><span>ajuda na fixação</span></div>
+    </div>
+    <div class="table-wrap">
       <table>
-        <thead><tr><th>Período</th><th class="cpq-num">O.S. com área</th><th class="cpq-num">Área geral dos letreiros</th></tr></thead>
+        <thead><tr><th>Mês</th><th class="num">O.S. com área</th><th class="num">Área geral dos letreiros</th></tr></thead>
         <tbody>
-          <tr><td>Setembro/2026</td><td class="cpq-num">167</td><td class="cpq-num">351,957 m²</td></tr>
-          <tr><td>Outubro/2026</td><td class="cpq-num">148</td><td class="cpq-num">363,037 m²</td></tr>
-          <tr><td>Novembro/2026</td><td class="cpq-num">137</td><td class="cpq-num">258,221 m²</td></tr>
-          <tr class="cpq-total"><td>Total dos 3 meses</td><td class="cpq-num">452</td><td class="cpq-num">973,215 m²</td></tr>
-          <tr><td>Média mensal</td><td class="cpq-num">150,7</td><td class="cpq-num">324,405 m²</td></tr>
+          <tr><td>Setembro/2026</td><td class="num">167</td><td class="num">351,957 m²</td></tr>
+          <tr><td>Outubro/2026</td><td class="num">148</td><td class="num">363,037 m²</td></tr>
+          <tr><td>Novembro/2026</td><td class="num">137</td><td class="num">258,221 m²</td></tr>
+          <tr class="total"><td>Total</td><td class="num">452</td><td class="num">973,215 m²</td></tr>
+          <tr><td>Média por mês</td><td class="num">150,7</td><td class="num">324,405 m²</td></tr>
         </tbody>
       </table>
     </div>
-    <div class="cpq-table-wrap">
-      <table>
-        <tbody>
-          <tr><td>Consumo mensal do kit</td><td class="cpq-num" id="cpq-pack-month-display">—</td></tr>
-          <tr><td>Área geral calculável/mês</td><td class="cpq-num" id="cpq-area-display">—</td></tr>
-          <tr class="cpq-total"><td>Custo do kit por m² de letreiro</td><td class="cpq-num" id="cpq-pack-rate">—</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="cpq-small">Cálculo do exemplo: R$ 12.500 ÷ 324,405 m² = R$ 38,53 por m². Um letreiro de 1,220 × 2,440 m tem 2,9768 m² e recebe cerca de R$ 114,70 de embalagem. Em pedidos com várias linhas, some a área geral das linhas válidas antes de aplicar a tarifa.</p>
-    <p class="cpq-small">A base contém 497 O.S. faturadas; 45 ficaram sem área calculável. Foram identificadas 10 linhas de letreiro sem medidas em 8 O.S. Parte das O.S. pode ser venda direta de insumos, mas não se deve presumir que as 45 sejam todas vendas diretas. Medidas faltantes podem aumentar a área e reduzir a tarifa por m².</p>
+    <div class="equation">R$ 12.500 ÷ 324,405 m² = R$ 38,53 por m²<small>Exemplo: letreiro de 1,220 × 2,440 m = 2,9768 m² × R$ 38,53 = R$ 114,70 de embalagem.</small></div>
+    <p class="small">Para cada linha válida: largura × altura × quantidade. Some as linhas de letreiro. Não some áreas de acrílico, PVC, galvanizado ou outras camadas.</p>
+    <p class="warning"><strong>Revisar medidas:</strong> 45 das 497 O.S. não tiveram área calculável. Foram encontradas 10 linhas de letreiro sem medidas em 8 O.S. Algumas O.S. podem ser venda direta de insumos, mas não presuma que todas as 45 sejam vendas diretas. Medidas faltantes podem aumentar a área e baixar o custo por m².</p>
   </section>
 
-  <section class="cpq-section" aria-labelledby="cpq-price">
-    <h2 id="cpq-price">Preço de venda demonstrativo</h2>
-    <div class="cpq-table-wrap">
-      <table>
-        <tbody>
-          <tr><td>Materiais (simulados)</td><td class="cpq-num">R$ 505,00</td></tr>
-          <tr><td>Processos (tempos simulados)</td><td class="cpq-num" id="cpq-process-line">—</td></tr>
-          <tr><td>Kit de embalagem (1 m² acabado)</td><td class="cpq-num" id="cpq-pack-line">—</td></tr>
-          <tr><td>Administração (R$ 22.000 ÷ área mensal)</td><td class="cpq-num" id="cpq-admin-line">—</td></tr>
-          <tr class="cpq-total"><td>Custo-base com administração</td><td class="cpq-num" id="cpq-base-total">—</td></tr>
-          <tr><td>Impostos (10%)</td><td class="cpq-num" id="cpq-tax-value">—</td></tr>
-          <tr><td>Comissão (3%)</td><td class="cpq-num" id="cpq-commission-value">—</td></tr>
-          <tr><td>Lucro da faixa escolhida</td><td class="cpq-num" id="cpq-profit-value">—</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <div class="cpq-price-line" aria-live="polite">
-      <span>Preço sugerido para o exemplo de 1 m²</span>
-      <span class="cpq-price" id="cpq-sale-price">—</span>
-    </div>
-    <p class="cpq-small">Referência antes do lucro: custo-base ÷ (1 − impostos − comissão). A faixa de margem é escolhida por essa referência e aparece explicitamente no orçamento.</p>
-    <p class="cpq-small" id="cpq-tier-check"></p>
-    <p class="cpq-alert" id="cpq-error" role="alert" hidden></p>
+  <section class="section" aria-labelledby="fixed-title">
+    <h2 id="fixed-title">4. Custos fixos: cada real entra uma vez</h2>
+    <p>Os R$ 220.000/mês são o total fixo informado para a empresa. Separe esse total entre os centros produtivos e a administração:</p>
+    <ul>
+      <li><strong>Centros produtivos:</strong> cada um recebe sua própria taxa por minuto, calculada pelo custo mensal e pelos minutos produtivos normais.</li>
+      <li><strong>Administração:</strong> no exemplo, se os R$ 22.000/mês administrativos estiverem dentro dos R$ 220.000, divida R$ 22.000 pela área geral mensal: R$ 22.000 ÷ 324,405 = <strong>R$ 67,82/m²</strong>.</li>
+    </ul>
+    <p class="warning">Não some mais R$ 220.000 ao pedido depois que os centros e a administração já estiverem rateados. O CPQ distribui o custo para formar o preço; o painel financeiro continua conferindo o total real da empresa.</p>
   </section>
 
-  <section class="cpq-section" aria-labelledby="cpq-tiers">
-    <h2 id="cpq-tiers">Faixas de margem usadas só neste exemplo</h2>
-    <div class="cpq-table-wrap">
+  <section class="section" aria-labelledby="margin-title">
+    <h2 id="margin-title">5. Imposto, comissão e lucro</h2>
+    <p>Depois de montar o custo completo, acrescente imposto, comissão e a margem-alvo. A tabela é uma proposta para simular, não uma regra já validada pelo histórico de vendas.</p>
+    <div class="table-wrap">
       <table>
-        <thead><tr><th>Valor de referência antes do lucro</th><th class="cpq-num">Margem sobre a venda</th></tr></thead>
+        <thead>
+          <tr><th>Ticket de referência antes do lucro</th><th class="num">Básico<br>PVC simples</th><th class="num">Intermediário<br>ACM/galvanizado</th><th class="num">Especial<br>inox/latão/complexo</th></tr>
+        </thead>
         <tbody>
-          <tr><td>Até R$ 350</td><td class="cpq-num">45%</td></tr>
-          <tr><td>R$ 350 a menos de R$ 700</td><td class="cpq-num">40%</td></tr>
-          <tr><td>R$ 700 a menos de R$ 1.500</td><td class="cpq-num">35%</td></tr>
-          <tr><td>R$ 1.500 a menos de R$ 3.000</td><td class="cpq-num">30%</td></tr>
-          <tr><td>R$ 3.000 a menos de R$ 7.000</td><td class="cpq-num">25%</td></tr>
-          <tr><td>R$ 7.000 ou mais</td><td class="cpq-num">20%</td></tr>
+          <tr><td>Até R$ 1.500</td><td class="num">16%</td><td class="num">18%</td><td class="num">20%</td></tr>
+          <tr><td>Acima de R$ 1.500 até R$ 3.000</td><td class="num">15%</td><td class="num">17%</td><td class="num">19%</td></tr>
+          <tr><td>Acima de R$ 3.000 até R$ 6.000</td><td class="num">14%</td><td class="num">16%</td><td class="num">18%</td></tr>
+          <tr><td>Acima de R$ 6.000 até R$ 10.000</td><td class="num">13%</td><td class="num">15%</td><td class="num">17%</td></tr>
+          <tr><td>Acima de R$ 10.000 até R$ 20.000</td><td class="num">12%</td><td class="num">14%</td><td class="num">16%</td></tr>
+          <tr><td>Acima de R$ 20.000 até R$ 35.000</td><td class="num">11%</td><td class="num">13%</td><td class="num">15%</td></tr>
+          <tr><td>Acima de R$ 35.000</td><td class="num">10%</td><td class="num">12%</td><td class="num">14%</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="cpq-small">Percentuais de demonstração, para o proprietário validar. O CPQ não deve alterar a faixa silenciosamente depois de calcular o preço.</p>
+    <p class="small">Use a faixa pelo ticket de referência antes do lucro: custo completo ÷ (1 − imposto − comissão). Assim o preço final não escolhe a própria margem. Se o pedido tiver famílias diferentes, cada linha usa a coluna do seu grupo e o ticket do pedido escolhe a faixa.</p>
+    <p class="small">Quando uma peça adicional fizer o pedido cruzar de faixa, o preço total não pode cair. O sistema deve limitar ou suavizar o benefício. Só reduza margem em pedidos grandes quando houver economia real de produção ou uma decisão comercial aprovada.</p>
+  </section>
+
+  <section class="section" aria-labelledby="example-title">
+    <h2 id="example-title">6. Exemplo de 1 m²: front light galvanizado</h2>
+    <div class="controls">
+      <div><label for="cpq-family">Grupo do produto</label><select id="cpq-family"><option value="basic">Básico — PVC simples</option><option value="standard" selected>Intermediário — ACM/galvanizado</option><option value="special">Especial — inox/latão/complexo</option></select></div>
+      <div><label for="cpq-materials">Materiais (simulados, R$)</label><input id="cpq-materials" type="number" min="0" step="10" value="505"></div>
+      <div><label for="cpq-process-monthly">Custo mensal do centro usado no exemplo (R$)</label><input id="cpq-process-monthly" type="number" min="0" step="100" value="22000"></div>
+      <div><label for="cpq-process-hours">Horas produtivas/mês usadas no exemplo</label><input id="cpq-process-hours" type="number" min="1" step="1" value="160"></div>
+      <div><label for="cpq-pack-month">Embalagem consumida/mês (R$)</label><input id="cpq-pack-month" type="number" min="0" step="100" value="12500"></div>
+      <div><label for="cpq-area-month">Área geral calculável/mês (m²)</label><input id="cpq-area-month" type="number" min="0.001" step="0.001" value="324.405"></div>
+      <div><label for="cpq-admin-month">Administração mensal no exemplo (R$)</label><input id="cpq-admin-month" type="number" min="0" step="100" value="22000"></div>
+      <div><label for="cpq-tax">Imposto ilustrativo (%)</label><input id="cpq-tax" type="number" min="0" max="99" step="0.1" value="10"></div>
+      <div><label for="cpq-commission">Comissão (%)</label><input id="cpq-commission" type="number" min="0" max="99" step="0.1" value="4"></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <tbody>
+          <tr><td>Materiais (valores de demonstração)</td><td class="num" id="out-materials">—</td></tr>
+          <tr><td>Processos (tempos e taxa de demonstração)</td><td class="num" id="out-processes">—</td></tr>
+          <tr><td>Embalagem: R$ 12.500 ÷ área mensal</td><td class="num" id="out-packaging">—</td></tr>
+          <tr><td>Administração: valor mensal ÷ área mensal</td><td class="num" id="out-admin">—</td></tr>
+          <tr class="total"><td>Custo completo de 1 m²</td><td class="num" id="out-base">—</td></tr>
+          <tr><td>Ticket de referência antes do lucro</td><td class="num" id="out-reference">—</td></tr>
+          <tr><td>Faixa e margem selecionadas</td><td class="num" id="out-margin">—</td></tr>
+          <tr><td>Imposto</td><td class="num" id="out-tax">—</td></tr>
+          <tr><td>Comissão</td><td class="num" id="out-commission">—</td></tr>
+          <tr><td>Lucro previsto</td><td class="num" id="out-profit">—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="bar-track" aria-label="Gráfico das partes do custo completo">
+      <div class="bar-seg bar-mat" id="bar-materials" title="Materiais"></div>
+      <div class="bar-seg bar-proc" id="bar-processes" title="Processos"></div>
+      <div class="bar-seg bar-pack" id="bar-packaging" title="Embalagem"></div>
+      <div class="bar-seg bar-admin" id="bar-admin" title="Administração"></div>
+    </div>
+    <div class="price-grid">
+      <div class="price-card"><div class="label">Preço de venda sugerido</div><div class="value" id="out-price">—</div><div class="small">para este exemplo de 1 m²</div></div>
+      <div class="price-card"><div class="label">Área do letreiro usado como exemplo</div><div class="value">1,000 m²</div><div class="small">4 letras · custos ainda simulados</div></div>
+    </div>
+    <p class="small">O exemplo anterior usa R$ 505 de material, 89 min de processo, embalagem por área e R$ 22.000 de administração por mês. O resultado deve ser substituído pelos custos e tempos reais antes de usar em orçamento.</p>
+    <p class="alert" id="cpq-error" hidden></p>
+  </section>
+
+  <section class="section" aria-labelledby="company-title">
+    <h2 id="company-title">7. Como conferir se a fábrica está ganhando dinheiro</h2>
+    <p>O preço de cada orçamento é uma previsão. No fim do mês, o painel financeiro confere se a soma das contribuições pagou os custos fixos e deixou lucro.</p>
+    <div class="metrics">
+      <div class="metric"><strong>R$ 400.000</strong><span>faturamento médio informado</span></div>
+      <div class="metric"><strong>−R$ 32.000</strong><span>prejuízo estimado, se 8% for do faturamento</span></div>
+      <div class="metric"><strong>55%</strong><span>contribuição necessária para empatar, se os fixos forem R$ 220 mil</span></div>
+      <div class="metric"><strong>65%</strong><span>contribuição necessária para buscar 10% de lucro na mesma venda</span></div>
+    </div>
+    <p class="small">A margem de contribuição do painel (antes de pagar todos os fixos) é diferente do lucro da linha CPQ (depois de ratear os custos). Use o Resultado Geral para conferir o total mensal. O Radar de Margens atual agrupa por mês e vendedor; para comparar os três grupos, registre a família do produto na proposta/O.S.</p>
   </section>
 </div>
 <script>
-(function () {
-  var root = document.getElementById("cpq-frontlight-simulation");
-  if (!root) return;
-  var currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
-  var number = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4 });
-  function field(id) { return root.querySelector("#" + id); }
-  function value(id) {
-    var input = field(id);
-    var result = input ? Number(input.value) : NaN;
-    return Number.isFinite(result) ? result : 0;
+(function(){
+  var root=document.getElementById("cpq-pricing-guide");
+  if(!root)return;
+  var moneyFmt=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
+  var numberFmt=new Intl.NumberFormat("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:3});
+  var times=[8,6,5,3,12,18,10,12,15];
+  function field(id){return root.querySelector("#"+id);}
+  function val(id){var e=field(id);var n=e?Number(e.value):0;return Number.isFinite(n)?n:0;}
+  function round2(n){return Math.round((n+Number.EPSILON)*100)/100;}
+  function money(n){return moneyFmt.format(round2(n));}
+  function txt(id,s){var e=field(id);if(e)e.textContent=s;}
+  function setBar(id,value,label,total){
+    var e=field(id);if(!e)return;
+    var pct=total>0?Math.max(0,value/total*100):0;
+    e.style.width=pct+"%";
+    e.textContent=pct>=9?label+" "+pct.toFixed(0)+"%":"";
+    e.setAttribute("aria-label",label+": "+money(value)+" ("+pct.toFixed(1)+"%)");
   }
-  function round2(amount) { return Math.round((amount + Number.EPSILON) * 100) / 100; }
-  function money(amount) { return currency.format(round2(amount)); }
-  function setText(id, text) { var node = field(id); if (node) node.textContent = text; }
-
-  function render() {
-    var packMonthly = value("cpq-pack-month");
-    var finishedArea = value("cpq-finished-area");
-    var centerMonthly = value("cpq-center-month");
-    var centerHours = value("cpq-center-hours");
-    var adminMonthly = value("cpq-admin-month");
-    var taxRate = value("cpq-tax-rate") / 100;
-    var commissionRate = value("cpq-commission-rate") / 100;
-    var marginRate = value("cpq-margin-rate") / 100;
-    var error = field("cpq-error");
-    error.hidden = true;
-
-    if (finishedArea <= 0 || centerHours <= 0) {
-      error.hidden = false;
-      error.textContent = "Informe uma área mensal e horas produtivas maiores que zero.";
-      setText("cpq-sale-price", "—");
+  function rateFor(family,ref){
+    var row=ref<=1500?0:ref<=3000?1:ref<=6000?2:ref<=10000?3:ref<=20000?4:ref<=35000?5:6;
+    var base={basic:[16,15,14,13,12,11,10],standard:[18,17,16,15,14,13,12],special:[20,19,18,17,16,15,14]};
+    var margin=(base[family]||base.standard)[row];
+    var labels=["Até R$ 1.500","R$ 1.500 a R$ 3.000","R$ 3.000 a R$ 6.000","R$ 6.000 a R$ 10.000","R$ 10.000 a R$ 20.000","R$ 20.000 a R$ 35.000","Acima de R$ 35.000"];
+    return {rate:margin,row:row,label:labels[row]};
+  }
+  function render(){
+    var error=field("cpq-error");
+    error.hidden=true;
+    var materials=val("cpq-materials");
+    var centerMonth=val("cpq-process-monthly");
+    var hours=val("cpq-process-hours");
+    var packMonth=val("cpq-pack-month");
+    var area=val("cpq-area-month");
+    var adminMonth=val("cpq-admin-month");
+    var tax=val("cpq-tax")/100;
+    var commission=val("cpq-commission")/100;
+    if(hours<=0||area<=0){
+      error.hidden=false;
+      error.textContent="Informe horas produtivas e área mensal maiores que zero.";
+      txt("out-price","—");
       return;
     }
-
-    var ratePerMinute = centerMonthly / centerHours / 60;
-    var rows = Array.prototype.slice.call(root.querySelectorAll("[data-cpq-operation]"));
-    var operationTotal = 0;
-    var totalMinutes = 0;
-    rows.forEach(function (row) {
-      var minutes = Number(row.getAttribute("data-minutes")) || 0;
-      var rowCost = round2(minutes * ratePerMinute);
-      totalMinutes += minutes;
-      operationTotal += rowCost;
-      var costCell = row.querySelector("[data-cpq-row-cost]");
-      if (costCell) costCell.textContent = money(rowCost);
-    });
-    operationTotal = round2(operationTotal);
-
-    var packageRate = round2(packMonthly / finishedArea);
-    var adminRate = round2(adminMonthly / finishedArea);
-    var materials = 505;
-    var packageForSample = packageRate;
-    var adminForSample = adminRate;
-    var costBase = round2(materials + operationTotal + packageForSample + adminForSample);
-    var referenceDenominator = 1 - taxRate - commissionRate;
-    var referenceTicket = referenceDenominator > 0 ? costBase / referenceDenominator : 0;
-    var denominator = 1 - taxRate - commissionRate - marginRate;
-    var salePrice = denominator > 0 ? round2(costBase / denominator) : 0;
-
-    setText("cpq-process-minutes", number.format(totalMinutes) + " min");
-    setText("cpq-process-total", money(operationTotal));
-    setText("cpq-pack-month-display", money(packMonthly));
-    setText("cpq-area-display", number.format(finishedArea) + " m²");
-    setText("cpq-pack-rate", money(packageRate) + " / m²");
-    setText("cpq-process-line", money(operationTotal));
-    setText("cpq-pack-line", money(packageForSample));
-    setText("cpq-admin-line", money(adminForSample));
-    setText("cpq-base-total", money(costBase));
-
-    if (denominator <= 0 || referenceDenominator <= 0) {
-      error.hidden = false;
-      error.textContent = "A soma dos percentuais precisa ficar abaixo de 100%. Revise impostos, comissão e margem.";
-      setText("cpq-sale-price", "—");
-      setText("cpq-tier-check", "");
-      return;
+    var perMinute=centerMonth/(hours*60);
+    var processTotal=0;
+    times.forEach(function(mins){processTotal+=round2(mins*perMinute);});
+    processTotal=round2(processTotal);
+    var packageRate=round2(packMonth/area);
+    var adminRate=round2(adminMonth/area);
+    var base=round2(materials+processTotal+packageRate+adminRate);
+    var denominatorBeforeProfit=1-tax-commission;
+    if(denominatorBeforeProfit<=0){
+      error.hidden=false;error.textContent="Imposto e comissão precisam somar menos de 100%.";
+      txt("out-price","—");return;
     }
-
-    setText("cpq-tax-value", money(salePrice * taxRate));
-    setText("cpq-commission-value", money(salePrice * commissionRate));
-    setText("cpq-profit-value", money(salePrice * marginRate));
-    setText("cpq-sale-price", money(salePrice));
-
-    var selected = field("cpq-margin-rate");
-    var selectedOption = selected.options[selected.selectedIndex];
-    var min = Number(selectedOption.getAttribute("data-min")) || 0;
-    var max = Number(selectedOption.getAttribute("data-max")) || Infinity;
-    var suggested = referenceTicket < 350 ? 45 :
-      referenceTicket < 700 ? 40 :
-      referenceTicket < 1500 ? 35 :
-      referenceTicket < 3000 ? 30 :
-      referenceTicket < 7000 ? 25 : 20;
-    var selectedMargin = Number(selected.value);
-    var tierMessage = "Ticket de referência antes do lucro: " + money(referenceTicket) +
-      ". Faixa selecionada: " + selectedOption.textContent + ".";
-    if (referenceTicket < min || referenceTicket >= max || selectedMargin !== suggested) {
-      tierMessage += " Revise a faixa selecionada para coincidir com o ticket de referência.";
+    var reference=base/denominatorBeforeProfit;
+    var family=field("cpq-family").value;
+    var selected=rateFor(family,reference);
+    var denominator=1-tax-commission-selected.rate/100;
+    if(denominator<=0){
+      error.hidden=false;error.textContent="Imposto, comissão e lucro escolhido precisam somar menos de 100%.";
+      txt("out-price","—");return;
     }
-    setText("cpq-tier-check", tierMessage);
+    var price=round2(base/denominator);
+    txt("out-materials",money(materials));
+    txt("out-processes",money(processTotal));
+    txt("out-packaging",money(packageRate)+" / m²");
+    txt("out-admin",money(adminRate)+" / m²");
+    txt("out-base",money(base));
+    txt("out-reference",money(reference)+" — "+selected.label);
+    var familyName={basic:"Básico",standard:"Intermediário",special:"Especial"}[family]||"Intermediário";
+    txt("out-margin",selected.rate+"% — "+familyName);
+    txt("out-tax",money(price*tax)+" ("+(tax*100).toFixed(1)+"%)");
+    txt("out-commission",money(price*commission)+" ("+(commission*100).toFixed(1)+"%)");
+    txt("out-profit",money(price*selected.rate/100)+" ("+selected.rate+"%)");
+    txt("out-price",money(price));
+    setBar("bar-materials",materials,"Materiais",base);
+    setBar("bar-processes",processTotal,"Processos",base);
+    setBar("bar-packaging",packageRate,"Embalagem",base);
+    setBar("bar-admin",adminRate,"Admin",base);
   }
-
-  Array.prototype.forEach.call(root.querySelectorAll("input, select"), function (input) {
-    input.addEventListener("input", render);
-    input.addEventListener("change", render);
+  Array.prototype.forEach.call(root.querySelectorAll("input,select"),function(e){
+    e.addEventListener("input",render);e.addEventListener("change",render);
   });
   render();
 })();
 </script>
 </div>
+</body>
+</html>
