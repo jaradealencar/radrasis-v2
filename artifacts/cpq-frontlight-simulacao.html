@@ -52,6 +52,7 @@
 #cpq-pricing-guide .bar-proc{background:#8a66bc}
 #cpq-pricing-guide .bar-pack{background:#d68a35}
 #cpq-pricing-guide .bar-admin{background:#718096}
+#cpq-pricing-guide .bar-marketing{background:#8a62b5}
 #cpq-pricing-guide .price-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}
 #cpq-pricing-guide .price-card{border:1px solid #dbe3ef;border-radius:10px;padding:13px;background:#fff}
 #cpq-pricing-guide .price-card .label{font-size:12px;color:#64748b}
@@ -136,7 +137,7 @@
   <header>
     <p class="kicker">CPQ Letreiros Express · guia simples para você e seu programador</p>
     <h1>Como um pedido vira preço</h1>
-    <p class="intro">Para fazer o preço, some o material, o trabalho e a embalagem. Depois reserve, dentro do valor da venda, uma parte para a administração, os impostos, a comissão e o lucro escolhido.</p>
+    <p class="intro">Para fazer o preço, some materiais, processos e embalagem. Depois reserve, dentro do valor da venda, as partes de administração, marketing, impostos, comissão e lucro.</p>
   </header>
 
   <div class="artifact-tabs" role="tablist" aria-label="Abas do guia CPQ">
@@ -147,13 +148,13 @@
   <div class="artifact-panel" id="pricing-panel" role="tabpanel" aria-labelledby="tab-pricing" tabindex="0">
 
   <div class="metrics" aria-label="Dados usados na simulação">
-    <div class="metric"><strong>R$ 220.000/mês</strong><span>custos fixos totais informados</span></div>
+    <div class="metric"><strong>R$ 236.000/mês</strong><span>custos fixos totais: R$ 198.000 produtivos + R$ 22.000 administrativos + R$ 16.000 de Marketing</span></div>
     <div class="metric"><strong>R$ 12.500/mês</strong><span>gasto médio com embalagem</span></div>
     <div class="metric"><strong>324,405 m²/mês</strong><span>área média geral calculável</span></div>
     <div class="metric"><strong>4% + 10%</strong><span>comissão e imposto usados como exemplo</span></div>
   </div>
 
-  <div class="note"><strong>Administração sem metragem:</strong> os R$ 22.000/mês administrativos são 5,5% do faturamento médio de R$ 400.000. Assim, essa parte entra em qualquer venda — letreiro, corte, LED ou matéria-prima — com ou sem m². Ela já faz parte dos R$ 220.000 fixos; não some esse valor de novo.</div>
+  <div class="note"><strong>Administração e Marketing sem metragem:</strong> Administração = R$ 22.000 ÷ R$ 400.000 = 5,5%; Marketing = R$ 16.000 ÷ R$ 400.000 = 4%. As taxas entram em qualquer venda, mesmo sem m², e são separadas entre si. Os R$ 236.000 de custos fixos incluem R$ 198.000 produtivos, R$ 22.000 administrativos e R$ 16.000 de Marketing; cada valor deve ser recuperado uma única vez.</div>
 
   <section class="section" aria-labelledby="flow-title">
     <h2 id="flow-title">O caminho do custo até o preço</h2>
@@ -161,10 +162,10 @@
       <article class="step blue"><span class="step-num">1</span><h3>Materiais</h3><p>Liste as peças do letreiro. Cada material tem sua própria medida: área, contorno, metros ou quantidade.</p></article>
       <article class="step violet"><span class="step-num">2</span><h3>Processos</h3><p>Para cada tarefa: centro de custo × tempo usado. Ex.: cortar no laser por 8 minutos.</p></article>
       <article class="step orange"><span class="step-num">3</span><h3>Embalagem</h3><p>Some a área geral do letreiro e aplique R$ 38,53 por m². As camadas não multiplicam a cobrança.</p></article>
-      <article class="step slate"><span class="step-num">4</span><h3>Parte da fábrica</h3><p>O trabalho usa a taxa por minuto do centro. Administração usa 5,5% de cada venda, tenha m² ou não.</p></article>
+      <article class="step slate"><span class="step-num">4</span><h3>Parte da fábrica</h3><p>O trabalho usa a taxa por minuto do centro. Administração usa 5,5% e Marketing 4% de cada venda, tenha m² ou não.</p></article>
     </div>
     <div class="equation">Materiais + processos + embalagem = custo direto<small>Essa soma funciona também para vendas sem metragem: nesse caso, use só a embalagem que realmente foi usada.</small></div>
-    <div class="final-formula">Preço final = custo direto ÷ (1 − administração − imposto − comissão − margem)<small>No exemplo, administração = 5,5% da venda; imposto = 10%; comissão = 4%. A margem vem do grupo e da faixa.</small></div>
+    <div class="final-formula">Preço final = custo direto ÷ (1 − administração − marketing − imposto − comissão − margem)<small>No exemplo, administração = 5,5%, marketing = 4%, imposto = 10% e comissão = 4% da venda. A margem vem do grupo e da faixa.</small></div>
   </section>
 
   <section class="section" aria-labelledby="product-title">
@@ -244,12 +245,12 @@
 
   <section class="section" aria-labelledby="fixed-title">
     <h2 id="fixed-title">4. Custos fixos: cada real entra uma vez</h2>
-    <p>Os R$ 220.000/mês são o total fixo informado: R$ 198.000 nos 9 centros produtivos e R$ 22.000 na administração.</p>
+    <p>Os R$ 236.000/mês considerados agora são R$ 198.000 nos 9 centros produtivos, R$ 22.000 na administração e R$ 16.000 em Marketing.</p>
     <ul>
       <li><strong>Centros produtivos:</strong> o custo de cada centro entra pelo tempo das operações feitas nele, usando a taxa por minuto do próprio centro.</li>
       <li><strong>Administração:</strong> R$ 22.000 ÷ R$ 400.000 de faturamento médio = <strong>5,5% de cada venda</strong>. Esse percentual funciona para letreiros, venda de matéria-prima, corte a laser, módulos de LED e fontes, mesmo quando não há metragem.</li>
     </ul>
-    <p class="warning">A taxa de 5,5% é uma base inicial. Recalcule quando mudar o gasto administrativo ou o faturamento usado como referência. Não some os R$ 22.000 a cada pedido: aplique o percentual uma vez sobre o preço da venda.</p>
+    <p class="warning">As taxas de Administração (5,5%) e Marketing (4%) usam R$ 400.000 de faturamento como referência. Recalcule quando custos ou faturamento mudarem. Não some os R$ 22.000 ou R$ 16.000 a cada pedido: aplique cada percentual uma vez sobre o preço de venda.</p>
   </section>
 
   <section class="section" aria-labelledby="margin-title">
@@ -276,7 +277,7 @@
         </tbody>
       </table>
     </div>
-    <p class="small">Para escolher a faixa, primeiro calcule: custo direto ÷ (1 − administração − imposto − comissão). Depois use a coluna da família do produto. O preço final divide o custo direto por (1 − administração − imposto − comissão − margem). Todas essas porcentagens são partes do preço final.</p>
+    <p class="small">Para escolher a faixa, primeiro calcule: custo direto ÷ (1 − administração − marketing − imposto − comissão). Depois use a coluna da família do produto. O preço final divide o custo direto por (1 − administração − marketing − imposto − comissão − margem). Todas essas porcentagens são partes do preço final.</p>
     <p class="small">Em pedido misto, cada linha tem sua família e a faixa é escolhida pelo valor de referência do pedido. Se uma faixa nova reduzir demais o preço, suavize a mudança para que um pedido um pouco maior não fique mais barato.</p>
   </section>
 
@@ -307,14 +308,15 @@
         <div><label for="cpq-pack-month">Gasto mensal com embalagem (R$)</label><input id="cpq-pack-month" type="number" min="0" step="100" value="12500"></div>
         <div><label for="cpq-area-month">Área de letreiros produzida por mês (m²)</label><input id="cpq-area-month" type="number" min="0.001" step="0.001" value="324.405"></div>
         <div><label for="cpq-admin-month">Custo administrativo por mês (R$)</label><input id="cpq-admin-month" type="number" min="0" step="100" value="22000"></div>
+        <div><label for="cpq-marketing-month">Custo de Marketing por mês (R$)</label><input id="cpq-marketing-month" type="number" min="0" step="100" value="16000"></div>
         <div><label for="cpq-revenue-month">Faturamento mensal usado como base (R$)</label><input id="cpq-revenue-month" type="number" min="1" step="1000" value="400000"></div>
         <div><label for="cpq-tax">Impostos (%)</label><input id="cpq-tax" type="number" min="0" max="99" step="0.1" value="10"></div>
         <div><label for="cpq-commission">Comissão (%)</label><input id="cpq-commission" type="number" min="0" max="99" step="0.1" value="4"></div>
       </div>
-      <p class="small">Com os valores atuais, a administração é R$ 22.000 ÷ R$ 400.000 = 5,5% de cada venda. O kit é R$ 12.500 ÷ 324,405 m² = R$ 38,53 por m² de letreiro.</p>
+      <p class="small">Com os valores atuais, Administração é R$ 22.000 ÷ R$ 400.000 = 5,5% e Marketing é R$ 16.000 ÷ R$ 400.000 = 4% de cada venda. O kit é R$ 12.500 ÷ 324,405 m² = R$ 38,53 por m² de letreiro.</p>
     </details>
     <div class="equation">1. Materiais + 2. Trabalho + 3. Embalagem = custo direto<small>O kit de embalagem acompanha a área geral do letreiro, contada uma vez.</small></div>
-    <div class="final-formula">Depois, o preço reserva a parte da administração, os impostos, a comissão e o lucro do grupo.</div>
+    <div class="final-formula">Depois, o preço reserva as partes de Administração, Marketing, impostos, comissão e lucro do grupo.</div>
     <div class="table-wrap">
       <table class="calc-table" aria-label="Passo a passo do preço calculado">
         <tbody>
@@ -323,6 +325,7 @@
           <tr><td>3. Kit de embalagem para 1 m²</td><td id="out-packaging">—</td></tr>
           <tr class="total"><td>Custo direto</td><td id="out-base">—</td></tr>
           <tr><td>Parte da administração</td><td id="out-admin">—</td></tr>
+          <tr><td>Parte do Marketing</td><td id="out-marketing">—</td></tr>
           <tr><td>Impostos</td><td id="out-tax">—</td></tr>
           <tr><td>Comissão</td><td id="out-commission">—</td></tr>
           <tr><td>Lucro-alvo do grupo</td><td id="out-profit">—</td></tr>
@@ -337,6 +340,7 @@
       <div class="bar-seg bar-proc" id="bar-processes"></div>
       <div class="bar-seg bar-pack" id="bar-packaging"></div>
       <div class="bar-seg bar-admin" id="bar-admin"></div>
+      <div class="bar-seg bar-marketing" id="bar-marketing"></div>
       <div class="bar-seg bar-tax" id="bar-tax"></div>
       <div class="bar-seg bar-commission" id="bar-commission"></div>
       <div class="bar-seg bar-profit" id="bar-profit"></div>
@@ -346,6 +350,7 @@
       <span class="legend-item"><i class="legend-dot bar-proc"></i>Processos</span>
       <span class="legend-item"><i class="legend-dot bar-pack"></i>Embalagem</span>
       <span class="legend-item"><i class="legend-dot bar-admin"></i>Administração</span>
+      <span class="legend-item"><i class="legend-dot bar-marketing"></i>Marketing</span>
       <span class="legend-item"><i class="legend-dot bar-tax"></i>Impostos</span>
       <span class="legend-item"><i class="legend-dot bar-commission"></i>Comissão</span>
       <span class="legend-item"><i class="legend-dot bar-profit"></i>Lucro</span>
@@ -366,10 +371,10 @@
     <div class="metrics">
       <div class="metric"><strong>R$ 400.000</strong><span>faturamento médio informado</span></div>
       <div class="metric"><strong>−R$ 32.000</strong><span>prejuízo estimado, se 8% for do faturamento</span></div>
-      <div class="metric"><strong>55%</strong><span>contribuição necessária para empatar, se os fixos forem R$ 220 mil</span></div>
-      <div class="metric"><strong>65%</strong><span>contribuição necessária para buscar 10% de lucro na mesma venda</span></div>
+      <div class="metric"><strong>59%</strong><span>contribuição necessária para empatar, se os fixos forem R$ 236 mil</span></div>
+      <div class="metric"><strong>69%</strong><span>contribuição necessária para buscar 10% de lucro na mesma venda, com R$ 236 mil de fixos</span></div>
     </div>
-    <p class="small">A margem de contribuição do painel (antes de pagar todos os fixos) é diferente do lucro da linha CPQ (depois de ratear os custos). Use o Resultado Geral para conferir o total mensal. O Radar de Margens atual agrupa por mês e vendedor; para comparar os três grupos, registre a família do produto na proposta/O.S.</p>
+    <p class="small">A margem de contribuição do painel (antes de pagar todos os fixos, agora R$ 236 mil incluindo Marketing) é diferente do lucro da linha CPQ (depois de ratear os custos). Use o Resultado Geral para conferir o total mensal. O Radar de Margens atual agrupa por mês e vendedor; para comparar os três grupos, registre a família do produto na proposta/O.S.</p>
   </section>
 
   <section class="section" aria-labelledby="coherence-title">
@@ -380,8 +385,8 @@
       <article class="coherence-card review"><span class="coherence-status">REVISAR</span><h3>Preço abaixo do alvo</h3><p>Um desconto reduziu a margem ou o preço se afastou da referência de mercado. Mostre quanto mudou e peça revisão.</p></article>
       <article class="coherence-card blocked"><span class="coherence-status">BLOQUEADO</span><h3>Falta dado ou ficou abaixo do piso</h3><p>Custo, medida ou tempo essencial faltando bloqueia a proposta. Preço abaixo do piso exige aprovação identificada.</p></article>
     </div>
-    <div class="equation formula-line">Lucro previsto = preço ofertado − custo direto − (administração + impostos + comissão) × preço ofertado<small>Use essa conta quando todas as taxas forem percentuais do mesmo valor de venda. Margem efetiva = lucro previsto ÷ preço ofertado.</small></div>
-    <p class="small"><strong>Exemplo:</strong> no preço-alvo de R$ 1.196,00, a margem simulada é 18%. Se o vendedor oferecer R$ 1.100,00, o lucro estimado cai para R$ 138,00 e a margem para cerca de 12,55%. O CPQ deve mostrar essa diferença; não deve continuar exibindo 18%.</p>
+    <div class="equation formula-line">Lucro previsto = preço ofertado − custo direto − (administração + marketing + impostos + comissão) × preço ofertado<small>Use essa conta quando todas as taxas forem percentuais do mesmo valor de venda. Margem efetiva = lucro previsto ÷ preço ofertado.</small></div>
+    <p class="small"><strong>Exemplo:</strong> no preço-alvo de R$ 1.277,78, a margem simulada é 18%. Se o vendedor oferecer R$ 1.100,00, o lucro estimado cai para R$ 94,00 e a margem para cerca de 8,55%. O CPQ deve mostrar essa diferença; não deve continuar exibindo 18%.</p>
     <details class="developer-rules">
       <summary>Regras simples para o programador</summary>
       <ul>
@@ -391,8 +396,8 @@
         <li>Qualquer redução comercial do preço calculado pelo CPQ exige aprovação de um usuário com perfil Master antes da emissão, mesmo que ainda fique acima do piso. Confira a permissão no servidor; registre preço anterior, novo preço, motivo e Master aprovador.</li>
         <li>Compare com histórico ou mercado apenas quando houver referência comparável. Mostre o conflito; não reduza a margem automaticamente.</li>
         <li>Guarde no orçamento os custos, taxas, preço ofertado, margem efetiva, alertas, regra usada e quem aprovou uma exceção.</li>
-        <li>Todo mês, compare o administrativo recuperado nas vendas com o gasto real. Compare também cada centro com seu custo real; mostre a capacidade ociosa separada.</li>
-        <li>Se marketing não estiver incluído nos R$ 22.000 administrativos, cadastre-o como custo separado. Não conte marketing ou comissão duas vezes.</li>
+        <li>Todo mês, compare Administração e Marketing recuperados nas vendas com os gastos reais. Compare também cada centro com seu custo real; mostre a capacidade ociosa separada.</li>
+        <li>Marketing fica separado da Administração: neste exemplo, R$ 16.000 ÷ R$ 400.000 = 4% da venda. Some essa taxa uma vez; não a duplique na Administração nem na comissão.</li>
       </ul>
     </details>
     <p class="warning"><strong>Importante:</strong> os custos, tempos, impostos, comissão e margens desta página ainda são premissas de demonstração. Até cadastrar e conferir dados reais, o resultado do CPQ deve aparecer como simulação, não como orçamento validado.</p>
@@ -613,6 +618,7 @@
     var packMonth=val("cpq-pack-month");
     var area=val("cpq-area-month");
     var adminMonth=val("cpq-admin-month");
+    var marketingMonth=val("cpq-marketing-month");
     var revenueMonth=val("cpq-revenue-month");
     var tax=val("cpq-tax")/100;
     var commission=val("cpq-commission")/100;
@@ -628,18 +634,19 @@
     processTotal=round2(processTotal);
     var packageRate=round2(packMonth/area);
     var adminRate=adminMonth/revenueMonth;
+    var marketingRate=marketingMonth/revenueMonth;
     var base=round2(materials+processTotal+packageRate);
-    var denominatorBeforeProfit=1-adminRate-tax-commission;
+    var denominatorBeforeProfit=1-adminRate-marketingRate-tax-commission;
     if(denominatorBeforeProfit<=0){
-      error.hidden=false;error.textContent="Administração, imposto e comissão precisam somar menos de 100%.";
+      error.hidden=false;error.textContent="Administração, Marketing, imposto e comissão precisam somar menos de 100%.";
       txt("out-price","—");return;
     }
     var reference=base/denominatorBeforeProfit;
     var family=field("cpq-family").value;
     var selected=rateFor(family,reference);
-    var denominator=1-adminRate-tax-commission-selected.rate/100;
+    var denominator=1-adminRate-marketingRate-tax-commission-selected.rate/100;
     if(denominator<=0){
-      error.hidden=false;error.textContent="Administração, imposto, comissão e lucro escolhido precisam somar menos de 100%.";
+      error.hidden=false;error.textContent="Administração, Marketing, imposto, comissão e lucro escolhido precisam somar menos de 100%.";
       txt("out-price","—");return;
     }
     var price=round2(base/denominator);
@@ -647,6 +654,7 @@
     txt("out-processes",money(processTotal));
     txt("out-packaging",money(packageRate)+" / m²");
     txt("out-admin",money(price*adminRate)+" ("+(adminRate*100).toFixed(2)+"% da venda)");
+    txt("out-marketing",money(price*marketingRate)+" ("+(marketingRate*100).toFixed(2)+"% da venda)");
     txt("out-base",money(base));
     txt("out-reference",money(reference)+" — "+selected.label);
     var familyName={basic:"Básico",standard:"Intermediário",special:"Especial"}[family]||"Intermediário";
@@ -659,6 +667,7 @@
     setBar("bar-processes",processTotal,"Processos",price);
     setBar("bar-packaging",packageRate,"Embalagem",price);
     setBar("bar-admin",price*adminRate,"Administração",price);
+    setBar("bar-marketing",price*marketingRate,"Marketing",price);
     setBar("bar-tax",price*tax,"Impostos",price);
     setBar("bar-commission",price*commission,"Comissão",price);
     setBar("bar-profit",price*selected.rate/100,"Lucro",price);
