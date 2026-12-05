@@ -109,6 +109,7 @@
       font-variant-numeric: tabular-nums;
     }
     #cpq-tempos-processos .process-summary-estimate span { color: var(--cpq-muted); font-size: .88em; }
+    #cpq-tempos-processos .process-summary-clock { color: var(--cpq-muted); font-size: .84em; }
     #cpq-tempos-processos .process-body {
       display: grid;
       gap: 1rem;
@@ -130,6 +131,8 @@
     }
     #cpq-tempos-processos .time-field { width: min(100%, 20rem); }
     #cpq-tempos-processos .lock-help { color: var(--cpq-muted); max-width: 68ch; }
+    #cpq-tempos-processos .worker-field { min-width: 0; }
+    #cpq-tempos-processos .worker-help { display: block; margin-top: .3rem; font-weight: 400; color: var(--cpq-muted); }
     #cpq-tempos-processos .results {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -199,7 +202,7 @@
 
   <section aria-labelledby="cpq-tempos-title">
     <h1 id="cpq-tempos-title">Tempos estimados — Montagem de Letreiros</h1>
-    <p class="intro">Ajuste o tempo de cada processo em minutos-pessoa por unidade. Os tempos flexíveis se redistribuem dentro da capacidade do centro; processos travados mantêm o valor informado.</p>
+    <p class="intro">Para custo e rateio, use minutos-pessoa por unidade. A duração de relógio é um cenário separado: só cai quando mais pessoas trabalham juntas na mesma unidade. Se cada colaborador estiver em um processo ou objeto diferente, não divida o tempo por dois. Os tempos flexíveis se redistribuem dentro da capacidade do centro; processos travados mantêm o valor informado.</p>
   </section>
 
   <details class="disclosure" aria-labelledby="cpq-jornada-title">
@@ -298,6 +301,7 @@
               driver: "unidade",
               quantity: "21295",
               share: 25,
+              simultaneousWorkers: "1",
               monthlySource: true
             }, {
               name: "Colagem de Acrílico Frontlight",
@@ -305,6 +309,7 @@
               driver: "metro linear",
               quantity: "1779",
               share: 25,
+              simultaneousWorkers: "1",
               monthlySource: false
             }, {
               name: "Fixação Fundo PVC",
@@ -312,6 +317,7 @@
               driver: "Objetos",
               quantity: "560",
               share: 25,
+              simultaneousWorkers: "1",
               monthlySource: false
             }, {
               name: "Ponto energia",
@@ -319,6 +325,7 @@
               driver: "Objetos",
               quantity: "560",
               share: 25,
+              simultaneousWorkers: "1",
               monthlySource: false
             }]
           }]
@@ -367,6 +374,7 @@
               if (process.name === "Ponto energia" && driver === "unidade") driver = "Objetos";
               var processName = textValue(process.name, "Processo " + (processIndex + 1));
               var processQuantityValue = textValue(process.quantity, centerIndex === 0 && processIndex === 0 ? "21295" : "");
+              var maxConcurrentWorkers = Math.max(1, Math.floor(numberValue(center.employees) || 1));
               if (processName === "Colagem de Acrílico Frontlight" && processQuantityValue === "677") {
                 processQuantityValue = "1779";
               }
@@ -380,11 +388,29 @@
                 lockedMinutes: process.lockedMinutes != null && Number.isFinite(Number(process.lockedMinutes))
                   ? Number(process.lockedMinutes)
                   : null,
+                simultaneousWorkers: String(Math.floor(boundedNumber(numberValue(process.simultaneousWorkers), 1, maxConcurrentWorkers, 1))),
                 monthlySource: process.monthlySource === true || (centerIndex === 0 && processIndex === 0)
               };
             })
           };
           normalizeShares(result);
+          var previewLed = result.processes.find(function (process) { return process.name === "Fixação dos módulos de LED"; });
+          var previewAcrylic = result.processes.find(function (process) { return process.name === "Colagem de Acrílico Frontlight"; });
+          var previewPvc = result.processes.find(function (process) { return process.name === "Fixação Fundo PVC"; });
+          var previewEnergy = result.processes.find(function (process) { return process.name === "Ponto energia"; });
+          // Reset the exact temporary values used during the earlier browser preview.
+          if (centerIndex === 0 && result.name === initial.centers[0].name && result.processes.length === 4 &&
+              previewLed && previewLed.locked && Math.abs(Number(previewLed.lockedMinutes) - 2) < 0.000001 &&
+              previewAcrylic && !previewAcrylic.locked && Math.abs(previewAcrylic.share - 11.64) < 0.03 &&
+              previewPvc && Math.abs(previewPvc.share - 7.57) < 0.03 &&
+              previewEnergy && Math.abs(previewEnergy.share - 7.57) < 0.03) {
+            result.processes.forEach(function (process) {
+              process.share = 25;
+              process.locked = false;
+              process.lockedMinutes = null;
+              process.simultaneousWorkers = "1";
+            });
+          }
           if (centerIndex === 0 && result.name === initial.centers[0].name &&
               !result.processes.some(function (process) { return process.name === initial.centers[0].processes[1].name; })) {
             var acrylicProcess = initial.centers[0].processes[1];
@@ -394,6 +420,7 @@
               driver: acrylicProcess.driver,
               quantity: acrylicProcess.quantity,
               share: 50,
+              simultaneousWorkers: acrylicProcess.simultaneousWorkers,
               monthlySource: false
             });
             setShare(result, result.processes.length - 1, 50);
@@ -407,6 +434,7 @@
               driver: pvcProcess.driver,
               quantity: pvcProcess.quantity,
               share: 33.34,
+              simultaneousWorkers: pvcProcess.simultaneousWorkers,
               monthlySource: false
             });
             setShare(result, result.processes.length - 1, 33.34);
@@ -421,6 +449,7 @@
               driver: energyProcess.driver,
               quantity: energyProcess.quantity,
               share: 0,
+              simultaneousWorkers: energyProcess.simultaneousWorkers,
               monthlySource: false
             });
             setShare(result, energyIndex, 25);
@@ -691,6 +720,17 @@
         }).join("");
       }
 
+      function renderWorkerOptions(selectedWorkers, employeeCount) {
+        var maxWorkers = Math.max(1, Math.floor(numberValue(employeeCount) || 1));
+        var selected = Math.floor(boundedNumber(numberValue(selectedWorkers), 1, maxWorkers, 1));
+        var options = [];
+        for (var workers = 1; workers <= maxWorkers; workers += 1) {
+          options.push('<option value="' + workers + '"' + (workers === selected ? ' selected' : '') + '>' +
+            workers + (workers === 1 ? ' pessoa' : ' pessoas') + '</option>');
+        }
+        return options.join("");
+      }
+
       function renderCenter(center, centerIndex) {
         var processesHtml = center.processes.map(function (process, processIndex) {
           var quantity = processQuantity(process);
@@ -698,7 +738,7 @@
             '<summary class="process-summary">' +
               '<span class="process-summary-title" data-summary="name">' + escapeHtml(process.name) + '</span>' +
               '<span class="process-summary-meta"><span data-summary="quantity">' + formatNumber(quantity, 2) + '</span> <span data-summary="unit">' + escapeHtml(process.driver || "unidade") + '</span><br><span data-summary="share">' + formatNumber(process.share, 1) + '% da capacidade</span></span>' +
-              '<span class="process-summary-estimate"><strong data-out="minutes" aria-live="polite">—</strong><span>min-pessoa / <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span></span></span>' +
+              '<span class="process-summary-estimate"><strong data-out="minutes" aria-live="polite">—</strong><span>min-pessoa / <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span></span><span class="process-summary-clock"><span data-out="clock-minutes">—</span> min de relógio · <span data-out="clock-workers-label">1 pessoa na mesma unidade</span></span></span>' +
               '<span class="process-lock-state" data-lock-state>' + (process.locked ? '🔒 Travado' : '🔓 Flexível') + '</span>' +
             '</summary>' +
             '<div class="process-body">' +
@@ -719,6 +759,10 @@
                 '<label class="form-label">Volume no período' +
                   '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="quantity" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + (Number.isFinite(quantity) ? String(quantity) : "") + '" placeholder="Quantidade"' + (process.monthlySource ? ' readonly aria-label="Volume do período somado da base mensal do MubiSys"' : '') + '>' +
                 '</label>' +
+                '<label class="form-label worker-field">Pessoas simultâneas nesta unidade' +
+                  '<select class="form-control" data-field="simultaneous-workers" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' + renderWorkerOptions(process.simultaneousWorkers, center.employees) + '</select>' +
+                  '<span class="text-small worker-help">Escolha 2 somente se ambas trabalharem juntas no mesmo objeto.</span>' +
+                '</label>' +
                 '<label class="form-label process-description">Etapas incluídas neste processo' +
                   '<textarea class="form-control" rows="4" data-field="description" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" aria-label="Etapas de ' + escapeHtml(process.name) + '">' + escapeHtml(process.description || "") + '</textarea>' +
                 '</label>' +
@@ -731,7 +775,7 @@
               '</div>' +
               '<details class="calc-memory">' +
                 '<summary>Memória de cálculo e custo</summary>' +
-                '<div class="memory-body"><p class="text-small memory-note" data-memory-calculation></p>' +
+                '<div class="memory-body"><p class="text-small memory-note" data-memory-calculation></p><p class="text-small memory-note" data-memory-clock></p>' +
                   '<div class="results"><div class="result"><span class="text-small text-muted">Custo atribuído no período</span><strong data-out="cost" aria-live="polite">Pendente</strong></div>' +
                     '<div class="result"><span class="text-small text-muted">Capacidade do centro no período</span><strong data-out="capacity">—</strong></div></div>' +
                 '</div>' +
@@ -887,6 +931,10 @@
             var minutes = process.locked && Number.isFinite(Number(process.lockedMinutes))
               ? Number(process.lockedMinutes)
               : Number.isFinite(hours) && quantity > 0 ? hours * 60 / quantity : NaN;
+            var maxConcurrentWorkers = Math.max(1, Math.floor(numberValue(center.employees) || 1));
+            var concurrentWorkers = Math.floor(boundedNumber(numberValue(process.simultaneousWorkers), 1, maxConcurrentWorkers, 1));
+            process.simultaneousWorkers = String(concurrentWorkers);
+            var clockMinutes = Number.isFinite(minutes) && concurrentWorkers > 0 ? minutes / concurrentWorkers : NaN;
             var allocatedCost = Number.isFinite(periodCost) ? periodCost * process.share / 100 : NaN;
             var costPerUnit = Number.isFinite(allocatedCost) && Number.isFinite(quantity) && quantity > 0
               ? allocatedCost / quantity
@@ -902,6 +950,10 @@
             row.querySelector('[data-summary="share"]').textContent = formatNumber(process.share, 1) + "% da capacidade";
             row.querySelector('[data-out="unit"]').textContent = process.driver || "unidade";
             row.querySelector('[data-out="minutes"]').textContent = Number.isFinite(minutes) ? formatNumber(minutes, 2) : "—";
+            row.querySelector('[data-out="clock-minutes"]').textContent = Number.isFinite(clockMinutes) ? formatNumber(clockMinutes, 2) : "—";
+            row.querySelector('[data-out="clock-workers-label"]').textContent = concurrentWorkers === 1
+              ? "1 pessoa na mesma unidade"
+              : concurrentWorkers + " pessoas juntas na mesma unidade";
             row.querySelector('[data-out="hours"]').textContent = Number.isFinite(hours) ? formatNumber(hours, 2) + " h" : "—";
             row.querySelector('[data-out="share"]').textContent = formatNumber(process.share, 2) + "%";
             row.querySelector('[data-out="ceiling"]').textContent = Number.isFinite(ceiling) ? formatNumber(ceiling, 2) + " min" : "—";
@@ -925,6 +977,14 @@
             row.querySelector('[data-memory-calculation]').textContent = process.locked
               ? "Travado: " + formatNumber(minutes, 4) + " min-pessoa por " + process.driver + " × " + formatNumber(quantity, 2) + " " + process.driver + " = " + formatNumber(minutes * quantity, 2) + " min-pessoa alocados."
               : "Estimativa = (capacidade útil de " + formatNumber(capacityMinutes, 2) + " min-pessoa × " + formatNumber(process.share, 2) + "% da capacidade) ÷ " + formatNumber(quantity, 2) + " " + process.driver + " = " + formatNumber(minutes, 4) + " min-pessoa por " + process.driver + ".";
+            row.querySelector('[data-memory-clock]').textContent = "Cenário de relógio: " + formatNumber(minutes, 4) + " min-pessoa ÷ " + concurrentWorkers +
+              " pessoa(s) simultânea(s) na mesma unidade = " + formatNumber(clockMinutes, 4) +
+              " min de relógio teóricos. Esse cenário não muda o custo nem a parcela de capacidade.";
+            var workerSelect = row.querySelector('[data-field="simultaneous-workers"]');
+            if (workerSelect.options.length !== maxConcurrentWorkers) {
+              workerSelect.innerHTML = renderWorkerOptions(process.simultaneousWorkers, center.employees);
+            }
+            workerSelect.value = process.simultaneousWorkers;
           });
           centerNode.querySelector("[data-center-hours]").textContent = Number.isFinite(capacityHours)
             ? formatNumber(capacityHours, 2) + " h"
@@ -970,6 +1030,7 @@
           if (field === "process-name") center.processes[processIndex].name = input.value;
           if (field === "description") center.processes[processIndex].description = input.value;
           if (field === "process-driver") center.processes[processIndex].driver = input.value;
+          if (field === "simultaneous-workers") center.processes[processIndex].simultaneousWorkers = input.value;
           if (field === "quantity") {
             center.processes[processIndex].quantity = input.value;
             rebalanceCenter(center);
@@ -1008,7 +1069,7 @@
           updateOutputs();
           return;
         }
-        if (input.matches('[data-field="process-driver"]')) updateFromInput(input);
+        if (input.matches('[data-field="process-driver"], [data-field="simultaneous-workers"]')) updateFromInput(input);
       });
 
       root.addEventListener("click", function (event) {
@@ -1055,7 +1116,7 @@
             employees: "1",
             dedication: "100",
             monthlyCost: "",
-            processes: [{ name: "Processo 1", driver: "unidade", quantity: "", share: 100, locked: false, lockedMinutes: null }]
+            processes: [{ name: "Processo 1", driver: "unidade", quantity: "", share: 100, locked: false, lockedMinutes: null, simultaneousWorkers: "1" }]
           });
         } else if (action === "remove-center" && centerIndex > 0 && state.centers.length > 1) {
           state.centers.splice(centerIndex, 1);
@@ -1071,7 +1132,8 @@
             quantity: "",
             share: unlockedProcesses.length ? unlockedShare / unlockedProcesses.length : 0,
             locked: false,
-            lockedMinutes: null
+            lockedMinutes: null,
+            simultaneousWorkers: "1"
           });
         } else if (action === "remove-process" && state.centers[centerIndex] && state.centers[centerIndex].processes.length > 1) {
           var selectedCenter = state.centers[centerIndex];

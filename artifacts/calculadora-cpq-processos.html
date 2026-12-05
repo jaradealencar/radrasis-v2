@@ -1953,6 +1953,7 @@ html&gt;body{padding:0}&lt;/style&gt;
       font-variant-numeric: tabular-nums;
     }
     #cpq-tempos-processos .process-summary-estimate span { color: var(--cpq-muted); font-size: .88em; }
+    #cpq-tempos-processos .process-summary-clock { color: var(--cpq-muted); font-size: .84em; }
     #cpq-tempos-processos .process-body {
       display: grid;
       gap: 1rem;
@@ -1974,6 +1975,8 @@ html&gt;body{padding:0}&lt;/style&gt;
     }
     #cpq-tempos-processos .time-field { width: min(100%, 20rem); }
     #cpq-tempos-processos .lock-help { color: var(--cpq-muted); max-width: 68ch; }
+    #cpq-tempos-processos .worker-field { min-width: 0; }
+    #cpq-tempos-processos .worker-help { display: block; margin-top: .3rem; font-weight: 400; color: var(--cpq-muted); }
     #cpq-tempos-processos .results {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2043,7 +2046,7 @@ html&gt;body{padding:0}&lt;/style&gt;
 
   &lt;section aria-labelledby=&quot;cpq-tempos-title&quot;&gt;
     &lt;h1 id=&quot;cpq-tempos-title&quot;&gt;Tempos estimados — Montagem de Letreiros&lt;/h1&gt;
-    &lt;p class=&quot;intro&quot;&gt;Ajuste o tempo de cada processo em minutos-pessoa por unidade. Os tempos flexíveis se redistribuem dentro da capacidade do centro; processos travados mantêm o valor informado.&lt;/p&gt;
+    &lt;p class=&quot;intro&quot;&gt;Para custo e rateio, use minutos-pessoa por unidade. A duração de relógio é um cenário separado: só cai quando mais pessoas trabalham juntas na mesma unidade. Se cada colaborador estiver em um processo ou objeto diferente, não divida o tempo por dois. Os tempos flexíveis se redistribuem dentro da capacidade do centro; processos travados mantêm o valor informado.&lt;/p&gt;
   &lt;/section&gt;
 
   &lt;details class=&quot;disclosure&quot; aria-labelledby=&quot;cpq-jornada-title&quot;&gt;
@@ -2142,6 +2145,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               driver: &quot;unidade&quot;,
               quantity: &quot;21295&quot;,
               share: 25,
+              simultaneousWorkers: &quot;1&quot;,
               monthlySource: true
             }, {
               name: &quot;Colagem de Acrílico Frontlight&quot;,
@@ -2149,6 +2153,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               driver: &quot;metro linear&quot;,
               quantity: &quot;1779&quot;,
               share: 25,
+              simultaneousWorkers: &quot;1&quot;,
               monthlySource: false
             }, {
               name: &quot;Fixação Fundo PVC&quot;,
@@ -2156,6 +2161,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               driver: &quot;Objetos&quot;,
               quantity: &quot;560&quot;,
               share: 25,
+              simultaneousWorkers: &quot;1&quot;,
               monthlySource: false
             }, {
               name: &quot;Ponto energia&quot;,
@@ -2163,6 +2169,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               driver: &quot;Objetos&quot;,
               quantity: &quot;560&quot;,
               share: 25,
+              simultaneousWorkers: &quot;1&quot;,
               monthlySource: false
             }]
           }]
@@ -2211,6 +2218,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               if (process.name === &quot;Ponto energia&quot; &amp;&amp; driver === &quot;unidade&quot;) driver = &quot;Objetos&quot;;
               var processName = textValue(process.name, &quot;Processo &quot; + (processIndex + 1));
               var processQuantityValue = textValue(process.quantity, centerIndex === 0 &amp;&amp; processIndex === 0 ? &quot;21295&quot; : &quot;&quot;);
+              var maxConcurrentWorkers = Math.max(1, Math.floor(numberValue(center.employees) || 1));
               if (processName === &quot;Colagem de Acrílico Frontlight&quot; &amp;&amp; processQuantityValue === &quot;677&quot;) {
                 processQuantityValue = &quot;1779&quot;;
               }
@@ -2224,11 +2232,29 @@ html&gt;body{padding:0}&lt;/style&gt;
                 lockedMinutes: process.lockedMinutes != null &amp;&amp; Number.isFinite(Number(process.lockedMinutes))
                   ? Number(process.lockedMinutes)
                   : null,
+                simultaneousWorkers: String(Math.floor(boundedNumber(numberValue(process.simultaneousWorkers), 1, maxConcurrentWorkers, 1))),
                 monthlySource: process.monthlySource === true || (centerIndex === 0 &amp;&amp; processIndex === 0)
               };
             })
           };
           normalizeShares(result);
+          var previewLed = result.processes.find(function (process) { return process.name === &quot;Fixação dos módulos de LED&quot;; });
+          var previewAcrylic = result.processes.find(function (process) { return process.name === &quot;Colagem de Acrílico Frontlight&quot;; });
+          var previewPvc = result.processes.find(function (process) { return process.name === &quot;Fixação Fundo PVC&quot;; });
+          var previewEnergy = result.processes.find(function (process) { return process.name === &quot;Ponto energia&quot;; });
+          // Reset the exact temporary values used during the earlier browser preview.
+          if (centerIndex === 0 &amp;&amp; result.name === initial.centers[0].name &amp;&amp; result.processes.length === 4 &amp;&amp;
+              previewLed &amp;&amp; previewLed.locked &amp;&amp; Math.abs(Number(previewLed.lockedMinutes) - 2) &lt; 0.000001 &amp;&amp;
+              previewAcrylic &amp;&amp; !previewAcrylic.locked &amp;&amp; Math.abs(previewAcrylic.share - 11.64) &lt; 0.03 &amp;&amp;
+              previewPvc &amp;&amp; Math.abs(previewPvc.share - 7.57) &lt; 0.03 &amp;&amp;
+              previewEnergy &amp;&amp; Math.abs(previewEnergy.share - 7.57) &lt; 0.03) {
+            result.processes.forEach(function (process) {
+              process.share = 25;
+              process.locked = false;
+              process.lockedMinutes = null;
+              process.simultaneousWorkers = &quot;1&quot;;
+            });
+          }
           if (centerIndex === 0 &amp;&amp; result.name === initial.centers[0].name &amp;&amp;
               !result.processes.some(function (process) { return process.name === initial.centers[0].processes[1].name; })) {
             var acrylicProcess = initial.centers[0].processes[1];
@@ -2238,6 +2264,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               driver: acrylicProcess.driver,
               quantity: acrylicProcess.quantity,
               share: 50,
+              simultaneousWorkers: acrylicProcess.simultaneousWorkers,
               monthlySource: false
             });
             setShare(result, result.processes.length - 1, 50);
@@ -2251,6 +2278,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               driver: pvcProcess.driver,
               quantity: pvcProcess.quantity,
               share: 33.34,
+              simultaneousWorkers: pvcProcess.simultaneousWorkers,
               monthlySource: false
             });
             setShare(result, result.processes.length - 1, 33.34);
@@ -2265,6 +2293,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               driver: energyProcess.driver,
               quantity: energyProcess.quantity,
               share: 0,
+              simultaneousWorkers: energyProcess.simultaneousWorkers,
               monthlySource: false
             });
             setShare(result, energyIndex, 25);
@@ -2535,6 +2564,17 @@ html&gt;body{padding:0}&lt;/style&gt;
         }).join(&quot;&quot;);
       }
 
+      function renderWorkerOptions(selectedWorkers, employeeCount) {
+        var maxWorkers = Math.max(1, Math.floor(numberValue(employeeCount) || 1));
+        var selected = Math.floor(boundedNumber(numberValue(selectedWorkers), 1, maxWorkers, 1));
+        var options = [];
+        for (var workers = 1; workers &lt;= maxWorkers; workers += 1) {
+          options.push(&#x27;&lt;option value=&quot;&#x27; + workers + &#x27;&quot;&#x27; + (workers === selected ? &#x27; selected&#x27; : &#x27;&#x27;) + &#x27;&gt;&#x27; +
+            workers + (workers === 1 ? &#x27; pessoa&#x27; : &#x27; pessoas&#x27;) + &#x27;&lt;/option&gt;&#x27;);
+        }
+        return options.join(&quot;&quot;);
+      }
+
       function renderCenter(center, centerIndex) {
         var processesHtml = center.processes.map(function (process, processIndex) {
           var quantity = processQuantity(process);
@@ -2542,7 +2582,7 @@ html&gt;body{padding:0}&lt;/style&gt;
             &#x27;&lt;summary class=&quot;process-summary&quot;&gt;&#x27; +
               &#x27;&lt;span class=&quot;process-summary-title&quot; data-summary=&quot;name&quot;&gt;&#x27; + escapeHtml(process.name) + &#x27;&lt;/span&gt;&#x27; +
               &#x27;&lt;span class=&quot;process-summary-meta&quot;&gt;&lt;span data-summary=&quot;quantity&quot;&gt;&#x27; + formatNumber(quantity, 2) + &#x27;&lt;/span&gt; &lt;span data-summary=&quot;unit&quot;&gt;&#x27; + escapeHtml(process.driver || &quot;unidade&quot;) + &#x27;&lt;/span&gt;&lt;br&gt;&lt;span data-summary=&quot;share&quot;&gt;&#x27; + formatNumber(process.share, 1) + &#x27;% da capacidade&lt;/span&gt;&lt;/span&gt;&#x27; +
-              &#x27;&lt;span class=&quot;process-summary-estimate&quot;&gt;&lt;strong data-out=&quot;minutes&quot; aria-live=&quot;polite&quot;&gt;—&lt;/strong&gt;&lt;span&gt;min-pessoa / &lt;span data-out=&quot;unit&quot;&gt;&#x27; + escapeHtml(process.driver || &quot;unidade&quot;) + &#x27;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&#x27; +
+              &#x27;&lt;span class=&quot;process-summary-estimate&quot;&gt;&lt;strong data-out=&quot;minutes&quot; aria-live=&quot;polite&quot;&gt;—&lt;/strong&gt;&lt;span&gt;min-pessoa / &lt;span data-out=&quot;unit&quot;&gt;&#x27; + escapeHtml(process.driver || &quot;unidade&quot;) + &#x27;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;process-summary-clock&quot;&gt;&lt;span data-out=&quot;clock-minutes&quot;&gt;—&lt;/span&gt; min de relógio · &lt;span data-out=&quot;clock-workers-label&quot;&gt;1 pessoa na mesma unidade&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&#x27; +
               &#x27;&lt;span class=&quot;process-lock-state&quot; data-lock-state&gt;&#x27; + (process.locked ? &#x27;🔒 Travado&#x27; : &#x27;🔓 Flexível&#x27;) + &#x27;&lt;/span&gt;&#x27; +
             &#x27;&lt;/summary&gt;&#x27; +
             &#x27;&lt;div class=&quot;process-body&quot;&gt;&#x27; +
@@ -2563,6 +2603,10 @@ html&gt;body{padding:0}&lt;/style&gt;
                 &#x27;&lt;label class=&quot;form-label&quot;&gt;Volume no período&#x27; +
                   &#x27;&lt;input class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;any&quot; inputmode=&quot;decimal&quot; data-field=&quot;quantity&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; value=&quot;&#x27; + (Number.isFinite(quantity) ? String(quantity) : &quot;&quot;) + &#x27;&quot; placeholder=&quot;Quantidade&quot;&#x27; + (process.monthlySource ? &#x27; readonly aria-label=&quot;Volume do período somado da base mensal do MubiSys&quot;&#x27; : &#x27;&#x27;) + &#x27;&gt;&#x27; +
                 &#x27;&lt;/label&gt;&#x27; +
+                &#x27;&lt;label class=&quot;form-label worker-field&quot;&gt;Pessoas simultâneas nesta unidade&#x27; +
+                  &#x27;&lt;select class=&quot;form-control&quot; data-field=&quot;simultaneous-workers&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot;&gt;&#x27; + renderWorkerOptions(process.simultaneousWorkers, center.employees) + &#x27;&lt;/select&gt;&#x27; +
+                  &#x27;&lt;span class=&quot;text-small worker-help&quot;&gt;Escolha 2 somente se ambas trabalharem juntas no mesmo objeto.&lt;/span&gt;&#x27; +
+                &#x27;&lt;/label&gt;&#x27; +
                 &#x27;&lt;label class=&quot;form-label process-description&quot;&gt;Etapas incluídas neste processo&#x27; +
                   &#x27;&lt;textarea class=&quot;form-control&quot; rows=&quot;4&quot; data-field=&quot;description&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; aria-label=&quot;Etapas de &#x27; + escapeHtml(process.name) + &#x27;&quot;&gt;&#x27; + escapeHtml(process.description || &quot;&quot;) + &#x27;&lt;/textarea&gt;&#x27; +
                 &#x27;&lt;/label&gt;&#x27; +
@@ -2575,7 +2619,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               &#x27;&lt;/div&gt;&#x27; +
               &#x27;&lt;details class=&quot;calc-memory&quot;&gt;&#x27; +
                 &#x27;&lt;summary&gt;Memória de cálculo e custo&lt;/summary&gt;&#x27; +
-                &#x27;&lt;div class=&quot;memory-body&quot;&gt;&lt;p class=&quot;text-small memory-note&quot; data-memory-calculation&gt;&lt;/p&gt;&#x27; +
+                &#x27;&lt;div class=&quot;memory-body&quot;&gt;&lt;p class=&quot;text-small memory-note&quot; data-memory-calculation&gt;&lt;/p&gt;&lt;p class=&quot;text-small memory-note&quot; data-memory-clock&gt;&lt;/p&gt;&#x27; +
                   &#x27;&lt;div class=&quot;results&quot;&gt;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Custo atribuído no período&lt;/span&gt;&lt;strong data-out=&quot;cost&quot; aria-live=&quot;polite&quot;&gt;Pendente&lt;/strong&gt;&lt;/div&gt;&#x27; +
                     &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Capacidade do centro no período&lt;/span&gt;&lt;strong data-out=&quot;capacity&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&lt;/div&gt;&#x27; +
                 &#x27;&lt;/div&gt;&#x27; +
@@ -2731,6 +2775,10 @@ html&gt;body{padding:0}&lt;/style&gt;
             var minutes = process.locked &amp;&amp; Number.isFinite(Number(process.lockedMinutes))
               ? Number(process.lockedMinutes)
               : Number.isFinite(hours) &amp;&amp; quantity &gt; 0 ? hours * 60 / quantity : NaN;
+            var maxConcurrentWorkers = Math.max(1, Math.floor(numberValue(center.employees) || 1));
+            var concurrentWorkers = Math.floor(boundedNumber(numberValue(process.simultaneousWorkers), 1, maxConcurrentWorkers, 1));
+            process.simultaneousWorkers = String(concurrentWorkers);
+            var clockMinutes = Number.isFinite(minutes) &amp;&amp; concurrentWorkers &gt; 0 ? minutes / concurrentWorkers : NaN;
             var allocatedCost = Number.isFinite(periodCost) ? periodCost * process.share / 100 : NaN;
             var costPerUnit = Number.isFinite(allocatedCost) &amp;&amp; Number.isFinite(quantity) &amp;&amp; quantity &gt; 0
               ? allocatedCost / quantity
@@ -2746,6 +2794,10 @@ html&gt;body{padding:0}&lt;/style&gt;
             row.querySelector(&#x27;[data-summary=&quot;share&quot;]&#x27;).textContent = formatNumber(process.share, 1) + &quot;% da capacidade&quot;;
             row.querySelector(&#x27;[data-out=&quot;unit&quot;]&#x27;).textContent = process.driver || &quot;unidade&quot;;
             row.querySelector(&#x27;[data-out=&quot;minutes&quot;]&#x27;).textContent = Number.isFinite(minutes) ? formatNumber(minutes, 2) : &quot;—&quot;;
+            row.querySelector(&#x27;[data-out=&quot;clock-minutes&quot;]&#x27;).textContent = Number.isFinite(clockMinutes) ? formatNumber(clockMinutes, 2) : &quot;—&quot;;
+            row.querySelector(&#x27;[data-out=&quot;clock-workers-label&quot;]&#x27;).textContent = concurrentWorkers === 1
+              ? &quot;1 pessoa na mesma unidade&quot;
+              : concurrentWorkers + &quot; pessoas juntas na mesma unidade&quot;;
             row.querySelector(&#x27;[data-out=&quot;hours&quot;]&#x27;).textContent = Number.isFinite(hours) ? formatNumber(hours, 2) + &quot; h&quot; : &quot;—&quot;;
             row.querySelector(&#x27;[data-out=&quot;share&quot;]&#x27;).textContent = formatNumber(process.share, 2) + &quot;%&quot;;
             row.querySelector(&#x27;[data-out=&quot;ceiling&quot;]&#x27;).textContent = Number.isFinite(ceiling) ? formatNumber(ceiling, 2) + &quot; min&quot; : &quot;—&quot;;
@@ -2769,6 +2821,14 @@ html&gt;body{padding:0}&lt;/style&gt;
             row.querySelector(&#x27;[data-memory-calculation]&#x27;).textContent = process.locked
               ? &quot;Travado: &quot; + formatNumber(minutes, 4) + &quot; min-pessoa por &quot; + process.driver + &quot; × &quot; + formatNumber(quantity, 2) + &quot; &quot; + process.driver + &quot; = &quot; + formatNumber(minutes * quantity, 2) + &quot; min-pessoa alocados.&quot;
               : &quot;Estimativa = (capacidade útil de &quot; + formatNumber(capacityMinutes, 2) + &quot; min-pessoa × &quot; + formatNumber(process.share, 2) + &quot;% da capacidade) ÷ &quot; + formatNumber(quantity, 2) + &quot; &quot; + process.driver + &quot; = &quot; + formatNumber(minutes, 4) + &quot; min-pessoa por &quot; + process.driver + &quot;.&quot;;
+            row.querySelector(&#x27;[data-memory-clock]&#x27;).textContent = &quot;Cenário de relógio: &quot; + formatNumber(minutes, 4) + &quot; min-pessoa ÷ &quot; + concurrentWorkers +
+              &quot; pessoa(s) simultânea(s) na mesma unidade = &quot; + formatNumber(clockMinutes, 4) +
+              &quot; min de relógio teóricos. Esse cenário não muda o custo nem a parcela de capacidade.&quot;;
+            var workerSelect = row.querySelector(&#x27;[data-field=&quot;simultaneous-workers&quot;]&#x27;);
+            if (workerSelect.options.length !== maxConcurrentWorkers) {
+              workerSelect.innerHTML = renderWorkerOptions(process.simultaneousWorkers, center.employees);
+            }
+            workerSelect.value = process.simultaneousWorkers;
           });
           centerNode.querySelector(&quot;[data-center-hours]&quot;).textContent = Number.isFinite(capacityHours)
             ? formatNumber(capacityHours, 2) + &quot; h&quot;
@@ -2814,6 +2874,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           if (field === &quot;process-name&quot;) center.processes[processIndex].name = input.value;
           if (field === &quot;description&quot;) center.processes[processIndex].description = input.value;
           if (field === &quot;process-driver&quot;) center.processes[processIndex].driver = input.value;
+          if (field === &quot;simultaneous-workers&quot;) center.processes[processIndex].simultaneousWorkers = input.value;
           if (field === &quot;quantity&quot;) {
             center.processes[processIndex].quantity = input.value;
             rebalanceCenter(center);
@@ -2852,7 +2913,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           updateOutputs();
           return;
         }
-        if (input.matches(&#x27;[data-field=&quot;process-driver&quot;]&#x27;)) updateFromInput(input);
+        if (input.matches(&#x27;[data-field=&quot;process-driver&quot;], [data-field=&quot;simultaneous-workers&quot;]&#x27;)) updateFromInput(input);
       });
 
       root.addEventListener(&quot;click&quot;, function (event) {
@@ -2899,7 +2960,7 @@ html&gt;body{padding:0}&lt;/style&gt;
             employees: &quot;1&quot;,
             dedication: &quot;100&quot;,
             monthlyCost: &quot;&quot;,
-            processes: [{ name: &quot;Processo 1&quot;, driver: &quot;unidade&quot;, quantity: &quot;&quot;, share: 100, locked: false, lockedMinutes: null }]
+            processes: [{ name: &quot;Processo 1&quot;, driver: &quot;unidade&quot;, quantity: &quot;&quot;, share: 100, locked: false, lockedMinutes: null, simultaneousWorkers: &quot;1&quot; }]
           });
         } else if (action === &quot;remove-center&quot; &amp;&amp; centerIndex &gt; 0 &amp;&amp; state.centers.length &gt; 1) {
           state.centers.splice(centerIndex, 1);
@@ -2915,7 +2976,8 @@ html&gt;body{padding:0}&lt;/style&gt;
             quantity: &quot;&quot;,
             share: unlockedProcesses.length ? unlockedShare / unlockedProcesses.length : 0,
             locked: false,
-            lockedMinutes: null
+            lockedMinutes: null,
+            simultaneousWorkers: &quot;1&quot;
           });
         } else if (action === &quot;remove-process&quot; &amp;&amp; state.centers[centerIndex] &amp;&amp; state.centers[centerIndex].processes.length &gt; 1) {
           var selectedCenter = state.centers[centerIndex];
