@@ -104,10 +104,10 @@ vira "B") — reconhece que o encaixe é menos certo mesmo com bom porte/capital
 
 ## 4. Prompt de sistema (IA embutida — pronto, não acionado nesta entrega)
 
-Versão: `v1`. Para uso futuro via `server/_core/llm.ts` (OpenAI — LLM
-principal do produto, ver AGENTS.md) ou `server/integrations/anthropic-client.ts`
-(Anthropic, já usado para o chat do Painel Financeiro) — qualquer um dos dois
-já está integrado ao projeto; a escolha entre eles é decisão do usuário, não
+Versão: `v1`. Para uso futuro via `server/_core/llm.ts` (gateway de LLM —
+Vercel AI Gateway ou OpenRouter, ver `server/_core/llmGateway.ts`; o mesmo usado
+pelo chat do Painel Financeiro em `server/integrations/assistentes-ia.ts`).
+Até 02/12/2026 havia também um cliente direto da Anthropic; a escolha do modelo é decisão do usuário, não
 técnica. Entrada: o JSON já aprovado pela regra de rejeição
 automática, mais o resultado do scorer determinístico (nunca o JSON bruto
 sozinho — o modelo não deve recalcular o que o código já calculou).

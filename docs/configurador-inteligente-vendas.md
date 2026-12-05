@@ -211,7 +211,7 @@ Em 03/10/2026 foi iniciado o uso de IA nos dois fluxos comerciais:
   Alterar esses dados invalida a aprovação. Sugestões GPT expiram em vinte
   minutos. Preço abaixo do custo direto, custo zerado, custo de material ausente
   e subtotais inconsistentes são bloqueados.
-- A consulta ao GPT depende de `OPENAI_API_KEY` e da disponibilidade do modelo;
+- A consulta à IA depende de `LLM_API_KEY` (gateway de LLM) e da disponibilidade do modelo;
   sem a IA, o fluxo ainda permite aprovar humanamente o preço calculado.
 - O servidor verifica a consistência aritmética dos dados enviados pelo
   navegador e impede a alteração do preço depois da aprovação. A validação

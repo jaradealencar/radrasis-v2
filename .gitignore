@@ -112,8 +112,6 @@ temp/
 # Webdev artifacts (checkpoint zips, migrations, etc.)
 .webdev/
 
-# Manus version file (auto-generated, not part of source)
-client/public/__manus__/version.json
 .project-config.json
 
 # Database dumps (contain production data, never commit)
@@ -129,3 +127,8 @@ scripts/_orcamentos-raw/
 .env*
 playwright-report/
 test-results/
+
+# Atalhos (junctions) das skills do kit-ui; os arquivos versionados ficam em .agents/skills
+.claude/skills/ui-ux-pro-max
+.claude/skills/frontend-design-review
+.claude/skills/kit-ui-*

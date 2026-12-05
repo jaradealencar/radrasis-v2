@@ -65,17 +65,17 @@ describe("referências adicionais da mesma logo", () => {
 });
 
 describe("generateImageEdit com imagens extras", () => {
-  const chaveOriginal = process.env.OPENAI_API_KEY;
+  const chaveOriginal = process.env.LLM_API_KEY;
 
   beforeEach(() => {
     vi.resetModules();
-    process.env.OPENAI_API_KEY = "sk-teste-sem-rede";
+    process.env.LLM_API_KEY = "vck_teste-sem-rede";
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    if (chaveOriginal === undefined) delete process.env.OPENAI_API_KEY;
-    else process.env.OPENAI_API_KEY = chaveOriginal;
+    if (chaveOriginal === undefined) delete process.env.LLM_API_KEY;
+    else process.env.LLM_API_KEY = chaveOriginal;
   });
 
   it("envia a principal primeiro e as referências depois, todas em image[]", async () => {

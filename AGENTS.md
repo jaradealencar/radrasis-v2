@@ -89,7 +89,7 @@ Os builds completos (`yarn build` e `yarn build:vercel`) gravam
 `dist/public/build-info.json` com o SHA completo do commit de origem e o estado
 da árvore-fonte (`clean`, `dirty` ou `unknown`), e registram ambos no log do
 build. Na Vercel usam `VERCEL_GIT_COMMIT_SHA`; no GitHub
-Actions usam `GITHUB_SHA`; localmente usam `git rev-parse HEAD`. O arquivo não
+Actions usam `GITHUB_SHA`; no Coolify usam `SOURCE_COMMIT`; localmente usam `git rev-parse HEAD`. O arquivo não
 contém variáveis de ambiente nem credenciais.
 
 **Yarn (classic, 1.x)** — não use `npm install` nem `pnpm`. O projeto foi
@@ -1322,7 +1322,7 @@ crédito: separa o fundo, agrupa cores (k-means), traça cada cor com marching s
 do Vectorizer.AI). Testado no Node (`server/__tests__/cpq-vetorizador-local.test.ts`) e num Edge real (IoU ≈ 98%).
 Fundo = tudo que é transparente ou perto da cor mais comum da borda, inclusive miolos de letras (viram vazados).
 (2) **GPT escreve o SVG**: `POST /api/letra-caixa/vetorizacao-gpt` (`server/services/cpqPlanoBArte.ts`, modelo
-`gpt-5.5` ou `CPQ_GPT_SVG_MODEL`, saída JSON estrita de camadas `{cor, d}`; só comandos M L H V C S Q T Z fechados,
+de `LLM_MODEL` pelo gateway de LLM — o teste abaixo foi com `gpt-5.5` direto na OpenAI —, saída JSON estrita de camadas `{cor, d}`; só comandos M L H V C S Q T Z fechados,
 sem outros elementos). **Testado com a API real em 05/10/2026** (logo sintético de 2 cores): `gpt-5.5` fez 95% de
 coincidência de silhueta em 45 s; o `gpt-5` fez só 21% em 160 s (letras deformadas) — por isso o padrão é o 5.5.
 Continua aproximado: o SVG passa pela validação de silhueta e pela conferência do vendedor. (3) **Limpar fundo com
@@ -1430,3 +1430,9 @@ As ordens de compra salvas permitem abrir/editar itens e dados comerciais, baixa
 Na análise de cotações em PDF, a simulação apresenta lado a lado o preço puro original e o final por unidade, além dos totais puros/finais por item em destaque. O final usa ICMS de 10% sobre mercadoria + frete, como na auditoria de NF. Frete R$/kg usa o peso total explícito no documento ou a soma dos pesos totais extraídos por item; também aceita soma de quantidades quando todos os itens estão em KG ou peso manual. Sem peso o total final fica pendente e a ordem não pode ser gerada.
 
 As alíquotas/valores de ICMS e IPI destacados no orçamento do fornecedor e os pesos unitário/total por produto são salvos por item e copiados para a ordem e seu PDF. A extração preserva as coordenadas do texto para associar números às colunas corretas. Quando o PDF informa o total exato da linha após impostos, a ordem usa esse total; se apenas uma espécie de imposto for destacada, só ela é registrada. ICMS identificado apenas por alíquota não é somado novamente ao preço unitário; a simulação interna de 10% continua separada. Ver `docs/compras-cotacoes-ordens.md` e migrations `0154_compras_impostos_fornecedor` e `0155_compras_cotacao_peso_item`.
+
+## Modelo dos subagentes Codex (regra inviolável do autor, 2026-12-05)
+
+- Todo subagente Codex sobe com o modelo `gpt-6-luna` no esforço `max`. Passe sempre o modelo e o esforço na chamada: `codex exec -m gpt-6-luna -c model_reasoning_effort="max" ...`.
+- Nunca dependa do modelo padrão do `~/.codex/config.toml`.
+- Use outro modelo só quando o autor pedir de forma explícita naquela tarefa.

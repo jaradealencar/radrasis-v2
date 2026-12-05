@@ -137,7 +137,7 @@ export default function QualificacaoLeadsCnpj() {
             </div>
           )}
           {resultado.resultado.aprovado && !resultado.resumoIa && (
-            <p className="text-[11px] text-slate-400">Resumo de IA indisponível (verifique a configuração de OPENAI_API_KEY no servidor).</p>
+            <p className="text-[11px] text-slate-400">Resumo de IA indisponível (verifique a configuração de LLM_API_KEY no servidor).</p>
           )}
 
           {resultado.dados.QSA?.length > 0 && (

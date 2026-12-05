@@ -124,7 +124,7 @@ export const radarMercadoRouter = router({
       throw new Error("Radar sem busca configurada — falta SERPAPI_KEY no servidor (ver .env.example).");
     }
     if (provedoresDisponiveis().length === 0) {
-      throw new Error("Nenhuma chave de IA configurada no servidor (GEMINI_API_KEY, ANTHROPIC_API_KEY ou OPENAI_API_KEY) — a extração de sinais depende de uma delas.");
+      throw new Error("Nenhuma chave de IA configurada no servidor (GEMINI_API_KEY ou LLM_API_KEY) — a extração de sinais depende de uma delas.");
     }
     const config = parseConfig(await carregarConfig(db));
 

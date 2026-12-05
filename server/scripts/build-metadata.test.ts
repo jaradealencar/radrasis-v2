@@ -36,6 +36,10 @@ describe("build artifact metadata", () => {
     expect(metadata).toEqual({ sourceCommit: validSha, sourceTreeState: "unknown" });
   });
 
+  it("uses the Coolify SOURCE_COMMIT when no other SHA is configured", () => {
+    expect(resolveBuildCommitSha({ SOURCE_COMMIT: "d".repeat(40) }, () => undefined)).toBe("d".repeat(40));
+  });
+
   it("uses the GitHub SHA in CI and rejects a malformed configured SHA", () => {
     expect(resolveBuildCommitSha({ GITHUB_SHA: "b".repeat(40) }, () => undefined)).toBe("b".repeat(40));
     expect(() => resolveBuildCommitSha({ VERCEL_GIT_COMMIT_SHA: "short" }, () => validSha)).toThrow(

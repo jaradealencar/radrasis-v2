@@ -1,21 +1,19 @@
 /**
  * Extração estruturada de sinais de mercado (Radar de Mercado) com fallback entre
  * provedores — mesmo princípio do Consultor da Meta (server/services/consultorLlm.ts):
- * tenta Gemini → Claude → OpenAI, na ordem dos que tiverem chave configurada, e cai
+ * tenta Gemini → gateway de LLM, na ordem dos que tiverem chave configurada, e cai
  * para o próximo quando um falha (sem crédito, limite gratuito, chave ausente...).
  *
  * Diferente do Consultor da Meta (conversa em texto livre), aqui a resposta precisa
  * ser um JSON estruturado fixo. Em vez de reimplementar formatos nativos de saída
  * estruturada por provedor (json_schema da OpenAI, responseSchema do Gemini, tool
- * use do Claude — cada um com regras diferentes), o prompt pede JSON puro nos três
+ * use do Claude — cada um com regras diferentes), o prompt pede JSON puro nos
  * casos e o parse é único; mais simples de manter, ao custo de não ter validação
  * forte de schema nos provedores que não são a OpenAI.
  */
 
-import Anthropic from "@anthropic-ai/sdk";
 import { ENV } from "../_core/env";
 import { invokeLLM } from "../_core/llm";
-import { extrairTextoClaude } from "./iaEconomia";
 import { provedoresDisponiveis, motivoAmigavel, ErroIA, type Provedor } from "./consultorLlm";
 
 export interface ItemBuscaMercado {
@@ -87,19 +85,7 @@ async function chamarGemini(item: ItemBuscaMercado, termo: string): Promise<Sina
   return extrairJson(texto);
 }
 
-async function chamarClaude(item: ItemBuscaMercado, termo: string): Promise<SinalExtraido> {
-  const client = new Anthropic({ apiKey: ENV.anthropicApiKey });
-  const r = await client.messages.create({
-    model: ENV.consultorModeloAnthropic,
-    max_tokens: 500,
-    thinking: { type: "disabled" },
-    system: SYSTEM_PROMPT,
-    messages: [{ role: "user", content: montarPergunta(item, termo) }],
-  });
-  return extrairJson(extrairTextoClaude(r));
-}
-
-async function chamarOpenAI(item: ItemBuscaMercado, termo: string): Promise<SinalExtraido> {
+async function chamarGateway(item: ItemBuscaMercado, termo: string): Promise<SinalExtraido> {
   const resp = await invokeLLM({
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
@@ -129,14 +115,13 @@ async function chamarOpenAI(item: ItemBuscaMercado, termo: string): Promise<Sina
   });
   const conteudo = resp.choices?.[0]?.message?.content;
   const texto = typeof conteudo === "string" ? conteudo : "";
-  if (!texto) throw new Error("OpenAI não retornou texto");
+  if (!texto) throw new Error("A IA não retornou texto");
   return extrairJson(texto);
 }
 
 const CHAMADAS: Record<Provedor, (item: ItemBuscaMercado, termo: string) => Promise<SinalExtraido>> = {
   gemini: chamarGemini,
-  anthropic: chamarClaude,
-  openai: chamarOpenAI,
+  gateway: chamarGateway,
 };
 
 /** Tenta extrair o sinal com cada provedor configurado, na ordem de provedoresDisponiveis(),
@@ -144,7 +129,7 @@ const CHAMADAS: Record<Provedor, (item: ItemBuscaMercado, termo: string) => Prom
 export async function extrairSinalMercado(item: ItemBuscaMercado, termo: string): Promise<SinalExtraido> {
   const provedores = provedoresDisponiveis();
   if (provedores.length === 0) {
-    throw new ErroIA("SEM_PROVEDOR", "Nenhuma chave de IA configurada no servidor (GEMINI_API_KEY, ANTHROPIC_API_KEY ou OPENAI_API_KEY).");
+    throw new ErroIA("SEM_PROVEDOR", "Nenhuma chave de IA configurada no servidor (GEMINI_API_KEY ou LLM_API_KEY).");
   }
   const falhas: string[] = [];
   for (const provedor of provedores) {

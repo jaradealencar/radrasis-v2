@@ -52,6 +52,8 @@ export function resolveBuildCommitSha(
     environment.VERCEL_GIT_COMMIT_SHA,
     environment.GITHUB_SHA,
     environment.GIT_COMMIT_SHA,
+    // Coolify injeta o SHA aqui quando "Include Source Commit in Build" está ligado.
+    environment.SOURCE_COMMIT,
   ].find(value => value?.trim());
   const commitSha = (configuredSha ?? readGitSha())?.trim();
 

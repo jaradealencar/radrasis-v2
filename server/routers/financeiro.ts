@@ -4,7 +4,7 @@ import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { getDb, insertAuditLogCustoMarketing, listAuditLogsCustoMarketing } from "../db/db";
 import { financeiroMensal, custoMarketing, custoMarketingItens, custosFixos, dividasParcelamentos, dreMensal, historicoOs } from "../../drizzle/schema";
 import { eq, and } from "drizzle-orm";
-import { perguntarSobreFinanceiro, type MensagemChat } from "../integrations/anthropic-client";
+import { perguntarSobreFinanceiro, type MensagemChat } from "../integrations/assistentes-ia";
 import { criarLimitador, mensagemLimiteAtingido } from "../services/iaEconomia";
 import { isOsNormalDb } from "./performanceComercial";
 import { TRPCError } from "@trpc/server";
@@ -981,7 +981,7 @@ export const financeiroRouter = router({
     .input(z.object({
       pergunta: z.string().trim().min(1).max(1500),
       // A tela manda a conversa inteira e as respostas do Claude passam de 8 mil caracteres: os limites daqui
-      // só barram abuso; quem enxuga a conversa (últimas 6 mensagens) é o limitarHistorico, no anthropic-client.
+      // só barram abuso; quem enxuga a conversa (últimas 6 mensagens) é o limitarHistorico, no assistentes-ia.
       historico: z.array(z.object({
         role: z.enum(["user", "assistant"]),
         texto: z.string().max(30000),

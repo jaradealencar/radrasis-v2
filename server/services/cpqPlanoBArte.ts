@@ -91,9 +91,6 @@ export async function vetorizarComGpt(params: {
   imagem.image_url.detail = "high";
   const limite = params.maxCores ? ` Use no máximo ${Math.round(params.maxCores)} cores.` : "";
   const resposta = await invokeLLM({
-    // Teste real (05/10/2026, logo de 2 cores): gpt-5 → 21% de coincidência em 160 s; gpt-5.5 → 95% em 45 s.
-    model: process.env.CPQ_GPT_SVG_MODEL?.trim() || "gpt-5.5",
-    reasoningEffort: "medium",
     maxCompletionTokens: 40_000,
     messages: [
       { role: "system", content: INSTRUCOES_SVG },
@@ -111,7 +108,7 @@ export const PROMPT_LIMPAR_FUNDO = [
   "Entregue a arte em cores chapadas, sem degradês, com bordas nítidas, sobre fundo branco liso (#FFFFFF), sem borda nem moldura.",
 ].join("\n");
 
-/** Devolve o PNG limpo (arte sobre branco liso). A chamada consome créditos da API de imagens da OpenAI. */
+/** Devolve o PNG limpo (arte sobre branco liso). A chamada consome créditos do gateway de LLM (LLM_IMAGE_MODEL). */
 export async function limparFundoComGpt(params: { imageBuffer: Buffer; mimeType: "image/png" | "image/jpeg" }): Promise<Buffer> {
   const { buffer } = await generateImageEdit({
     imageBuffer: params.imageBuffer,
@@ -120,8 +117,6 @@ export async function limparFundoComGpt(params: { imageBuffer: Buffer; mimeType:
     prompt: PROMPT_LIMPAR_FUNDO,
     background: "opaque",
     // Sem inputFidelity: o gpt-image-2.5-sunburst recusa o parâmetro (verificado com a API real em 05/10/2026).
-    model: "gpt-image-2.5-sunburst",
-    quality: "high",
     size: "auto",
   });
   return buffer;

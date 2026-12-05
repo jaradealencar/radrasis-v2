@@ -1,35 +1,32 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
-  extrairTextoClaude, limitarHistorico, mensagemLimiteAtingido, NOTA_RESPOSTA_CORTADA, MAX_MENSAGENS_HISTORICO,
+  extrairTextoChat, limitarHistorico, mensagemLimiteAtingido, NOTA_RESPOSTA_CORTADA, MAX_MENSAGENS_HISTORICO,
 } from "../services/iaEconomia";
-import { perguntarSobreClientes, perguntarSobreFinanceiro } from "../integrations/anthropic-client";
+import { perguntarSobreClientes, perguntarSobreFinanceiro } from "../integrations/assistentes-ia";
 import {
   resumirRfmParaAssistente, montarContextoAssistenteClientes, type RfmCliente, type VisaoGeralClientes,
 } from "../services/inteligenciaClientes";
-import { ENV } from "../_core/env";
 
-// O SDK da Anthropic é trocado por um falso: os testes conferem o que seria enviado, sem gastar nada.
-const { criarMensagem } = vi.hoisted(() => ({ criarMensagem: vi.fn() }));
-vi.mock("@anthropic-ai/sdk", () => ({
-  default: class { messages = { create: criarMensagem }; },
-}));
+// A chamada ao gateway de LLM é trocada por uma falsa: os testes conferem o que seria enviado, sem gastar nada.
+const { invocarGateway } = vi.hoisted(() => ({ invocarGateway: vi.fn() }));
+vi.mock("../_core/llm", () => ({ invokeLLM: invocarGateway }));
 
-describe("extrairTextoClaude", () => {
-  it("junta os blocos de texto e deixa o raciocínio de fora", () => {
-    expect(extrairTextoClaude({
-      content: [{ type: "thinking" }, { type: "text", text: " a " }, { type: "text", text: "b" }],
-      stop_reason: "end_turn",
-    })).toBe("a \nb");
+const respostaChat = (content: unknown, finish_reason: string | null = "stop") => ({ model: "openai/modelo-teste", choices: [{ message: { content }, finish_reason }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
+
+describe("extrairTextoChat", () => {
+  it("lê o texto (string ou partes de texto) e tira os espaços das pontas", () => {
+    expect(extrairTextoChat(respostaChat(" a "))).toBe("a");
+    expect(extrairTextoChat(respostaChat([{ type: "text", text: "a" }, { type: "image_url" }, { type: "text", text: "b" }]))).toBe("a\nb");
   });
 
   it("sem texto nenhum lança erro dizendo o motivo", () => {
-    expect(() => extrairTextoClaude({ content: [{ type: "thinking" }], stop_reason: "max_tokens" })).toThrow("Claude não retornou texto (stop_reason=max_tokens)");
-    expect(() => extrairTextoClaude({ content: [], stop_reason: null })).toThrow(/stop_reason=null/);
+    expect(() => extrairTextoChat(respostaChat("", "length"))).toThrow("A IA não retornou texto (finish_reason=length)");
+    expect(() => extrairTextoChat({ choices: [] })).toThrow(/finish_reason=null/);
   });
 
   it("avisa que a resposta foi cortada quando bateu no teto de tokens", () => {
-    expect(extrairTextoClaude({ content: [{ type: "text", text: "meio" }], stop_reason: "max_tokens" })).toBe(`meio${NOTA_RESPOSTA_CORTADA}`);
-    expect(extrairTextoClaude({ content: [{ type: "text", text: "inteiro" }], stop_reason: "end_turn" })).toBe("inteiro");
+    expect(extrairTextoChat(respostaChat("meio", "length"))).toBe(`meio${NOTA_RESPOSTA_CORTADA}`);
+    expect(extrairTextoChat(respostaChat("inteiro"))).toBe("inteiro");
   });
 });
 
@@ -41,66 +38,42 @@ describe("mensagemLimiteAtingido", () => {
 });
 
 describe("chats analíticos (Assistente de Clientes e Painel Financeiro)", () => {
-  const original = { chave: ENV.anthropicApiKey, modelo: ENV.assistentesModeloAnthropic, esforco: ENV.assistentesEsforcoAnthropic };
   beforeEach(() => {
-    ENV.anthropicApiKey = "chave-de-teste";
-    ENV.assistentesModeloAnthropic = "modelo-teste";
-    ENV.assistentesEsforcoAnthropic = "";
-    criarMensagem.mockReset();
-    criarMensagem.mockResolvedValue({ content: [{ type: "text", text: "resposta" }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } });
+    invocarGateway.mockReset();
+    invocarGateway.mockResolvedValue(respostaChat("resposta"));
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
-  afterEach(() => {
-    ENV.anthropicApiKey = original.chave; ENV.assistentesModeloAnthropic = original.modelo; ENV.assistentesEsforcoAnthropic = original.esforco;
-    vi.restoreAllMocks();
-  });
+  afterEach(() => vi.restoreAllMocks());
 
-  it("economia: o ponto de cache fica no bloco de DADOS (o grande), não no prompt curto", async () => {
+  it("economia: prompt e DADOS vão primeiro, iguais entre perguntas, para o cache de prompt valer", async () => {
     expect(await perguntarSobreClientes("PROMPT", "DADOS GRANDES", "pergunta?")).toBe("resposta");
-    const envio = criarMensagem.mock.calls[0][0];
-    expect(envio.model).toBe("modelo-teste");
-    expect(envio.system).toEqual([
-      { type: "text", text: "PROMPT" },
-      { type: "text", text: "DADOS GRANDES", cache_control: { type: "ephemeral" } },
+    const envio = invocarGateway.mock.calls[0][0];
+    expect(envio.messages).toEqual([
+      { role: "system", content: "PROMPT" },
+      { role: "system", content: "DADOS GRANDES" },
+      { role: "user", content: "pergunta?" },
     ]);
-    expect(envio.messages).toEqual([{ role: "user", content: "pergunta?" }]);
+    // Modelo e esforço vêm das variáveis de ambiente (LLM_MODEL, LLM_REASONING_EFFORT), não do código.
+    expect(envio.model).toBeUndefined();
+    expect(envio.reasoningEffort).toBeUndefined();
   });
 
   it("economia: só as últimas mensagens da conversa seguem junto com a pergunta", async () => {
     const conversa = Array.from({ length: 20 }, (_, i) => ({ role: (i % 2 === 0 ? "user" : "assistant") as "user" | "assistant", texto: `m${i}` }));
     await perguntarSobreFinanceiro("DADOS", conversa, "nova pergunta");
-    const { messages } = criarMensagem.mock.calls[0][0];
-    expect(messages.length).toBeLessThanOrEqual(MAX_MENSAGENS_HISTORICO + 1);
-    expect(messages[0].role).toBe("user");
-    expect(messages[messages.length - 1]).toEqual({ role: "user", content: "nova pergunta" });
-    expect(messages[messages.length - 2].content).toBe("m19");
-  });
-
-  it("economia: o esforço de raciocínio padrão é médio; a configuração muda e valor inválido volta ao padrão", async () => {
-    await perguntarSobreClientes("P", "D", "q");
-    expect(criarMensagem.mock.calls[0][0].output_config).toEqual({ effort: "medium" });
-
-    ENV.assistentesEsforcoAnthropic = "high";
-    await perguntarSobreClientes("P", "D", "q");
-    expect(criarMensagem.mock.calls[1][0].output_config).toEqual({ effort: "high" });
-
-    ENV.assistentesEsforcoAnthropic = "qualquer-coisa";
-    await perguntarSobreClientes("P", "D", "q");
-    expect(criarMensagem.mock.calls[2][0].output_config).toEqual({ effort: "medium" });
+    const conversaEnviada = invocarGateway.mock.calls[0][0].messages.slice(2);
+    expect(conversaEnviada.length).toBeLessThanOrEqual(MAX_MENSAGENS_HISTORICO + 1);
+    expect(conversaEnviada[0].role).toBe("user");
+    expect(conversaEnviada[conversaEnviada.length - 1]).toEqual({ role: "user", content: "nova pergunta" });
+    expect(conversaEnviada[conversaEnviada.length - 2].content).toBe("m19");
   });
 
   it("registra o uso no log e falha com o motivo quando a resposta vem vazia", async () => {
     await perguntarSobreClientes("P", "D", "q");
-    expect(String((console.log as ReturnType<typeof vi.fn>).mock.calls[0][0])).toMatch(/\[ia:clientes\] modelo=modelo-teste esforco=medium uso=\{.*\} stop=end_turn ms=\d+/);
+    expect(String((console.log as ReturnType<typeof vi.fn>).mock.calls[0][0])).toMatch(/\[ia:clientes\] modelo=openai\/modelo-teste esforco=\S+ uso=\{.*\} stop=stop ms=\d+/);
 
-    criarMensagem.mockResolvedValue({ content: [{ type: "thinking" }], stop_reason: "max_tokens", usage: {} });
-    await expect(perguntarSobreFinanceiro("D", [], "q")).rejects.toThrow(/stop_reason=max_tokens/);
-  });
-
-  it("sem chave configurada avisa em vez de chamar a API", async () => {
-    ENV.anthropicApiKey = "";
-    await expect(perguntarSobreClientes("P", "D", "q")).rejects.toThrow(/ANTHROPIC_API_KEY não configurada/);
-    expect(criarMensagem).not.toHaveBeenCalled();
+    invocarGateway.mockResolvedValue(respostaChat("", "length"));
+    await expect(perguntarSobreFinanceiro("D", [], "q")).rejects.toThrow(/finish_reason=length/);
   });
 });
 
