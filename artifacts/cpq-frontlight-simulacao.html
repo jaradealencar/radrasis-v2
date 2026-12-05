@@ -114,6 +114,18 @@
 #cpq-pricing-guide .backlog-card ul{padding-left:20px;margin:8px 0}
 #cpq-pricing-guide .backlog-card li{margin:7px 0}
 #cpq-pricing-guide .backlog-note{background:#f7f8fa;border:1px solid #e2e8f0;border-radius:8px;padding:11px 13px;color:#475569}
+#cpq-pricing-guide .artifact-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 14px;border-bottom:1px solid #dbe3ef}
+#cpq-pricing-guide .artifact-tab{appearance:none;border:1px solid #dbe3ef;border-bottom:0;border-radius:8px 8px 0 0;background:#f7f9fc;color:#475569;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+#cpq-pricing-guide .artifact-tab[aria-selected="true"]{background:#3159b8;border-color:#3159b8;color:#fff}
+#cpq-pricing-guide .artifact-tab:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+#cpq-pricing-guide .artifact-panel[hidden]{display:none!important}
+#cpq-pricing-guide .quote-flow{margin:12px 0;padding:14px;border:1px solid #dbe3ef;border-radius:10px;background:#f8fafc}
+#cpq-pricing-guide .quote-flow strong{color:#1e40af}
+#cpq-pricing-guide .response-list{display:flex;flex-wrap:wrap;gap:7px;margin:9px 0}
+#cpq-pricing-guide .response-pill{display:inline-block;padding:6px 10px;border-radius:999px;background:#eef4ff;border:1px solid #d7e3f8;color:#244d8f;font-size:13px;font-weight:700}
+#cpq-pricing-guide .gate-list{counter-reset:reason;list-style:none;padding:0!important}
+#cpq-pricing-guide .gate-list li{counter-increment:reason;display:flex;gap:8px;align-items:flex-start}
+#cpq-pricing-guide .gate-list li::before{content:counter(reason);flex:0 0 23px;height:23px;border-radius:50%;background:#e9eef8;color:#3159b8;text-align:center;font-weight:700;line-height:23px}
 
 </style>
 <div class="sheet">
@@ -122,6 +134,13 @@
     <h1>Como um pedido vira preço</h1>
     <p class="intro">Para fazer o preço, some o material, o trabalho e a embalagem. Depois reserve, dentro do valor da venda, uma parte para a administração, os impostos, a comissão e o lucro escolhido.</p>
   </header>
+
+  <div class="artifact-tabs" role="tablist" aria-label="Abas do guia CPQ">
+    <button class="artifact-tab" id="tab-pricing" type="button" role="tab" aria-selected="true" aria-controls="pricing-panel" tabindex="0">Precificação</button>
+    <button class="artifact-tab" id="tab-backlog" type="button" role="tab" aria-selected="false" aria-controls="backlog-panel" tabindex="-1">Backlog futuro</button>
+  </div>
+
+  <div class="artifact-panel" id="pricing-panel" role="tabpanel" aria-labelledby="tab-pricing" tabindex="0">
 
   <div class="metrics" aria-label="Dados usados na simulação">
     <div class="metric"><strong>R$ 220.000/mês</strong><span>custos fixos totais informados</span></div>
@@ -401,8 +420,11 @@
     </details>
   </section>
 
+  </div>
+
+  <div class="artifact-panel" id="backlog-panel" role="tabpanel" aria-labelledby="tab-backlog" tabindex="0" hidden>
   <section class="section" aria-labelledby="backlog-title">
-    <h2 id="backlog-title">10. Backlog futuro: painel de produtos e portal do cliente</h2>
+    <h2 id="backlog-title">Backlog futuro: produtos, clientes e revenda</h2>
     <p class="backlog-note"><strong>Planejado para uma etapa futura.</strong> São ideias de produto para depois da estrutura básica de precificação; ainda não estão implementadas.</p>
     <div class="backlog-grid">
       <article class="backlog-card">
@@ -419,13 +441,54 @@
       <article class="backlog-card">
         <span class="backlog-label">BACKLOG · AUTOATENDIMENTO</span>
         <h3>Portal do cliente com CPQ autônomo</h3>
-        <p>O cliente entra com login para acompanhar as próprias cotações e pedidos: em andamento, concluídos e seus próximos passos.</p>
+        <p>O parceiro entra com login para acompanhar as próprias cotações e pedidos: em andamento, concluídos e seus próximos passos.</p>
         <ul>
-          <li>A empresa pode convidar o cliente; ou ele pode pedir cadastro, que a empresa confirma antes de liberar os dados.</li>
+          <li>O perfil usa CNPJ e endereço do cadastro da empresa. O parceiro também pode enviar a própria logo.</li>
+          <li>A Radra pode convidar o parceiro; ou ele pode pedir cadastro, que a empresa confirma antes de liberar os dados.</li>
+          <li>Duas listas separadas: <strong>cotações feitas pela Radra</strong> e <strong>cotações feitas por mim</strong>.</li>
           <li>Para cotar: enviar a arte, conferir o vetor, aprovar desenho e medidas, escolher perfil, fixação e kits disponíveis e receber o preço de venda.</li>
           <li>O cliente vê o produto, suas escolhas e o preço final. A composição interna, quantidades de LED e fonte, custos, tempos, taxas e lucro ficam ocultos.</li>
         </ul>
         <p class="small">Botões simples: <strong>“Preciso de ajuda com esta cotação”</strong> e <strong>“Quero falar com um vendedor”</strong>.</p>
+      </article>
+    </div>
+
+    <div class="backlog-grid">
+      <article class="backlog-card">
+        <span class="backlog-label">BACKLOG · MARKUP E PROPOSTA</span>
+        <h3>Montar uma proposta com a marca do parceiro</h3>
+        <p>O parceiro recebe o preço da Radra e pode aplicar um markup para formar o preço que vai cobrar do próprio cliente.</p>
+        <div class="equation">Preço ao cliente final = preço da Radra × (1 + markup)<small>Exemplo: preço da Radra de R$ 1.000 + markup de 100% = proposta de R$ 2.000.</small></div>
+        <p>Ele pode gerar um PDF ou um link com a logo e os dados comerciais do perfil dele. A proposta do cliente final mostra o produto escolhido e o preço de revenda, sem revelar a composição ou os custos da Radra.</p>
+        <p class="small">O link interativo preserva a animação do letreiro. O PDF pode mostrar uma imagem do letreiro e um QR code/link para abrir a animação.</p>
+      </article>
+      <article class="backlog-card">
+        <span class="backlog-label">BACKLOG · RESPOSTA DO CLIENTE FINAL</span>
+        <h3>Acompanhar cada proposta enviada</h3>
+        <p>Na lista de propostas do parceiro, mostrar visualizações do link e as respostas que o cliente final escolheu.</p>
+        <div class="response-list" aria-label="Respostas do cliente final">
+          <span class="response-pill">Aprovado</span><span class="response-pill">Estou analisando</span><span class="response-pill">Deixar para depois</span><span class="response-pill">Falar com vendedor</span>
+        </div>
+        <p class="small">Guardar a data e a hora de cada visualização e resposta. Isso dá um sinal da negociação; abrir o link sozinho não significa que a venda foi aceita.</p>
+      </article>
+      <article class="backlog-card">
+        <span class="backlog-label">BACKLOG · PEDIDOS DA RADRA</span>
+        <h3>Aprovar uma cotação feita pela equipe</h3>
+        <p>Na lista <strong>“Feitas pela Radra”</strong>, o parceiro pode aprovar a proposta dentro do portal. A aprovação aparece no painel comercial, na lista <strong>“Pedidos aprovados”</strong>, ligada ao parceiro e à cotação certa.</p>
+        <p class="small">Cotações que o parceiro cria para os próprios clientes ficam em outra lista e não se confundem com pedidos feitos à Radra.</p>
+      </article>
+      <article class="backlog-card">
+        <span class="backlog-label">BACKLOG · RETORNO COMERCIAL</span>
+        <h3>Registrar o que aconteceu com as propostas</h3>
+        <p>Antes de começar outra cotação autônoma, o parceiro informa o status das propostas anteriores que ainda não tiveram resposta registrada.</p>
+        <ol class="gate-list">
+          <li>Aguardando retorno do cliente.</li>
+          <li>Decidi produzir por aqui.</li>
+          <li>Estou procurando outros fornecedores.</li>
+          <li>Proposta recusada.</li>
+          <li>Demanda encerrada ou adiada.</li>
+        </ol>
+        <p class="small">“Aguardando retorno” registra a situação e mantém a proposta aberta. Cada resposta vai para um painel do time comercial com o cliente, a cotação e o motivo, para complementar o CRM.</p>
       </article>
     </div>
     <details class="developer-rules">
@@ -436,16 +499,47 @@
         <li>Separar valor vendido de lucro. Exibir margem/contribuição como estimada ou realizada conforme a qualidade dos custos e do vínculo financeiro.</li>
         <li>No portal, cada login só acessa os clientes, cotações, arquivos e pedidos ligados à sua conta. Cadastro iniciado pelo cliente exige confirmação da empresa.</li>
         <li>Calcular o preço no servidor. Não enviar ao navegador do cliente a lista interna de materiais e quantidades, custo, tempo de processo, taxa administrativa, margem ou lucro.</li>
+        <li>O markup pertence ao parceiro e se aplica ao preço de revenda da Radra. Separe esse markup da margem de lucro da Radra; o PDF/link enviado ao cliente final mostra só o preço de revenda.</li>
+        <li>Gerar link seguro e revogável para cada proposta do parceiro. Registrar visualizações e respostas com data/hora, sem tratar visualização como aprovação.</li>
+        <li>Ao aprovar no portal uma cotação feita pela Radra, criar um evento de pedido aprovado no painel comercial e notificar o vendedor responsável.</li>
+        <li>Antes de uma nova cotação autônoma, pedir uma resposta para cada proposta anterior sem desfecho. “Aguardando retorno” conta como resposta registrada, mas mantém a proposta aberta.</li>
+        <li>Enviar status e motivos de não fechamento para uma fila/painel comercial, vinculados ao parceiro e à cotação, para alimentar o CRM.</li>
         <li>Guardar a configuração e a arte aprovada na cotação. O cliente precisa confirmar dados extraídos ou alterados antes de enviar; itens ou medidas incertos não podem ser inventados.</li>
         <li>Ao pedir ajuda, guardar cliente, cotação, etapa em que parou, mensagem e horário. Criar uma fila interna com responsável e status para o time retomar a cotação.</li>
       </ul>
     </details>
   </section>
+  </div>
 </div>
 <script>
 (function(){
   var root=document.getElementById("cpq-pricing-guide");
   if(!root)return;
+  var tabs=Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+  var panels=Array.prototype.slice.call(root.querySelectorAll('[role="tabpanel"]'));
+  function activateTab(tab,moveFocus){
+    var panelId=tab.getAttribute("aria-controls");
+    tabs.forEach(function(item){
+      var active=item===tab;
+      item.setAttribute("aria-selected",active?"true":"false");
+      item.tabIndex=active?0:-1;
+    });
+    panels.forEach(function(panel){panel.hidden=panel.id!==panelId;});
+    if(moveFocus)tab.focus();
+  }
+  tabs.forEach(function(tab){tab.addEventListener("click",function(){activateTab(tab,false);});});
+  var tablist=root.querySelector('[role="tablist"]');
+  if(tablist)tablist.addEventListener("keydown",function(event){
+    var index=tabs.indexOf(event.target.closest('[role="tab"]'));
+    if(index<0)return;
+    var next=index;
+    if(event.key==="ArrowRight")next=(index+1)%tabs.length;
+    else if(event.key==="ArrowLeft")next=(index+tabs.length-1)%tabs.length;
+    else if(event.key==="Home")next=0;
+    else if(event.key==="End")next=tabs.length-1;
+    else return;
+    event.preventDefault();activateTab(tabs[next],true);
+  });
   var moneyFmt=new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"});
   var numberFmt=new Intl.NumberFormat("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:3});
   var times=[8,6,5,3,12,18,10,12,15];
