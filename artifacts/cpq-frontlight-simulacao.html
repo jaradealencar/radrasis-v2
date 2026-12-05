@@ -111,6 +111,10 @@
 #cpq-pricing-guide .backlog-card{border:1px solid #dbe3ef;border-radius:12px;padding:16px;background:#fff}
 #cpq-pricing-guide .backlog-card h3{font-size:18px;margin:7px 0}
 #cpq-pricing-guide .backlog-label{display:inline-block;color:#3159b8;background:#edf4ff;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;letter-spacing:.04em}
+#cpq-pricing-guide .supplier-callout{margin:10px 0;padding:11px 13px;border:1px solid #d6e2f4;border-radius:9px;background:#f3f7ff;color:#234477}
+#cpq-pricing-guide .supplier-math{margin:10px 0;padding:12px;border-radius:9px;background:#f7f9fc;font-weight:700;color:#17345e}
+#cpq-pricing-guide .supplier-math small{display:block;margin-top:4px;font-size:12px;font-weight:400;color:#536987}
+#cpq-pricing-guide .supplier-example{margin:10px 0;padding:10px 12px;border-left:3px solid #5e83c8;background:#f8fafc;color:#334155}
 #cpq-pricing-guide .backlog-card ul{padding-left:20px;margin:8px 0}
 #cpq-pricing-guide .backlog-card li{margin:7px 0}
 #cpq-pricing-guide .backlog-note{background:#f7f8fa;border:1px solid #e2e8f0;border-radius:8px;padding:11px 13px;color:#475569}
@@ -491,6 +495,38 @@
         <p class="small">“Aguardando retorno” registra a situação e mantém a proposta aberta. Cada resposta vai para um painel do time comercial com o cliente, a cotação e o motivo, para complementar o CRM.</p>
       </article>
     </div>
+
+    <h3>Rede de fornecedores homologados</h3>
+    <p>Uma área futura para oferecer pedidos aprovados à rede de produção parceira da Radra.</p>
+    <div class="backlog-grid">
+      <article class="backlog-card">
+        <span class="backlog-label">BACKLOG · OFERTA DE PRODUÇÃO</span>
+        <h3>Publicar o pedido para execução</h3>
+        <p>Depois que o vendedor ou o cliente aprovar um pedido, a equipe pode abrir a oportunidade no painel de fornecedores homologados. Os fornecedores autorizados veem a oportunidade e podem aceitar executar o projeto.</p>
+        <div class="supplier-math">Venda de R$ 10.000 → valor anunciado para execução: R$ 8.500<small>A Radra controla internamente a divisão do valor. O painel do fornecedor mostra o valor de R$ 8.500 oferecido pela execução, sem exibir o preço de venda nem a parcela interna de 15% da Radra.</small></div>
+        <p class="small">A oferta fica disponível por até 24 horas. Somente um fornecedor pode assumir cada pedido.</p>
+      </article>
+      <article class="backlog-card">
+        <span class="backlog-label">BACKLOG · PACOTE TÉCNICO E CÁLCULO</span>
+        <h3>Mostrar materiais, processos e resultado estimado</h3>
+        <p>Para decidir se aceita, o fornecedor homologado consulta os arquivos e as informações necessárias para executar o letreiro.</p>
+        <ul>
+          <li>Arte aprovada, arquivos técnicos e especificações do projeto.</li>
+          <li>Lista de materiais e quantidades, com custo previsto; exemplo: R$ 3.000 de materiais.</li>
+          <li>Lista dos processos e tempos previstos; exemplo: 76 horas de execução.</li>
+          <li>Campo para informar os próprios custos de mão de obra e máquina por hora, além das taxas de imposto e comissão.</li>
+        </ul>
+        <div class="supplier-example"><strong>Exemplo:</strong> dos R$ 8.500 oferecidos, o sistema desconta o custo previsto dos materiais, o custo das 76 horas conforme as taxas informadas pelo fornecedor, os impostos e a comissão. Mostra a margem bruta estimada e o resultado após essas taxas.</div>
+        <p class="small">Esse resultado é uma estimativa: despesas gerais próprias, retrabalho e outros custos do fornecedor precisam ser considerados por ele.</p>
+      </article>
+      <article class="backlog-card">
+        <span class="backlog-label">BACKLOG · PRAZO E RETORNO</span>
+        <h3>Encerrar a oferta e devolver à Radra</h3>
+        <p>Se nenhum fornecedor aceitar em 24 horas, a oportunidade sai do painel parceiro e volta automaticamente para a fila interna da Radra, para a própria equipe executar o pedido.</p>
+        <div class="supplier-callout"><strong>Frete:</strong> não está incluído nos R$ 8.500 anunciados. O sistema precisa deixar isso visível e definir separadamente como será cotado e pago antes de confirmar a execução.</div>
+        <p class="small">Quando um fornecedor aceitar, o pedido fica reservado para ele. O aceite, o horário e a identidade do fornecedor são registrados; outros fornecedores não podem assumir a mesma ordem.</p>
+      </article>
+    </div>
     <details class="developer-rules">
       <summary>Regras técnicas planejadas</summary>
       <ul>
@@ -504,6 +540,12 @@
         <li>Ao aprovar no portal uma cotação feita pela Radra, criar um evento de pedido aprovado no painel comercial e notificar o vendedor responsável.</li>
         <li>Antes de uma nova cotação autônoma, pedir uma resposta para cada proposta anterior sem desfecho. “Aguardando retorno” conta como resposta registrada, mas mantém a proposta aberta.</li>
         <li>Enviar status e motivos de não fechamento para uma fila/painel comercial, vinculados ao parceiro e à cotação, para alimentar o CRM.</li>
+        <li>Publicar para fornecedores somente pedidos aprovados pelo vendedor ou cliente e visíveis a contas homologadas. Restringir arquivos ao projeto necessário, controlar acesso e registrar aceite, visualizações e downloads.</li>
+        <li>Calcular internamente a parcela do fornecedor como 85% do preço de venda e a parcela Radra como 15%. No painel do fornecedor, mostrar apenas o valor total oferecido para executar (por exemplo, R$ 8.500 de um pedido vendido por R$ 10.000); não exibir o preço de venda nem a divisão interna de 15%.</li>
+        <li>Mostrar ao fornecedor a composição técnica liberada para execução: arte, arquivos, materiais, quantidades, custos previstos, processos e horas planejadas. Não misturar essa composição com a parcela interna da Radra.</li>
+        <li>Para estimar o resultado do fornecedor, permitir custos por hora de mão de obra/máquina, impostos e comissão. Exibir a margem bruta antes de impostos/comissão e o resultado após essas taxas, calculados sobre o valor oferecido ao fornecedor; sinalizar que despesas gerais, retrabalho e custos não informados ficam de fora.</li>
+        <li>Deixar explícito que o frete não compõe o valor anunciado e exigir uma forma de cotar ou acordar o frete antes da confirmação final.</li>
+        <li>Manter a oferta aberta por 24 horas. O primeiro aceite válido reserva a ordem de forma atômica para um único fornecedor; registrar fornecedor e horário. Se o prazo expirar sem aceite, fechar a oferta externa e devolver automaticamente o pedido à fila interna de execução da Radra.</li>
         <li>Guardar a configuração e a arte aprovada na cotação. O cliente precisa confirmar dados extraídos ou alterados antes de enviar; itens ou medidas incertos não podem ser inventados.</li>
         <li>Ao pedir ajuda, guardar cliente, cotação, etapa em que parou, mensagem e horário. Criar uma fila interna com responsável e status para o time retomar a cotação.</li>
       </ul>
