@@ -2023,6 +2023,9 @@ html&gt;body{padding:0}&lt;/style&gt;
     #cpq-tempos-processos .center-actions { margin-top: .25rem; }
     #cpq-tempos-processos .memory-body { display: grid; gap: .75rem; }
     #cpq-tempos-processos .memory-note { color: var(--cpq-muted); }
+    #cpq-tempos-processos .process-monthly-memory .monthly-volume-table { width: 100%; }
+    #cpq-tempos-processos .process-monthly-memory .monthly-volume-table th:last-child,
+    #cpq-tempos-processos .process-monthly-memory .monthly-volume-table td:last-child { text-align: right; }
     @media (max-width: 720px) {
       #cpq-tempos-processos .global-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -2182,6 +2185,11 @@ html&gt;body{padding:0}&lt;/style&gt;
               description: defaultProcessDescription(&quot;Corte de chapa metálica fina&quot;),
               driver: &quot;m²&quot;,
               quantity: &quot;868.49422&quot;,
+              monthlyVolumes: [
+                { label: &quot;Setembro 2026&quot;, quantity: &quot;303.49&quot; },
+                { label: &quot;Outubro 2026&quot;, quantity: &quot;343.42&quot; },
+                { label: &quot;Novembro 2026&quot;, quantity: &quot;221.59&quot; }
+              ],
               share: 100,
               simultaneousWorkers: &quot;1&quot;,
               monthlySource: false
@@ -2196,6 +2204,11 @@ html&gt;body{padding:0}&lt;/style&gt;
               description: defaultProcessDescription(&quot;Corte Acrílico Geral&quot;),
               driver: &quot;m²&quot;,
               quantity: &quot;283.50034&quot;,
+              monthlyVolumes: [
+                { label: &quot;Setembro 2026&quot;, quantity: &quot;94.93&quot; },
+                { label: &quot;Outubro 2026&quot;, quantity: &quot;100.32&quot; },
+                { label: &quot;Novembro 2026&quot;, quantity: &quot;88.24&quot; }
+              ],
               share: 100,
               simultaneousWorkers: &quot;1&quot;,
               monthlySource: false
@@ -2210,6 +2223,11 @@ html&gt;body{padding:0}&lt;/style&gt;
               description: defaultProcessDescription(&quot;Corte Router Geral&quot;),
               driver: &quot;m²&quot;,
               quantity: &quot;346.64474&quot;,
+              monthlyVolumes: [
+                { label: &quot;Setembro 2026&quot;, quantity: &quot;102.72&quot; },
+                { label: &quot;Outubro 2026&quot;, quantity: &quot;147.70&quot; },
+                { label: &quot;Novembro 2026&quot;, quantity: &quot;96.23&quot; }
+              ],
               share: 100,
               simultaneousWorkers: &quot;1&quot;,
               monthlySource: false
@@ -2264,6 +2282,18 @@ html&gt;body{padding:0}&lt;/style&gt;
               var processName = textValue(process.name, &quot;Processo &quot; + (processIndex + 1));
               var processQuantityValue = textValue(process.quantity, centerIndex === 0 &amp;&amp; processIndex === 0 ? &quot;21295&quot; : &quot;&quot;);
               var maxConcurrentWorkers = Math.max(1, Math.floor(numberValue(center.employees) || 1));
+              var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === center.name; });
+              var defaultProcess = defaultCenter &amp;&amp; defaultCenter.processes.find(function (candidate) { return candidate.name === processName; });
+              var monthlyVolumes = Array.isArray(process.monthlyVolumes)
+                ? process.monthlyVolumes.map(function (month, monthIndex) {
+                    return {
+                      label: textValue(month.label, &quot;Mês &quot; + (monthIndex + 1)),
+                      quantity: textValue(month.quantity, &quot;0&quot;)
+                    };
+                  })
+                : defaultProcess &amp;&amp; Array.isArray(defaultProcess.monthlyVolumes)
+                  ? defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; })
+                  : null;
               if (processName === &quot;Colagem de Acrílico Frontlight&quot; &amp;&amp; processQuantityValue === &quot;677&quot;) {
                 processQuantityValue = &quot;1779&quot;;
               }
@@ -2272,6 +2302,7 @@ html&gt;body{padding:0}&lt;/style&gt;
                 description: textValue(process.description, defaultProcessDescription(processName)),
                 driver: consumptionUnits.indexOf(driver) &gt;= 0 ? driver : &quot;unidade&quot;,
                 quantity: processQuantityValue,
+                monthlyVolumes: monthlyVolumes,
                 share: boundedNumber(process.share, 0, 100, 0),
                 locked: process.locked === true,
                 lockedMinutes: process.lockedMinutes != null &amp;&amp; Number.isFinite(Number(process.lockedMinutes))
@@ -2359,6 +2390,9 @@ html&gt;body{padding:0}&lt;/style&gt;
                 description: process.description,
                 driver: process.driver,
                 quantity: process.quantity,
+                monthlyVolumes: Array.isArray(process.monthlyVolumes)
+                  ? process.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; })
+                  : null,
                 share: process.share,
                 simultaneousWorkers: process.simultaneousWorkers,
                 locked: process.locked,
@@ -2651,6 +2685,16 @@ html&gt;body{padding:0}&lt;/style&gt;
       function renderCenter(center, centerIndex) {
         var processesHtml = center.processes.map(function (process, processIndex) {
           var quantity = processQuantity(process);
+          var monthlyVolumesHtml = Array.isArray(process.monthlyVolumes) &amp;&amp; process.monthlyVolumes.length
+            ? &#x27;&lt;details class=&quot;calc-memory process-monthly-memory&quot;&gt;&lt;summary&gt;Volumes mensais do histórico&lt;/summary&gt;&lt;div class=&quot;memory-body&quot;&gt;&#x27; +
+                &#x27;&lt;p class=&quot;text-small memory-note&quot;&gt;Volumes faturados por mês. Os valores mensais estão arredondados; o cálculo usa o total exato do período informado no campo de volume.&lt;/p&gt;&#x27; +
+                &#x27;&lt;table class=&quot;table monthly-volume-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Mês&lt;/th&gt;&lt;th&gt;Volume (m²)&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27; +
+                  process.monthlyVolumes.map(function (month) {
+                    return &#x27;&lt;tr&gt;&lt;td&gt;&#x27; + escapeHtml(month.label) + &#x27;&lt;/td&gt;&lt;td&gt;&#x27; + formatNumber(numberValue(month.quantity), 2) + &#x27; m²&lt;/td&gt;&lt;/tr&gt;&#x27;;
+                  }).join(&quot;&quot;) +
+                &#x27;&lt;/tbody&gt;&lt;tfoot&gt;&lt;tr&gt;&lt;th&gt;Total exato usado no cálculo&lt;/th&gt;&lt;td&gt;&#x27; + formatNumber(quantity, 5) + &#x27; m²&lt;/td&gt;&lt;/tr&gt;&lt;/tfoot&gt;&lt;/table&gt;&#x27; +
+              &#x27;&lt;/div&gt;&lt;/details&gt;&#x27;
+            : &quot;&quot;;
           return &#x27;&lt;details class=&quot;process-item&quot; data-process-row data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot;&gt;&#x27; +
             &#x27;&lt;summary class=&quot;process-summary&quot;&gt;&#x27; +
               &#x27;&lt;span class=&quot;process-summary-title&quot; data-summary=&quot;name&quot;&gt;&#x27; + escapeHtml(process.name) + &#x27;&lt;/span&gt;&#x27; +
@@ -2684,6 +2728,7 @@ html&gt;body{padding:0}&lt;/style&gt;
                   &#x27;&lt;textarea class=&quot;form-control&quot; rows=&quot;4&quot; data-field=&quot;description&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot; aria-label=&quot;Etapas de &#x27; + escapeHtml(process.name) + &#x27;&quot;&gt;&#x27; + escapeHtml(process.description || &quot;&quot;) + &#x27;&lt;/textarea&gt;&#x27; +
                 &#x27;&lt;/label&gt;&#x27; +
               &#x27;&lt;/div&gt;&#x27; +
+              monthlyVolumesHtml +
               &#x27;&lt;div class=&quot;results&quot;&gt;&#x27; +
                 &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Horas-pessoa alocadas&lt;/span&gt;&lt;strong data-out=&quot;hours&quot; aria-live=&quot;polite&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&#x27; +
                 &#x27;&lt;div class=&quot;result&quot;&gt;&lt;span class=&quot;text-small text-muted&quot;&gt;Parcela da capacidade&lt;/span&gt;&lt;strong data-out=&quot;share&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&#x27; +

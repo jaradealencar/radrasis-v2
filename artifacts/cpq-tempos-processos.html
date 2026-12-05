@@ -179,6 +179,9 @@
     #cpq-tempos-processos .center-actions { margin-top: .25rem; }
     #cpq-tempos-processos .memory-body { display: grid; gap: .75rem; }
     #cpq-tempos-processos .memory-note { color: var(--cpq-muted); }
+    #cpq-tempos-processos .process-monthly-memory .monthly-volume-table { width: 100%; }
+    #cpq-tempos-processos .process-monthly-memory .monthly-volume-table th:last-child,
+    #cpq-tempos-processos .process-monthly-memory .monthly-volume-table td:last-child { text-align: right; }
     @media (max-width: 720px) {
       #cpq-tempos-processos .global-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -338,6 +341,11 @@
               description: defaultProcessDescription("Corte de chapa metálica fina"),
               driver: "m²",
               quantity: "868.49422",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "303.49" },
+                { label: "Outubro 2026", quantity: "343.42" },
+                { label: "Novembro 2026", quantity: "221.59" }
+              ],
               share: 100,
               simultaneousWorkers: "1",
               monthlySource: false
@@ -352,6 +360,11 @@
               description: defaultProcessDescription("Corte Acrílico Geral"),
               driver: "m²",
               quantity: "283.50034",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "94.93" },
+                { label: "Outubro 2026", quantity: "100.32" },
+                { label: "Novembro 2026", quantity: "88.24" }
+              ],
               share: 100,
               simultaneousWorkers: "1",
               monthlySource: false
@@ -366,6 +379,11 @@
               description: defaultProcessDescription("Corte Router Geral"),
               driver: "m²",
               quantity: "346.64474",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "102.72" },
+                { label: "Outubro 2026", quantity: "147.70" },
+                { label: "Novembro 2026", quantity: "96.23" }
+              ],
               share: 100,
               simultaneousWorkers: "1",
               monthlySource: false
@@ -420,6 +438,18 @@
               var processName = textValue(process.name, "Processo " + (processIndex + 1));
               var processQuantityValue = textValue(process.quantity, centerIndex === 0 && processIndex === 0 ? "21295" : "");
               var maxConcurrentWorkers = Math.max(1, Math.floor(numberValue(center.employees) || 1));
+              var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === center.name; });
+              var defaultProcess = defaultCenter && defaultCenter.processes.find(function (candidate) { return candidate.name === processName; });
+              var monthlyVolumes = Array.isArray(process.monthlyVolumes)
+                ? process.monthlyVolumes.map(function (month, monthIndex) {
+                    return {
+                      label: textValue(month.label, "Mês " + (monthIndex + 1)),
+                      quantity: textValue(month.quantity, "0")
+                    };
+                  })
+                : defaultProcess && Array.isArray(defaultProcess.monthlyVolumes)
+                  ? defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; })
+                  : null;
               if (processName === "Colagem de Acrílico Frontlight" && processQuantityValue === "677") {
                 processQuantityValue = "1779";
               }
@@ -428,6 +458,7 @@
                 description: textValue(process.description, defaultProcessDescription(processName)),
                 driver: consumptionUnits.indexOf(driver) >= 0 ? driver : "unidade",
                 quantity: processQuantityValue,
+                monthlyVolumes: monthlyVolumes,
                 share: boundedNumber(process.share, 0, 100, 0),
                 locked: process.locked === true,
                 lockedMinutes: process.lockedMinutes != null && Number.isFinite(Number(process.lockedMinutes))
@@ -515,6 +546,9 @@
                 description: process.description,
                 driver: process.driver,
                 quantity: process.quantity,
+                monthlyVolumes: Array.isArray(process.monthlyVolumes)
+                  ? process.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; })
+                  : null,
                 share: process.share,
                 simultaneousWorkers: process.simultaneousWorkers,
                 locked: process.locked,
@@ -807,6 +841,16 @@
       function renderCenter(center, centerIndex) {
         var processesHtml = center.processes.map(function (process, processIndex) {
           var quantity = processQuantity(process);
+          var monthlyVolumesHtml = Array.isArray(process.monthlyVolumes) && process.monthlyVolumes.length
+            ? '<details class="calc-memory process-monthly-memory"><summary>Volumes mensais do histórico</summary><div class="memory-body">' +
+                '<p class="text-small memory-note">Volumes faturados por mês. Os valores mensais estão arredondados; o cálculo usa o total exato do período informado no campo de volume.</p>' +
+                '<table class="table monthly-volume-table"><thead><tr><th>Mês</th><th>Volume (m²)</th></tr></thead><tbody>' +
+                  process.monthlyVolumes.map(function (month) {
+                    return '<tr><td>' + escapeHtml(month.label) + '</td><td>' + formatNumber(numberValue(month.quantity), 2) + ' m²</td></tr>';
+                  }).join("") +
+                '</tbody><tfoot><tr><th>Total exato usado no cálculo</th><td>' + formatNumber(quantity, 5) + ' m²</td></tr></tfoot></table>' +
+              '</div></details>'
+            : "";
           return '<details class="process-item" data-process-row data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' +
             '<summary class="process-summary">' +
               '<span class="process-summary-title" data-summary="name">' + escapeHtml(process.name) + '</span>' +
@@ -840,6 +884,7 @@
                   '<textarea class="form-control" rows="4" data-field="description" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" aria-label="Etapas de ' + escapeHtml(process.name) + '">' + escapeHtml(process.description || "") + '</textarea>' +
                 '</label>' +
               '</div>' +
+              monthlyVolumesHtml +
               '<div class="results">' +
                 '<div class="result"><span class="text-small text-muted">Horas-pessoa alocadas</span><strong data-out="hours" aria-live="polite">—</strong></div>' +
                 '<div class="result"><span class="text-small text-muted">Parcela da capacidade</span><strong data-out="share">—</strong></div>' +
