@@ -330,8 +330,8 @@
             }]
           }, {
             name: "Corte Fibra",
-            employees: "",
-            dedication: "",
+            employees: "2",
+            dedication: "100",
             monthlyCost: "",
             processes: [{
               name: "Corte de chapa metálica fina",
@@ -344,8 +344,8 @@
             }]
           }, {
             name: "Corte CO2",
-            employees: "",
-            dedication: "",
+            employees: "1",
+            dedication: "100",
             monthlyCost: "",
             processes: [{
               name: "Corte Acrílico Geral",
@@ -358,8 +358,8 @@
             }]
           }, {
             name: "Corte Router",
-            employees: "",
-            dedication: "",
+            employees: "1",
+            dedication: "100",
             monthlyCost: "",
             processes: [{
               name: "Corte Router Geral",
@@ -523,6 +523,12 @@
               };
             })
           });
+        });
+        var cuttingTeamDefaults = { "Corte Fibra": "2", "Corte CO2": "1", "Corte Router": "1" };
+        centers.forEach(function (center) {
+          if (!Object.prototype.hasOwnProperty.call(cuttingTeamDefaults, center.name)) return;
+          if (center.employees.trim() === "") center.employees = cuttingTeamDefaults[center.name];
+          if (center.dedication.trim() === "") center.dedication = "100";
         });
         var months = Array.isArray(saved.months) && saved.months.length ? saved.months.map(function (month, index) {
           return {
@@ -928,7 +934,7 @@
             '<p><strong>Lacunas sem estimativa:</strong> O.S. 7190, 7243, 6996 e 7298 têm produto personalizado em acrílico sem composição nem medidas e ficaram fora. A classificação por material segue a regra do setor; não confirma qual máquina executou o corte. Faturamento não confirma o mês de produção. A extração fechou em 730 linhas de composição, sem duplicação, com 12/12 páginas e 497 O.S. no período.</p>' +
             '<p><strong>Comparação correta:</strong> os 868,49422 m² de Corte Fibra são por faturamento. Os 939,74 m² citados anteriormente eram por aprovação da venda.</p></section>',
           '<section><h3>Capacidade e limites da estimativa</h3><p>Montagem de Letreiros mantém 2 colaboradores × 42 h/semana, 5 dias/semana, 20 min de pausas e 7,2 min de caminhada por pessoa/dia (120 m × 4 trechos a 4 km/h). Outras perdas = 0 min é uma premissa. Em 61 dias úteis, são 29.084,8 min-pessoa por colaborador e 58.169,6 no centro; o rateio inicial de 25% por processo aplica-se somente a esse centro.</p>' +
-            '<p>Para Corte Fibra, Corte CO2 e Corte Router ainda faltam número de colaboradores e dedicação ao corte por centro; por isso a calculadora deixa os respectivos tempos por m² pendentes. Não se reaplicam a esses setores os 2 colaboradores nem o rateio de Montagem de Letreiros.</p>' +
+          '<p><strong>Estimativa dos setores de corte, com dedicação provisória de 100%:</strong> Fibra usa 2 colaboradores; CO2 e Router usam 1 cada, conforme informado. Cada pessoa dispõe de 29.084,8 min-pessoa nos 61 dias úteis. Logo, Corte Fibra = 58.169,6 ÷ 868,49422 = <strong>66,98 min-pessoa/m²</strong>; Corte CO2 = 29.084,8 ÷ 283,50034 = <strong>102,59 min-pessoa/m²</strong>; Corte Router = 29.084,8 ÷ 346,64474 = <strong>83,90 min-pessoa/m²</strong>. A dedicação está em 100% como hipótese inicial; reduza-a se houver setup, manuseio, manutenção ou outras tarefas fora do corte.</p>' +
             '<p>O faturamento não garante execução no mesmo mês. O resultado é esforço em minutos-pessoa, não duração de relógio; duas pessoas trabalhando simultaneamente no mesmo objeto poderiam reduzir a duração ideal à metade, mas isso não foi medido. O rateio integral também não inclui ociosidade adicional.</p>' +
             '<p>Os totais vieram de 12/12 páginas da consulta (522 registros com folga de um dia nas bordas; 497 O.S. distintas no período), com IDs das páginas iguais à extração anterior. A extração usou <code>status=TODOS</code>, filtrou a data de faturamento exata e não excluiu linhas dos dois serviços: todas tinham valor final e quantidade positivos e status não cancelado. Ajuste os dias úteis ao calendário da fábrica; os volumes podem ser editados e não sincronizam automaticamente.</p></section>'
         ].join("");
