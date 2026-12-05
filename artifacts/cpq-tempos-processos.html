@@ -21,13 +21,13 @@
     #cpq-tempos-processos .field { min-width: 0; }
     #cpq-tempos-processos .center-header {
       display: grid;
-      grid-template-columns: minmax(180px, 2fr) repeat(2, minmax(120px, 1fr));
+      grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(120px, 1fr));
       gap: calc(var(--font-size-base) * .75);
       align-items: end;
     }
     #cpq-tempos-processos .center-summary {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: calc(var(--font-size-base) * .75);
     }
     #cpq-tempos-processos .process-list {
@@ -36,16 +36,18 @@
     }
     #cpq-tempos-processos .process-row {
       display: grid;
-      grid-template-columns: minmax(130px, 1.2fr) minmax(110px, 1fr) minmax(90px, .8fr) minmax(90px, .8fr) minmax(210px, 2fr) auto;
+      grid-template-columns: minmax(130px, 1.2fr) minmax(110px, 1fr) minmax(100px, .8fr) minmax(120px, .9fr);
       gap: calc(var(--font-size-base) * .5);
       align-items: end;
     }
     #cpq-tempos-processos .results {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: calc(var(--font-size-base) * .5);
       min-width: 0;
+      grid-column: 1 / -1;
     }
+    #cpq-tempos-processos .process-remove { grid-column: 1 / -1; justify-self: start; }
     #cpq-tempos-processos .result {
       display: grid;
       gap: .25rem;
@@ -70,6 +72,7 @@
     @media (max-width: 720px) {
       #cpq-tempos-processos .global-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .center-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-name { grid-column: 1 / -1; }
       #cpq-tempos-processos .process-row {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -78,7 +81,7 @@
       #cpq-tempos-processos .process-name,
       #cpq-tempos-processos .process-driver,
       #cpq-tempos-processos .results { grid-column: span 2; }
-      #cpq-tempos-processos .process-remove { justify-self: start; }
+      #cpq-tempos-processos .process-remove { grid-column: span 2; }
     }
     @media (max-width: 420px) {
       #cpq-tempos-processos .global-fields { grid-template-columns: 1fr; }
@@ -87,11 +90,9 @@
   </style>
 
   <section aria-labelledby="cpq-tempos-title">
-    <h1 id="cpq-tempos-title">Tempo padrão por processo</h1>
+    <h1 id="cpq-tempos-title">Controle de tempos e custos do CPQ</h1>
+    <h2>Jornada comum a todos os centros</h2>
     <div class="global-fields">
-      <label class="form-label field">Janela de análise
-        <input class="form-control" type="text" value="Setembro–novembro 2026" readonly aria-label="Janela de análise: setembro a novembro de 2026">
-      </label>
       <label class="form-label field">Horas semanais por pessoa
         <input class="form-control" type="number" min="0" step="0.25" inputmode="decimal" data-global="hoursPerWeek" placeholder="Horas por semana">
       </label>
@@ -118,23 +119,29 @@
   </section>
 
   <section class="monthly-summary" aria-labelledby="cpq-monthly-title">
-    <h2 id="cpq-monthly-title">Base do MubiSys por mês</h2>
+    <h2 id="cpq-monthly-title">Volume faturado no período</h2>
     <div class="table-responsive">
       <table class="table monthly-table">
-        <thead><tr><th>Mês</th><th>Dias úteis</th><th>Módulos LED faturados</th><th>Horas disponíveis — <span data-month-center>Montagem de Letreiros</span></th><th>Min/módulo se só houvesse este processo</th></tr></thead>
+        <thead><tr><th>Mês</th><th>Dias úteis</th><th>Módulos LED faturados</th><th>Horas úteis — <span data-month-center>Montagem de Letreiros</span></th><th>Min/módulo se só houvesse fixação</th><th>Ação</th></tr></thead>
         <tbody id="cpq-month-rows"></tbody>
-        <tfoot><tr><th>Total</th><th data-total-days>—</th><th data-total-modules>—</th><th data-total-hours>—</th><th data-total-ceiling>—</th></tr></tfoot>
+        <tfoot><tr><th>Total do período</th><th data-total-days>—</th><th data-total-modules>—</th><th data-total-hours>—</th><th data-total-ceiling>—</th><th></th></tr></tfoot>
       </table>
+    </div>
+    <div class="section-actions">
+      <button type="button" class="btn" data-action="add-month">Adicionar mês ao período</button>
     </div>
     <p class="text-small text-muted source-note" data-source-note aria-live="polite"></p>
   </section>
 
-  <div id="cpq-centers"></div>
+  <section aria-labelledby="cpq-centers-title">
+    <h2 id="cpq-centers-title">Centros de custo e processos</h2>
+    <div id="cpq-centers"></div>
+  </section>
 
   <div class="section-actions">
     <button type="button" class="btn" data-action="add-center">Adicionar centro de custo</button>
   </div>
-  <p class="text-small text-muted">Banheiro, água e distrações ainda não têm desconto numérico; informe a média diária acima. Se a mesma equipe atende mais de um centro, distribua a dedicação entre eles para não contar as mesmas horas duas vezes. Ao reduzir a parcela de um processo, as horas passam aos demais processos do centro.</p>
+  <p class="text-small text-muted">Banheiro, água e distrações ainda não têm desconto numérico; informe a média diária acima. O custo do período considera um custo mensal completo para cada mês cadastrado. Rateie o custo entre centros quando uma equipe atender mais de um. A parcela de horas rateia o custo entre processos: ao reduzir uma parcela, o restante se redistribui entre os demais.</p>
 
   <script>
     (function () {
@@ -159,6 +166,7 @@
             name: "Montagem de Letreiros",
             employees: "2",
             dedication: "100",
+            monthlyCost: "",
             processes: [{
               name: "Fixação dos módulos de LED",
               driver: "módulos de LED",
@@ -193,6 +201,7 @@
               : textValue(center.name, "Centro de custo " + (centerIndex + 1)),
             employees: textValue(center.employees, "1"),
             dedication: textValue(center.dedication, textValue(center.availability, "100")),
+            monthlyCost: textValue(center.monthlyCost, ""),
             processes: processes.map(function (process, processIndex) {
               return {
                 name: textValue(process.name, "Processo " + (processIndex + 1)),
@@ -262,6 +271,11 @@
         }).format(value);
       }
 
+      function formatCurrency(value) {
+        if (!Number.isFinite(value)) return "—";
+        return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+      }
+
       function saveState() {
         try {
           if (window.openai && typeof window.openai.setWidgetState === "function") {
@@ -318,6 +332,13 @@
         }, 0);
       }
 
+      function centerCostForPeriod(center) {
+        var monthlyCost = numberValue(center.monthlyCost);
+        return Number.isFinite(monthlyCost) && monthlyCost >= 0
+          ? monthlyCost * state.months.length
+          : NaN;
+      }
+
       function travelMinutesPerPersonDay() {
         var distance = numberValue(state.travelDistanceM);
         var legs = numberValue(state.travelLegsPerDay);
@@ -343,11 +364,12 @@
 
       function renderMonth(month, monthIndex) {
         return '<tr data-month-row data-month-index="' + monthIndex + '">' +
-          '<th scope="row">' + escapeHtml(month.label) + '</th>' +
+          '<th scope="row"><input class="form-control" type="text" data-month-field="label" data-month-index="' + monthIndex + '" aria-label="Mês da linha ' + (monthIndex + 1) + '" value="' + escapeHtml(month.label) + '"></th>' +
           '<td><input class="form-control" type="number" min="0" step="1" inputmode="numeric" aria-label="Dias úteis em ' + escapeHtml(month.label) + '" data-month-field="days" data-month-index="' + monthIndex + '" value="' + escapeHtml(month.days) + '"></td>' +
           '<td><input class="form-control" type="number" min="0" step="any" inputmode="decimal" aria-label="Módulos LED faturados em ' + escapeHtml(month.label) + '" data-month-field="quantity" data-month-index="' + monthIndex + '" value="' + escapeHtml(month.quantity) + '"></td>' +
           '<td class="text-end text-nowrap" data-month-hours>—</td>' +
           '<td class="text-end text-nowrap" data-month-ceiling>—</td>' +
+          '<td><button type="button" class="btn btn-ghost" data-action="remove-month" data-month-index="' + monthIndex + '" aria-label="Remover ' + escapeHtml(month.label) + '"' + (state.months.length <= 1 ? ' disabled' : '') + '>Remover</button></td>' +
         '</tr>';
       }
 
@@ -371,8 +393,10 @@
               '<div class="result"><span class="text-small text-muted">Horas alocadas</span><strong data-out="hours" aria-live="polite">—</strong></div>' +
               '<div class="result"><span class="text-small text-muted">Minutos / <span data-out="unit">unidade</span></span><strong data-out="minutes" aria-live="polite">—</strong></div>' +
               '<div class="result"><span class="text-small text-muted">Se fosse o único processo</span><strong data-out="ceiling" aria-live="polite">—</strong></div>' +
+              '<div class="result"><span class="text-small text-muted">Custo alocado no período</span><strong data-out="cost" aria-live="polite">Pendente</strong></div>' +
+              '<div class="result"><span class="text-small text-muted">Custo / <span data-out="cost-unit">unidade</span></span><strong data-out="cost-per-unit" aria-live="polite">Pendente</strong></div>' +
             '</div>' +
-            '<button type="button" class="btn btn-ghost process-remove" data-action="remove-process" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '"' + (center.processes.length <= 1 ? ' disabled' : '') + '>Remover</button>' +
+          '<button type="button" class="btn btn-ghost process-remove" data-action="remove-process" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '"' + (center.processes.length <= 1 || process.monthlySource ? ' disabled' : '') + '>Remover</button>' +
           '</div>';
         }).join("");
 
@@ -388,10 +412,15 @@
             '<label class="form-label field">Dedicação ao centro (%)' +
               '<input class="form-control" type="number" min="0" max="100" step="1" inputmode="decimal" data-field="dedication" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.dedication) + '">' +
             '</label>' +
+            '<label class="form-label field">Custo mensal total do centro (R$)' +
+              '<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-field="monthly-cost" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.monthlyCost) + '" placeholder="Informe o custo mensal">' +
+            '</label>' +
           '</div>' +
           '<div class="center-summary">' +
             '<div class="card viz-stat"><span class="text-muted">Horas úteis disponíveis no período</span><strong class="viz-stat-value tabular-nums" data-center-hours aria-live="polite">—</strong></div>' +
-            '<div class="card viz-stat"><span class="text-muted">Horas distribuídas pelos processos</span><strong class="viz-stat-value tabular-nums" data-center-assigned aria-live="polite">—</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Horas distribuídas nos processos</span><strong class="viz-stat-value tabular-nums" data-center-assigned aria-live="polite">—</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Custo atribuído no período</span><strong class="viz-stat-value tabular-nums" data-center-period-cost aria-live="polite">Pendente</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Custo por hora útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-hour aria-live="polite">Pendente</strong></div>' +
           '</div>' +
           '<div class="process-list">' + processesHtml + '</div>' +
           '<div class="section-actions">' +
@@ -414,7 +443,7 @@
 
       function updateSourceNote() {
         root.querySelector("[data-source-note]").textContent =
-          "Base: linhas faturadas no MubiSys com nome de item contendo “módulo” e “LED”. É venda direta de módulos; não revela automaticamente o consumo da BOM dos letreiros. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste para sábados ou calendário da fábrica.";
+          "Base inicial apurada no MubiSys: linhas faturadas com nome de item contendo “módulo” e “LED”; volumes são editáveis aqui e não sincronizam automaticamente. Venda direta de módulos não revela o consumo real da composição técnica dos letreiros. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.";
       }
 
       function updateScheduleNote() {
@@ -477,9 +506,13 @@
           if (!center) return;
           var employees = numberValue(center.employees);
           var dedication = boundedNumber(numberValue(center.dedication), 0, 100, NaN);
+          var periodCost = centerCostForPeriod(center);
           var capacityHours = Number.isFinite(days) && Number.isFinite(netPerPersonDay) &&
             Number.isFinite(employees) && Number.isFinite(dedication)
             ? Math.max(0, days) * netPerPersonDay * Math.max(0, employees) * dedication / 100
+            : NaN;
+          var costPerHour = Number.isFinite(periodCost) && Number.isFinite(capacityHours) && capacityHours > 0
+            ? periodCost / capacityHours
             : NaN;
           var totalAssigned = 0;
           centerNode.querySelectorAll("[data-process-row]").forEach(function (row) {
@@ -490,15 +523,24 @@
             var hours = Number.isFinite(capacityHours) ? capacityHours * process.share / 100 : NaN;
             var ceiling = Number.isFinite(capacityHours) && quantity > 0 ? capacityHours * 60 / quantity : NaN;
             var minutes = Number.isFinite(hours) && quantity > 0 ? hours * 60 / quantity : NaN;
+            var allocatedCost = Number.isFinite(periodCost) ? periodCost * process.share / 100 : NaN;
+            var costPerUnit = Number.isFinite(allocatedCost) && Number.isFinite(quantity) && quantity > 0
+              ? allocatedCost / quantity
+              : NaN;
             if (Number.isFinite(hours)) totalAssigned += hours;
             if (process.monthlySource) {
               var volumeInput = row.querySelector('[data-field="quantity"]');
               if (volumeInput) volumeInput.value = String(quantity);
             }
             row.querySelector('[data-out="unit"]').textContent = process.driver || "unidade";
+            row.querySelector('[data-out="cost-unit"]').textContent = process.driver || "unidade";
             row.querySelector('[data-out="hours"]').textContent = Number.isFinite(hours) ? formatNumber(hours, 2) + " h" : "—";
             row.querySelector('[data-out="minutes"]').textContent = Number.isFinite(minutes) ? formatNumber(minutes, 2) + " min" : "—";
             row.querySelector('[data-out="ceiling"]').textContent = Number.isFinite(ceiling) ? formatNumber(ceiling, 2) + " min" : "—";
+            row.querySelector('[data-out="cost"]').textContent = Number.isFinite(allocatedCost) ? formatCurrency(allocatedCost) : "Pendente";
+            row.querySelector('[data-out="cost-per-unit"]').textContent = Number.isFinite(costPerUnit)
+              ? formatCurrency(costPerUnit)
+              : Number.isFinite(allocatedCost) ? "Informe volume" : "Pendente";
           });
           centerNode.querySelector("[data-center-hours]").textContent = Number.isFinite(capacityHours)
             ? formatNumber(capacityHours, 2) + " h"
@@ -506,6 +548,12 @@
           centerNode.querySelector("[data-center-assigned]").textContent = Number.isFinite(capacityHours)
             ? formatNumber(totalAssigned, 2) + " h"
             : "—";
+          centerNode.querySelector("[data-center-period-cost]").textContent = Number.isFinite(periodCost)
+            ? formatCurrency(periodCost)
+            : "Informe o custo mensal";
+          centerNode.querySelector("[data-center-cost-hour]").textContent = Number.isFinite(costPerHour)
+            ? formatCurrency(costPerHour)
+            : Number.isFinite(periodCost) ? "—" : "Pendente";
         });
       }
 
@@ -532,6 +580,7 @@
         if (field === "center-name") center.name = input.value;
         else if (field === "employees") center.employees = input.value;
         else if (field === "dedication") center.dedication = input.value;
+        else if (field === "monthly-cost") center.monthlyCost = input.value;
         else if (center.processes[processIndex]) {
           if (field === "process-name") center.processes[processIndex].name = input.value;
           if (field === "process-driver") center.processes[processIndex].driver = input.value;
@@ -575,12 +624,25 @@
         var action = button.getAttribute("data-action");
         var centerIndex = Number(button.getAttribute("data-center-index"));
         var processIndex = Number(button.getAttribute("data-process-index"));
+        var monthIndex = Number(button.getAttribute("data-month-index"));
 
-        if (action === "add-center") {
+        if (action === "add-month") {
+          var monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+          var lastMonth = state.months[state.months.length - 1];
+          var parsedMonth = lastMonth && lastMonth.label.match(/^(.+) (\d{4})$/);
+          var monthNameIndex = parsedMonth ? monthNames.indexOf(parsedMonth[1]) : -1;
+          var nextLabel = monthNameIndex >= 0
+            ? monthNames[(monthNameIndex + 1) % 12] + " " + (Number(parsedMonth[2]) + (monthNameIndex === 11 ? 1 : 0))
+            : "Novo mês " + (state.months.length + 1);
+          state.months.push({ label: nextLabel, days: "0", quantity: "" });
+        } else if (action === "remove-month" && state.months.length > 1 && monthIndex >= 0) {
+          state.months.splice(monthIndex, 1);
+        } else if (action === "add-center") {
           state.centers.push({
             name: "Novo centro de custo",
             employees: "1",
             dedication: "100",
+            monthlyCost: "",
             processes: [{ name: "Processo 1", driver: "unidades", quantity: "", share: 100 }]
           });
         } else if (action === "remove-center" && centerIndex > 0 && state.centers.length > 1) {
