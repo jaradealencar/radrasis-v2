@@ -329,7 +329,7 @@
 
       function defaultState() {
         return {
-          modelVersion: 5,
+          modelVersion: 6,
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
           breakMinutes: "20",
@@ -455,7 +455,7 @@
               ],
               monthlyVolumeDigits: 3,
               share: 0,
-              simultaneousWorkers: "1",
+              simultaneousWorkers: "2",
               monthlySource: false
             }, {
               name: "Pintura PU PVC",
@@ -469,7 +469,7 @@
               ],
               monthlyVolumeDigits: 3,
               share: 0,
-              simultaneousWorkers: "1",
+              simultaneousWorkers: "2",
               monthlySource: false
             }, {
               name: "Pintura Poliéster",
@@ -483,7 +483,7 @@
               ],
               monthlyVolumeDigits: 3,
               share: 0,
-              simultaneousWorkers: "1",
+              simultaneousWorkers: "2",
               monthlySource: false
             }]
           }, {
@@ -537,6 +537,7 @@
         var needsVersionTwoMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 2;
         var needsVersionFourMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 4;
         var needsVersionFiveMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 5;
+        var needsVersionSixMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 6;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
           var processes = Array.isArray(center.processes) ? center.processes : [];
@@ -562,6 +563,7 @@
               if (migratingCombinedPu) processName = "Pintura PU Galvanizado";
               var processQuantityValue = migratingCombinedPu ? "93.356" : textValue(process.quantity, centerIndex === 0 && processIndex === 0 ? "21295" : "");
               var simultaneousWorkersValue = String(Math.max(1, Math.floor(numberValue(process.simultaneousWorkers) || 1)));
+              if (needsVersionSixMigration && center.name === "Pintura") simultaneousWorkersValue = "2";
               if (needsVersionTwoMigration && center.name === "Corte Fibra" &&
                   processName === "Corte de chapa metálica fina" && simultaneousWorkersValue === "1") {
                 simultaneousWorkersValue = "2";
@@ -781,7 +783,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 5,
+          modelVersion: 6,
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
           breakMinutes: textValue(saved.breakMinutes, "20"),
@@ -1216,7 +1218,7 @@
               '<tr><th>Pintura Poliéster</th><td>1,035 m²</td><td>1,909 m²</td><td>1,448 m²</td><td>4,392 m²</td></tr>' +
               '<tr><th>Total com metragem</th><td>37,371 m²</td><td>37,991 m²</td><td>26,274 m²</td><td>101,636 m²</td></tr></tbody></table></div>' +
             '<p>PU: 79 linhas ao todo, agora separadas por material em 93,356 m² de galvanizado e 3,888 m² de PVC. Poliéster: 11 linhas, todas em serviço de pintura de galvanizado. Os três processos aparecem em 82 O.S. distintas; algumas têm mais de uma linha de pintura. A metragem veio de quantidade × largura × altura, com cadastro histórico 1 × 1 × altura. Não multiplicamos por cores ou demãos e não usamos a quantidade de tinta como área.</p>' +
-            '<p><strong>Rateio pendente:</strong> o centro tem 2 colaboradores compartilhados e capacidade de 58.169,6 min-pessoa no trimestre, sob a jornada, perdas e dedicação integral configuradas. O histórico não informa quanto tempo foi dedicado a cada processo. A capacidade não é dividida automaticamente em partes iguais; informe um tempo inicial em um dos três processos para definir a parcela e distribuir o restante aos processos flexíveis. A O.S. 7159 tem cobrança mínima por objeto e tinta PU, mas não tem metragem nem outra linha de pintura; ficou fora dos 97,244 m² de PU. Portanto, o volume medido não representa necessariamente todo o trabalho de pintura executado.</p></section>',
+            '<p><strong>Rateio pendente:</strong> o centro tem 2 colaboradores compartilhados e capacidade de 58.169,6 min-pessoa no trimestre, sob a jornada, perdas e dedicação integral configuradas. Os dois atuam em dupla no mesmo processo; não considerei produção simultânea em processos diferentes. O esforço continua em min-pessoa e o cenário de tempo de relógio divide esse valor por 2. O histórico não informa quanto tempo foi dedicado a cada processo. A capacidade não é dividida automaticamente em partes iguais; informe um tempo inicial em um dos três processos para definir a parcela e distribuir o restante aos processos flexíveis. A O.S. 7159 tem cobrança mínima por objeto e tinta PU, mas não tem metragem nem outra linha de pintura; ficou fora dos 97,244 m² de PU. Portanto, o volume medido não representa necessariamente todo o trabalho de pintura executado.</p></section>',
           '<section><h3>Dobra e Vinco de Perfil</h3><p>Consolidado de perfis metálicos faturados no trimestre; a tabela está em metros lineares provisórios. A calculadora usa o total provisório de <strong>10.970,35 metros lineares</strong>, incluindo os 40 de alumínio. Com 1 colaborador e 100% de dedicação, isso equivale a aproximadamente <strong>2,65 min-pessoa por metro linear</strong>; o resultado depende da confirmação das unidades e é rateio por capacidade, não tempo cronometrado.</p>' +
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Material</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total provisório</th></tr></thead><tbody>' +
               '<tr><th>Galvanizado</th><td>3.076,00</td><td>3.239,00</td><td>2.235,75</td><td>8.550,75</td></tr>' +

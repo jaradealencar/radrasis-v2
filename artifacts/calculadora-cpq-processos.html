@@ -2173,7 +2173,7 @@ html&gt;body{padding:0}&lt;/style&gt;
 
       function defaultState() {
         return {
-          modelVersion: 5,
+          modelVersion: 6,
           hoursPerWeek: &quot;42&quot;,
           workdaysPerWeek: &quot;5&quot;,
           breakMinutes: &quot;20&quot;,
@@ -2299,7 +2299,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               ],
               monthlyVolumeDigits: 3,
               share: 0,
-              simultaneousWorkers: &quot;1&quot;,
+              simultaneousWorkers: &quot;2&quot;,
               monthlySource: false
             }, {
               name: &quot;Pintura PU PVC&quot;,
@@ -2313,7 +2313,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               ],
               monthlyVolumeDigits: 3,
               share: 0,
-              simultaneousWorkers: &quot;1&quot;,
+              simultaneousWorkers: &quot;2&quot;,
               monthlySource: false
             }, {
               name: &quot;Pintura Poliéster&quot;,
@@ -2327,7 +2327,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               ],
               monthlyVolumeDigits: 3,
               share: 0,
-              simultaneousWorkers: &quot;1&quot;,
+              simultaneousWorkers: &quot;2&quot;,
               monthlySource: false
             }]
           }, {
@@ -2381,6 +2381,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         var needsVersionTwoMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) &lt; 2;
         var needsVersionFourMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) &lt; 4;
         var needsVersionFiveMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) &lt; 5;
+        var needsVersionSixMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) &lt; 6;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
           var processes = Array.isArray(center.processes) ? center.processes : [];
@@ -2406,6 +2407,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               if (migratingCombinedPu) processName = &quot;Pintura PU Galvanizado&quot;;
               var processQuantityValue = migratingCombinedPu ? &quot;93.356&quot; : textValue(process.quantity, centerIndex === 0 &amp;&amp; processIndex === 0 ? &quot;21295&quot; : &quot;&quot;);
               var simultaneousWorkersValue = String(Math.max(1, Math.floor(numberValue(process.simultaneousWorkers) || 1)));
+              if (needsVersionSixMigration &amp;&amp; center.name === &quot;Pintura&quot;) simultaneousWorkersValue = &quot;2&quot;;
               if (needsVersionTwoMigration &amp;&amp; center.name === &quot;Corte Fibra&quot; &amp;&amp;
                   processName === &quot;Corte de chapa metálica fina&quot; &amp;&amp; simultaneousWorkersValue === &quot;1&quot;) {
                 simultaneousWorkersValue = &quot;2&quot;;
@@ -2625,7 +2627,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           pvcProcess.quantity = &quot;560&quot;;
         }
         return {
-          modelVersion: 5,
+          modelVersion: 6,
           hoursPerWeek: textValue(saved.hoursPerWeek, &quot;42&quot;),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, &quot;5&quot;),
           breakMinutes: textValue(saved.breakMinutes, &quot;20&quot;),
@@ -3060,7 +3062,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               &#x27;&lt;tr&gt;&lt;th&gt;Pintura Poliéster&lt;/th&gt;&lt;td&gt;1,035 m²&lt;/td&gt;&lt;td&gt;1,909 m²&lt;/td&gt;&lt;td&gt;1,448 m²&lt;/td&gt;&lt;td&gt;4,392 m²&lt;/td&gt;&lt;/tr&gt;&#x27; +
               &#x27;&lt;tr&gt;&lt;th&gt;Total com metragem&lt;/th&gt;&lt;td&gt;37,371 m²&lt;/td&gt;&lt;td&gt;37,991 m²&lt;/td&gt;&lt;td&gt;26,274 m²&lt;/td&gt;&lt;td&gt;101,636 m²&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&#x27; +
             &#x27;&lt;p&gt;PU: 79 linhas ao todo, agora separadas por material em 93,356 m² de galvanizado e 3,888 m² de PVC. Poliéster: 11 linhas, todas em serviço de pintura de galvanizado. Os três processos aparecem em 82 O.S. distintas; algumas têm mais de uma linha de pintura. A metragem veio de quantidade × largura × altura, com cadastro histórico 1 × 1 × altura. Não multiplicamos por cores ou demãos e não usamos a quantidade de tinta como área.&lt;/p&gt;&#x27; +
-            &#x27;&lt;p&gt;&lt;strong&gt;Rateio pendente:&lt;/strong&gt; o centro tem 2 colaboradores compartilhados e capacidade de 58.169,6 min-pessoa no trimestre, sob a jornada, perdas e dedicação integral configuradas. O histórico não informa quanto tempo foi dedicado a cada processo. A capacidade não é dividida automaticamente em partes iguais; informe um tempo inicial em um dos três processos para definir a parcela e distribuir o restante aos processos flexíveis. A O.S. 7159 tem cobrança mínima por objeto e tinta PU, mas não tem metragem nem outra linha de pintura; ficou fora dos 97,244 m² de PU. Portanto, o volume medido não representa necessariamente todo o trabalho de pintura executado.&lt;/p&gt;&lt;/section&gt;&#x27;,
+            &#x27;&lt;p&gt;&lt;strong&gt;Rateio pendente:&lt;/strong&gt; o centro tem 2 colaboradores compartilhados e capacidade de 58.169,6 min-pessoa no trimestre, sob a jornada, perdas e dedicação integral configuradas. Os dois atuam em dupla no mesmo processo; não considerei produção simultânea em processos diferentes. O esforço continua em min-pessoa e o cenário de tempo de relógio divide esse valor por 2. O histórico não informa quanto tempo foi dedicado a cada processo. A capacidade não é dividida automaticamente em partes iguais; informe um tempo inicial em um dos três processos para definir a parcela e distribuir o restante aos processos flexíveis. A O.S. 7159 tem cobrança mínima por objeto e tinta PU, mas não tem metragem nem outra linha de pintura; ficou fora dos 97,244 m² de PU. Portanto, o volume medido não representa necessariamente todo o trabalho de pintura executado.&lt;/p&gt;&lt;/section&gt;&#x27;,
           &#x27;&lt;section&gt;&lt;h3&gt;Dobra e Vinco de Perfil&lt;/h3&gt;&lt;p&gt;Consolidado de perfis metálicos faturados no trimestre; a tabela está em metros lineares provisórios. A calculadora usa o total provisório de &lt;strong&gt;10.970,35 metros lineares&lt;/strong&gt;, incluindo os 40 de alumínio. Com 1 colaborador e 100% de dedicação, isso equivale a aproximadamente &lt;strong&gt;2,65 min-pessoa por metro linear&lt;/strong&gt;; o resultado depende da confirmação das unidades e é rateio por capacidade, não tempo cronometrado.&lt;/p&gt;&#x27; +
             &#x27;&lt;div class=&quot;table-responsive&quot;&gt;&lt;table class=&quot;table source-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Material&lt;/th&gt;&lt;th&gt;Setembro&lt;/th&gt;&lt;th&gt;Outubro&lt;/th&gt;&lt;th&gt;Novembro&lt;/th&gt;&lt;th&gt;Total provisório&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27; +
               &#x27;&lt;tr&gt;&lt;th&gt;Galvanizado&lt;/th&gt;&lt;td&gt;3.076,00&lt;/td&gt;&lt;td&gt;3.239,00&lt;/td&gt;&lt;td&gt;2.235,75&lt;/td&gt;&lt;td&gt;8.550,75&lt;/td&gt;&lt;/tr&gt;&#x27; +
