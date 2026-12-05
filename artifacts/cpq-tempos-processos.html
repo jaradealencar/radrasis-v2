@@ -799,15 +799,16 @@
             '<label class="form-label field">Dedicação ao centro (%)' +
               '<input class="form-control" type="number" min="0" max="100" step="1" inputmode="decimal" data-field="dedication" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.dedication) + '">' +
             '</label>' +
-            '<label class="form-label field">Custo mensal total do centro (R$)' +
+            '<label class="form-label field">Custo mensal total de mão de obra da equipe (R$)' +
               '<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-field="monthly-cost" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.monthlyCost) + '" placeholder="Informe o custo mensal">' +
+              '<span class="text-small worker-help">Informe a soma do custo completo de todos os colaboradores deste centro.</span>' +
             '</label>' +
           '</div>' +
           '<div class="center-summary">' +
             '<div class="card viz-stat"><span class="text-muted">Horas úteis disponíveis no período</span><strong class="viz-stat-value tabular-nums" data-center-hours aria-live="polite">—</strong></div>' +
             '<div class="card viz-stat"><span class="text-muted">Horas distribuídas nos processos</span><strong class="viz-stat-value tabular-nums" data-center-assigned aria-live="polite">—</strong></div>' +
             '<div class="card viz-stat"><span class="text-muted">Custo atribuído no período</span><strong class="viz-stat-value tabular-nums" data-center-period-cost aria-live="polite">Pendente</strong></div>' +
-            '<div class="card viz-stat"><span class="text-muted">Custo por hora útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-hour aria-live="polite">Pendente</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Custo por pessoa-hora útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-hour aria-live="polite">Pendente</strong></div>' +
           '</div>' +
           '<div class="section-actions center-actions">' +
             '<button type="button" class="btn" data-action="add-process" data-center-index="' + centerIndex + '">Adicionar processo</button>' +

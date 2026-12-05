@@ -2643,15 +2643,16 @@ html&gt;body{padding:0}&lt;/style&gt;
             &#x27;&lt;label class=&quot;form-label field&quot;&gt;Dedicação ao centro (%)&#x27; +
               &#x27;&lt;input class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; max=&quot;100&quot; step=&quot;1&quot; inputmode=&quot;decimal&quot; data-field=&quot;dedication&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; value=&quot;&#x27; + escapeHtml(center.dedication) + &#x27;&quot;&gt;&#x27; +
             &#x27;&lt;/label&gt;&#x27; +
-            &#x27;&lt;label class=&quot;form-label field&quot;&gt;Custo mensal total do centro (R$)&#x27; +
+            &#x27;&lt;label class=&quot;form-label field&quot;&gt;Custo mensal total de mão de obra da equipe (R$)&#x27; +
               &#x27;&lt;input class=&quot;form-control&quot; type=&quot;number&quot; min=&quot;0&quot; step=&quot;0.01&quot; inputmode=&quot;decimal&quot; data-field=&quot;monthly-cost&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; value=&quot;&#x27; + escapeHtml(center.monthlyCost) + &#x27;&quot; placeholder=&quot;Informe o custo mensal&quot;&gt;&#x27; +
+              &#x27;&lt;span class=&quot;text-small worker-help&quot;&gt;Informe a soma do custo completo de todos os colaboradores deste centro.&lt;/span&gt;&#x27; +
             &#x27;&lt;/label&gt;&#x27; +
           &#x27;&lt;/div&gt;&#x27; +
           &#x27;&lt;div class=&quot;center-summary&quot;&gt;&#x27; +
             &#x27;&lt;div class=&quot;card viz-stat&quot;&gt;&lt;span class=&quot;text-muted&quot;&gt;Horas úteis disponíveis no período&lt;/span&gt;&lt;strong class=&quot;viz-stat-value tabular-nums&quot; data-center-hours aria-live=&quot;polite&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&#x27; +
             &#x27;&lt;div class=&quot;card viz-stat&quot;&gt;&lt;span class=&quot;text-muted&quot;&gt;Horas distribuídas nos processos&lt;/span&gt;&lt;strong class=&quot;viz-stat-value tabular-nums&quot; data-center-assigned aria-live=&quot;polite&quot;&gt;—&lt;/strong&gt;&lt;/div&gt;&#x27; +
             &#x27;&lt;div class=&quot;card viz-stat&quot;&gt;&lt;span class=&quot;text-muted&quot;&gt;Custo atribuído no período&lt;/span&gt;&lt;strong class=&quot;viz-stat-value tabular-nums&quot; data-center-period-cost aria-live=&quot;polite&quot;&gt;Pendente&lt;/strong&gt;&lt;/div&gt;&#x27; +
-            &#x27;&lt;div class=&quot;card viz-stat&quot;&gt;&lt;span class=&quot;text-muted&quot;&gt;Custo por hora útil&lt;/span&gt;&lt;strong class=&quot;viz-stat-value tabular-nums&quot; data-center-cost-hour aria-live=&quot;polite&quot;&gt;Pendente&lt;/strong&gt;&lt;/div&gt;&#x27; +
+            &#x27;&lt;div class=&quot;card viz-stat&quot;&gt;&lt;span class=&quot;text-muted&quot;&gt;Custo por pessoa-hora útil&lt;/span&gt;&lt;strong class=&quot;viz-stat-value tabular-nums&quot; data-center-cost-hour aria-live=&quot;polite&quot;&gt;Pendente&lt;/strong&gt;&lt;/div&gt;&#x27; +
           &#x27;&lt;/div&gt;&#x27; +
           &#x27;&lt;div class=&quot;section-actions center-actions&quot;&gt;&#x27; +
             &#x27;&lt;button type=&quot;button&quot; class=&quot;btn&quot; data-action=&quot;add-process&quot; data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot;&gt;Adicionar processo&lt;/button&gt;&#x27; +
