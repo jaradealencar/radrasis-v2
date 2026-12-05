@@ -107,6 +107,13 @@
 #cpq-pricing-guide .setup-formula{font-weight:700;color:#234c8b}
 #cpq-pricing-guide .setup-card.minimum .setup-formula{color:#286541}
 #cpq-pricing-guide .audit-table td:first-child{font-weight:700;white-space:nowrap}
+#cpq-pricing-guide .backlog-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin:14px 0}
+#cpq-pricing-guide .backlog-card{border:1px solid #dbe3ef;border-radius:12px;padding:16px;background:#fff}
+#cpq-pricing-guide .backlog-card h3{font-size:18px;margin:7px 0}
+#cpq-pricing-guide .backlog-label{display:inline-block;color:#3159b8;background:#edf4ff;border-radius:999px;padding:4px 9px;font-size:11px;font-weight:800;letter-spacing:.04em}
+#cpq-pricing-guide .backlog-card ul{padding-left:20px;margin:8px 0}
+#cpq-pricing-guide .backlog-card li{margin:7px 0}
+#cpq-pricing-guide .backlog-note{background:#f7f8fa;border:1px solid #e2e8f0;border-radius:8px;padding:11px 13px;color:#475569}
 
 </style>
 <div class="sheet">
@@ -390,6 +397,47 @@
         <li>Campo alterado, valor anterior, valor novo, origem da alteração e efeito no preço/margem.</li>
         <li>Usuário e perfil, data/hora e motivo; para redução de preço, identificação da aprovação Master.</li>
         <li>Snapshot imutável do que o ERP/MubiSys leu e da regra de preço usada pelo CPQ.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section class="section" aria-labelledby="backlog-title">
+    <h2 id="backlog-title">10. Backlog futuro: painel de produtos e portal do cliente</h2>
+    <p class="backlog-note"><strong>Planejado para uma etapa futura.</strong> São ideias de produto para depois da estrutura básica de precificação; ainda não estão implementadas.</p>
+    <div class="backlog-grid">
+      <article class="backlog-card">
+        <span class="backlog-label">BACKLOG · ANÁLISE DE VENDAS</span>
+        <h3>Painel de desempenho por produto</h3>
+        <p>Mostrar quais produtos atraem mais pedidos de orçamento, quais viram venda e quais trazem melhor resultado.</p>
+        <ul>
+          <li><strong>Mais orçados:</strong> quantidade de cotações e participação percentual de cada produto.</li>
+          <li><strong>Maior conversão:</strong> cotações do produto que viraram pedido confirmado.</li>
+          <li><strong>Melhor resultado:</strong> quantidade vendida, valor vendido e margem ou contribuição, identificando quando o valor ainda for estimado.</li>
+        </ul>
+        <p class="small">Filtros por período e família de produto. Uma cotação pode ter vários produtos; por isso, as participações podem somar mais de 100%.</p>
+      </article>
+      <article class="backlog-card">
+        <span class="backlog-label">BACKLOG · AUTOATENDIMENTO</span>
+        <h3>Portal do cliente com CPQ autônomo</h3>
+        <p>O cliente entra com login para acompanhar as próprias cotações e pedidos: em andamento, concluídos e seus próximos passos.</p>
+        <ul>
+          <li>A empresa pode convidar o cliente; ou ele pode pedir cadastro, que a empresa confirma antes de liberar os dados.</li>
+          <li>Para cotar: enviar a arte, conferir o vetor, aprovar desenho e medidas, escolher perfil, fixação e kits disponíveis e receber o preço de venda.</li>
+          <li>O cliente vê o produto, suas escolhas e o preço final. A composição interna, quantidades de LED e fonte, custos, tempos, taxas e lucro ficam ocultos.</li>
+        </ul>
+        <p class="small">Botões simples: <strong>“Preciso de ajuda com esta cotação”</strong> e <strong>“Quero falar com um vendedor”</strong>.</p>
+      </article>
+    </div>
+    <details class="developer-rules">
+      <summary>Regras técnicas planejadas</summary>
+      <ul>
+        <li>Para o painel de produtos, guardar o identificador e a versão do produto em cada cotação. Contar cotações válidas sem duplicar rascunhos e revisões; confirmar a conversão pelo vínculo com um pedido/O.S.</li>
+        <li>Definir participação como cotações válidas que contêm o produto ÷ total de cotações válidas. Definir conversão como linhas cotadas do produto que viraram pedidos confirmados ÷ linhas válidas cotadas daquele produto.</li>
+        <li>Separar valor vendido de lucro. Exibir margem/contribuição como estimada ou realizada conforme a qualidade dos custos e do vínculo financeiro.</li>
+        <li>No portal, cada login só acessa os clientes, cotações, arquivos e pedidos ligados à sua conta. Cadastro iniciado pelo cliente exige confirmação da empresa.</li>
+        <li>Calcular o preço no servidor. Não enviar ao navegador do cliente a lista interna de materiais e quantidades, custo, tempo de processo, taxa administrativa, margem ou lucro.</li>
+        <li>Guardar a configuração e a arte aprovada na cotação. O cliente precisa confirmar dados extraídos ou alterados antes de enviar; itens ou medidas incertos não podem ser inventados.</li>
+        <li>Ao pedir ajuda, guardar cliente, cotação, etapa em que parou, mensagem e horário. Criar uma fila interna com responsável e status para o time retomar a cotação.</li>
       </ul>
     </details>
   </section>
