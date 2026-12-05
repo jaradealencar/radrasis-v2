@@ -2035,6 +2035,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     #cpq-tempos-processos .center-tone-vinco { --center-accent: #536d83; --center-tint: #eef3f6; }
     #cpq-tempos-processos .center-tone-solda { --center-accent: #a85522; --center-tint: #fff2e9; }
     #cpq-tempos-processos .center-tone-polimento { --center-accent: #28734e; --center-tint: #eaf6ef; }
+    #cpq-tempos-processos .center-tone-projetos { --center-accent: #365d9c; --center-tint: #edf3fb; }
     #cpq-tempos-processos .center-accordion &gt; summary {
       display: flex;
       align-items: center;
@@ -2187,7 +2188,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     (function () {
       var root = document.getElementById(&quot;cpq-tempos-processos&quot;);
       if (!root) return;
-      var consumptionUnits = [&quot;m²&quot;, &quot;metro linear&quot;, &quot;unidade&quot;, &quot;perímetro&quot;, &quot;Objetos&quot;];
+      var consumptionUnits = [&quot;m²&quot;, &quot;metro linear&quot;, &quot;unidade&quot;, &quot;projeto&quot;, &quot;perímetro&quot;, &quot;Objetos&quot;];
 
       function defaultState() {
         return {
@@ -2389,6 +2390,13 @@ html&gt;body{padding:0}&lt;/style&gt;
           }, {
             name: &quot;Polimento&quot;, employees: &quot;2&quot;, dedication: &quot;100&quot;, monthlyCost: &quot;&quot;, allocationPending: true,
             processes: [historicalProcess(&quot;Polimento Inox Polido&quot;, &quot;m²&quot;, &quot;65.94745&quot;, [&quot;23.65515&quot;,&quot;22.45120&quot;,&quot;19.84110&quot;], 5), historicalProcess(&quot;Polimento Inox Escovado&quot;, &quot;m²&quot;, &quot;80.09285&quot;, [&quot;17.94515&quot;,&quot;42.84980&quot;,&quot;19.29790&quot;], 5), historicalProcess(&quot;Polimento Latão&quot;, &quot;m²&quot;, &quot;5.62800&quot;, [&quot;0.85200&quot;,&quot;1.32000&quot;,&quot;3.45600&quot;], 5)]
+          }, {
+            name: &quot;Projetos&quot;, employees: &quot;2&quot;, dedication: &quot;100&quot;, monthlyCost: &quot;&quot;, allocationPending: false,
+            processes: [
+              historicalProcess(&quot;Projeto Executivo&quot;, &quot;projeto&quot;, &quot;497&quot;, [185,161,151], 0, 100 / 3),
+              historicalProcess(&quot;Impressão de Gabarito&quot;, &quot;m²&quot;, &quot;771.446&quot;, [&quot;222.086&quot;,&quot;401.148&quot;,&quot;148.212&quot;], 3, 100 / 3),
+              historicalProcess(&quot;Alimentação PCP&quot;, &quot;projeto&quot;, &quot;497&quot;, [185,161,151], 0, 100 / 3)
+            ]
           }]
         };
       }
@@ -2425,16 +2433,19 @@ html&gt;body{padding:0}&lt;/style&gt;
           &quot;Solda Latão&quot;: &quot;Perímetro dos itens de latão qualificados por produtividade de solda. Volume: 143 m. A O.S. 7386 ficou somente em latão para não duplicar 5 m em Galvanizado.&quot;,
           &quot;Polimento Inox Polido&quot;: &quot;Área de chapa de inox polido nas composições, sem superfície de perfis. Volume: 65,94745 m². Inclui provisoriamente 2,96 lançados como un na O.S. 7392.&quot;,
           &quot;Polimento Inox Escovado&quot;: &quot;Área de chapa de inox escovado nas composições, sem somar superfície de perfis. Volume: 80,09285 m²; base operacional, não medição da superfície polida.&quot;,
-          &quot;Polimento Latão&quot;: &quot;Área de chapa de latão atribuída como base operacional: 5,628 m². As O.S. 7033 e 7386 não registram chapa na composição; não estimei pelos perfis nem pelas dimensões externas.&quot;
+          &quot;Polimento Latão&quot;: &quot;Área de chapa de latão atribuída como base operacional: 5,628 m². As O.S. 7033 e 7386 não registram chapa na composição; não estimei pelos perfis nem pelas dimensões externas.&quot;,
+          &quot;Projeto Executivo&quot;: &quot;Um projeto por O.S. faturada, independentemente da quantidade de itens. Volume: 497 projetos (185 em setembro, 161 em outubro e 151 em novembro). Recebe exatamente um terço da capacidade do centro Projetos.&quot;,
+          &quot;Impressão de Gabarito&quot;: &quot;Somente o serviço vendido Gabarito Papel Kraft Impresso [sem corte], em m²; não inclui o kraft embutido nas composições dos letreiros. Gabaritos de papelão e MDF/Eucadur pertencem ao Corte CO2. Volume: 771,446 m² no trimestre.&quot;,
+          &quot;Alimentação PCP&quot;: &quot;Uma unidade de trabalho por projeto, usando a mesma base das 497 O.S. faturadas (185 em setembro, 161 em outubro e 151 em novembro). Recebe exatamente um terço da capacidade do centro Projetos.&quot;
         };
         return descriptions[name] || &quot;&quot;;
       }
 
-      function historicalProcess(name, driver, quantity, monthlyQuantities, digits) {
+      function historicalProcess(name, driver, quantity, monthlyQuantities, digits, share) {
         var labels = [&quot;Setembro 2026&quot;, &quot;Outubro 2026&quot;, &quot;Novembro 2026&quot;];
         return { name: name, description: defaultProcessDescription(name), driver: driver, quantity: quantity,
           monthlyVolumes: labels.map(function (label, index) { return { label: label, quantity: String(monthlyQuantities[index]) }; }),
-          monthlyVolumeDigits: digits, share: 0, simultaneousWorkers: &quot;1&quot;, monthlySource: false };
+          monthlyVolumeDigits: digits, share: share == null ? 0 : share, simultaneousWorkers: &quot;1&quot;, monthlySource: false };
       }
 
       function cleanState(saved) {
@@ -2813,7 +2824,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         else activeProcesses.forEach(function (process) { process.share = process.share * 100 / total; });
         var rounded = 0;
         activeProcesses.forEach(function (process, index) {
-          process.share = index === activeProcesses.length - 1 ? Math.max(0, 100 - rounded) : Math.round(process.share * 100) / 100;
+          process.share = index === activeProcesses.length - 1 ? Math.max(0, 100 - rounded) : Math.round(process.share * 10000000000) / 10000000000;
           rounded += process.share;
         });
       }
@@ -2991,13 +3002,14 @@ html&gt;body{padding:0}&lt;/style&gt;
           &quot;Pintura&quot;: &quot;center-tone-pintura&quot;,
           &quot;Dobra e Vinco de Perfil&quot;: &quot;center-tone-vinco&quot;,
           &quot;Solda&quot;: &quot;center-tone-solda&quot;,
-          &quot;Polimento&quot;: &quot;center-tone-polimento&quot;
+          &quot;Polimento&quot;: &quot;center-tone-polimento&quot;,
+          &quot;Projetos&quot;: &quot;center-tone-projetos&quot;
         };
         return tones[centerName] || &quot;&quot;;
       }
 
       function centerOrder(centerName) {
-        var order = [&quot;Corte Router&quot;, &quot;Corte CO2&quot;, &quot;Corte Fibra&quot;, &quot;Montagem de Letreiros&quot;, &quot;Pintura&quot;, &quot;Dobra e Vinco de Perfil&quot;, &quot;Solda&quot;, &quot;Polimento&quot;];
+        var order = [&quot;Corte Router&quot;, &quot;Corte CO2&quot;, &quot;Corte Fibra&quot;, &quot;Montagem de Letreiros&quot;, &quot;Pintura&quot;, &quot;Dobra e Vinco de Perfil&quot;, &quot;Solda&quot;, &quot;Polimento&quot;, &quot;Projetos&quot;];
         var index = order.indexOf(centerName);
         return index &lt; 0 ? order.length : index;
       }
@@ -3195,7 +3207,14 @@ html&gt;body{padding:0}&lt;/style&gt;
               &#x27;&lt;tr&gt;&lt;th&gt;Total no relatório&lt;/th&gt;&lt;td&gt;3.795,00&lt;/td&gt;&lt;td&gt;4.244,60&lt;/td&gt;&lt;td&gt;2.930,75&lt;/td&gt;&lt;td&gt;10.970,35&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&#x27; +
             &#x27;&lt;p&gt;&lt;strong&gt;Unidades pendentes:&lt;/strong&gt; 853,60 do total dependem de confirmação por registros em &lt;code&gt;un&lt;/code&gt;, cadastro genérico ou perfil histórico sem cadastro atual. Entre eles, os 40 de alumínio têm unidade genérica, embora a composição esteja por perímetro. Esses valores foram mantidos no volume provisório e, por isso, os 2,65 min-pessoa/m dependem de validar sua equivalência em metros lineares. Os 49 Perfis Flat sem material identificado também ficaram separados e fora do total. Não houve consumo de perfis de acrílico ou ACM no universo analisado.&lt;/p&gt;&lt;/section&gt;&#x27;,
            &#x27;&lt;section&gt;&lt;h3&gt;Solda e Polimento&lt;/h3&gt;&lt;p&gt;Solda: 316 itens em 303 O.S. distintas, 25 produtividades, 10.226 m no trimestre e 6 colaboradores; capacidade estimada de 174.508,8 min-pessoa. O.S. 7386 entrou só em Latão; O.S. 7337 entrou em Acrílico (17 m); Perfil Flat foi atribuído a Alumínio. O.S. 7398 (ACM somente corte) tem produtividade de Galvanizado e 211 m, classificados em Solda Galvanizado. Solda ACM tem 0 m identificado pelo critério, sem confirmar ausência de trabalho.&lt;/p&gt;&#x27; +
-             &#x27;&lt;p&gt;Polimento: 151,66830 m² de chapa no trimestre, 2 colaboradores e capacidade estimada de 58.169,6 min-pessoa. Inox Polido inclui provisoriamente 2,96 lançados como un na O.S. 7392. O.S. 7033 e 7386 não têm chapa de latão na composição; não foi estimada área. Os rateios entre processos ficam pendentes até informar um tempo inicial.&lt;/p&gt;&lt;/section&gt;&#x27;
+             &#x27;&lt;p&gt;Polimento: 151,66830 m² de chapa no trimestre, 2 colaboradores e capacidade estimada de 58.169,6 min-pessoa. Inox Polido inclui provisoriamente 2,96 lançados como un na O.S. 7392. O.S. 7033 e 7386 não têm chapa de latão na composição; não foi estimada área. Os rateios entre processos ficam pendentes até informar um tempo inicial.&lt;/p&gt;&lt;/section&gt;&#x27;,
+           &#x27;&lt;section&gt;&lt;h3&gt;Projetos — rateio igual entre três processos&lt;/h3&gt;&lt;p&gt;O.S. faturadas de setembro a novembro de 2026: 497 O.S. em 12/12 páginas. O centro tem 2 colaboradores. Com jornada de 42 h/semana, pausas de 20 min e deslocamento de 7,2 min por pessoa/dia, a disponibilidade é 476,8 min por pessoa/dia. Em 61 dias úteis, a capacidade do centro é 58.169,6 min-pessoa. Cada processo recebe capacidade ÷ 3 = 19.389,8667 min-pessoa, equivalente a 2 × 1/3 = 0,6667 colaborador. O cálculo usa 1 ÷ 3, destinando toda a capacidade.&lt;/p&gt;&#x27; +
+             &#x27;&lt;div class=&quot;table-responsive&quot;&gt;&lt;table class=&quot;table source-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Processo&lt;/th&gt;&lt;th&gt;Volume set/out/nov&lt;/th&gt;&lt;th&gt;Tempo set/out/nov&lt;/th&gt;&lt;th&gt;Tempo trimestral&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27; +
+               &#x27;&lt;tr&gt;&lt;th&gt;Projeto Executivo&lt;/th&gt;&lt;td&gt;185 / 161 / 151 projetos&lt;/td&gt;&lt;td&gt;36,08 / 41,46 / 40,00 min-pessoa/projeto&lt;/td&gt;&lt;td&gt;&lt;strong&gt;39,01 min-pessoa/projeto&lt;/strong&gt;&lt;/td&gt;&lt;/tr&gt;&#x27; +
+               &#x27;&lt;tr&gt;&lt;th&gt;Impressão de Gabarito&lt;/th&gt;&lt;td&gt;222,086 / 401,148 / 148,212 m²&lt;/td&gt;&lt;td&gt;30,06 / 16,64 / 40,75 min-pessoa/m²&lt;/td&gt;&lt;td&gt;&lt;strong&gt;25,13 min-pessoa/m²&lt;/strong&gt;&lt;/td&gt;&lt;/tr&gt;&#x27; +
+               &#x27;&lt;tr&gt;&lt;th&gt;Alimentação PCP&lt;/th&gt;&lt;td&gt;185 / 161 / 151 projetos&lt;/td&gt;&lt;td&gt;36,08 / 41,46 / 40,00 min-pessoa/projeto&lt;/td&gt;&lt;td&gt;&lt;strong&gt;39,01 min-pessoa/projeto&lt;/strong&gt;&lt;/td&gt;&lt;/tr&gt;&#x27; +
+             &#x27;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&#x27; +
+             &#x27;&lt;p&gt;Projeto Executivo e Alimentação PCP contam uma unidade por O.S., independentemente dos itens. Impressão considera somente Gabarito Papel Kraft Impresso [sem corte]; exclui kraft embutido na composição. Gabaritos de papelão e MDF/Eucadur ficam no Corte CO2. O tempo trimestral é capacidade do processo ÷ volume trimestral, não média simples mensal. São estimativas em min-pessoa, não tempos cronometrados nem minutos de relógio.&lt;/p&gt;&lt;/section&gt;&#x27;
         ].join(&quot;&quot;);
       }
 
