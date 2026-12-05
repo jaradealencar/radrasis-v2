@@ -154,7 +154,15 @@
       display: grid;
       gap: calc(var(--font-size-base) * .75);
     }
-    #cpq-tempos-processos .source-note { min-height: 1.5em; }
+    #cpq-tempos-processos .source-note { min-height: 1.5em; display: grid; gap: .9rem; }
+    #cpq-tempos-processos .source-note section {
+      display: grid;
+      gap: .5rem;
+      padding-bottom: .85rem;
+      border-bottom: 1px solid var(--cpq-border);
+    }
+    #cpq-tempos-processos .source-note code { background: var(--cpq-tint); padding: .05rem .2rem; border-radius: .2rem; }
+    #cpq-tempos-processos .source-table { min-width: 34rem; }
     #cpq-tempos-processos .monthly-summary { display: grid; gap: calc(var(--font-size-base) * .5); }
     #cpq-tempos-processos .monthly-table { width: 100%; }
     #cpq-tempos-processos .monthly-table input { min-width: 5.5rem; }
@@ -240,7 +248,7 @@
     </div>
     <details class="calc-memory">
       <summary>Origem da base e critérios de apuração</summary>
-      <div class="memory-body"><p class="text-small text-muted source-note" data-source-note aria-live="polite"></p></div>
+      <div class="memory-body"><div class="source-note" data-source-note aria-live="polite"></div></div>
     </details>
     </div>
   </details>
@@ -295,7 +303,7 @@
               name: "Colagem de Acrílico Frontlight",
               description: defaultProcessDescription("Colagem de Acrílico Frontlight"),
               driver: "metro linear",
-              quantity: "677",
+              quantity: "1779",
               share: 25,
               monthlySource: false
             }, {
@@ -358,11 +366,15 @@
               if (process.name === "Fixação Fundo PVC" && driver === "unidade") driver = "Objetos";
               if (process.name === "Ponto energia" && driver === "unidade") driver = "Objetos";
               var processName = textValue(process.name, "Processo " + (processIndex + 1));
+              var processQuantityValue = textValue(process.quantity, centerIndex === 0 && processIndex === 0 ? "21295" : "");
+              if (processName === "Colagem de Acrílico Frontlight" && processQuantityValue === "677") {
+                processQuantityValue = "1779";
+              }
               return {
                 name: processName,
                 description: textValue(process.description, defaultProcessDescription(processName)),
                 driver: consumptionUnits.indexOf(driver) >= 0 ? driver : "unidade",
-                quantity: textValue(process.quantity, centerIndex === 0 && processIndex === 0 ? "21295" : ""),
+                quantity: processQuantityValue,
                 share: boundedNumber(process.share, 0, 100, 0),
                 locked: process.locked === true,
                 lockedMinutes: process.lockedMinutes != null && Number.isFinite(Number(process.lockedMinutes))
@@ -776,8 +788,21 @@
       }
 
       function updateSourceNote() {
-        root.querySelector("[data-source-note]").textContent =
-          "Base (set–nov/2026), faturamento, extração completa (12/12 páginas), status=TODOS, 497 O.S. distintas. Fixação de LED: 21.295 módulos (set 5.548, out 8.485, nov 7.262), incluindo itens dentro de conjuntos comerciais; conjuntos expandidos até os itens-folha e conferidos pela composição sem duplicar. Pelo mês de aprovação, o total é 25.195 (set 7.968, out 7.365, nov 9.862); os critérios não devem ser misturados. Colagem Frontlight: 677 m lineares nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo os valores do ERP em metros. Fixação Fundo PVC: 560 objetos estimados a partir de 40 O.S. distintas faturadas com o item exato ‘Serviço de instalação de LED e colagem de acrílico [Frontlight]’, quantidade e valor final positivos (set 13/182 objetos, out 14/196, nov 13/182), multiplicadas por 14 objetos por O.S. Ponto energia: volume inicial de 560 objetos, usando as mesmas 40 O.S. × 14 como aproximação; ajustar se nem todos os objetos dessas O.S. forem iluminados. O serviço faturado qualifica a O.S., mas não comprova separadamente a execução física do Fundo PVC nem do ponto de energia. Os tempos são estimativas em minutos-pessoa, não minutos de relógio. Ao editar um tempo, a calculadora atualiza sua parcela da capacidade e redistribui o saldo entre os processos flexíveis; os valores travados permanecem fixos. Se os tempos travados excederem a capacidade, será exibido um alerta. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.";
+        root.querySelector("[data-source-note]").innerHTML = [
+          '<section><h3>Módulos de LED — mês de faturamento</h3><p>21.295 módulos: setembro 5.548, outubro 8.485 e novembro 7.262. A apuração expande os conjuntos comerciais até os itens-folha e confere as composições sem duplicar. Pelo mês de aprovação, o total é 25.195 (7.968, 7.365 e 9.862); não misture os critérios de faturamento e aprovação.</p></section>',
+          '<section><h3>Colagem de acrílico Frontlight — 1.779 m</h3><div class="table-responsive"><table class="table source-table"><thead><tr><th>Mês</th><th>Serviço A — sem LEDs</th><th>Serviço B — LED + colagem</th><th>Total</th></tr></thead><tbody>' +
+            '<tr><th>Setembro</th><td>1 linha / 7 m</td><td>12 linhas / 419 m</td><td>426 m</td></tr>' +
+            '<tr><th>Outubro</th><td>3 linhas / 121 m</td><td>14 linhas / 717 m</td><td>838 m</td></tr>' +
+            '<tr><th>Novembro</th><td>0 / 0 m</td><td>13 linhas / 515 m</td><td>515 m</td></tr>' +
+            '<tr><th>Total</th><td>4 linhas / 128 m</td><td>39 linhas / 1.651 m</td><td><strong>1.779 m</strong></td></tr></tbody></table></div>' +
+            '<p>O cálculo expande recursivamente <code>itens_agrupados</code>. Quando <code>perimetro &gt; 0</code>, usa o perímetro; nos demais itens, usa <code>quantidade</code> porque o modelo define “Preencher por quantidade = perímetro”. Fórmula: 1.497 de quantidade − 4 das quatro exceções + 286 de perímetro = 1.779 m. As exceções são O.S. 6688, 7104, 7413 e 7457 (perímetros 89, 89, 54 e 54 m). Serviço A: O.S. 7200, 7275, 7430 e 7440. Serviço B: 40 O.S. distintas, distribuídas em 13, 14 e 13 por mês.</p>' +
+            '<p><strong>Conferência pendente:</strong> o resumo informa 44 itens-folha, mas a tabela mensal soma 43 linhas (1 + 12 + 3 + 14 + 13). Além disso, o Serviço B é informado como 40 O.S. distintas (13 + 14 + 13), enquanto a tabela soma 39 linhas (12 + 14 + 13). Os metros mensais e o total seguem os valores apurados; reconcilie a contagem de O.S., linhas e itens-folha antes de tratar esses totais como equivalentes.</p></section>',
+          '<section><h3>Fundo PVC e ponto de energia — 560 objetos cada</h3><p>560 = 40 O.S. distintas com o serviço faturado “Serviço de instalação de LED e colagem de acrílico [Frontlight]” × média de 14 objetos por pedido. É uma estimativa, não uma contagem de execução. O serviço qualifica a O.S., mas não comprova que cada fundo PVC foi fixado ou que cada objeto recebeu ponto de energia.</p>' +
+            '<p>Para ponto de energia, o ERP não fornece contador de letras iluminadas ou conexões: <code>extra_modelo</code> e <code>extra_variacao</code> estão zerados; não há itens nem descrições com “ponto energia”. “Fio Bicolor Paralelo” aparece apenas como matéria-prima, não como registro de pontos montados.</p></section>',
+          '<section><h3>Capacidade e limites da estimativa</h3><p>2 colaboradores × 42 h/semana, 5 dias/semana, 20 min de pausas e 7,2 min de caminhada por pessoa/dia (120 m × 4 trechos a 4 km/h). Outras perdas = 0 min é uma premissa. Em 61 dias úteis, a capacidade líquida é 58.169,6 min-pessoa; no rateio inicial de 25% por processo, cabem 14.542,4 min-pessoa para cada um.</p>' +
+            '<p>O faturamento não garante execução no mesmo mês. O resultado é esforço em minutos-pessoa, não duração de relógio; duas pessoas trabalhando simultaneamente no mesmo objeto poderiam reduzir a duração ideal à metade, mas isso não foi medido. O rateio integral também não inclui ociosidade adicional.</p>' +
+            '<p>Os totais vieram de 12/12 páginas da consulta (522 registros com folga de um dia nas bordas; 497 O.S. distintas no período), com IDs das páginas iguais à extração anterior. A extração usou <code>status=TODOS</code>, filtrou a data de faturamento exata e não excluiu linhas dos dois serviços: todas tinham valor final e quantidade positivos e status não cancelado. Ajuste os dias úteis ao calendário da fábrica; os volumes podem ser editados e não sincronizam automaticamente.</p></section>'
+        ].join("");
       }
 
       function updateScheduleNote() {

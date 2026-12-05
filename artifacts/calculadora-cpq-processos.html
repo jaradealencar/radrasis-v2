@@ -1998,7 +1998,15 @@ html&gt;body{padding:0}&lt;/style&gt;
       display: grid;
       gap: calc(var(--font-size-base) * .75);
     }
-    #cpq-tempos-processos .source-note { min-height: 1.5em; }
+    #cpq-tempos-processos .source-note { min-height: 1.5em; display: grid; gap: .9rem; }
+    #cpq-tempos-processos .source-note section {
+      display: grid;
+      gap: .5rem;
+      padding-bottom: .85rem;
+      border-bottom: 1px solid var(--cpq-border);
+    }
+    #cpq-tempos-processos .source-note code { background: var(--cpq-tint); padding: .05rem .2rem; border-radius: .2rem; }
+    #cpq-tempos-processos .source-table { min-width: 34rem; }
     #cpq-tempos-processos .monthly-summary { display: grid; gap: calc(var(--font-size-base) * .5); }
     #cpq-tempos-processos .monthly-table { width: 100%; }
     #cpq-tempos-processos .monthly-table input { min-width: 5.5rem; }
@@ -2084,7 +2092,7 @@ html&gt;body{padding:0}&lt;/style&gt;
     &lt;/div&gt;
     &lt;details class=&quot;calc-memory&quot;&gt;
       &lt;summary&gt;Origem da base e critérios de apuração&lt;/summary&gt;
-      &lt;div class=&quot;memory-body&quot;&gt;&lt;p class=&quot;text-small text-muted source-note&quot; data-source-note aria-live=&quot;polite&quot;&gt;&lt;/p&gt;&lt;/div&gt;
+      &lt;div class=&quot;memory-body&quot;&gt;&lt;div class=&quot;source-note&quot; data-source-note aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&lt;/div&gt;
     &lt;/details&gt;
     &lt;/div&gt;
   &lt;/details&gt;
@@ -2139,7 +2147,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               name: &quot;Colagem de Acrílico Frontlight&quot;,
               description: defaultProcessDescription(&quot;Colagem de Acrílico Frontlight&quot;),
               driver: &quot;metro linear&quot;,
-              quantity: &quot;677&quot;,
+              quantity: &quot;1779&quot;,
               share: 25,
               monthlySource: false
             }, {
@@ -2202,11 +2210,15 @@ html&gt;body{padding:0}&lt;/style&gt;
               if (process.name === &quot;Fixação Fundo PVC&quot; &amp;&amp; driver === &quot;unidade&quot;) driver = &quot;Objetos&quot;;
               if (process.name === &quot;Ponto energia&quot; &amp;&amp; driver === &quot;unidade&quot;) driver = &quot;Objetos&quot;;
               var processName = textValue(process.name, &quot;Processo &quot; + (processIndex + 1));
+              var processQuantityValue = textValue(process.quantity, centerIndex === 0 &amp;&amp; processIndex === 0 ? &quot;21295&quot; : &quot;&quot;);
+              if (processName === &quot;Colagem de Acrílico Frontlight&quot; &amp;&amp; processQuantityValue === &quot;677&quot;) {
+                processQuantityValue = &quot;1779&quot;;
+              }
               return {
                 name: processName,
                 description: textValue(process.description, defaultProcessDescription(processName)),
                 driver: consumptionUnits.indexOf(driver) &gt;= 0 ? driver : &quot;unidade&quot;,
-                quantity: textValue(process.quantity, centerIndex === 0 &amp;&amp; processIndex === 0 ? &quot;21295&quot; : &quot;&quot;),
+                quantity: processQuantityValue,
                 share: boundedNumber(process.share, 0, 100, 0),
                 locked: process.locked === true,
                 lockedMinutes: process.lockedMinutes != null &amp;&amp; Number.isFinite(Number(process.lockedMinutes))
@@ -2620,8 +2632,21 @@ html&gt;body{padding:0}&lt;/style&gt;
       }
 
       function updateSourceNote() {
-        root.querySelector(&quot;[data-source-note]&quot;).textContent =
-          &quot;Base (set–nov/2026), faturamento, extração completa (12/12 páginas), status=TODOS, 497 O.S. distintas. Fixação de LED: 21.295 módulos (set 5.548, out 8.485, nov 7.262), incluindo itens dentro de conjuntos comerciais; conjuntos expandidos até os itens-folha e conferidos pela composição sem duplicar. Pelo mês de aprovação, o total é 25.195 (set 7.968, out 7.365, nov 9.862); os critérios não devem ser misturados. Colagem Frontlight: 677 m lineares nas duas descrições informadas (set 67, out 492, nov 118; 16 linhas), assumindo os valores do ERP em metros. Fixação Fundo PVC: 560 objetos estimados a partir de 40 O.S. distintas faturadas com o item exato ‘Serviço de instalação de LED e colagem de acrílico [Frontlight]’, quantidade e valor final positivos (set 13/182 objetos, out 14/196, nov 13/182), multiplicadas por 14 objetos por O.S. Ponto energia: volume inicial de 560 objetos, usando as mesmas 40 O.S. × 14 como aproximação; ajustar se nem todos os objetos dessas O.S. forem iluminados. O serviço faturado qualifica a O.S., mas não comprova separadamente a execução física do Fundo PVC nem do ponto de energia. Os tempos são estimativas em minutos-pessoa, não minutos de relógio. Ao editar um tempo, a calculadora atualiza sua parcela da capacidade e redistribui o saldo entre os processos flexíveis; os valores travados permanecem fixos. Se os tempos travados excederem a capacidade, será exibido um alerta. Volumes editáveis, sem sincronização automática. Dias iniciais: seg–sex, descontados feriados nacionais; ajuste ao calendário da fábrica.&quot;;
+        root.querySelector(&quot;[data-source-note]&quot;).innerHTML = [
+          &#x27;&lt;section&gt;&lt;h3&gt;Módulos de LED — mês de faturamento&lt;/h3&gt;&lt;p&gt;21.295 módulos: setembro 5.548, outubro 8.485 e novembro 7.262. A apuração expande os conjuntos comerciais até os itens-folha e confere as composições sem duplicar. Pelo mês de aprovação, o total é 25.195 (7.968, 7.365 e 9.862); não misture os critérios de faturamento e aprovação.&lt;/p&gt;&lt;/section&gt;&#x27;,
+          &#x27;&lt;section&gt;&lt;h3&gt;Colagem de acrílico Frontlight — 1.779 m&lt;/h3&gt;&lt;div class=&quot;table-responsive&quot;&gt;&lt;table class=&quot;table source-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Mês&lt;/th&gt;&lt;th&gt;Serviço A — sem LEDs&lt;/th&gt;&lt;th&gt;Serviço B — LED + colagem&lt;/th&gt;&lt;th&gt;Total&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27; +
+            &#x27;&lt;tr&gt;&lt;th&gt;Setembro&lt;/th&gt;&lt;td&gt;1 linha / 7 m&lt;/td&gt;&lt;td&gt;12 linhas / 419 m&lt;/td&gt;&lt;td&gt;426 m&lt;/td&gt;&lt;/tr&gt;&#x27; +
+            &#x27;&lt;tr&gt;&lt;th&gt;Outubro&lt;/th&gt;&lt;td&gt;3 linhas / 121 m&lt;/td&gt;&lt;td&gt;14 linhas / 717 m&lt;/td&gt;&lt;td&gt;838 m&lt;/td&gt;&lt;/tr&gt;&#x27; +
+            &#x27;&lt;tr&gt;&lt;th&gt;Novembro&lt;/th&gt;&lt;td&gt;0 / 0 m&lt;/td&gt;&lt;td&gt;13 linhas / 515 m&lt;/td&gt;&lt;td&gt;515 m&lt;/td&gt;&lt;/tr&gt;&#x27; +
+            &#x27;&lt;tr&gt;&lt;th&gt;Total&lt;/th&gt;&lt;td&gt;4 linhas / 128 m&lt;/td&gt;&lt;td&gt;39 linhas / 1.651 m&lt;/td&gt;&lt;td&gt;&lt;strong&gt;1.779 m&lt;/strong&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&#x27; +
+            &#x27;&lt;p&gt;O cálculo expande recursivamente &lt;code&gt;itens_agrupados&lt;/code&gt;. Quando &lt;code&gt;perimetro &amp;gt; 0&lt;/code&gt;, usa o perímetro; nos demais itens, usa &lt;code&gt;quantidade&lt;/code&gt; porque o modelo define “Preencher por quantidade = perímetro”. Fórmula: 1.497 de quantidade − 4 das quatro exceções + 286 de perímetro = 1.779 m. As exceções são O.S. 6688, 7104, 7413 e 7457 (perímetros 89, 89, 54 e 54 m). Serviço A: O.S. 7200, 7275, 7430 e 7440. Serviço B: 40 O.S. distintas, distribuídas em 13, 14 e 13 por mês.&lt;/p&gt;&#x27; +
+            &#x27;&lt;p&gt;&lt;strong&gt;Conferência pendente:&lt;/strong&gt; o resumo informa 44 itens-folha, mas a tabela mensal soma 43 linhas (1 + 12 + 3 + 14 + 13). Além disso, o Serviço B é informado como 40 O.S. distintas (13 + 14 + 13), enquanto a tabela soma 39 linhas (12 + 14 + 13). Os metros mensais e o total seguem os valores apurados; reconcilie a contagem de O.S., linhas e itens-folha antes de tratar esses totais como equivalentes.&lt;/p&gt;&lt;/section&gt;&#x27;,
+          &#x27;&lt;section&gt;&lt;h3&gt;Fundo PVC e ponto de energia — 560 objetos cada&lt;/h3&gt;&lt;p&gt;560 = 40 O.S. distintas com o serviço faturado “Serviço de instalação de LED e colagem de acrílico [Frontlight]” × média de 14 objetos por pedido. É uma estimativa, não uma contagem de execução. O serviço qualifica a O.S., mas não comprova que cada fundo PVC foi fixado ou que cada objeto recebeu ponto de energia.&lt;/p&gt;&#x27; +
+            &#x27;&lt;p&gt;Para ponto de energia, o ERP não fornece contador de letras iluminadas ou conexões: &lt;code&gt;extra_modelo&lt;/code&gt; e &lt;code&gt;extra_variacao&lt;/code&gt; estão zerados; não há itens nem descrições com “ponto energia”. “Fio Bicolor Paralelo” aparece apenas como matéria-prima, não como registro de pontos montados.&lt;/p&gt;&lt;/section&gt;&#x27;,
+          &#x27;&lt;section&gt;&lt;h3&gt;Capacidade e limites da estimativa&lt;/h3&gt;&lt;p&gt;2 colaboradores × 42 h/semana, 5 dias/semana, 20 min de pausas e 7,2 min de caminhada por pessoa/dia (120 m × 4 trechos a 4 km/h). Outras perdas = 0 min é uma premissa. Em 61 dias úteis, a capacidade líquida é 58.169,6 min-pessoa; no rateio inicial de 25% por processo, cabem 14.542,4 min-pessoa para cada um.&lt;/p&gt;&#x27; +
+            &#x27;&lt;p&gt;O faturamento não garante execução no mesmo mês. O resultado é esforço em minutos-pessoa, não duração de relógio; duas pessoas trabalhando simultaneamente no mesmo objeto poderiam reduzir a duração ideal à metade, mas isso não foi medido. O rateio integral também não inclui ociosidade adicional.&lt;/p&gt;&#x27; +
+            &#x27;&lt;p&gt;Os totais vieram de 12/12 páginas da consulta (522 registros com folga de um dia nas bordas; 497 O.S. distintas no período), com IDs das páginas iguais à extração anterior. A extração usou &lt;code&gt;status=TODOS&lt;/code&gt;, filtrou a data de faturamento exata e não excluiu linhas dos dois serviços: todas tinham valor final e quantidade positivos e status não cancelado. Ajuste os dias úteis ao calendário da fábrica; os volumes podem ser editados e não sincronizam automaticamente.&lt;/p&gt;&lt;/section&gt;&#x27;
+        ].join(&quot;&quot;);
       }
 
       function updateScheduleNote() {
