@@ -98,6 +98,15 @@
 #cpq-pricing-guide .developer-rules{margin:14px 0;padding:11px 0;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0}
 #cpq-pricing-guide .developer-rules summary{color:#3159b8;font-weight:700;padding:5px 0}
 #cpq-pricing-guide .formula-line{font-family:Arial,Helvetica,sans-serif;overflow-wrap:anywhere}
+#cpq-pricing-guide .setup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+#cpq-pricing-guide .setup-card{border:1px solid #dbe3ef;border-radius:10px;padding:14px;background:#fff}
+#cpq-pricing-guide .setup-card.add{background:#f2f6ff;border-color:#cbd9f5}
+#cpq-pricing-guide .setup-card.minimum{background:#eff8f1;border-color:#c7e4d0}
+#cpq-pricing-guide .setup-card h3{margin-bottom:6px}
+#cpq-pricing-guide .setup-card p{margin:4px 0}
+#cpq-pricing-guide .setup-formula{font-weight:700;color:#234c8b}
+#cpq-pricing-guide .setup-card.minimum .setup-formula{color:#286541}
+#cpq-pricing-guide .audit-table td:first-child{font-weight:700;white-space:nowrap}
 
 </style>
 <div class="sheet">
@@ -152,7 +161,7 @@
     <div class="final-formula">Taxa do centro por minuto = custo mensal do centro ÷ minutos produtivos normais do centro</div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Trabalho no letreiro de exemplo</th><th>Centro responsável</th><th class="num">Tempo de exemplo</th></tr></thead>
+        <thead><tr><th>Trabalho no letreiro de exemplo</th><th>Centro responsável</th><th class="num">Execução simulada (sem setup)</th></tr></thead>
         <tbody>
           <tr><td>Cortar aro galvanizado</td><td>Corte fibra</td><td class="num">8 min</td></tr>
           <tr><td>Cortar acrílico</td><td>Corte CO₂</td><td class="num">6 min</td></tr>
@@ -163,10 +172,16 @@
           <tr><td>Pintura</td><td>Pintura</td><td class="num">12 min</td></tr>
           <tr><td>Fazer pontos elétricos (4 letras)</td><td>Montagem/Elétrica — confirmar</td><td class="num">15 min</td></tr>
         </tbody>
-        <tfoot><tr class="total"><td colspan="2">Tempo total demonstrativo</td><td class="num">89 min</td></tr></tfoot>
+        <tfoot><tr class="total"><td colspan="2">Execução total demonstrativa (sem setup)</td><td class="num">89 min</td></tr></tfoot>
       </table>
     </div>
-    <p class="small">No exemplo didático, cada centro custa R$ 22.000/mês e tem 160 horas produtivas: R$ 137,50/h ou cerca de R$ 2,29/min. Cadastre os centros Corte CO₂, Router, Fibra, Impressão 3D, Dobra e Vinco, Solda, Pintura, Expedição e Projeto. A impressão de gabarito é uma operação do centro Projeto. Confirme onde entram montagem de LED e elétrica. O custo dos 89 minutos, com arredondamento por operação, é cerca de R$ 203,97.</p>
+    <h3>Todo processo também tem setup</h3>
+    <p>Cadastre, em cada processo, o tempo de setup, o tempo de execução planejado e uma das duas regras abaixo. O setup é cobrado uma vez por preparação do processo na O.S.; a execução considera a quantidade total do projeto.</p>
+    <div class="setup-grid" aria-label="Duas formas de cobrar o setup">
+      <article class="setup-card add"><h3>1. Somar setup e execução</h3><p class="setup-formula">Minutos cobrados = setup + execução</p><p>Setup de 10 min + execução de 3 min = <strong>13 min</strong>.</p></article>
+      <article class="setup-card minimum"><h3>2. Setup como mínimo</h3><p class="setup-formula">Minutos cobrados = o maior entre setup e execução</p><p>Setup de 10 min, execução de 3 min → cobra <strong>10 min</strong>. Se a execução for 15 min → cobra 15 min.</p></article>
+    </div>
+    <p class="small">Depois, minutos cobrados × custo por minuto do centro = custo do processo. Se não houver setup, cadastre 0 explicitamente. O exemplo de 89 min acima mostra somente a execução; ainda não inclui setups reais. No exemplo didático, cada centro custa R$ 22.000/mês e tem 160 horas produtivas: R$ 137,50/h ou cerca de R$ 2,29/min. Cadastre os centros Corte CO₂, Router, Fibra, Impressão 3D, Dobra e Vinco, Solda, Pintura, Expedição e Projeto. A impressão de gabarito é uma operação do centro Projeto. Confirme onde entram montagem de LED e elétrica. O custo de execução dos 89 minutos, sem setups, é cerca de R$ 203,97.</p>
   </section>
 
   <section class="section" aria-labelledby="package-title">
@@ -343,6 +358,7 @@
         <li>Não transforme custo ausente, unidade incompatível ou medida essencial desconhecida em zero. Bloqueie a emissão até corrigir.</li>
         <li>Configure separadamente preço-alvo e piso de margem por grupo. A direção define o piso; o sistema não inventa esse número.</li>
         <li>Use status: Liberado, Revisar ou Bloqueado. Abaixo do piso, só liberar com aprovação identificada e registrada.</li>
+        <li>Qualquer redução comercial do preço calculado pelo CPQ exige aprovação de um usuário com perfil Master antes da emissão, mesmo que ainda fique acima do piso. Confira a permissão no servidor; registre preço anterior, novo preço, motivo e Master aprovador.</li>
         <li>Compare com histórico ou mercado apenas quando houver referência comparável. Mostre o conflito; não reduza a margem automaticamente.</li>
         <li>Guarde no orçamento os custos, taxas, preço ofertado, margem efetiva, alertas, regra usada e quem aprovou uma exceção.</li>
         <li>Todo mês, compare o administrativo recuperado nas vendas com o gasto real. Compare também cada centro com seu custo real; mostre a capacidade ociosa separada.</li>
@@ -350,6 +366,32 @@
       </ul>
     </details>
     <p class="warning"><strong>Importante:</strong> os custos, tempos, impostos, comissão e margens desta página ainda são premissas de demonstração. Até cadastrar e conferir dados reais, o resultado do CPQ deve aparecer como simulação, não como orçamento validado.</p>
+  </section>
+
+  <section class="section" aria-labelledby="audit-title">
+    <h2 id="audit-title">9. Histórico de alterações por O.S.</h2>
+    <p>Em cada O.S., mostre o que veio do sistema, o que o vendedor mudou e o que o CPQ recalculou. Assim fica fácil conferir de onde veio cada diferença.</p>
+    <div class="table-wrap">
+      <table class="audit-table" aria-label="Informações que a trilha de auditoria deve mostrar">
+        <thead><tr><th>Etapa</th><th>O que mostrar na O.S.</th><th>O que guardar</th></tr></thead>
+        <tbody>
+          <tr><td>Leitura do sistema</td><td>Valor original recebido do ERP/MubiSys</td><td>Origem, data e hora da leitura</td></tr>
+          <tr><td>Alteração do vendedor</td><td>Valor anterior → valor novo</td><td>Campo, usuário, papel, data, hora e motivo</td></tr>
+          <tr><td>Recalculo do CPQ</td><td>Valor lido → valor usado e novo preço</td><td>Regra aplicada e impacto em custo, preço e margem</td></tr>
+          <tr><td>Aprovação Master</td><td>Preço antes → preço aprovado</td><td>Master, motivo, data, hora e versão aprovada</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="note"><strong>Regra de compliance:</strong> preserve a leitura original e acrescente cada mudança à linha do tempo; não apague nem sobrescreva o histórico. Separe claramente “lido pelo sistema”, “alterado pelo vendedor”, “recalculado pelo CPQ” e “aprovado pelo Master”.</div>
+    <details class="developer-rules">
+      <summary>Campos mínimos do registro de auditoria</summary>
+      <ul>
+        <li>O.S. e versão do orçamento.</li>
+        <li>Campo alterado, valor anterior, valor novo, origem da alteração e efeito no preço/margem.</li>
+        <li>Usuário e perfil, data/hora e motivo; para redução de preço, identificação da aprovação Master.</li>
+        <li>Snapshot imutável do que o ERP/MubiSys leu e da regra de preço usada pelo CPQ.</li>
+      </ul>
+    </details>
   </section>
 </div>
 <script>
