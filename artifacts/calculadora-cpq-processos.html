@@ -2017,6 +2017,8 @@ html&gt;body{padding:0}&lt;/style&gt;
     #cpq-tempos-processos .center-tone-montagem { --center-accent: #a66118; --center-tint: #fff4e7; }
     #cpq-tempos-processos .center-tone-pintura { --center-accent: #b04462; --center-tint: #fbf0f3; }
     #cpq-tempos-processos .center-tone-vinco { --center-accent: #536d83; --center-tint: #eef3f6; }
+    #cpq-tempos-processos .center-tone-solda { --center-accent: #a85522; --center-tint: #fff2e9; }
+    #cpq-tempos-processos .center-tone-polimento { --center-accent: #28734e; --center-tint: #eaf6ef; }
     #cpq-tempos-processos .center-accordion &gt; summary {
       display: flex;
       align-items: center;
@@ -2173,7 +2175,7 @@ html&gt;body{padding:0}&lt;/style&gt;
 
       function defaultState() {
         return {
-          modelVersion: 8,
+          modelVersion: 9,
           hoursPerWeek: &quot;42&quot;,
           workdaysPerWeek: &quot;5&quot;,
           breakMinutes: &quot;20&quot;,
@@ -2359,6 +2361,12 @@ html&gt;body{padding:0}&lt;/style&gt;
               simultaneousWorkers: &quot;1&quot;,
               monthlySource: false
             }]
+          }, {
+            name: &quot;Solda&quot;, employees: &quot;6&quot;, dedication: &quot;100&quot;, monthlyCost: &quot;&quot;, allocationPending: true,
+            processes: [historicalProcess(&quot;Solda Inox&quot;, &quot;perímetro&quot;, &quot;2215&quot;, [669,974,572], 0), historicalProcess(&quot;Solda Galvanizado&quot;, &quot;perímetro&quot;, &quot;7734&quot;, [2665,3023,2046], 0), historicalProcess(&quot;Solda ACM&quot;, &quot;perímetro&quot;, &quot;0&quot;, [0,0,0], 0), historicalProcess(&quot;Solda Alumínio&quot;, &quot;perímetro&quot;, &quot;69&quot;, [51,0,18], 0), historicalProcess(&quot;Solda Acrílico&quot;, &quot;perímetro&quot;, &quot;65&quot;, [0,47,18], 0), historicalProcess(&quot;Solda Latão&quot;, &quot;perímetro&quot;, &quot;143&quot;, [6,32,105], 0)]
+          }, {
+            name: &quot;Polimento&quot;, employees: &quot;2&quot;, dedication: &quot;100&quot;, monthlyCost: &quot;&quot;, allocationPending: true,
+            processes: [historicalProcess(&quot;Polimento Inox Polido&quot;, &quot;m²&quot;, &quot;65.94745&quot;, [&quot;23.65515&quot;,&quot;22.45120&quot;,&quot;19.84110&quot;], 5), historicalProcess(&quot;Polimento Inox Escovado&quot;, &quot;m²&quot;, &quot;80.09285&quot;, [&quot;17.94515&quot;,&quot;42.84980&quot;,&quot;19.29790&quot;], 5), historicalProcess(&quot;Polimento Latão&quot;, &quot;m²&quot;, &quot;5.62800&quot;, [&quot;0.85200&quot;,&quot;1.32000&quot;,&quot;3.45600&quot;], 5)]
           }]
         };
       }
@@ -2386,9 +2394,25 @@ html&gt;body{padding:0}&lt;/style&gt;
           &quot;Pintura PU PVC&quot;: &quot;Pintura PU em peças de PVC, com m² líquidos informados nos serviços vendidos. Volume de referência: 3,888 m². Não multiplica por cores ou demãos.&quot;,
           &quot;Pintura Poliéster&quot;: &quot;Pintura premium metalizada poliéster com metragem informada no serviço vendido. O volume de referência é 4,392 m². Não multiplica por cores ou demãos; o rateio de capacidade entre os quatro processos de Pintura permanece pendente de um tempo informado.&quot;,
           &quot;Verniz Latão&quot;: &quot;Aplicação de verniz nas chapas de latão usadas no letreiro, como premissa operacional informada. Volume aproximado: 5,628 m² de chapa em 10 O.S.; não é serviço de verniz vendido no MubiSys nem medição independente da superfície envernizada. Não multiplica por faces ou demãos. As O.S. 7033 e 7386 não têm chapa de latão na composição e ficaram fora.&quot;,
-          &quot;Vinco e Dobra de Perfil&quot;: &quot;Vinco e dobra de perfis metálicos. Volume provisório de 10.970,35 metros lineares, incluindo 40 de perfis de alumínio. A equivalência em metros lineares de 853,60 do total depende de confirmação; o alumínio tem unidade genérica, apesar da composição por perímetro. Os 49 Perfil Flat sem material identificado também estão separados.&quot;
+          &quot;Vinco e Dobra de Perfil&quot;: &quot;Vinco e dobra de perfis metálicos. Volume provisório de 10.970,35 metros lineares, incluindo 40 de perfis de alumínio. A equivalência em metros lineares de 853,60 do total depende de confirmação; o alumínio tem unidade genérica, apesar da composição por perímetro. Os 49 Perfil Flat sem material identificado também estão separados.&quot;,
+          &quot;Solda Inox&quot;: &quot;Perímetro dos itens de inox qualificados por MP de produtividade de solda. Volume: 2.215 m; usa o perímetro do item uma única vez.&quot;,
+          &quot;Solda Galvanizado&quot;: &quot;Perímetro dos itens de galvanizado qualificados por produtividade de solda. Volume: 7.734 m. Inclui os 211 m da O.S. 7398: o produto ACM somente corte registra produtividade de Galvanizado.&quot;,
+          &quot;Solda ACM&quot;: &quot;Não foi identificado volume de ACM Montado por produtividade de solda: 0 m. Zero identificado não confirma ausência de trabalho físico; a O.S. 7398 ficou em Solda Galvanizado.&quot;,
+          &quot;Solda Alumínio&quot;: &quot;Perímetro dos itens classificados como alumínio e qualificados por produtividade de solda. Volume: 69 m. Inclui Perfil Flat conforme confirmação.&quot;,
+          &quot;Solda Acrílico&quot;: &quot;Perímetro de acrílicos qualificados por produtividade de solda. Volume: 65 m. Inclui 17 m da O.S. 7337, semiacabada.&quot;,
+          &quot;Solda Latão&quot;: &quot;Perímetro dos itens de latão qualificados por produtividade de solda. Volume: 143 m. A O.S. 7386 ficou somente em latão para não duplicar 5 m em Galvanizado.&quot;,
+          &quot;Polimento Inox Polido&quot;: &quot;Área de chapa de inox polido nas composições, sem superfície de perfis. Volume: 65,94745 m². Inclui provisoriamente 2,96 lançados como un na O.S. 7392.&quot;,
+          &quot;Polimento Inox Escovado&quot;: &quot;Área de chapa de inox escovado nas composições, sem somar superfície de perfis. Volume: 80,09285 m²; base operacional, não medição da superfície polida.&quot;,
+          &quot;Polimento Latão&quot;: &quot;Área de chapa de latão atribuída como base operacional: 5,628 m². As O.S. 7033 e 7386 não registram chapa na composição; não estimei pelos perfis nem pelas dimensões externas.&quot;
         };
         return descriptions[name] || &quot;&quot;;
+      }
+
+      function historicalProcess(name, driver, quantity, monthlyQuantities, digits) {
+        var labels = [&quot;Setembro 2026&quot;, &quot;Outubro 2026&quot;, &quot;Novembro 2026&quot;];
+        return { name: name, description: defaultProcessDescription(name), driver: driver, quantity: quantity,
+          monthlyVolumes: labels.map(function (label, index) { return { label: label, quantity: String(monthlyQuantities[index]) }; }),
+          monthlyVolumeDigits: digits, share: 0, simultaneousWorkers: &quot;1&quot;, monthlySource: false };
       }
 
       function cleanState(saved) {
@@ -2657,7 +2681,7 @@ html&gt;body{padding:0}&lt;/style&gt;
             })
           });
         });
-        var cuttingTeamDefaults = { &quot;Corte Fibra&quot;: &quot;2&quot;, &quot;Corte CO2&quot;: &quot;1&quot;, &quot;Corte Router&quot;: &quot;1&quot;, &quot;Pintura&quot;: &quot;2&quot;, &quot;Dobra e Vinco de Perfil&quot;: &quot;1&quot; };
+        var cuttingTeamDefaults = { &quot;Corte Fibra&quot;: &quot;2&quot;, &quot;Corte CO2&quot;: &quot;1&quot;, &quot;Corte Router&quot;: &quot;1&quot;, &quot;Pintura&quot;: &quot;2&quot;, &quot;Dobra e Vinco de Perfil&quot;: &quot;1&quot;, &quot;Solda&quot;: &quot;6&quot;, &quot;Polimento&quot;: &quot;2&quot; };
         centers.forEach(function (center) {
           if (!Object.prototype.hasOwnProperty.call(cuttingTeamDefaults, center.name)) return;
           if (center.employees.trim() === &quot;&quot;) center.employees = cuttingTeamDefaults[center.name];
@@ -2692,7 +2716,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           pvcProcess.quantity = &quot;560&quot;;
         }
         return {
-          modelVersion: 8,
+          modelVersion: 9,
           hoursPerWeek: textValue(saved.hoursPerWeek, &quot;42&quot;),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, &quot;5&quot;),
           breakMinutes: textValue(saved.breakMinutes, &quot;20&quot;),
@@ -2755,17 +2779,15 @@ html&gt;body{padding:0}&lt;/style&gt;
       function normalizeShares(center) {
         var processes = center.processes;
         if (!processes.length) return;
-        var total = processes.reduce(function (sum, process) { return sum + process.share; }, 0);
-        if (!(total &gt; 0)) {
-          processes.forEach(function (process) { process.share = 100 / processes.length; });
-        } else {
-          processes.forEach(function (process) { process.share = process.share * 100 / total; });
-        }
+        var activeProcesses = processes.filter(function (process) { return processQuantity(process) &gt; 0; });
+        processes.forEach(function (process) { if (!(processQuantity(process) &gt; 0)) process.share = 0; });
+        if (!activeProcesses.length) return;
+        var total = activeProcesses.reduce(function (sum, process) { return sum + process.share; }, 0);
+        if (!(total &gt; 0)) activeProcesses.forEach(function (process) { process.share = 100 / activeProcesses.length; });
+        else activeProcesses.forEach(function (process) { process.share = process.share * 100 / total; });
         var rounded = 0;
-        processes.forEach(function (process, index) {
-          process.share = index === processes.length - 1
-            ? Math.max(0, 100 - rounded)
-            : Math.round(process.share * 100) / 100;
+        activeProcesses.forEach(function (process, index) {
+          process.share = index === activeProcesses.length - 1 ? Math.max(0, 100 - rounded) : Math.round(process.share * 100) / 100;
           rounded += process.share;
         });
       }
@@ -2864,13 +2886,12 @@ html&gt;body{padding:0}&lt;/style&gt;
           lockedTotal += process.share;
         });
 
+        center.processes.forEach(function (process) { if (!(processQuantity(process) &gt; 0)) process.share = 0; });
         var keptProcess = keepProcessIndex == null ? null : center.processes[keepProcessIndex];
-        var keptShare = keptProcess &amp;&amp; !keptProcess.locked ? keptProcess.share : 0;
+        var keptShare = keptProcess &amp;&amp; !keptProcess.locked &amp;&amp; processQuantity(keptProcess) &gt; 0 ? keptProcess.share : 0;
         var protectedTotal = lockedTotal + keptShare;
         var available = Math.max(0, 100 - protectedTotal);
-        var flexible = center.processes.filter(function (process, index) {
-          return !process.locked &amp;&amp; index !== keepProcessIndex;
-        });
+        var flexible = center.processes.filter(function (process, index) { return !process.locked &amp;&amp; index !== keepProcessIndex &amp;&amp; processQuantity(process) &gt; 0; });
         var weightTotal = flexible.reduce(function (sum, process) {
           return sum + Math.max(0, Number(process.share) || 0);
         }, 0);
@@ -2942,13 +2963,15 @@ html&gt;body{padding:0}&lt;/style&gt;
           &quot;Corte Fibra&quot;: &quot;center-tone-fibra&quot;,
           &quot;Montagem de Letreiros&quot;: &quot;center-tone-montagem&quot;,
           &quot;Pintura&quot;: &quot;center-tone-pintura&quot;,
-          &quot;Dobra e Vinco de Perfil&quot;: &quot;center-tone-vinco&quot;
+          &quot;Dobra e Vinco de Perfil&quot;: &quot;center-tone-vinco&quot;,
+          &quot;Solda&quot;: &quot;center-tone-solda&quot;,
+          &quot;Polimento&quot;: &quot;center-tone-polimento&quot;
         };
         return tones[centerName] || &quot;&quot;;
       }
 
       function centerOrder(centerName) {
-        var order = [&quot;Corte Router&quot;, &quot;Corte CO2&quot;, &quot;Corte Fibra&quot;, &quot;Montagem de Letreiros&quot;, &quot;Pintura&quot;, &quot;Dobra e Vinco de Perfil&quot;];
+        var order = [&quot;Corte Router&quot;, &quot;Corte CO2&quot;, &quot;Corte Fibra&quot;, &quot;Montagem de Letreiros&quot;, &quot;Pintura&quot;, &quot;Dobra e Vinco de Perfil&quot;, &quot;Solda&quot;, &quot;Polimento&quot;];
         var index = order.indexOf(centerName);
         return index &lt; 0 ? order.length : index;
       }
@@ -2959,11 +2982,11 @@ html&gt;body{padding:0}&lt;/style&gt;
           var monthlyVolumesHtml = Array.isArray(process.monthlyVolumes) &amp;&amp; process.monthlyVolumes.length
             ? &#x27;&lt;details class=&quot;calc-memory process-monthly-memory&quot;&gt;&lt;summary&gt;Volumes mensais do histórico&lt;/summary&gt;&lt;div class=&quot;memory-body&quot;&gt;&#x27; +
                 &#x27;&lt;p class=&quot;text-small memory-note&quot;&gt;Volumes faturados por mês. Os valores mensais estão arredondados; o cálculo usa o total exato do período informado no campo de volume.&lt;/p&gt;&#x27; +
-                &#x27;&lt;table class=&quot;table monthly-volume-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Mês&lt;/th&gt;&lt;th&gt;Volume (m²)&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27; +
+                &#x27;&lt;table class=&quot;table monthly-volume-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Mês&lt;/th&gt;&lt;th&gt;Volume (&#x27; + escapeHtml(process.driver || &quot;unidade&quot;) + &#x27;)&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27; +
                   process.monthlyVolumes.map(function (month) {
-                    return &#x27;&lt;tr&gt;&lt;td&gt;&#x27; + escapeHtml(month.label) + &#x27;&lt;/td&gt;&lt;td&gt;&#x27; + formatNumber(numberValue(month.quantity), process.monthlyVolumeDigits || 2) + &#x27; m²&lt;/td&gt;&lt;/tr&gt;&#x27;;
+                    return &#x27;&lt;tr&gt;&lt;td&gt;&#x27; + escapeHtml(month.label) + &#x27;&lt;/td&gt;&lt;td&gt;&#x27; + formatNumber(numberValue(month.quantity), process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + &#x27; &#x27; + escapeHtml(process.driver || &quot;unidade&quot;) + &#x27;&lt;/td&gt;&lt;/tr&gt;&#x27;;
                   }).join(&quot;&quot;) +
-                &#x27;&lt;/tbody&gt;&lt;tfoot&gt;&lt;tr&gt;&lt;th&gt;Total exato usado no cálculo&lt;/th&gt;&lt;td&gt;&#x27; + formatNumber(quantity, process.monthlyVolumeDigits == null ? 5 : process.monthlyVolumeDigits) + &#x27; m²&lt;/td&gt;&lt;/tr&gt;&lt;/tfoot&gt;&lt;/table&gt;&#x27; +
+                &#x27;&lt;/tbody&gt;&lt;tfoot&gt;&lt;tr&gt;&lt;th&gt;Total exato usado no cálculo&lt;/th&gt;&lt;td&gt;&#x27; + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + &#x27; &#x27; + escapeHtml(process.driver || &quot;unidade&quot;) + &#x27;&lt;/td&gt;&lt;/tr&gt;&lt;/tfoot&gt;&lt;/table&gt;&#x27; +
               &#x27;&lt;/div&gt;&lt;/details&gt;&#x27;
             : &quot;&quot;;
           return &#x27;&lt;details class=&quot;process-item&quot; data-process-row data-center-index=&quot;&#x27; + centerIndex + &#x27;&quot; data-process-index=&quot;&#x27; + processIndex + &#x27;&quot;&gt;&#x27; +
@@ -3054,7 +3077,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           &#x27;&lt;/div&gt;&#x27; +
           &#x27;&lt;/div&gt;&#x27; +
           &#x27;&lt;/details&gt;&#x27; +
-          &#x27;&lt;p class=&quot;allocation-warning center-allocation-warning&quot; data-allocation-pending-banner&#x27; + (center.allocationPending ? &#x27;&#x27; : &#x27; hidden&#x27;) + &#x27;&gt;Rateio pendente: a calculadora não divide a equipe de Pintura em partes iguais. Informe e confirme o tempo de um processo; a capacidade restante será distribuída entre os outros processos flexíveis. Depois, trave o tempo se quiser preservá-lo.&lt;/p&gt;&#x27; +
+          &#x27;&lt;p class=&quot;allocation-warning center-allocation-warning&quot; data-allocation-pending-banner&#x27; + (center.allocationPending ? &#x27;&#x27; : &#x27; hidden&#x27;) + &#x27;&gt;Rateio pendente: a calculadora não reparte a capacidade em partes iguais. Informe e confirme o tempo de um processo; a capacidade restante será distribuída entre os demais processos flexíveis com volume. Depois, trave os tempos que quiser preservar.&lt;/p&gt;&#x27; +
           &#x27;&lt;div class=&quot;process-list&quot;&gt;&#x27; + processesHtml + &#x27;&lt;/div&gt;&#x27; +
           &#x27;&lt;/div&gt;&#x27; +
         &#x27;&lt;/details&gt;&#x27;;
@@ -3139,7 +3162,9 @@ html&gt;body{padding:0}&lt;/style&gt;
               &#x27;&lt;tr&gt;&lt;th&gt;Latão&lt;/th&gt;&lt;td&gt;6,00&lt;/td&gt;&lt;td&gt;27,60&lt;/td&gt;&lt;td&gt;105,00&lt;/td&gt;&lt;td&gt;138,60&lt;/td&gt;&lt;/tr&gt;&#x27; +
               &#x27;&lt;tr&gt;&lt;th&gt;Alumínio&lt;/th&gt;&lt;td&gt;22,00&lt;/td&gt;&lt;td&gt;0,00&lt;/td&gt;&lt;td&gt;18,00&lt;/td&gt;&lt;td&gt;40,00&lt;/td&gt;&lt;/tr&gt;&#x27; +
               &#x27;&lt;tr&gt;&lt;th&gt;Total no relatório&lt;/th&gt;&lt;td&gt;3.795,00&lt;/td&gt;&lt;td&gt;4.244,60&lt;/td&gt;&lt;td&gt;2.930,75&lt;/td&gt;&lt;td&gt;10.970,35&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&#x27; +
-            &#x27;&lt;p&gt;&lt;strong&gt;Unidades pendentes:&lt;/strong&gt; 853,60 do total dependem de confirmação por registros em &lt;code&gt;un&lt;/code&gt;, cadastro genérico ou perfil histórico sem cadastro atual. Entre eles, os 40 de alumínio têm unidade genérica, embora a composição esteja por perímetro. Esses valores foram mantidos no volume provisório e, por isso, os 2,65 min-pessoa/m dependem de validar sua equivalência em metros lineares. Os 49 Perfis Flat sem material identificado também ficaram separados e fora do total. Não houve consumo de perfis de acrílico ou ACM no universo analisado.&lt;/p&gt;&lt;/section&gt;&#x27;
+            &#x27;&lt;p&gt;&lt;strong&gt;Unidades pendentes:&lt;/strong&gt; 853,60 do total dependem de confirmação por registros em &lt;code&gt;un&lt;/code&gt;, cadastro genérico ou perfil histórico sem cadastro atual. Entre eles, os 40 de alumínio têm unidade genérica, embora a composição esteja por perímetro. Esses valores foram mantidos no volume provisório e, por isso, os 2,65 min-pessoa/m dependem de validar sua equivalência em metros lineares. Os 49 Perfis Flat sem material identificado também ficaram separados e fora do total. Não houve consumo de perfis de acrílico ou ACM no universo analisado.&lt;/p&gt;&lt;/section&gt;&#x27;,
+           &#x27;&lt;section&gt;&lt;h3&gt;Solda e Polimento&lt;/h3&gt;&lt;p&gt;Solda: 316 itens em 303 O.S. distintas, 25 produtividades, 10.226 m no trimestre e 6 colaboradores; capacidade estimada de 174.508,8 min-pessoa. O.S. 7386 entrou só em Latão; O.S. 7337 entrou em Acrílico (17 m); Perfil Flat foi atribuído a Alumínio. O.S. 7398 (ACM somente corte) tem produtividade de Galvanizado e 211 m, classificados em Solda Galvanizado. Solda ACM tem 0 m identificado pelo critério, sem confirmar ausência de trabalho.&lt;/p&gt;&#x27; +
+             &#x27;&lt;p&gt;Polimento: 151,66830 m² de chapa no trimestre, 2 colaboradores e capacidade estimada de 58.169,6 min-pessoa. Inox Polido inclui provisoriamente 2,96 lançados como un na O.S. 7392. O.S. 7033 e 7386 não têm chapa de latão na composição; não foi estimada área. Os rateios entre processos ficam pendentes até informar um tempo inicial.&lt;/p&gt;&lt;/section&gt;&#x27;
         ].join(&quot;&quot;);
       }
 
