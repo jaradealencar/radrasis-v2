@@ -87,6 +87,17 @@
 #cpq-pricing-guide .legend-item{display:inline-flex;align-items:center;gap:5px}
 #cpq-pricing-guide .legend-dot{display:inline-block;width:10px;height:10px;border-radius:50%}
 #cpq-pricing-guide .main-price{background:#edf4ff;border-color:#b9d0f7}
+#cpq-pricing-guide .coherence-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0}
+#cpq-pricing-guide .coherence-card{border:1px solid;border-radius:10px;padding:14px}
+#cpq-pricing-guide .coherence-card h3{margin:5px 0;font-size:16px}
+#cpq-pricing-guide .coherence-card p{margin:0;font-size:14px}
+#cpq-pricing-guide .coherence-card.ready{background:#eff8f1;border-color:#bbdfc5;color:#235d36}
+#cpq-pricing-guide .coherence-card.review{background:#fff8e8;border-color:#f0d48a;color:#76520c}
+#cpq-pricing-guide .coherence-card.blocked{background:#fff0ef;border-color:#edc1bd;color:#8a2f2a}
+#cpq-pricing-guide .coherence-status{font-size:12px;letter-spacing:.06em;font-weight:800}
+#cpq-pricing-guide .developer-rules{margin:14px 0;padding:11px 0;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0}
+#cpq-pricing-guide .developer-rules summary{color:#3159b8;font-weight:700;padding:5px 0}
+#cpq-pricing-guide .formula-line{font-family:Arial,Helvetica,sans-serif;overflow-wrap:anywhere}
 
 </style>
 <div class="sheet">
@@ -314,6 +325,31 @@
       <div class="metric"><strong>65%</strong><span>contribuição necessária para buscar 10% de lucro na mesma venda</span></div>
     </div>
     <p class="small">A margem de contribuição do painel (antes de pagar todos os fixos) é diferente do lucro da linha CPQ (depois de ratear os custos). Use o Resultado Geral para conferir o total mensal. O Radar de Margens atual agrupa por mês e vendedor; para comparar os três grupos, registre a família do produto na proposta/O.S.</p>
+  </section>
+
+  <section class="section" aria-labelledby="coherence-title">
+    <h2 id="coherence-title">8. O orçamento está coerente?</h2>
+    <p>O CPQ confere se os dados estão completos, se o preço paga os custos e quanto lucro sobra no valor que o vendedor quer cobrar.</p>
+    <div class="coherence-grid" aria-label="Sinais de conferência do orçamento">
+      <article class="coherence-card ready"><span class="coherence-status">LIBERADO</span><h3>Conta completa</h3><p>Custos e medidas estão preenchidos, e o preço atinge a margem-alvo configurada.</p></article>
+      <article class="coherence-card review"><span class="coherence-status">REVISAR</span><h3>Preço abaixo do alvo</h3><p>Um desconto reduziu a margem ou o preço se afastou da referência de mercado. Mostre quanto mudou e peça revisão.</p></article>
+      <article class="coherence-card blocked"><span class="coherence-status">BLOQUEADO</span><h3>Falta dado ou ficou abaixo do piso</h3><p>Custo, medida ou tempo essencial faltando bloqueia a proposta. Preço abaixo do piso exige aprovação identificada.</p></article>
+    </div>
+    <div class="equation formula-line">Lucro previsto = preço ofertado − custo direto − (administração + impostos + comissão) × preço ofertado<small>Use essa conta quando todas as taxas forem percentuais do mesmo valor de venda. Margem efetiva = lucro previsto ÷ preço ofertado.</small></div>
+    <p class="small"><strong>Exemplo:</strong> no preço-alvo de R$ 1.196,00, a margem simulada é 18%. Se o vendedor oferecer R$ 1.100,00, o lucro estimado cai para R$ 138,00 e a margem para cerca de 12,55%. O CPQ deve mostrar essa diferença; não deve continuar exibindo 18%.</p>
+    <details class="developer-rules">
+      <summary>Regras simples para o programador</summary>
+      <ul>
+        <li>Não transforme custo ausente, unidade incompatível ou medida essencial desconhecida em zero. Bloqueie a emissão até corrigir.</li>
+        <li>Configure separadamente preço-alvo e piso de margem por grupo. A direção define o piso; o sistema não inventa esse número.</li>
+        <li>Use status: Liberado, Revisar ou Bloqueado. Abaixo do piso, só liberar com aprovação identificada e registrada.</li>
+        <li>Compare com histórico ou mercado apenas quando houver referência comparável. Mostre o conflito; não reduza a margem automaticamente.</li>
+        <li>Guarde no orçamento os custos, taxas, preço ofertado, margem efetiva, alertas, regra usada e quem aprovou uma exceção.</li>
+        <li>Todo mês, compare o administrativo recuperado nas vendas com o gasto real. Compare também cada centro com seu custo real; mostre a capacidade ociosa separada.</li>
+        <li>Se marketing não estiver incluído nos R$ 22.000 administrativos, cadastre-o como custo separado. Não conte marketing ou comissão duas vezes.</li>
+      </ul>
+    </details>
+    <p class="warning"><strong>Importante:</strong> os custos, tempos, impostos, comissão e margens desta página ainda são premissas de demonstração. Até cadastrar e conferir dados reais, o resultado do CPQ deve aparecer como simulação, não como orçamento validado.</p>
   </section>
 </div>
 <script>
