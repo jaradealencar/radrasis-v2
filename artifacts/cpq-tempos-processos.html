@@ -190,6 +190,7 @@
     #cpq-tempos-processos .center-tone-pintura { --center-accent: #b04462; --center-tint: #fbf0f3; }
     #cpq-tempos-processos .center-tone-vinco { --center-accent: #536d83; --center-tint: #eef3f6; }
     #cpq-tempos-processos .center-tone-solda { --center-accent: #a85522; --center-tint: #fff2e9; }
+    #cpq-tempos-processos .center-tone-polimento { --center-accent: #28734e; --center-tint: #eaf6ef; }
     #cpq-tempos-processos .center-tone-projetos { --center-accent: #286b57; --center-tint: #edf7f2; }
     #cpq-tempos-processos .center-accordion > summary {
       display: flex;
@@ -359,7 +360,7 @@
 
       function defaultState() {
         return {
-          modelVersion: 12,
+          modelVersion: 13,
           orderValue: "",
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
@@ -587,7 +588,7 @@
             }]
           }, {
             name: "Solda",
-            employees: "8",
+            employees: "6",
             teamHourlyRate: false,
             dedication: "100",
             monthlyCost: "",
@@ -610,11 +611,53 @@
               name: "Solda Galvanizado",
               description: defaultProcessDescription("Solda Galvanizado"),
               driver: "perímetro",
-              quantity: "7523",
+              quantity: "7734",
               monthlyVolumes: [
                 { label: "Setembro 2026", quantity: "2665" },
-                { label: "Outubro 2026", quantity: "2812" },
+                { label: "Outubro 2026", quantity: "3023" },
                 { label: "Novembro 2026", quantity: "2046" }
+              ],
+              monthlyVolumeDigits: 0,
+              share: 0,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Solda ACM",
+              description: defaultProcessDescription("Solda ACM"),
+              driver: "perímetro",
+              quantity: "0",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "0" },
+                { label: "Outubro 2026", quantity: "0" },
+                { label: "Novembro 2026", quantity: "0" }
+              ],
+              monthlyVolumeDigits: 0,
+              share: 0,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Solda Alumínio",
+              description: defaultProcessDescription("Solda Alumínio"),
+              driver: "perímetro",
+              quantity: "69",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "51" },
+                { label: "Outubro 2026", quantity: "0" },
+                { label: "Novembro 2026", quantity: "18" }
+              ],
+              monthlyVolumeDigits: 0,
+              share: 0,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Solda Acrílico",
+              description: defaultProcessDescription("Solda Acrílico"),
+              driver: "perímetro",
+              quantity: "65",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "0" },
+                { label: "Outubro 2026", quantity: "47" },
+                { label: "Novembro 2026", quantity: "18" }
               ],
               monthlyVolumeDigits: 0,
               share: 0,
@@ -634,15 +677,37 @@
               share: 0,
               simultaneousWorkers: "1",
               monthlySource: false
-            }, {
-              name: "Polimento Inox",
-              description: defaultProcessDescription("Polimento Inox"),
+            }]
+          }, {
+            name: "Polimento",
+            employees: "2",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            allocationPending: true,
+            processes: [{
+              name: "Polimento Inox Polido",
+              description: defaultProcessDescription("Polimento Inox Polido"),
               driver: "m²",
-              quantity: "146.04030",
+              quantity: "65.94745",
               monthlyVolumes: [
-                { label: "Setembro 2026", quantity: "41.60030" },
-                { label: "Outubro 2026", quantity: "65.30100" },
-                { label: "Novembro 2026", quantity: "39.13900" }
+                { label: "Setembro 2026", quantity: "23.65515" },
+                { label: "Outubro 2026", quantity: "22.45120" },
+                { label: "Novembro 2026", quantity: "19.84110" }
+              ],
+              monthlyVolumeDigits: 5,
+              share: 0,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Polimento Inox Escovado",
+              description: defaultProcessDescription("Polimento Inox Escovado"),
+              driver: "m²",
+              quantity: "80.09285",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "17.94515" },
+                { label: "Outubro 2026", quantity: "42.84980" },
+                { label: "Novembro 2026", quantity: "19.29790" }
               ],
               monthlyVolumeDigits: 5,
               share: 0,
@@ -659,20 +724,6 @@
                 { label: "Novembro 2026", quantity: "3.45600" }
               ],
               monthlyVolumeDigits: 5,
-              share: 0,
-              simultaneousWorkers: "1",
-              monthlySource: false
-            }, {
-              name: "Solda Acrílico/ACM/Alumínio",
-              description: defaultProcessDescription("Solda Acrílico/ACM/Alumínio"),
-              driver: "perímetro",
-              quantity: "345",
-              monthlyVolumes: [
-                { label: "Setembro 2026", quantity: "51" },
-                { label: "Outubro 2026", quantity: "258" },
-                { label: "Novembro 2026", quantity: "36" }
-              ],
-              monthlyVolumeDigits: 0,
               share: 0,
               simultaneousWorkers: "1",
               monthlySource: false
@@ -799,11 +850,14 @@
           "Corte de Gabarito Eucadur — Laser CO₂": "Corte a laser CO₂ de 3 gabaritos MDF/Eucadur 3 mm, com 3,250 m² vendidos: 2,130 m² em setembro, 0 m² em outubro e 1,120 m² em novembro de 2026. Volume por mês de faturamento; não representa letras ou peças recortadas dentro do gabarito nem confirma produção no mesmo mês.",
           "Corte de Gabarito Papelão — Laser CO₂": "Corte a laser CO₂ de 69 gabaritos Papelão Onda B, com 112,4149 m² vendidos: 35,6042 m² em setembro, 35,6760 m² em outubro e 41,1347 m² em novembro de 2026. Volume por mês de faturamento; não representa letras ou peças recortadas dentro do gabarito nem confirma produção no mesmo mês.",
           "Solda Inox": "Perímetro dos itens de inox qualificados por produtividade de solda. Base da análise: 2.215 m, sendo 669 m em setembro, 974 m em outubro e 572 m em novembro. O perímetro do item é contado uma vez.",
-          "Solda Galvanizado": "Perímetro dos itens galvanizados qualificados por produtividade de solda. Base da análise: 7.523 m, sendo 2.665 m em setembro, 2.812 m em outubro e 2.046 m em novembro. Os 211 m da O.S. 7398 foram classificados em ACM conforme confirmação; o lançamento original no MubiSys permanece preservado.",
+          "Solda Galvanizado": "Perímetro dos itens galvanizados qualificados por produtividade de solda. Base consolidada: 7.734 m, sendo 2.665 m em setembro, 3.023 m em outubro e 2.046 m em novembro. Os 211 m da O.S. 7398 estão mantidos provisoriamente em Galvanizado nesta apuração e precisam de confirmação; o lançamento original no MubiSys permanece preservado.",
+          "Solda ACM": "Nenhum volume de solda ACM foi identificado pelo critério das produtividades nas composições: 0 m nos três meses. Zero identificado não confirma ausência de trabalho físico; apenas registra que não houve volume classificado pelo critério usado.",
+          "Solda Alumínio": "Perímetro de itens de alumínio classificados por produtividade de solda: 69 m — 51 m em setembro, 0 m em outubro e 18 m em novembro. O Perfil Flat foi atribuído a Alumínio na análise.",
+          "Solda Acrílico": "Perímetro de itens de acrílico qualificados por produtividade de solda: 65 m — 0 m em setembro, 47 m em outubro e 18 m em novembro. Inclui provisoriamente 17 m da O.S. 7337, em produto semiacabado.",
           "Solda Latão": "Perímetro dos itens de latão qualificados por produtividade de solda. Base da análise: 143 m, sendo 6 m em setembro, 32 m em outubro e 105 m em novembro. A O.S. 7386 ficou somente em Latão para evitar duplicidade.",
-          "Polimento Inox": "Área de chapas de inox polido e escovado agregada em um processo: 146,04030 m² (41,60030 em setembro, 65,301 em outubro e 39,139 em novembro). A base vem das composições e não mede independentemente a superfície efetivamente polida; inclui provisoriamente 2,96 lançados como un na O.S. 7392.",
-          "Polimento Latão": "Área de chapa de latão usada como base operacional: 5,628 m² (0,852 em setembro, 1,320 em outubro e 3,456 em novembro). As O.S. 7033 e 7386 não registram chapa na composição; não estimei pelos perfis nem pelas dimensões externas.",
-          "Solda Acrílico/ACM/Alumínio": "Agrega os perímetros classificados como acrílico (65 m), ACM (211 m) e alumínio (69 m): 345 m no trimestre — 51 m em setembro, 258 m em outubro e 36 m em novembro. Inclui 17 m da O.S. 7337, semiacabada, e Perfil Flat atribuído a Alumínio. A classificação da O.S. 7398 em ACM é uma reclassificação da análise; não altera o lançamento nem os custos históricos no MubiSys.",
+          "Polimento Inox Polido": "Área de chapa de inox polido nas composições: 65,94745 m² — 23,65515 em setembro, 22,45120 em outubro e 19,84110 em novembro. Não soma a superfície de perfis. Inclui provisoriamente 2,96 registrados como un na O.S. 7392, interpretados como m²; confirme a unidade.",
+          "Polimento Inox Escovado": "Área de chapa de inox escovado nas composições: 80,09285 m² — 17,94515 em setembro, 42,84980 em outubro e 19,29790 em novembro. É uma referência operacional, não medição independente de toda a superfície efetivamente polida; não soma perfis.",
+          "Polimento Latão": "Área de chapa de latão usada como referência operacional: 5,628 m² — 0,852 em setembro, 1,320 em outubro e 3,456 em novembro. As O.S. 7033 e 7386 não registram chapa de latão na composição; não estimei pelos perfis nem pelas dimensões externas.",
           "Impressão 3D": "Novo processo do centro Projetos, acompanhado pelo perímetro consumido. O setor ainda não tem dados de volume; o campo permanece em branco, não zero. O rateio de Projetos fica pendente para não atribuir à impressão Kraft a capacidade que também poderá ser consumida pela impressão 3D."
         };
         return descriptions[name] || "";
@@ -820,6 +874,7 @@
         var needsVersionEightMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 8;
         var needsVersionTenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 10;
         var needsVersionElevenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 11;
+        var needsVersionThirteenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 13;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
           var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === center.name; });
@@ -1193,7 +1248,42 @@
             if (!process.locked) process.share = 0;
           });
         }
-        var cuttingTeamDefaults = { "Corte Fibra": "2", "Corte CO2": "1", "Corte Router": "1", "Pintura": "2", "Dobra e Vinco de Perfil": "1", "Solda": "8" };
+        if (needsVersionThirteenMigration) {
+          var legacySoldaCenter = centers.find(function (center) { return center.name === "Solda"; });
+          var defaultSoldaCenter = initial.centers.find(function (center) { return center.name === "Solda"; });
+          var polimentoCenter = centers.find(function (center) { return center.name === "Polimento"; });
+          var defaultPolimentoCenter = initial.centers.find(function (center) { return center.name === "Polimento"; });
+          var legacySoldaProcesses = legacySoldaCenter ? legacySoldaCenter.processes.slice() : [];
+          var legacyPolimentoProcesses = polimentoCenter ? polimentoCenter.processes.slice() : [];
+          function rebuildProductionCenter(center, defaultCenter, previousProcesses) {
+            if (!center || !defaultCenter) return;
+            center.employees = defaultCenter.employees;
+            center.dedication = defaultCenter.dedication;
+            center.allocationPending = true;
+            center.processes = defaultCenter.processes.map(function (defaultProcess) {
+              var previous = previousProcesses.find(function (process) { return process.name === defaultProcess.name; });
+              return {
+                name: defaultProcess.name,
+                description: defaultProcess.description,
+                driver: defaultProcess.driver,
+                quantity: defaultProcess.quantity,
+                monthlyVolumes: Array.isArray(defaultProcess.monthlyVolumes)
+                  ? defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; })
+                  : null,
+                monthlyVolumeDigits: defaultProcess.monthlyVolumeDigits,
+                share: 0,
+                locked: previous ? previous.locked : defaultProcess.locked === true,
+                lockedMinutes: previous && previous.lockedMinutes != null ? previous.lockedMinutes : defaultProcess.lockedMinutes,
+                simultaneousWorkers: previous ? previous.simultaneousWorkers : defaultProcess.simultaneousWorkers,
+                monthlySource: false,
+                allocationBlocker: defaultProcess.allocationBlocker === true
+              };
+            });
+          }
+          rebuildProductionCenter(legacySoldaCenter, defaultSoldaCenter, legacySoldaProcesses);
+          rebuildProductionCenter(polimentoCenter, defaultPolimentoCenter, legacyPolimentoProcesses.concat(legacySoldaProcesses));
+        }
+        var cuttingTeamDefaults = { "Corte Fibra": "2", "Corte CO2": "1", "Corte Router": "1", "Pintura": "2", "Dobra e Vinco de Perfil": "1", "Solda": "6", "Polimento": "2" };
         centers.forEach(function (center) {
           if (!Object.prototype.hasOwnProperty.call(cuttingTeamDefaults, center.name)) return;
           if (center.employees.trim() === "") center.employees = cuttingTeamDefaults[center.name];
@@ -1228,7 +1318,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 12,
+          modelVersion: 13,
           orderValue: textValue(saved.orderValue, initial.orderValue),
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
@@ -1517,6 +1607,7 @@
           "Pintura": "center-tone-pintura",
           "Dobra e Vinco de Perfil": "center-tone-vinco",
           "Solda": "center-tone-solda",
+          "Polimento": "center-tone-polimento",
           "Projetos": "center-tone-projetos",
           "ADM Geral": "center-tone-admin",
           "Marketing": "center-tone-marketing"
@@ -1525,7 +1616,7 @@
       }
 
       function centerOrder(centerName) {
-        var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil", "Solda", "Projetos", "ADM Geral", "Marketing"];
+        var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil", "Solda", "Polimento", "Projetos", "ADM Geral", "Marketing"];
         var index = order.indexOf(centerName);
         return index < 0 ? order.length : index;
       }
@@ -1752,17 +1843,25 @@
               '<tr><th>Total</th><td>197</td><td>259,8202 m²</td><td>436,8240 m²</td><td>190,4667 m²</td><td><strong>887,1109 m²</strong></td></tr></tbody></table></div>' +
             '<p>Projeto Executivo e Alimentação PCP usam uma unidade por O.S. e 20 min-pessoa por unidade: 497 O.S. (185 em setembro, 161 em outubro e 151 em novembro), ou 9.940 min-pessoa por processo no trimestre. Com 2 colaboradores e a capacidade trimestral configurada de 58.169,6 min-pessoa, esses dois tempos travados consomem 19.880 min-pessoa. Como Impressão 3D é um processo novo, medido por perímetro, e ainda não há volume informado, o rateio de Projetos permanece pendente. Os 38.289,6 min-pessoa restantes não são atribuídos ao Kraft até que exista volume de 3D e um tempo de referência para iniciar o rateio.</p>' +
             '<p>O Kraft é impresso no centro Projetos. MDF/Eucadur e papelão são cortados no laser CO₂, em processos próprios em m². Todas as áreas são vendas por mês de faturamento; não comprovam que a produção ocorreu no mesmo mês.</p></section>',
-          '<section><h3>Solda e polimento</h3><p>O centro Solda reúne os 6 colaboradores de solda e os 2 de polimento registrados na análise anterior (8 no total). O rateio da capacidade permanece pendente; não atribuí tempos iguais aos seis processos. As bases de volume abaixo são as da análise de setembro a novembro de 2026, não uma medição de tempo de ciclo ou confirmação do mês em que cada peça foi produzida.</p>' +
+          '<section><h3>Solda</h3><p>O centro Solda considera 6 colaboradores e capacidade estimada de 174.508,8 min-pessoa no trimestre. A apuração encontrou 316 itens em 303 O.S. distintas e 25 produtividades de solda. O item entra quando sua composição registra matéria-prima com produtividade de solda; conta-se o perímetro do item uma única vez, sem multiplicá-lo pelo número de produtividades. É volume de trabalho, não medida do comprimento efetivamente soldado. Os tempos por processo e o rateio permanecem pendentes.</p>' +
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Processo</th><th>Unidade</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
               '<tr><th>Solda Inox</th><td>m de perímetro</td><td>669</td><td>974</td><td>572</td><td>2.215</td></tr>' +
-              '<tr><th>Solda Galvanizado</th><td>m de perímetro</td><td>2.665</td><td>2.812</td><td>2.046</td><td>7.523</td></tr>' +
+              '<tr><th>Solda Galvanizado</th><td>m de perímetro</td><td>2.665</td><td>3.023</td><td>2.046</td><td>7.734</td></tr>' +
+              '<tr><th>Solda ACM</th><td>m de perímetro</td><td>0</td><td>0</td><td>0</td><td>0 identificado</td></tr>' +
+              '<tr><th>Solda Alumínio</th><td>m de perímetro</td><td>51</td><td>0</td><td>18</td><td>69</td></tr>' +
+              '<tr><th>Solda Acrílico</th><td>m de perímetro</td><td>0</td><td>47</td><td>18</td><td>65</td></tr>' +
               '<tr><th>Solda Latão</th><td>m de perímetro</td><td>6</td><td>32</td><td>105</td><td>143</td></tr>' +
-              '<tr><th>Solda Acrílico/ACM/Alumínio</th><td>m de perímetro</td><td>51</td><td>258</td><td>36</td><td>345</td></tr>' +
-              '<tr><th>Polimento Inox — polido + escovado</th><td>m²</td><td>41,60030</td><td>65,30100</td><td>39,13900</td><td>146,04030</td></tr>' +
+              '<tr><th>Total de solda</th><td>m de perímetro</td><td>3.391</td><td>4.076</td><td>2.759</td><td>10.226</td></tr></tbody></table></div>' +
+            '<p>Os 211 m da O.S. 7398 permanecem provisoriamente em Galvanizado conforme esta consolidação e precisam de conferência. Zero identificado em ACM não comprova ausência de trabalho físico. A O.S. 7386 ficou somente em Latão, evitando duplicidade de 5 m em Galvanizado; a O.S. 7337 inclui 17 m de Acrílico em produto semiacabado; Perfil Flat foi atribuído a Alumínio.</p></section>',
+          '<section><h3>Polimento</h3><p>O centro Polimento considera 2 colaboradores e capacidade estimada de 58.169,6 min-pessoa no trimestre. Os volumes usam a área de chapas das composições, sem acrescentar a superfície de perfis. São referência operacional e não medição independente de toda a superfície efetivamente polida. O rateio e os tempos por processo permanecem pendentes.</p>' +
+            '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Processo</th><th>Unidade</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
+              '<tr><th>Polimento Inox Polido</th><td>m²</td><td>23,65515</td><td>22,45120</td><td>19,84110</td><td>65,94745</td></tr>' +
+              '<tr><th>Polimento Inox Escovado</th><td>m²</td><td>17,94515</td><td>42,84980</td><td>19,29790</td><td>80,09285</td></tr>' +
               '<tr><th>Polimento Latão</th><td>m²</td><td>0,85200</td><td>1,32000</td><td>3,45600</td><td>5,62800</td></tr>' +
-              '<tr><th>Subtotal Solda (perímetro)</th><td>m de perímetro</td><td>3.391</td><td>4.076</td><td>2.759</td><td>10.226</td></tr></tbody></table></div>' +
-            '<p>O volume de Solda Galvanizado já considera a reclassificação dos 211 m da O.S. 7398 para ACM conforme confirmação anterior; Solda Acrílico/ACM/Alumínio agrega 65 m de acrílico, 211 m de ACM e 69 m de alumínio. Polimento Inox soma as categorias polido e escovado; a base é área de chapa nas composições, não uma medição independente da superfície efetivamente polida.</p></section>',
+              '<tr><th>Total de polimento</th><td>m²</td><td>42,45230</td><td>66,62100</td><td>42,59500</td><td>151,66830</td></tr></tbody></table></div>' +
+            '<p>Inox Polido inclui provisoriamente 2,96 registrados como “un” na O.S. 7392, interpretados como m²; confirme essa unidade. As O.S. 7033 e 7386 não registram chapa de latão na composição e ficaram fora da área de Polimento Latão.</p></section>',
           '<section><h3>Capacidade e limites da estimativa</h3><p>Montagem de Letreiros mantém 2 colaboradores × 42 h/semana, 5 dias/semana, 20 min de pausas e 7,2 min de caminhada por pessoa/dia (120 m × 4 trechos a 4 km/h). Outras perdas = 0 min é uma premissa. Em 61 dias úteis, são 29.084,8 min-pessoa por colaborador e 58.169,6 no centro; o rateio inicial de 25% por processo aplica-se somente a esse centro.</p>' +
+            '<p><strong>Solda e Polimento:</strong> capacidade calculada com jornada de 42 horas semanais em 5 dias, 61 dias úteis no trimestre, menos 20 min de pausa e 7,2 min de deslocamento por pessoa/dia, dedicação de 100% e nenhuma outra perda quantificada. São 29.084,8 min-pessoa por colaborador; 6 em Solda = 174.508,8 min-pessoa e 2 em Polimento = 58.169,6 min-pessoa. A capacidade está estimada, mas não determina o tempo de cada processo.</p>' +
           '<p><strong>Estimativa dos setores de corte, com dedicação provisória de 100%:</strong> Fibra usa 2 colaboradores; CO2 e Router usam 1 cada, conforme informado. Cada pessoa dispõe de 29.084,8 min-pessoa nos 61 dias úteis. Logo, Corte Fibra = 58.169,6 ÷ 874,12222 = <strong>66,55 min-pessoa/m²</strong>; com a dupla trabalhando na mesma peça, o cenário ideal é <strong>33,27 min de relógio/m²</strong>. Corte CO2 soma 283,50034 m² de acrílico e 115,6649 m² de gabaritos. A referência agregada é 29.084,8 ÷ 399,16524 = <strong>72,86 min-pessoa/m²</strong> se toda a capacidade for dedicada a essas três operações; o rateio individual entre acrílico, MDF/Eucadur e papelão permanece pendente porque os tempos por material não foram medidos. Corte Router com ACM = 29.084,8 ÷ 439,67474 = <strong>66,15 min-pessoa/m²</strong>. O total do Router e o tempo por m² são provisórios enquanto não se confirmar se os 60 <code>mt</code> da O.S. 7398 equivalem a m². A dedicação está em 100% como hipótese inicial; reduza-a se houver setup, manuseio, manutenção ou outras tarefas fora do corte.</p>' +
             '<p>O faturamento não garante execução no mesmo mês. O resultado é esforço em minutos-pessoa, não duração de relógio; duas pessoas trabalhando simultaneamente no mesmo objeto poderiam reduzir a duração ideal à metade, mas isso não foi medido. O rateio integral também não inclui ociosidade adicional.</p>' +
             '<p>Os totais vieram de 12/12 páginas da consulta (522 registros com folga de um dia nas bordas; 497 O.S. distintas no período), com IDs das páginas iguais à extração anterior. A extração usou <code>status=TODOS</code>, filtrou a data de faturamento exata e não excluiu linhas dos dois serviços: todas tinham valor final e quantidade positivos e status não cancelado. Ajuste os dias úteis ao calendário da fábrica; os volumes podem ser editados e não sincronizam automaticamente.</p></section>',
