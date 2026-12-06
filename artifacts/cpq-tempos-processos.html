@@ -2487,10 +2487,15 @@
         var knownTarget = false;
         state.centers.forEach(function (center) {
           if (center.billingMode === "orderPercent") {
-            if (center.name === "ADM Geral") {
-              var adminTarget = processAllocationTarget(center.name, "Custos administrativos");
-              if (adminTarget === target) knownTarget = true;
-              options.push('<option value="' + escapeHtml(adminTarget) + '"' + (adminTarget === target ? ' selected' : '') + '>ADM Geral · Custos administrativos</option>');
+            var orderCenterProcess = center.name === "ADM Geral"
+              ? "Custos administrativos"
+              : center.name === "Marketing"
+                ? "Equipe de marketing"
+                : "";
+            if (orderCenterProcess) {
+              var orderCenterTarget = processAllocationTarget(center.name, orderCenterProcess);
+              if (orderCenterTarget === target) knownTarget = true;
+              options.push('<option value="' + escapeHtml(orderCenterTarget) + '"' + (orderCenterTarget === target ? ' selected' : '') + '>' + escapeHtml(center.name + " · " + orderCenterProcess) + '</option>');
             }
             return;
           }
@@ -2549,8 +2554,8 @@
               '<label class="form-label">Adicionar colaborador<select class="form-control" data-process-employee-picker data-process-target="' + escapeHtml(target) + '">' + renderProcessEmployeeOptions(target, "") + '</select></label>' +
               '<button type="button" class="btn" data-action="add-process-employee" data-process-target="' + escapeHtml(target) + '">Adicionar</button>' +
             '</div>' +
-            '<p class="text-small text-muted process-employee-feedback" data-process-employee-feedback role="status">Informe a parcela de tempo de cada pessoa. O restante permanece no pool Administrativo — não rateado.</p>' +
-            '<div class="table-responsive"><table class="table process-employee-table"><thead><tr><th scope="col">Colaborador</th><th scope="col">Percentual do tempo</th><th scope="col">Ação</th></tr></thead><tbody data-process-employee-rows data-process-target="' + escapeHtml(target) + '">' + renderProcessEmployeeRows(target) + '</tbody></table></div>' +
+            '<p class="text-small text-muted process-employee-feedback" data-process-employee-feedback role="status">Informe o percentual alocado a esta equipe/processo. A soma das alocações da pessoa entre todos os centros deve ser de até 100%; reduza a parcela em outro centro ao transferi-la. O restante fica não rateado.</p>' +
+            '<div class="table-responsive"><table class="table process-employee-table"><thead><tr><th scope="col">Colaborador</th><th scope="col">Percentual alocado</th><th scope="col">Ação</th></tr></thead><tbody data-process-employee-rows data-process-target="' + escapeHtml(target) + '">' + renderProcessEmployeeRows(target) + '</tbody></table></div>' +
           '</details>' +
         '</div>';
       }
@@ -2566,7 +2571,7 @@
           var picker = manager.querySelector("[data-process-employee-picker]");
           if (picker) picker.innerHTML = renderProcessEmployeeOptions(target, "");
           var feedback = manager.querySelector("[data-process-employee-feedback]");
-          if (feedback) feedback.textContent = "Informe a parcela de tempo de cada pessoa. O restante permanece no pool Administrativo — não rateado.";
+          if (feedback) feedback.textContent = "Informe o percentual alocado a esta equipe/processo. A soma das alocações da pessoa entre todos os centros deve ser de até 100%; reduza a parcela em outro centro ao transferi-la. O restante fica não rateado.";
         });
       }
 
@@ -2704,10 +2709,15 @@
       function renderOrderPercentCenter(center, centerIndex) {
         var toneClass = centerToneClass(center.name);
         var processModeNote = '<p class="text-small text-muted">Este centro é calculado por percentual do pedido; processos por tempo ficam nos centros de trabalho com cobrança por hora-pessoa.</p>';
-        var adminWorkforceHtml = center.name === "ADM Geral"
-          ? '<div class="center-summary"><div class="card viz-stat"><span class="text-muted">Custo mensal da equipe alocada</span><strong class="viz-stat-value tabular-nums" data-admin-monthly-labor>Pendente</strong></div></div>' +
-            '<p class="text-small text-muted">A equipe fica registrada no centro para controle interno. Essa folha não altera automaticamente o percentual cobrado nos pedidos.</p>' +
-            renderProcessEmployeeManager(center.name, "Custos administrativos")
+        var workforceProcessName = center.name === "ADM Geral"
+          ? "Custos administrativos"
+          : center.name === "Marketing"
+            ? "Equipe de marketing"
+            : "";
+        var orderCenterWorkforceHtml = workforceProcessName
+          ? '<div class="center-summary"><div class="card viz-stat"><span class="text-muted">Custo mensal da equipe alocada</span><strong class="viz-stat-value tabular-nums" data-order-center-monthly-labor>Pendente</strong></div></div>' +
+            '<p class="text-small text-muted">Alocações para controle interno. O custo da equipe não altera automaticamente o percentual cobrado nos pedidos.</p>' +
+            renderProcessEmployeeManager(center.name, workforceProcessName)
           : '';
         var removeButton = state.centers.length > 1 && centerIndex > 0
           ? '<button type="button" class="btn btn-ghost" data-action="remove-center" data-center-index="' + centerIndex + '">Remover centro</button>'
@@ -2737,7 +2747,7 @@
           '</div>' +
           '<p class="text-small text-muted" data-order-percent-formula aria-live="polite">Informe o percentual e o valor do pedido para calcular a cobrança.</p>' +
           processModeNote +
-          adminWorkforceHtml +
+          orderCenterWorkforceHtml +
           '</div>' +
         '</details>';
       }
@@ -3306,17 +3316,17 @@
             var percentBase = centerNode.querySelector("[data-order-percent-base]");
             var percentCharge = centerNode.querySelector("[data-order-percent-charge]");
             var percentFormula = centerNode.querySelector("[data-order-percent-formula]");
-            if (center.name === "ADM Geral") {
-              var adminLaborNode = centerNode.querySelector("[data-admin-monthly-labor]");
-              var adminLabor = employeeCenterCost(center.name);
-              if (adminLaborNode) adminLaborNode.textContent = !hasEmployeeRoster()
+            var orderCenterLaborNode = centerNode.querySelector("[data-order-center-monthly-labor]");
+            if (orderCenterLaborNode) {
+              var orderCenterLabor = employeeCenterCost(center.name);
+              orderCenterLaborNode.textContent = !hasEmployeeRoster()
                 ? "Cadastre os colaboradores"
-                : !adminLabor.hasAssignments
+                : !orderCenterLabor.hasAssignments
                   ? "Nenhum colaborador selecionado"
-                  : !adminLabor.allocationValid
+                  : !orderCenterLabor.allocationValid
                     ? "Corrija o rateio"
-                    : adminLabor.costComplete
-                      ? formatCurrency(adminLabor.monthlyCost)
+                    : orderCenterLabor.costComplete
+                      ? formatCurrency(orderCenterLabor.monthlyCost)
                       : "Pendente — confirme vínculo e remuneração";
             }
             var centerCardName = centerNode.querySelector("[data-center-card-name]");
@@ -3800,7 +3810,7 @@
           saveState();
           refreshProcessEmployeeManager(target);
           updateOutputs();
-          if (feedback) feedback.textContent = "Colaborador vinculado com 0%. Informe o percentual do tempo para incluir o rateio nos custos e na capacidade.";
+          if (feedback) feedback.textContent = "Colaborador vinculado com 0%. Informe o percentual alocado para incluir sua parcela nos custos e, nos processos produtivos, na capacidade.";
           return;
         }
 
