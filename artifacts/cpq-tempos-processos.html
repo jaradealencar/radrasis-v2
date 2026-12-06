@@ -159,6 +159,18 @@
       display: grid;
       gap: .65rem;
     }
+    #cpq-tempos-processos .process-list-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: .75rem;
+      padding: .9rem 0 .25rem;
+    }
+    #cpq-tempos-processos .process-list-toolbar h3 { margin: 0; }
+    #cpq-tempos-processos .process-list-toolbar p { margin: .2rem 0 0; }
+    #cpq-tempos-processos .process-list-toolbar .btn { min-height: 2.75rem; }
+    #cpq-tempos-processos .process-remove-row { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
     #cpq-tempos-processos .process-item {
       min-width: 0;
       border: 1px solid var(--cpq-border);
@@ -171,7 +183,7 @@
     }
     #cpq-tempos-processos .process-summary {
       display: grid;
-      grid-template-columns: minmax(12rem, 1.3fr) minmax(8rem, .8fr) minmax(12rem, 1.2fr) auto;
+      grid-template-columns: minmax(12rem, 1.3fr) minmax(8rem, .8fr) minmax(12rem, 1.2fr) auto auto;
       gap: .75rem 1rem;
       align-items: center;
       cursor: pointer;
@@ -181,6 +193,16 @@
     #cpq-tempos-processos .process-summary::marker { color: var(--cpq-primary); }
     #cpq-tempos-processos .process-summary:hover { background: var(--cpq-tint); }
     #cpq-tempos-processos .process-summary-title { font-weight: 700; }
+    #cpq-tempos-processos .process-summary-action {
+      justify-self: end;
+      white-space: nowrap;
+      color: var(--cpq-primary);
+      font-size: .9em;
+      font-weight: 650;
+    }
+    #cpq-tempos-processos .process-summary-action [data-process-edit-close] { display: none; }
+    #cpq-tempos-processos .process-item[open] .process-summary-action [data-process-edit-open] { display: none; }
+    #cpq-tempos-processos .process-item[open] .process-summary-action [data-process-edit-close] { display: inline; }
     #cpq-tempos-processos .process-summary-meta,
     #cpq-tempos-processos .process-lock-state { color: var(--cpq-muted); font-size: .92em; }
     #cpq-tempos-processos .process-summary-estimate { display: grid; gap: .1rem; }
@@ -402,6 +424,8 @@
       }
       #cpq-tempos-processos .process-summary-title,
       #cpq-tempos-processos .process-summary-estimate { grid-column: 1 / -1; }
+      #cpq-tempos-processos .process-list-toolbar { align-items: stretch; }
+      #cpq-tempos-processos .process-list-toolbar .btn { width: 100%; }
       #cpq-tempos-processos .process-edit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -1979,6 +2003,40 @@
         }
       }
 
+      function processNameConflict(center, name, processIndex) {
+        var normalizedName = String(name || "").trim().toLocaleLowerCase();
+        return !normalizedName || center.processes.some(function (process, index) {
+          return index !== processIndex && String(process.name || "").trim().toLocaleLowerCase() === normalizedName;
+        });
+      }
+
+      function renameProcessAssignments(centerName, oldName, newName) {
+        var oldTarget = processAllocationTarget(centerName, oldName);
+        var newTarget = processAllocationTarget(centerName, newName);
+        if (oldTarget === newTarget) return;
+        state.employees.forEach(function (employee) {
+          for (var index = employee.assignments.length - 1; index >= 0; index -= 1) {
+            var assignment = employee.assignments[index];
+            if (assignment.target !== oldTarget) continue;
+            var existing = employee.assignments.find(function (candidate) { return candidate !== assignment && candidate.target === newTarget; });
+            if (!existing) {
+              assignment.target = newTarget;
+              continue;
+            }
+            var combinedShare = numberValue(existing.share) + numberValue(assignment.share);
+            if (Number.isFinite(combinedShare)) existing.share = String(Math.round(combinedShare * 100) / 100);
+            employee.assignments.splice(index, 1);
+          }
+        });
+      }
+
+      function removeProcessAssignments(centerName, processName) {
+        var target = processAllocationTarget(centerName, processName);
+        state.employees.forEach(function (employee) {
+          employee.assignments = employee.assignments.filter(function (assignment) { return assignment.target !== target; });
+        });
+      }
+
       function employeeAllocationState(employee) {
         var total = 0;
         var seenTargets = {};
@@ -2643,6 +2701,7 @@
 
       function renderOrderPercentCenter(center, centerIndex) {
         var toneClass = centerToneClass(center.name);
+        var processModeNote = '<p class="text-small text-muted">Este centro é calculado por percentual do pedido; processos por tempo ficam nos centros de trabalho com cobrança por hora-pessoa.</p>';
         var adminWorkforceHtml = center.name === "ADM Geral"
           ? '<div class="center-summary"><div class="card viz-stat"><span class="text-muted">Custo mensal da equipe alocada</span><strong class="viz-stat-value tabular-nums" data-admin-monthly-labor>Pendente</strong></div></div>' +
             '<p class="text-small text-muted">A equipe fica registrada no centro para controle interno. Essa folha não altera automaticamente o percentual cobrado nos pedidos.</p>' +
@@ -2675,6 +2734,7 @@
             '<div class="card viz-stat"><span class="text-muted">Cobrança estimada por pedido</span><strong class="viz-stat-value tabular-nums" data-order-percent-charge>Pendente</strong></div>' +
           '</div>' +
           '<p class="text-small text-muted" data-order-percent-formula aria-live="polite">Informe o percentual e o valor do pedido para calcular a cobrança.</p>' +
+          processModeNote +
           adminWorkforceHtml +
           '</div>' +
         '</details>';
@@ -2720,22 +2780,16 @@
               '<span class="process-summary-title" data-summary="name">' + escapeHtml(process.name) + '</span>' +
               '<span class="process-summary-meta"><span data-summary="quantity">' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + '</span> <span data-summary="unit">' + escapeHtml(process.driver || "unidade") + '</span><br><span data-summary="share">' + (processPending ? 'Rateio pendente' : formatNumber(process.share, 1) + '% da capacidade') + '</span></span>' +
               '<span class="process-summary-estimate"><strong data-out="minutes" aria-live="polite">—</strong><span>min-pessoa / <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span></span><span class="process-summary-clock"><span data-out="clock-minutes">—</span> min de relógio · <span data-out="clock-workers-label">1 pessoa na mesma unidade</span></span><span class="process-summary-cost" data-out="cost-per-unit-summary">Custo pendente</span></span>' +
+              '<span class="process-summary-action"><span data-process-edit-open>Editar processo</span><span data-process-edit-close>Fechar edição</span></span>' +
               '<span class="process-lock-state" data-lock-state>' + (process.locked ? '🔒 Travado' : '🔓 Flexível') + '</span>' +
             '</summary>' +
             '<div class="process-body">' +
-              '<div class="time-lock-row">' +
-                '<label class="form-label time-field">Tempo por unidade (min-pessoa)' +
-                  '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="target-minutes" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value=""' + (process.locked ? ' disabled' : '') + '>' +
-                  '<span class="text-small form-hint">Tempo de trabalho de uma pessoa para produzir uma unidade.</span>' +
-                '</label>' +
-                '<button type="button" class="btn btn-ghost" data-action="toggle-lock" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' + (process.locked ? '🔒 Destravar este tempo' : '🔓 Travar este tempo') + '</button>' +
-                '<span class="text-small lock-help" data-lock-help>' + (process.locked ? 'Este valor permanece fixo enquanto os outros processos flexíveis se compensam.' : 'Ao travar, este valor fica protegido nos próximos ajustes.') + '</span>' +
-              '</div>' +
-              '<div class="process-section-heading"><strong>Dados do processo</strong><span class="text-small form-hint">Confira o que é produzido, a unidade e o volume no período analisado.</span></div>' +
-              renderProcessEmployeeManager(center.name, process.name) +
+              '<div class="process-section-heading"><strong>Cadastro do processo</strong><span class="text-small form-hint">Defina o nome, a unidade e o volume que será usado no rateio.</span></div>' +
               '<div class="process-edit-grid">' + teamGroupFieldHtml +
                 '<label class="form-label">Nome do processo' +
-                  '<input class="form-control" type="text" data-field="process-name" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + escapeHtml(process.name) + '">' +
+                  '<input class="form-control" type="text" maxlength="80" required data-field="process-name" data-original-process-name="' + escapeHtml(process.name) + '" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + escapeHtml(process.name) + '" aria-label="Nome do processo no centro ' + escapeHtml(center.name) + '">' +
+                  '<span class="text-small form-hint">O nome precisa ser único dentro deste centro.</span>' +
+                  '<span class="text-small employee-warning" data-process-name-feedback aria-live="polite"></span>' +
                 '</label>' +
                 '<label class="form-label">Unidade de consumo' +
                   '<select class="form-control" data-field="process-driver" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' + renderUnitOptions(process.driver) + '</select>' +
@@ -2754,6 +2808,17 @@
                 '</label>' +
               '</div>' +
               monthlyVolumesHtml +
+              '<div class="process-section-heading"><strong>Equipe</strong><span class="text-small form-hint">Escolha as pessoas que participam e ajuste a parcela de tempo de cada uma.</span></div>' +
+              renderProcessEmployeeManager(center.name, process.name) +
+              '<div class="process-section-heading"><strong>Tempo de referência</strong><span class="text-small form-hint">Informe o tempo médio por unidade; os resultados e rateios são atualizados automaticamente.</span></div>' +
+              '<div class="time-lock-row">' +
+                '<label class="form-label time-field">Tempo por unidade (min-pessoa)' +
+                  '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="target-minutes" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value=""' + (process.locked ? ' disabled' : '') + '>' +
+                  '<span class="text-small form-hint">Tempo de trabalho de uma pessoa para produzir uma unidade.</span>' +
+                '</label>' +
+                '<button type="button" class="btn btn-ghost" data-action="toggle-lock" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' + (process.locked ? '🔒 Destravar este tempo' : '🔓 Travar este tempo') + '</button>' +
+                '<span class="text-small lock-help" data-lock-help>' + (process.locked ? 'Este valor permanece fixo enquanto os outros processos flexíveis se compensam.' : 'Ao travar, este valor fica protegido nos próximos ajustes.') + '</span>' +
+              '</div>' +
               '<div class="results">' +
                 '<div class="result"><span class="text-small text-muted">Horas-pessoa alocadas</span><strong data-out="hours" aria-live="polite">—</strong></div>' +
                 '<div class="result"><span class="text-small text-muted">Parcela da capacidade</span><strong data-out="share">—</strong></div>' +
@@ -2767,7 +2832,7 @@
                   '<div class="results"><div class="result"><span class="text-small text-muted">Capacidade disponível para o processo no período</span><strong data-out="capacity">—</strong></div></div>' +
                 '</div>' +
               '</details>' +
-              '<button type="button" class="btn btn-ghost process-remove" data-action="remove-process" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '"' + (center.processes.length <= 1 || process.monthlySource ? ' disabled' : '') + '>Remover processo</button>' +
+              '<div class="process-remove-row"><button type="button" class="btn btn-ghost process-remove" data-action="remove-process" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '"' + (center.processes.length <= 1 || process.monthlySource ? ' disabled' : '') + '>Remover processo</button><span class="text-small text-muted">As parcelas da equipe voltam ao Administrativo — não rateado.</span></div>' +
             '</div>' +
           '</details>';
         }).join("");
@@ -2775,6 +2840,9 @@
         var toneClass = centerToneClass(center.name);
         var employeeInputValue = hasEmployeeRoster() || groupManaged ? centerEmployeeCount(center) : center.employees;
         employeeInputValue = Number.isFinite(Number(employeeInputValue)) ? String(employeeInputValue) : "";
+        var removeCenterButtonHtml = state.centers.length > 1 && centerIndex > 0
+          ? '<div class="section-actions center-actions"><button type="button" class="btn btn-ghost" data-action="remove-center" data-center-index="' + centerIndex + '">Remover centro</button></div>'
+          : '';
         return '<details class="center center-accordion ' + toneClass + '" data-center data-center-index="' + centerIndex + '" aria-label="Centro de custo ' + escapeHtml(center.name) + '">' +
           '<summary><span class="center-card-heading"><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span><span class="center-card-meta" data-center-card-meta></span><span class="center-card-cost" data-center-card-cost>Custo por hora-pessoa: pendente</span></span><span class="center-card-count"><span class="center-card-open">Ver processos</span><span class="center-card-close">Fechar centro</span></span></summary>' +
           '<div class="center-panel">' +
@@ -2810,10 +2878,7 @@
             '<div class="card viz-stat"><span class="text-muted" data-center-cost-minute-label>Custo por minuto-pessoa útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-minute aria-live="polite">Pendente</strong></div>' +
           '</div>' +
           '<p class="text-small text-muted" data-center-rate-memory aria-live="polite"></p>' +
-          '<div class="section-actions center-actions">' +
-            '<button type="button" class="btn" data-action="add-process" data-center-index="' + centerIndex + '">Adicionar processo</button>' +
-            (state.centers.length > 1 && centerIndex > 0 ? '<button type="button" class="btn btn-ghost" data-action="remove-center" data-center-index="' + centerIndex + '">Remover centro</button>' : '') +
-          '</div>' +
+          removeCenterButtonHtml +
           '</div>' +
           '</details>' +
           '<p class="allocation-warning center-allocation-warning" data-allocation-pending-banner' + (center.allocationPending ? '' : ' hidden') + '>Rateio pendente: ' + (missingVolumeProcess
@@ -2821,6 +2886,9 @@
             : groupManaged
               ? 'informe um tempo de referência em cada equipe; a capacidade restante será distribuída apenas entre os processos flexíveis da mesma equipe.'
               : 'informe e confirme o tempo de um processo; a capacidade restante será distribuída entre os outros processos flexíveis. Depois, trave os valores que quiser preservar.') + '</p>' +
+          '<div class="process-list-toolbar"><div><h3>Processos (' + center.processes.length + ')</h3><p class="text-small text-muted">Abra um processo para editar cadastro, equipe, tempo ou etapas. As alterações são salvas automaticamente.</p></div>' +
+            '<button type="button" class="btn" data-action="add-process" data-center-index="' + centerIndex + '">Cadastrar processo</button>' +
+          '</div>' +
           '<div class="process-list">' + processesHtml + '</div>' +
           '</div>' +
         '</details>';
@@ -2832,6 +2900,12 @@
         var expeditionWasOpen = expeditionCenter.open;
         var openCenterIndexes = Array.from(centersRoot.querySelectorAll("[data-center][open]")).map(function (centerNode) {
           return Number(centerNode.getAttribute("data-center-index"));
+        });
+        var openProcessRows = Array.from(centersRoot.querySelectorAll("[data-process-row][open]")).map(function (processNode) {
+          return {
+            centerIndex: Number(processNode.getAttribute("data-center-index")),
+            processIndex: Number(processNode.getAttribute("data-process-index"))
+          };
         });
         root.querySelectorAll("[data-global]").forEach(function (input) {
           input.value = state[input.getAttribute("data-global")];
@@ -2853,6 +2927,10 @@
         openCenterIndexes.forEach(function (centerIndex) {
           var centerNode = centersRoot.querySelector('[data-center-index="' + centerIndex + '"]');
           if (centerNode) centerNode.open = true;
+        });
+        openProcessRows.forEach(function (entry) {
+          var processNode = centersRoot.querySelector('[data-process-row][data-center-index="' + entry.centerIndex + '"][data-process-index="' + entry.processIndex + '"]');
+          if (processNode) processNode.open = true;
         });
         expeditionCenter.open = expeditionWasOpen;
         updateSourceNote();
@@ -3504,7 +3582,7 @@
           return;
         }
         field = input.getAttribute("data-field");
-        if (!field || field === "share" || field === "target-minutes") return;
+        if (!field || field === "share" || field === "target-minutes" || field === "process-name") return;
         var centerIndex = Number(input.getAttribute("data-center-index"));
         var processIndex = Number(input.getAttribute("data-process-index"));
         var center = state.centers[centerIndex];
@@ -3524,7 +3602,6 @@
         else if (field === "monthly-cost") center.monthlyCost = input.value;
         else if (field === "order-percent") center.orderPercent = input.value;
         else if (center.processes[processIndex]) {
-          if (field === "process-name") center.processes[processIndex].name = input.value;
           if (field === "description") center.processes[processIndex].description = input.value;
           if (field === "process-driver") center.processes[processIndex].driver = input.value;
           if (field === "team-group") {
@@ -3604,11 +3681,47 @@
           return;
         }
         if (!input.matches("[data-global], [data-field]")) return;
+        if (input.matches('[data-field="process-name"]')) {
+          input.removeAttribute("aria-invalid");
+          var processNameFeedback = input.parentElement.querySelector("[data-process-name-feedback]");
+          if (processNameFeedback) processNameFeedback.textContent = "";
+          return;
+        }
         updateFromInput(input);
       });
 
       root.addEventListener("change", function (event) {
         var input = event.target;
+        if (input.matches('[data-field="process-name"]')) {
+          var nameCenterIndex = Number(input.getAttribute("data-center-index"));
+          var nameProcessIndex = Number(input.getAttribute("data-process-index"));
+          var nameCenter = state.centers[nameCenterIndex];
+          var nameProcess = nameCenter && nameCenter.processes[nameProcessIndex];
+          var previousName = input.getAttribute("data-original-process-name") || nameProcess && nameProcess.name || "";
+          var nextName = input.value.trim();
+          var nameFeedback = input.parentElement.querySelector("[data-process-name-feedback]");
+          if (!nameCenter || !nameProcess) return;
+          if (!nextName) {
+            input.setAttribute("aria-invalid", "true");
+            if (nameFeedback) nameFeedback.textContent = "Informe um nome para o processo.";
+            return;
+          }
+          if (processNameConflict(nameCenter, nextName, nameProcessIndex)) {
+            input.setAttribute("aria-invalid", "true");
+            if (nameFeedback) nameFeedback.textContent = "Já existe um processo com esse nome neste centro.";
+            return;
+          }
+          input.removeAttribute("aria-invalid");
+          if (nameFeedback) nameFeedback.textContent = "";
+          input.value = nextName;
+          if (nextName !== previousName) {
+            nameProcess.name = nextName;
+            renameProcessAssignments(nameCenter.name, previousName, nextName);
+            saveState();
+            render();
+          }
+          return;
+        }
         if (input.matches('[data-employee-field="contractType"], [data-employee-field="status"]')) {
           var employee = state.employees.find(function (candidate) { return candidate.id === input.getAttribute("data-employee-id"); });
           if (employee) {
@@ -3651,6 +3764,7 @@
         var centerIndex = Number(button.getAttribute("data-center-index"));
         var processIndex = Number(button.getAttribute("data-process-index"));
         var monthIndex = Number(button.getAttribute("data-month-index"));
+        var processIndexToOpen = null;
 
         if (action === "add-process-employee") {
           var target = button.getAttribute("data-process-target");
@@ -3813,10 +3927,12 @@
         } else if (action === "add-process" && state.centers[centerIndex]) {
           var center = state.centers[centerIndex];
           var newIndex = center.processes.length;
+          var nextProcessNumber = 1;
+          while (center.processes.some(function (process) { return process.name === "Processo " + nextProcessNumber; })) nextProcessNumber += 1;
           var unlockedProcesses = center.processes.filter(function (process) { return !process.locked; });
           var unlockedShare = unlockedProcesses.reduce(function (sum, process) { return sum + process.share; }, 0);
           center.processes.push({
-            name: "Processo " + (newIndex + 1),
+            name: "Processo " + nextProcessNumber,
             description: "",
             driver: "unidade",
             quantity: "",
@@ -3828,8 +3944,15 @@
               : "",
             simultaneousWorkers: "1"
           });
+          processIndexToOpen = newIndex;
         } else if (action === "remove-process" && state.centers[centerIndex] && state.centers[centerIndex].processes.length > 1) {
           var selectedCenter = state.centers[centerIndex];
+          var removedProcess = selectedCenter.processes[processIndex];
+          var hasAssignedEmployees = removedProcess && state.employees.some(function (employee) {
+            return employee.assignments.some(function (assignment) { return assignment.target === processAllocationTarget(selectedCenter.name, removedProcess.name); });
+          });
+          if (hasAssignedEmployees && !window.confirm("Remover este processo? Os vínculos dos colaboradores serão retirados e as parcelas voltarão ao Administrativo — não rateado.")) return;
+          if (removedProcess) removeProcessAssignments(selectedCenter.name, removedProcess.name);
           selectedCenter.processes.splice(processIndex, 1);
           if (Array.isArray(selectedCenter.workforceGroups) && selectedCenter.workforceGroups.length) {
             rebalanceCenter(selectedCenter);
@@ -3841,6 +3964,14 @@
         }
         saveState();
         render();
+        if (processIndexToOpen != null) {
+          var addedProcessRow = root.querySelector('[data-process-row][data-center-index="' + centerIndex + '"][data-process-index="' + processIndexToOpen + '"]');
+          if (addedProcessRow) {
+            addedProcessRow.open = true;
+            var addedProcessName = addedProcessRow.querySelector('[data-field="process-name"]');
+            if (addedProcessName) addedProcessName.focus();
+          }
+        }
       });
 
       document.addEventListener("openai:set_globals", function (event) {
