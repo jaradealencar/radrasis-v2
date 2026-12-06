@@ -360,6 +360,39 @@
     #cpq-tempos-processos .process-monthly-memory .monthly-volume-table { width: 100%; }
     #cpq-tempos-processos .process-monthly-memory .monthly-volume-table th:last-child,
     #cpq-tempos-processos .process-monthly-memory .monthly-volume-table td:last-child { text-align: right; }
+    #cpq-tempos-processos .memory-capacity-chain {
+      border-left: 3px solid var(--cpq-primary);
+      border-radius: .25rem;
+      padding: .7rem .85rem;
+      background: var(--cpq-tint);
+      display: grid;
+      gap: .55rem;
+    }
+    #cpq-tempos-processos .memory-capacity-step {
+      display: grid;
+      grid-template-columns: minmax(12rem, .28fr) minmax(0, 1fr);
+      gap: .75rem;
+      padding-bottom: .55rem;
+      border-bottom: 1px solid var(--cpq-border);
+      align-items: start;
+    }
+    #cpq-tempos-processos .memory-capacity-step:last-child { padding-bottom: 0; border-bottom: 0; }
+    #cpq-tempos-processos .memory-capacity-step strong { color: var(--cpq-ink); }
+    #cpq-tempos-processos .memory-capacity-step span { min-width: 0; }
+    #cpq-tempos-processos .memory-capacity-table { min-width: 70rem; font-size: .95rem; }
+    #cpq-tempos-processos .memory-capacity-table caption { color: var(--cpq-muted); text-align: left; }
+    #cpq-tempos-processos .memory-capacity-table th,
+    #cpq-tempos-processos .memory-capacity-table td { vertical-align: top; }
+    #cpq-tempos-processos .memory-capacity-table td:not(:first-child) { font-variant-numeric: tabular-nums; }
+    #cpq-tempos-processos .memory-capacity-formula {
+      display: block;
+      margin-top: .25rem;
+      color: var(--cpq-muted);
+      font-size: .82rem;
+      font-variant-numeric: tabular-nums;
+      font-weight: 400;
+      line-height: 1.45;
+    }
     #cpq-tempos-processos .expedition-layout {
       display: grid;
       grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
@@ -411,7 +444,14 @@
     #cpq-tempos-processos .process-employee-table { width: 100%; min-width: 30rem; }
     #cpq-tempos-processos .process-employee-table input { min-width: 6rem; }
     #cpq-tempos-processos .process-employee-feedback { min-height: 1.2em; }
+    #cpq-tempos-processos .process-workforce-slots { display: grid; gap: .65rem; }
+    #cpq-tempos-processos .process-workforce-slot { display: grid; gap: .6rem; padding: .75rem; border: 1px solid var(--cpq-border); border-radius: .6rem; background: var(--cpq-surface); }
+    #cpq-tempos-processos .process-workforce-slot-heading { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; justify-content: space-between; }
+    #cpq-tempos-processos .process-workforce-slot-share { width: min(15rem, 100%); }
+    #cpq-tempos-processos .process-workforce-slot-table { width: 100%; min-width: 28rem; }
+    #cpq-tempos-processos .process-workforce-slot-cost { font-weight: 650; }
     @media (max-width: 720px) {
+      #cpq-tempos-processos .memory-capacity-step { grid-template-columns: 1fr; gap: .2rem; }
       #cpq-tempos-processos .global-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -688,7 +728,7 @@
 
       function defaultState() {
         return {
-          modelVersion: 16,
+          modelVersion: 19,
           orderValue: "",
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
@@ -910,6 +950,12 @@
               description: defaultProcessDescription("Vinco e Dobra de Perfil"),
               driver: "metro linear",
               quantity: "10970.35",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "3795" },
+                { label: "Outubro 2026", quantity: "4244.6" },
+                { label: "Novembro 2026", quantity: "2930.75" }
+              ],
+              monthlyVolumeDigits: 2,
               share: 100,
               simultaneousWorkers: "1",
               monthlySource: false
@@ -944,10 +990,10 @@
               name: "Solda Galvanizado",
               description: defaultProcessDescription("Solda Galvanizado"),
               driver: "perímetro",
-              quantity: "7734",
+              quantity: "7523",
               monthlyVolumes: [
                 { label: "Setembro 2026", quantity: "2665" },
-                { label: "Outubro 2026", quantity: "3023" },
+                { label: "Outubro 2026", quantity: "2812" },
                 { label: "Novembro 2026", quantity: "2046" }
               ],
               monthlyVolumeDigits: 0,
@@ -959,10 +1005,10 @@
               name: "Solda ACM, Alumínio e Acrílico",
               description: defaultProcessDescription("Solda ACM, Alumínio e Acrílico"),
               driver: "perímetro",
-              quantity: "134",
+              quantity: "345",
               monthlyVolumes: [
                 { label: "Setembro 2026", quantity: "51" },
-                { label: "Outubro 2026", quantity: "47" },
+                { label: "Outubro 2026", quantity: "258" },
                 { label: "Novembro 2026", quantity: "36" }
               ],
               monthlyVolumeDigits: 0,
@@ -1149,14 +1195,14 @@
           "Pintura PU PVC": "Pintura PU em peças de PVC, com m² líquidos informados nos serviços vendidos. Volume de referência: 3,888 m². Não multiplica por cores ou demãos.",
           "Pintura Poliéster": "Pintura premium metalizada poliéster com metragem informada no serviço vendido. O volume de referência é 4,392 m². Não multiplica por cores ou demãos; o rateio de capacidade entre os quatro processos de Pintura permanece pendente de um tempo informado.",
           "Verniz Latão": "Aplicação de verniz nas chapas de latão usadas no letreiro, como premissa operacional informada. Volume aproximado: 5,628 m² de chapa em 10 O.S.; não é serviço de verniz vendido no MubiSys nem medição independente da superfície envernizada. Não multiplica por faces ou demãos. As O.S. 7033 e 7386 não têm chapa de latão na composição e ficaram fora.",
-          "Vinco e Dobra de Perfil": "Vinco e dobra de perfis metálicos. Volume provisório de 10.970,35 metros lineares, incluindo 40 de perfis de alumínio. A equivalência em metros lineares de 853,60 do total depende de confirmação; o alumínio tem unidade genérica, apesar da composição por perímetro. Os 49 Perfil Flat sem material identificado também estão separados.",
+          "Vinco e Dobra de Perfil": "Vinco e dobra de perfis metálicos no trimestre: 3.795,00 m em setembro, 4.244,60 m em outubro e 2.930,75 m em novembro, total provisório de 10.970,35 m lineares. Inclui 40 de perfis de alumínio. A equivalência em metros lineares de 853,60 do total depende de confirmação; o alumínio tem unidade genérica, apesar da composição por perímetro. Os 49 Perfil Flat sem material identificado também estão separados.",
           "Projeto Executivo": "Um projeto executivo por O.S. faturada, independentemente da quantidade de itens. Base do trimestre: 497 O.S. distintas — 185 em setembro, 161 em outubro e 151 em novembro. Tempo informado: 20 min-pessoa por projeto; total de 9.940 min-pessoa no período.",
           "Alimentação PCP": "Uma alimentação do PCP por O.S. faturada, usando a mesma base de 497 O.S. — 185 em setembro, 161 em outubro e 151 em novembro. Tempo informado: 20 min-pessoa por projeto; total de 9.940 min-pessoa no período.",
           "Impressão de Gabarito Kraft": "Impressão de 125 gabaritos de papel Kraft no trimestre, com 771,446 m² de área vendida: 222,086 m² em setembro, 401,148 m² em outubro e 148,212 m² em novembro de 2026. Volume por mês de faturamento, não confirmação de produção no mesmo mês. A impressão compartilha a capacidade de Projetos com Projeto Executivo, Alimentação PCP e o novo processo Impressão 3D; o rateio do centro está pendente enquanto faltam os dados de perímetro da impressão 3D.",
           "Corte de Gabarito — Laser CO₂": "Corte a laser CO₂ dos gabaritos MDF/Eucadur 3 mm e Papelão Onda B em um único processo. São 72 gabaritos na quantidade comercial (3 MDF/Eucadur e 69 de papelão), com 115,6649 m² vendidos: 37,7342 m² em setembro, 35,6760 m² em outubro e 42,2547 m² em novembro de 2026. Volume pelo mês de faturamento; não representa letras ou peças recortadas dentro do gabarito nem confirma produção no mesmo mês.",
           "Solda Inox": "Perímetro dos itens de inox qualificados por produtividade de solda. Base da análise: 2.215 m, sendo 669 m em setembro, 974 m em outubro e 572 m em novembro. O perímetro do item é contado uma vez.",
-          "Solda Galvanizado": "Perímetro dos itens galvanizados qualificados por produtividade de solda. Base consolidada: 7.734 m, sendo 2.665 m em setembro, 3.023 m em outubro e 2.046 m em novembro. Os 211 m da O.S. 7398 estão mantidos provisoriamente em Galvanizado nesta apuração e precisam de confirmação; o lançamento original no MubiSys permanece preservado.",
-          "Solda ACM, Alumínio e Acrílico": "Processo único de solda de ACM, alumínio e acrílico: 134 m de perímetro, somando 51 m em setembro, 47 m em outubro e 36 m em novembro. A composição do volume é ACM: 0 m identificado; alumínio: 69 m (51/0/18); acrílico: 65 m (0/47/18). Zero identificado em ACM não confirma ausência de trabalho físico. O Perfil Flat foi atribuído a Alumínio; o acrílico inclui provisoriamente 17 m da O.S. 7337, em produto semiacabado.",
+          "Solda Galvanizado": "Perímetro dos itens galvanizados qualificados por produtividade de solda. Volume corrigido: 7.523 m, sendo 2.665 m em setembro, 2.812 m em outubro e 2.046 m em novembro. Os 211 m da O.S. 7398 foram reclassificados para Solda ACM na análise; o lançamento e os custos históricos no MubiSys permanecem inalterados.",
+          "Solda ACM, Alumínio e Acrílico": "Processo único de solda de ACM, alumínio e acrílico: 345 m de perímetro, somando 51 m em setembro, 258 m em outubro e 36 m em novembro. A composição é ACM: 211 m (0/211/0), alumínio: 69 m (51/0/18) e acrílico: 65 m (0/47/18). Os 211 m da O.S. 7398, faturada em outubro/2026, foram reclassificados de Galvanizado para ACM por confirmação do responsável e associados à Produtividade Solda 49º [R$9,50] [ACM Padrão] (ID 4559). O lançamento e os custos históricos no MubiSys permanecem inalterados. O Perfil Flat foi atribuído a Alumínio; o acrílico inclui provisoriamente 17 m da O.S. 7337, em produto semiacabado.",
           "Solda Latão": "Perímetro dos itens de latão qualificados por produtividade de solda. Base da análise: 143 m, sendo 6 m em setembro, 32 m em outubro e 105 m em novembro. A O.S. 7386 ficou somente em Latão para evitar duplicidade.",
           "Polimento Inox": "Área de chapa de inox polido e escovado nas composições: 146,04030 m² — 41,60030 em setembro, 65,30100 em outubro e 39,13900 em novembro. A base não soma a superfície dos perfis e é uma referência operacional, não uma medição independente de toda a superfície polida. Inclui provisoriamente 2,96 registrados como un na O.S. 7392, interpretados como m²; confirme a unidade.",
           "Polimento Latão": "Área de chapa de latão usada como referência operacional: 5,628 m² — 0,852 em setembro, 1,320 em outubro e 3,456 em novembro. As O.S. 7033 e 7386 não registram chapa de latão na composição; não estimei pelos perfis nem pelas dimensões externas.",
@@ -1179,6 +1225,8 @@
         var needsVersionFourteenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 14;
         var needsVersionFifteenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 15;
         var needsVersionSixteenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 16;
+        var needsVersionSeventeenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 17;
+        var needsVersionEighteenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 18;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
           var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === center.name; });
@@ -1320,6 +1368,16 @@
                   : null,
                 simultaneousWorkers: simultaneousWorkersValue,
                 teamGroup: textValue(process.teamGroup, defaultProcess && defaultProcess.teamGroup || ""),
+                workforceSlots: Array.isArray(process.workforceSlots)
+                  ? process.workforceSlots.map(function (slot, slotIndex) {
+                      return {
+                        id: textValue(slot.id, "workforce-slot-" + centerIndex + "-" + processIndex + "-" + (slotIndex + 1)),
+                        name: textValue(slot.name, "Posto " + (slotIndex + 1)),
+                        share: textValue(slot.share, "0"),
+                        employeeIds: Array.isArray(slot.employeeIds) ? slot.employeeIds.map(function (employeeId) { return String(employeeId); }) : []
+                      };
+                    })
+                  : [],
                 monthlySource: process.monthlySource === true || (centerIndex === 0 && processIndex === 0),
                 allocationBlocker: process.allocationBlocker === true || Boolean(defaultProcess && defaultProcess.allocationBlocker === true)
               };
@@ -1802,6 +1860,75 @@
             soldaCenter.processes.splice(Math.min(insertionIndex, soldaCenter.processes.length), 0, mergedWeld);
           }
         }
+        if (needsVersionSeventeenMigration) {
+          var soldaCenterForVolumeMigration = centers.find(function (center) { return center.name === "Solda"; });
+          var defaultSoldaForVolumeMigration = initial.centers.find(function (center) { return center.name === "Solda"; });
+          var correctedSoldaVolumes = [
+            { name: "Solda Galvanizado", oldQuantity: "7734", oldMonths: ["2665", "3023", "2046"] },
+            { name: "Solda ACM, Alumínio e Acrílico", oldQuantity: "134", oldMonths: ["51", "47", "36"] }
+          ];
+          if (soldaCenterForVolumeMigration && defaultSoldaForVolumeMigration) {
+            correctedSoldaVolumes.forEach(function (correction) {
+              var process = soldaCenterForVolumeMigration.processes.find(function (candidate) { return candidate.name === correction.name; });
+              var defaultProcess = defaultSoldaForVolumeMigration.processes.find(function (candidate) { return candidate.name === correction.name; });
+              if (!process || !defaultProcess) return;
+              var matchesOldVolume = String(process.quantity) === correction.oldQuantity &&
+                (!Array.isArray(process.monthlyVolumes) || (process.monthlyVolumes.length === 3 && process.monthlyVolumes.every(function (month, index) {
+                  return month.label === ["Setembro 2026", "Outubro 2026", "Novembro 2026"][index] && String(month.quantity) === correction.oldMonths[index];
+                })));
+              if (matchesOldVolume) {
+                process.quantity = defaultProcess.quantity;
+                process.monthlyVolumes = defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; });
+                process.monthlyVolumeDigits = defaultProcess.monthlyVolumeDigits;
+              }
+              var description = String(process.description || "");
+              if (correction.name === "Solda Galvanizado" && description.indexOf("211 m da O.S. 7398 estão mantidos provisoriamente em Galvanizado") >= 0) {
+                process.description = defaultProcessDescription(correction.name);
+              }
+              if (correction.name === "Solda ACM, Alumínio e Acrílico" && description.indexOf("134 m de perímetro") >= 0 && description.indexOf("ACM: 0 m identificado") >= 0) {
+                process.description = defaultProcessDescription(correction.name);
+              }
+            });
+          }
+        }
+
+        if (needsVersionEighteenMigration) {
+          var vincoCenterForMonthlyMemory = centers.find(function (center) { return center.name === "Dobra e Vinco de Perfil"; });
+          var defaultVincoCenterForMonthlyMemory = initial.centers.find(function (center) { return center.name === "Dobra e Vinco de Perfil"; });
+          var vincoProcessForMonthlyMemory = vincoCenterForMonthlyMemory && vincoCenterForMonthlyMemory.processes.find(function (process) { return process.name === "Vinco e Dobra de Perfil"; });
+          var defaultVincoProcessForMonthlyMemory = defaultVincoCenterForMonthlyMemory && defaultVincoCenterForMonthlyMemory.processes.find(function (process) { return process.name === "Vinco e Dobra de Perfil"; });
+          if (vincoProcessForMonthlyMemory && defaultVincoProcessForMonthlyMemory &&
+              String(vincoProcessForMonthlyMemory.quantity) === "10970.35" &&
+              (!Array.isArray(vincoProcessForMonthlyMemory.monthlyVolumes) || vincoProcessForMonthlyMemory.monthlyVolumes.length === 0)) {
+            vincoProcessForMonthlyMemory.monthlyVolumes = defaultVincoProcessForMonthlyMemory.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; });
+            vincoProcessForMonthlyMemory.monthlyVolumeDigits = defaultVincoProcessForMonthlyMemory.monthlyVolumeDigits;
+          }
+        }
+
+        var cuttingTeamDefaults = { "Corte Fibra": "2", "Corte CO2": "1", "Corte Router": "1", "Pintura": "2", "Dobra e Vinco de Perfil": "1", "Solda": "8" };
+        centers.forEach(function (center) {
+          if (!Object.prototype.hasOwnProperty.call(cuttingTeamDefaults, center.name)) return;
+          if (center.employees.trim() === "") center.employees = cuttingTeamDefaults[center.name];
+          if (center.dedication.trim() === "") center.dedication = "100";
+        });
+        var months = Array.isArray(saved.months) && saved.months.length ? saved.months.map(function (month, index) {
+          return {
+            label: textValue(month.label, initial.months[index] ? initial.months[index].label : "Mês " + (index + 1)),
+            days: textValue(month.days, initial.months[index] ? initial.months[index].days : "0"),
+            quantity: textValue(month.quantity, initial.months[index] ? initial.months[index].quantity : "0")
+          };
+        }) : initial.months;
+        var savedExpedition = saved.expedition && typeof saved.expedition === "object" ? saved.expedition : {};
+        var expeditionMonths = Array.isArray(savedExpedition.months) && savedExpedition.months.length
+          ? savedExpedition.months.map(function (month, index) {
+              var defaultMonth = initial.expedition.months[index];
+              return {
+                label: textValue(month.label, defaultMonth ? defaultMonth.label : "Mês " + (index + 1)),
+                orders: textValue(month.orders, defaultMonth ? defaultMonth.orders : ""),
+                area: textValue(month.area, defaultMonth ? defaultMonth.area : "")
+              };
+            })
+          : initial.expedition.months;
         var employees = Array.isArray(saved.employees)
           ? saved.employees.map(function (employee, index) {
               var employeeId = textValue(employee.id, "legacy-employee-" + (index + 1));
@@ -1865,7 +1992,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 16,
+          modelVersion: 19,
           orderValue: textValue(saved.orderValue, initial.orderValue),
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
@@ -1885,6 +2012,16 @@
             monthlyStructureCost: textValue(savedExpedition.monthlyStructureCost, initial.expedition.monthlyStructureCost),
             monthlyPackagingCost: textValue(savedExpedition.monthlyPackagingCost, initial.expedition.monthlyPackagingCost),
             quoteArea: textValue(savedExpedition.quoteArea, initial.expedition.quoteArea),
+            workforceSlots: Array.isArray(savedExpedition.workforceSlots)
+              ? savedExpedition.workforceSlots.map(function (slot, slotIndex) {
+                  return {
+                    id: textValue(slot.id, "expedition-slot-" + (slotIndex + 1)),
+                    name: textValue(slot.name, "Posto " + (slotIndex + 1)),
+                    share: textValue(slot.share, "0"),
+                    employeeIds: Array.isArray(slot.employeeIds) ? slot.employeeIds.map(function (employeeId) { return String(employeeId); }) : []
+                  };
+                })
+              : [],
             months: expeditionMonths
           },
           centers: centers
@@ -2003,6 +2140,72 @@
         }
       }
 
+      function workforceSlotContexts() {
+        var contexts = [];
+        state.centers.forEach(function (center) {
+          (Array.isArray(center.processes) ? center.processes : []).forEach(function (process) {
+            contexts.push({
+              target: processAllocationTarget(center.name, process.name),
+              centerName: center.name,
+              processName: process.name,
+              owner: process,
+              slots: Array.isArray(process.workforceSlots) ? process.workforceSlots : []
+            });
+          });
+        });
+        contexts.push({
+          target: processAllocationTarget("Expedição", "Taxa única por m²"),
+          centerName: "Expedição",
+          processName: "Taxa única por m²",
+          owner: state.expedition,
+          slots: Array.isArray(state.expedition.workforceSlots) ? state.expedition.workforceSlots : []
+        });
+        return contexts;
+      }
+
+      function workforceSlotContext(target) {
+        return workforceSlotContexts().find(function (context) { return context.target === target; }) || null;
+      }
+
+      function employeeWorkforceSlotAssignments(employeeId) {
+        var assignments = [];
+        workforceSlotContexts().forEach(function (context) {
+          context.slots.forEach(function (slot) {
+            if (!Array.isArray(slot.employeeIds) || slot.employeeIds.indexOf(employeeId) < 0) return;
+            assignments.push({
+              target: context.target,
+              share: slot.share,
+              slotId: slot.id,
+              slotName: slot.name,
+              centerName: context.centerName,
+              processName: context.processName
+            });
+          });
+        });
+        return assignments;
+      }
+
+      function workforceSlotCostInfo(slot) {
+        var candidates = (Array.isArray(slot.employeeIds) ? slot.employeeIds : []).map(function (employeeId) {
+          return state.employees.find(function (employee) { return employee.id === employeeId; });
+        }).filter(function (employee) { return employee && employee.status !== "Inativo"; });
+        var costs = candidates.map(function (employee) {
+          return { employee: employee, cost: employeeMonthlyCostInfo(employee) };
+        });
+        var completeCosts = costs.filter(function (entry) { return entry.cost.complete; });
+        var maximum = completeCosts.reduce(function (highest, entry) {
+          return !highest || entry.cost.monthlyCost > highest.cost.monthlyCost ? entry : highest;
+        }, null);
+        return {
+          candidates: candidates,
+          maximum: maximum,
+          complete: candidates.length > 0 && completeCosts.length === candidates.length,
+          monthlyCost: candidates.length > 0 && completeCosts.length === candidates.length && maximum
+            ? maximum.cost.monthlyCost
+            : NaN
+        };
+      }
+
       function processNameConflict(center, name, processIndex) {
         var normalizedName = String(name || "").trim().toLocaleLowerCase();
         return !normalizedName || center.processes.some(function (process, index) {
@@ -2039,7 +2242,7 @@
 
       function employeeAllocationState(employee) {
         var total = 0;
-        var seenTargets = {};
+        var seenAssignments = {};
         var valid = !employeeNumberConflict(employee);
         (Array.isArray(employee.assignments) ? employee.assignments : []).forEach(function (assignment) {
           var share = numberValue(assignment.share);
@@ -2048,8 +2251,20 @@
             valid = false;
             return;
           }
-          if (seenTargets[assignment.target]) valid = false;
-          seenTargets[assignment.target] = true;
+          var directKey = "direct:" + assignment.target;
+          if (seenAssignments[directKey]) valid = false;
+          seenAssignments[directKey] = true;
+          total += share;
+        });
+        employeeWorkforceSlotAssignments(employee.id).forEach(function (assignment) {
+          var share = numberValue(assignment.share);
+          if (!assignment.target || !Number.isFinite(share) || share < 0 || share > 100) {
+            valid = false;
+            return;
+          }
+          var slotKey = "slot:" + assignment.target + ":" + assignment.slotId;
+          if (seenAssignments[slotKey]) valid = false;
+          seenAssignments[slotKey] = true;
           total += share;
         });
         if (total > 100.000001) valid = false;
@@ -2263,9 +2478,14 @@
         return numberValue(center.employees);
       }
 
-      function centerCapacityMinutes(center, teamGroupKey) {
-        var days = monthlyTotal("days");
+      function capacityHoursForDays(days, employees, dedication) {
         var netPerPersonDay = netHoursPerPersonDay();
+        if (!Number.isFinite(days) || !Number.isFinite(netPerPersonDay) ||
+            !Number.isFinite(employees) || !Number.isFinite(dedication)) return NaN;
+        return Math.max(0, days) * netPerPersonDay * Math.max(0, employees) * dedication / 100;
+      }
+
+      function centerCapacityHours(center, teamGroupKey) {
         var teamGroup = !hasEmployeeRoster() && Array.isArray(center.workforceGroups) && teamGroupKey
           ? center.workforceGroups.find(function (group) { return group.key === teamGroupKey; })
           : null;
@@ -2273,9 +2493,144 @@
           ? teamGroup ? numberValue(teamGroup.employees) : NaN
           : centerEmployeeCount(center);
         var dedication = boundedNumber(numberValue(center.dedication), 0, 100, NaN);
-        if (!Number.isFinite(days) || !Number.isFinite(netPerPersonDay) ||
-            !Number.isFinite(employees) || !Number.isFinite(dedication)) return NaN;
-        return Math.max(0, days) * netPerPersonDay * 60 * Math.max(0, employees) * dedication / 100;
+        if (!Number.isFinite(netHoursPerPersonDay()) || !Number.isFinite(employees) || !Number.isFinite(dedication)) return NaN;
+        return state.months.reduce(function (sum, month) {
+          var monthHours = capacityHoursForDays(numberValue(month.days), employees, dedication);
+          return sum + (Number.isFinite(monthHours) ? monthHours : 0);
+        }, 0);
+      }
+
+      function centerCapacityMinutes(center, teamGroupKey) {
+        var hours = centerCapacityHours(center, teamGroupKey);
+        return Number.isFinite(hours) ? hours * 60 : NaN;
+      }
+
+      function monthlyProcessVolume(process, month) {
+        if (process.monthlySource) {
+          var sourceMonth = state.months.find(function (entry) { return entry.label === month.label; });
+          return sourceMonth ? numberValue(sourceMonth.quantity) : NaN;
+        }
+        if (!Array.isArray(process.monthlyVolumes)) return NaN;
+        var monthlyVolume = process.monthlyVolumes.find(function (entry) { return entry.label === month.label; });
+        return monthlyVolume ? numberValue(monthlyVolume.quantity) : NaN;
+      }
+
+      function processCapacityMemoryData(center, process, processRoster, processPending, minutes, quantity, processHours) {
+        var dailyHoursPerPerson = netHoursPerPersonDay();
+        var totalEmployees = centerEmployeeCount(center);
+        var dedication = hasEmployeeRoster() ? 100 : boundedNumber(numberValue(center.dedication), 0, 100, NaN);
+        var groupManaged = !hasEmployeeRoster() && Array.isArray(center.workforceGroups) && center.workforceGroups.length && process.teamGroup;
+        var selectedGroup = groupManaged ? center.workforceGroups.find(function (group) { return group.key === process.teamGroup; }) : null;
+        var poolEmployees = hasEmployeeRoster()
+          ? processRoster && processRoster.hasAssignments && processRoster.allocationValid && Number.isFinite(processRoster.fte) ? processRoster.fte : NaN
+          : groupManaged ? selectedGroup ? numberValue(selectedGroup.employees) : NaN : totalEmployees;
+        var totalDays = 0;
+        var totalBaseHours = 0;
+        var teamCapacityShare = groupManaged && Number.isFinite(poolEmployees) && Number.isFinite(totalEmployees) && totalEmployees > 0
+          ? poolEmployees / totalEmployees * 100
+          : NaN;
+        var processShareWithinTeam = Number.isFinite(teamCapacityShare) && teamCapacityShare > 0
+          ? numberValue(process.share) / teamCapacityShare * 100
+          : NaN;
+        var allBaseHoursValid = Number.isFinite(poolEmployees) && Number.isFinite(dedication);
+        var allMonthlyVolumesKnown = state.months.length > 0;
+        var monthsWithKnownVolume = 0;
+        var monthlyVolumeTotal = 0;
+        var monthlyRows = state.months.map(function (month) {
+          var days = numberValue(month.days);
+          var baseHours = capacityHoursForDays(days, poolEmployees, dedication);
+          var centerHours = capacityHoursForDays(days, totalEmployees, dedication);
+          var volume = monthlyProcessVolume(process, month);
+          if (Number.isFinite(days) && days >= 0) totalDays += days;
+          if (Number.isFinite(baseHours)) totalBaseHours += baseHours;
+          else allBaseHoursValid = false;
+          if (Number.isFinite(volume) && volume >= 0) {
+            monthlyVolumeTotal += volume;
+            monthsWithKnownVolume += 1;
+          } else allMonthlyVolumesKnown = false;
+          var allocatedMinutes = NaN;
+          if (process.locked && Number.isFinite(Number(process.lockedMinutes)) && Number.isFinite(volume) && volume >= 0) {
+            allocatedMinutes = Number(process.lockedMinutes) * volume;
+          } else if (!processPending && Number.isFinite(centerHours)) {
+            allocatedMinutes = hasEmployeeRoster()
+              ? Number.isFinite(baseHours) ? baseHours * 60 : NaN
+              : groupManaged
+                ? Number.isFinite(baseHours) && Number.isFinite(processShareWithinTeam) ? baseHours * 60 * processShareWithinTeam / 100 : NaN
+                : centerHours * 60 * numberValue(process.share) / 100;
+          }
+          var monthlyTime = Number.isFinite(allocatedMinutes) && Number.isFinite(volume) && volume > 0
+            ? allocatedMinutes / volume
+            : NaN;
+          var unit = process.driver || "unidade";
+          var monthlyCapacityDetail = Number.isFinite(days) && Number.isFinite(dailyHoursPerPerson) && Number.isFinite(poolEmployees) && Number.isFinite(dedication)
+            ? formatNumber(days, 0) + ' dias × ' + formatNumber(dailyHoursPerPerson, 4) + ' h líquidas/pessoa-dia × ' + formatNumber(poolEmployees, 2) + ' FTE × ' + formatNumber(dedication, 1) + '% = ' + formatNumber(baseHours, 2) + ' h; × 60 min/h = ' + formatNumber(baseHours * 60, 2) + ' min-pessoa'
+            : 'Equipe ou jornada pendente';
+          var allocatedMinutesDetail = !Number.isFinite(allocatedMinutes)
+            ? processPending ? 'Rateio pendente' : '—'
+            : process.locked
+              ? formatNumber(Number(process.lockedMinutes), 4) + ' min-pessoa/' + unit + ' × ' + formatNumber(volume, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + unit + ' = ' + formatNumber(allocatedMinutes, 2) + ' min-pessoa'
+              : hasEmployeeRoster()
+                ? formatNumber(baseHours, 2) + ' h × 60 min/h = ' + formatNumber(allocatedMinutes, 2) + ' min-pessoa'
+                : groupManaged && Number.isFinite(teamCapacityShare)
+                  ? formatNumber(baseHours, 2) + ' h da equipe × 60 min/h × (' + formatNumber(numberValue(process.share), 2) + '% do centro ÷ ' + formatNumber(teamCapacityShare, 2) + '% da equipe) = ' + formatNumber(allocatedMinutes, 2) + ' min-pessoa'
+                  : formatNumber(centerHours, 2) + ' h do centro × 60 min/h × ' + formatNumber(numberValue(process.share), 2) + '% = ' + formatNumber(allocatedMinutes, 2) + ' min-pessoa';
+          var monthlyTimeDetail = Number.isFinite(monthlyTime)
+            ? formatNumber(allocatedMinutes, 2) + ' min-pessoa ÷ ' + formatNumber(volume, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + unit + ' = ' + formatNumber(monthlyTime, 4) + ' min-pessoa/' + unit
+            : Number.isFinite(volume) && volume === 0 ? 'Sem volume no mês; tempo por unidade não calculado' : '';
+          return '<tr><th scope="row">' + escapeHtml(month.label) + '</th>' +
+            '<td>' + (Number.isFinite(days) ? formatNumber(days, 0) : '—') + '</td>' +
+            '<td>' + (Number.isFinite(dailyHoursPerPerson) ? formatNumber(dailyHoursPerPerson, 4) + ' h / ' + formatNumber(dailyHoursPerPerson * 60, 2) + ' min' : '—') + '</td>' +
+            '<td>' + (Number.isFinite(baseHours) ? formatNumber(baseHours, 2) + ' h / ' + formatNumber(baseHours * 60, 2) + ' min-pessoa' : 'Pendente') + '<span class="memory-capacity-formula">' + escapeHtml(monthlyCapacityDetail) + '</span></td>' +
+            '<td>' + (Number.isFinite(volume) ? formatNumber(volume, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + escapeHtml(unit) : 'Sem dado mensal') + '</td>' +
+            '<td>' + (Number.isFinite(allocatedMinutes) ? formatNumber(allocatedMinutes, 2) + ' min-pessoa' : processPending ? 'Rateio pendente' : '—') + '<span class="memory-capacity-formula">' + escapeHtml(allocatedMinutesDetail) + '</span></td>' +
+            '<td>' + (Number.isFinite(monthlyTime) ? formatNumber(monthlyTime, 4) + ' min-pessoa / ' + escapeHtml(unit) : '—') + (monthlyTimeDetail ? '<span class="memory-capacity-formula">' + escapeHtml(monthlyTimeDetail) + '</span>' : '') + '</td></tr>';
+        }).join("");
+        var availablePoolMinutes = allBaseHoursValid ? totalBaseHours * 60 : NaN;
+        var allocatedPeriodMinutes = Number.isFinite(processHours) ? processHours * 60 : NaN;
+        var periodTime = Number.isFinite(minutes) ? minutes : NaN;
+        var dailyFormula = NaN;
+        var weeklyHours = numberValue(state.hoursPerWeek);
+        var workdaysPerWeek = numberValue(state.workdaysPerWeek);
+        var breakMinutes = numberValue(state.breakMinutes);
+        var travelMinutes = travelMinutesPerPersonDay();
+        var otherMinutes = state.otherLossMinutes.trim() === "" ? 0 : numberValue(state.otherLossMinutes);
+        var plannedHoursPerDay = Number.isFinite(weeklyHours) && Number.isFinite(workdaysPerWeek) && workdaysPerWeek > 0
+          ? weeklyHours / workdaysPerWeek : NaN;
+        dailyFormula = Number.isFinite(plannedHoursPerDay) && Number.isFinite(breakMinutes) && Number.isFinite(travelMinutes) && Number.isFinite(otherMinutes)
+          ? Math.max(0, plannedHoursPerDay - (breakMinutes + travelMinutes + otherMinutes) / 60) : NaN;
+        var peopleDescription = hasEmployeeRoster()
+          ? Number.isFinite(poolEmployees) ? formatNumber(poolEmployees, 2) + ' FTE alocados ao processo' : 'colaboradores do processo pendentes'
+          : groupManaged ? Number.isFinite(poolEmployees) ? formatNumber(poolEmployees, 2) + ' colaboradores na equipe ' + selectedGroup.name : 'equipe pendente'
+          : Number.isFinite(totalEmployees) ? formatNumber(totalEmployees, 2) + ' colaboradores no centro' : 'equipe pendente';
+        var dailyText = Number.isFinite(dailyFormula)
+          ? formatNumber(weeklyHours, 2) + ' h/semana ÷ ' + formatNumber(workdaysPerWeek, 2) + ' dias/semana = ' + formatNumber(plannedHoursPerDay, 2) + ' h previstas/dia; − (' + formatNumber(breakMinutes, 1) + ' min pausa + ' + formatNumber(travelMinutes, 1) + ' min trajeto + ' + formatNumber(otherMinutes, 1) + ' min outras perdas) ÷ 60 min/h = ' + formatNumber(dailyFormula, 4) + ' h líquidas/pessoa-dia; × 60 min/h = ' + formatNumber(dailyFormula * 60, 2) + ' min/pessoa-dia.'
+          : 'Complete a jornada, pausas, deslocamento, perdas e dedicação para calcular a capacidade diária.';
+        var allocationFormula = process.locked
+          ? 'Em cada mês, minutos atribuídos = tempo travado por unidade × volume mensal informado.'
+          : processPending ? 'A parcela mensal do processo permanece pendente até confirmar um tempo inicial e o rateio.'
+          : hasEmployeeRoster() ? 'Em cada mês, capacidade atribuída = dias úteis × horas líquidas/pessoa-dia × ' + formatNumber(poolEmployees, 2) + ' FTE alocados × ' + formatNumber(dedication, 1) + '%; depois, minutos atribuídos ÷ volume mensal.'
+          : groupManaged && Number.isFinite(teamCapacityShare) ? 'A equipe ' + selectedGroup.name + ' reúne ' + formatNumber(teamCapacityShare, 2) + '% da capacidade do centro. Em cada mês: capacidade da equipe × (' + formatNumber(numberValue(process.share), 2) + '% do centro ÷ ' + formatNumber(teamCapacityShare, 2) + '% da equipe) = minutos atribuídos; depois, minutos atribuídos ÷ volume mensal.'
+          : 'Em cada mês, capacidade atribuída = capacidade mensal do centro × ' + formatNumber(process.share, 2) + '% do processo; depois, minutos atribuídos ÷ volume mensal.';
+        var periodCapacityText = allBaseHoursValid
+          ? formatNumber(totalBaseHours, 2) + ' h / ' + formatNumber(availablePoolMinutes, 2) + ' min-pessoa.'
+          : 'pendente até definir a equipe e a dedicação do processo.';
+        var capacityScopeLabel = hasEmployeeRoster() ? 'alocada ao processo' : groupManaged ? 'da equipe ' + selectedGroup.name : 'do centro';
+        var monthlyCapacityFormula = 'Para cada mês: dias úteis × horas líquidas por pessoa-dia × ' + peopleDescription + ' × dedicação de ' + formatNumber(dedication, 1) + '% = capacidade mensal ' + capacityScopeLabel + '; horas × 60 min/h = minutos-pessoa. Total do período = soma das capacidades mensais: ' + periodCapacityText;
+        var volumeNote = allMonthlyVolumesKnown
+          ? 'Volume do período: ' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '; soma dos volumes mensais exibidos: ' + formatNumber(monthlyVolumeTotal, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + (Math.abs(monthlyVolumeTotal - quantity) > 0.00001 ? '. O tempo do período usa o volume total exato; diferenças mensais podem decorrer de arredondamento.' : '. O tempo do período é a soma da capacidade mensal dividida pelo volume total.')
+          : monthsWithKnownVolume > 0
+            ? 'Há volume mensal informado para ' + monthsWithKnownVolume + ' de ' + state.months.length + ' meses. A tabela calcula os meses com base disponível; o tempo geral do período usa o volume total de ' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '.'
+            : 'O volume foi informado apenas no total do período (' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '). A capacidade mensal é exibida, mas o tempo mensal por unidade não é inferido sem volume mensal.';
+        return {
+          chain: { daily: dailyText, monthly: monthlyCapacityFormula, process: allocationFormula },
+          rows: monthlyRows,
+          days: formatNumber(totalDays, 0),
+          capacity: allBaseHoursValid ? formatNumber(totalBaseHours, 2) + ' h / ' + formatNumber(availablePoolMinutes, 2) + ' min-pessoa' : 'Pendente',
+          volume: Number.isFinite(quantity) ? formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') : 'Pendente',
+          processMinutes: Number.isFinite(allocatedPeriodMinutes) ? formatNumber(allocatedPeriodMinutes, 2) + ' min-pessoa' : 'Pendente',
+          periodTime: Number.isFinite(periodTime) ? formatNumber(periodTime, 4) + ' min-pessoa / ' + (process.driver || 'unidade') : 'Pendente',
+          volumeNote: volumeNote
+        };
       }
 
       function setAllocationWarning(message) {
@@ -2832,8 +3187,8 @@
                 '<button type="button" class="btn btn-ghost" data-action="toggle-lock" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' + (process.locked ? '🔒 Destravar este esforço' : '🔓 Travar este esforço') + '</button>' +
                 '<span class="text-small lock-help" data-lock-help>' + (process.locked ? 'Este valor permanece fixo enquanto os outros processos flexíveis se compensam.' : 'Ao travar, este valor fica protegido nos próximos ajustes.') + '</span>' +
               '</div>' +
-              '<p class="text-small form-hint" data-time-reference-roster-note hidden>Com colaboradores cadastrados, o esforço e a duração são calculados pela capacidade alocada e pelo volume. Ajuste a participação da equipe no bloco acima.</p>' +
               '</div>' +
+              '<p class="text-small form-hint" data-time-reference-roster-note hidden>Com colaboradores cadastrados, o esforço e a duração são calculados pela capacidade alocada e pelo volume. Ajuste a participação da equipe no bloco acima.</p>' +
               '<div class="results">' +
                 '<div class="result"><span class="text-small text-muted">Horas-pessoa alocadas</span><strong data-out="hours" aria-live="polite">—</strong></div>' +
                 '<div class="result"><span class="text-small text-muted">Parcela da capacidade</span><strong data-out="share">—</strong></div>' +
@@ -2844,7 +3199,19 @@
               '<details class="calc-memory">' +
                 '<summary>Memória de cálculo</summary>' +
                 '<div class="memory-body"><p class="text-small memory-note" data-memory-calculation></p><p class="text-small memory-note" data-memory-clock></p><p class="text-small memory-note" data-memory-cost></p>' +
-                  '<div class="results"><div class="result"><span class="text-small text-muted">Capacidade disponível para o processo no período</span><strong data-out="capacity">—</strong></div></div>' +
+                  '<div class="text-small memory-capacity-chain" aria-label="Etapas do cálculo de capacidade">' +
+                    '<div class="memory-capacity-step"><strong>1. Jornada líquida por pessoa</strong><span data-memory-step-daily></span></div>' +
+                    '<div class="memory-capacity-step"><strong>2. Capacidade mensal e do período</strong><span data-memory-step-monthly></span></div>' +
+                    '<div class="memory-capacity-step"><strong>3. Tempo do processo por unidade</strong><span data-memory-step-process></span></div>' +
+                  '</div>' +
+                '<div class="table-responsive"><table class="table memory-capacity-table">' +
+                  '<caption>Capacidade e volume por mês. A capacidade segue a equipe dedicada, quando configurada; o tempo mensal só aparece quando há volume mensal informado.</caption>' +
+                  '<thead><tr><th scope="col">Mês</th><th scope="col">Dias úteis</th><th scope="col">Capacidade diária por pessoa</th><th scope="col">Capacidade mensal considerada</th><th scope="col">Volume do processo</th><th scope="col">Minutos-pessoa atribuídos</th><th scope="col">Tempo por unidade</th></tr></thead>' +
+                  '<tbody data-memory-monthly-rows></tbody>' +
+                  '<tfoot><tr><th scope="row">Período</th><td data-memory-total-days>—</td><td>—</td><td data-memory-total-capacity>—</td><td data-memory-total-volume>—</td><td data-memory-total-process-minutes>—</td><td data-memory-period-time>—</td></tr></tfoot>' +
+                '</table></div>' +
+                '<p class="text-small memory-note" data-memory-volume-note></p>' +
+                '<div class="results"><div class="result"><span class="text-small text-muted">Capacidade disponível para o processo no período</span><strong data-out="capacity">—</strong></div></div>' +
                 '</div>' +
               '</details>' +
               '<div class="process-remove-row"><button type="button" class="btn btn-ghost process-remove" data-action="remove-process" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '"' + (center.processes.length <= 1 || process.monthlySource ? ' disabled' : '') + '>Remover processo</button><span class="text-small text-muted">As parcelas da equipe voltam ao Administrativo — não rateado.</span></div>' +
@@ -3002,14 +3369,14 @@
           '<section><h3>Centro de custo Solda — solda e polimento</h3><p>Um único centro de custo com 8 colaboradores e custo calculado por hora-pessoa. Seis colaboradores ficam dedicados exclusivamente aos quatro processos de solda; dois, exclusivamente aos dois processos de polimento. As capacidades dessas equipes ficam separadas dentro do centro: 174.508,8 min-pessoa para Solda e 58.169,6 min-pessoa para Polimento, total de 232.678,4 min-pessoa no trimestre. A apuração de solda encontrou 316 itens em 303 O.S. distintas e 25 produtividades. O item entra quando sua composição registra matéria-prima com produtividade de solda; conta-se o perímetro uma vez. É volume de trabalho, não medição do comprimento efetivamente soldado. Tempos e rateio permanecem pendentes.</p>' +
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Processo</th><th>Unidade</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
               '<tr><th>Solda Inox</th><td>m de perímetro</td><td>669</td><td>974</td><td>572</td><td>2.215</td></tr>' +
-              '<tr><th>Solda Galvanizado</th><td>m de perímetro</td><td>2.665</td><td>3.023</td><td>2.046</td><td>7.734</td></tr>' +
-              '<tr><th>Solda ACM, Alumínio e Acrílico</th><td>m de perímetro</td><td>51</td><td>47</td><td>36</td><td>134</td></tr>' +
+              '<tr><th>Solda Galvanizado</th><td>m de perímetro</td><td>2.665</td><td>2.812</td><td>2.046</td><td>7.523</td></tr>' +
+              '<tr><th>Solda ACM, Alumínio e Acrílico</th><td>m de perímetro</td><td>51</td><td>258</td><td>36</td><td>345</td></tr>' +
               '<tr><th>Solda Latão</th><td>m de perímetro</td><td>6</td><td>32</td><td>105</td><td>143</td></tr>' +
               '<tr><th>Total dos processos de solda</th><td>m de perímetro</td><td>3.391</td><td>4.076</td><td>2.759</td><td>10.226</td></tr>' +
               '<tr><th>Polimento Inox</th><td>m² de chapa</td><td>41,60030</td><td>65,30100</td><td>39,13900</td><td>146,04030</td></tr>' +
               '<tr><th>Polimento Latão</th><td>m² de chapa</td><td>0,85200</td><td>1,32000</td><td>3,45600</td><td>5,62800</td></tr>' +
               '<tr><th>Total dos processos de polimento</th><td>m² de chapa</td><td>42,45230</td><td>66,62100</td><td>42,59500</td><td>151,66830</td></tr></tbody></table></div>' +
-            '<p>O processo combinado soma ACM (0 m identificado), Alumínio (69 m: 51/0/18) e Acrílico (65 m: 0/47/18), totalizando 134 m: 51 em setembro, 47 em outubro e 36 em novembro. Zero identificado em ACM não comprova ausência de trabalho físico. Os 211 m da O.S. 7398 permanecem provisoriamente em Galvanizado e precisam de conferência. A O.S. 7386 ficou somente em Latão, evitando duplicidade de 5 m em Galvanizado; a O.S. 7337 inclui 17 m de Acrílico em produto semiacabado; Perfil Flat foi atribuído a Alumínio. Nos dois processos de polimento, a base considera área de chapas das composições e não soma a superfície de perfis; é referência operacional, não medição independente da superfície polida. Polimento Inox inclui provisoriamente 2,96 registrados como “un” na O.S. 7392, interpretados como m²; confirme a unidade. As O.S. 7033 e 7386 não registram chapa de latão e ficaram fora do Polimento Latão.</p></section>',
+            '<p>O processo combinado soma ACM (211 m: 0/211/0), Alumínio (69 m: 51/0/18) e Acrílico (65 m: 0/47/18), totalizando 345 m: 51 em setembro, 258 em outubro e 36 em novembro. Os 211 m da O.S. 7398, faturada em outubro/2026, foram reclassificados de Galvanizado para ACM por confirmação do responsável, associados à Produtividade Solda 49º [R$9,50] [ACM Padrão] (ID 4559). O lançamento e os custos históricos no MubiSys permanecem inalterados. A O.S. 7386 ficou somente em Latão, evitando duplicidade de 5 m em Galvanizado; a O.S. 7337 inclui 17 m de Acrílico em produto semiacabado; Perfil Flat foi atribuído a Alumínio. Nos dois processos de polimento, a base considera área de chapas das composições e não soma a superfície de perfis; é referência operacional, não medição independente da superfície polida. Polimento Inox inclui provisoriamente 2,96 registrados como “un” na O.S. 7392, interpretados como m²; confirme a unidade. As O.S. 7033 e 7386 não registram chapa de latão e ficaram fora do Polimento Latão.</p></section>',
           '<section><h3>Capacidade e limites da estimativa</h3><p>Montagem de Letreiros mantém 2 colaboradores × 42 h/semana, 5 dias/semana, 20 min de pausas e 7,2 min de caminhada por pessoa/dia (120 m × 4 trechos a 4 km/h). Outras perdas = 0 min é uma premissa. Em 61 dias úteis, são 29.084,8 min-pessoa por colaborador e 58.169,6 no centro; o rateio inicial de 25% por processo aplica-se somente a esse centro.</p>' +
             '<p><strong>Centro Solda:</strong> capacidade calculada com jornada de 42 horas semanais em 5 dias, 61 dias úteis no trimestre, menos 20 min de pausa e 7,2 min de deslocamento por pessoa/dia, dedicação de 100% e nenhuma outra perda quantificada. São 29.084,8 min-pessoa por colaborador; 6 dedicados à solda = 174.508,8 min-pessoa e 2 dedicados ao polimento = 58.169,6 min-pessoa, total de 232.678,4. A capacidade está estimada, mas não determina o tempo de cada processo nem autoriza transferir capacidade entre as equipes exclusivas.</p>' +
           '<p><strong>Estimativa dos setores de corte, com dedicação provisória de 100%:</strong> Fibra usa 2 colaboradores; CO2 e Router usam 1 cada, conforme informado. Cada pessoa dispõe de 29.084,8 min-pessoa nos 61 dias úteis. Logo, Corte Fibra = 58.169,6 ÷ 874,12222 = <strong>66,55 min-pessoa/m²</strong>; com a dupla trabalhando na mesma peça, o cenário ideal é <strong>33,27 min de relógio/m²</strong>. Corte CO2 soma 283,50034 m² de acrílico e 115,6649 m² no processo único de gabaritos. A referência agregada é 29.084,8 ÷ 399,16524 = <strong>72,86 min-pessoa/m²</strong> se toda a capacidade for dedicada às duas operações; o rateio entre acrílico e gabaritos permanece pendente porque os tempos por processo não foram medidos. Corte Router com ACM = 29.084,8 ÷ 439,67474 = <strong>66,15 min-pessoa/m²</strong>. O total do Router e o tempo por m² são provisórios enquanto não se confirmar se os 60 <code>mt</code> da O.S. 7398 equivalem a m². A dedicação está em 100% como hipótese inicial; reduza-a se houver setup, manuseio, manutenção ou outras tarefas fora do corte.</p>' +
@@ -3364,10 +3731,7 @@
               : "";
             monthlyCostInput.readOnly = true;
           }
-          var capacityHours = Number.isFinite(days) && Number.isFinite(netPerPersonDay) &&
-            Number.isFinite(employees) && Number.isFinite(dedication)
-            ? Math.max(0, days) * netPerPersonDay * Math.max(0, employees) * dedication / 100
-            : NaN;
+          var capacityHours = centerCapacityHours(center);
           var costPerPersonHour = Number.isFinite(periodCost) && Number.isFinite(capacityHours) && capacityHours > 0
             ? periodCost / capacityHours
             : NaN;
@@ -3518,6 +3882,17 @@
             row.querySelector('[data-lock-help]').textContent = process.locked
               ? "Este valor permanece fixo enquanto os outros processos flexíveis se compensam."
               : "Ao travar, este valor fica protegido nos próximos ajustes.";
+            var processCapacityMemory = processCapacityMemoryData(center, process, processRoster, processPending, minutes, quantity, hours);
+            row.querySelector('[data-memory-step-daily]').textContent = processCapacityMemory.chain.daily;
+            row.querySelector('[data-memory-step-monthly]').textContent = processCapacityMemory.chain.monthly;
+            row.querySelector('[data-memory-step-process]').textContent = processCapacityMemory.chain.process;
+            row.querySelector('[data-memory-monthly-rows]').innerHTML = processCapacityMemory.rows;
+            row.querySelector('[data-memory-total-days]').textContent = processCapacityMemory.days;
+            row.querySelector('[data-memory-total-capacity]').textContent = processCapacityMemory.capacity;
+            row.querySelector('[data-memory-total-volume]').textContent = processCapacityMemory.volume;
+            row.querySelector('[data-memory-total-process-minutes]').textContent = processCapacityMemory.processMinutes;
+            row.querySelector('[data-memory-period-time]').textContent = processCapacityMemory.periodTime;
+            row.querySelector('[data-memory-volume-note]').textContent = processCapacityMemory.volumeNote;
             row.querySelector('[data-memory-calculation]').textContent = process.locked
               ? "Travado: " + formatNumber(minutes, 4) + " min-pessoa por " + process.driver + " × " + formatNumber(quantity, 2) + " " + process.driver + " = " + formatNumber(minutes * quantity, 2) + " min-pessoa alocados."
               : processPending
