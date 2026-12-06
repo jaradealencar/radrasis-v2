@@ -223,6 +223,11 @@
     #cpq-tempos-processos .center-accordion[open] .center-card-close { display: inline; }
     #cpq-tempos-processos .center-panel { display: grid; gap: .75rem; padding: .75rem; }
     #cpq-tempos-processos .center-accordion[open] > summary { border-bottom: 1px solid var(--cpq-border); }
+    #cpq-tempos-processos .order-fee-reference { display: flex; align-items: end; gap: 1rem; margin: .75rem 0; }
+    #cpq-tempos-processos .order-fee-reference label { width: min(24rem, 100%); margin: 0; }
+    #cpq-tempos-processos .order-fee-reference p { margin: 0 0 .45rem; }
+    #cpq-tempos-processos .center-tone-admin { --center-accent: #4e5d83; --center-tint: #eff2fa; }
+    #cpq-tempos-processos .center-tone-marketing { --center-accent: #8b4b79; --center-tint: #f8eff6; }
     #cpq-tempos-processos .source-note { min-height: 1.5em; display: grid; gap: .9rem; }
     #cpq-tempos-processos .source-note section {
       display: grid;
@@ -252,6 +257,7 @@
       #cpq-tempos-processos .global-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .order-fee-reference { align-items: stretch; flex-direction: column; }
       #cpq-tempos-processos .center-name { grid-column: 1 / -1; }
       #cpq-tempos-processos .process-summary {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -271,7 +277,7 @@
 
   <section aria-labelledby="cpq-tempos-title">
     <h1 id="cpq-tempos-title">Tempos estimados por centro de custo</h1>
-    <p class="intro">O rateio parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas; o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE. O custo total do processo já considera os colaboradores do centro. Os tempos flexíveis se redistribuem dentro da capacidade do centro; processos travados mantêm o valor informado.</p>
+    <p class="intro">O rateio de mão de obra parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas; o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE. Os centros ADM Geral e Marketing usam taxas percentuais sobre o valor do pedido, sem rateio de horas.</p>
   </section>
 
   <details class="disclosure" aria-labelledby="cpq-jornada-title">
@@ -327,7 +333,13 @@
 
   <section aria-labelledby="cpq-centers-title">
     <h2 id="cpq-centers-title">Centros de custo</h2>
-    <p class="text-small text-muted">Abra um centro para ver os processos, volumes e tempos estimados. Ao ajustar um tempo, os outros processos flexíveis daquele centro se compensam; trave os valores que deseja preservar.</p>
+    <p class="text-small text-muted">Abra um centro para ver processos e tempos ou configurar uma taxa sobre cada pedido. Ao ajustar um tempo, os outros processos flexíveis daquele centro se compensam; trave os valores que deseja preservar.</p>
+    <div class="order-fee-reference">
+      <label class="form-label field">Valor do pedido usado como base (R$)
+        <input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-global="orderValue" placeholder="Valor para simulação">
+      </label>
+      <p class="text-small text-muted">Base compartilhada para visualizar quanto cada percentual representa em um pedido. Deixe em branco quando não estiver simulando um valor de pedido.</p>
+    </div>
     <p class="allocation-warning" role="status" aria-live="polite" data-allocation-warning hidden></p>
     <div id="cpq-centers"></div>
   </section>
@@ -347,7 +359,8 @@
 
       function defaultState() {
         return {
-          modelVersion: 11,
+          modelVersion: 12,
+          orderValue: "",
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
           breakMinutes: "20",
@@ -732,6 +745,26 @@
               monthlySource: false,
               allocationBlocker: true
             }]
+          }, {
+            name: "ADM Geral",
+            billingMode: "orderPercent",
+            orderPercent: "",
+            employees: "0",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            allocationPending: false,
+            processes: []
+          }, {
+            name: "Marketing",
+            billingMode: "orderPercent",
+            orderPercent: "",
+            employees: "0",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            allocationPending: false,
+            processes: []
           }]
         };
       }
@@ -789,8 +822,12 @@
         var needsVersionElevenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 11;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
+          var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === center.name; });
           var processes = Array.isArray(center.processes) ? center.processes : [];
-          if (!processes.length) processes = initial.centers[0].processes;
+          if (!processes.length && center.billingMode !== "orderPercent" &&
+              !(defaultCenter && defaultCenter.billingMode === "orderPercent")) {
+            processes = initial.centers[0].processes;
+          }
           var paintingSplitMigration = needsVersionFiveMigration && center.name === "Pintura" &&
             processes.some(function (process) { return process.name === "Pintura PU"; });
           var paintingVernizMigration = needsVersionEightMigration && center.name === "Pintura" &&
@@ -799,6 +836,14 @@
             name: centerIndex === 0 && center.name === "Colagem de módulos LED"
               ? initial.centers[0].name
               : textValue(center.name, "Centro de custo " + (centerIndex + 1)),
+            billingMode: center.billingMode === "orderPercent"
+              ? "orderPercent"
+              : center.billingMode === "process"
+                ? "process"
+                : defaultCenter && defaultCenter.billingMode === "orderPercent"
+                  ? "orderPercent"
+                  : "process",
+            orderPercent: textValue(center.orderPercent, defaultCenter ? textValue(defaultCenter.orderPercent, "") : ""),
             employees: textValue(center.employees, "1"),
             teamHourlyRate: typeof center.teamHourlyRate === "boolean"
               ? center.teamHourlyRate
@@ -822,7 +867,6 @@
                   processName === "Corte de chapa metálica fina" && simultaneousWorkersValue === "1") {
                 simultaneousWorkersValue = "2";
               }
-              var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === center.name; });
               var defaultProcess = defaultCenter && defaultCenter.processes.find(function (candidate) { return candidate.name === processName; });
               if (needsVersionFourMigration && center.name === "Dobra e Vinco de Perfil" &&
                   processName === "Vinco e Dobra de Perfil" && processQuantityValue === "10116.75") {
@@ -1027,6 +1071,8 @@
           if (centers.some(function (center) { return center.name === defaultCenter.name; })) return;
           centers.push({
             name: defaultCenter.name,
+            billingMode: defaultCenter.billingMode === "orderPercent" ? "orderPercent" : "process",
+            orderPercent: defaultCenter.orderPercent == null ? "" : defaultCenter.orderPercent,
             employees: defaultCenter.employees,
             teamHourlyRate: defaultCenter.teamHourlyRate === true,
             dedication: defaultCenter.dedication,
@@ -1182,7 +1228,8 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 11,
+          modelVersion: 12,
+          orderValue: textValue(saved.orderValue, initial.orderValue),
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
           breakMinutes: textValue(saved.breakMinutes, "20"),
@@ -1470,18 +1517,54 @@
           "Pintura": "center-tone-pintura",
           "Dobra e Vinco de Perfil": "center-tone-vinco",
           "Solda": "center-tone-solda",
-          "Projetos": "center-tone-projetos"
+          "Projetos": "center-tone-projetos",
+          "ADM Geral": "center-tone-admin",
+          "Marketing": "center-tone-marketing"
         };
         return tones[centerName] || "";
       }
 
       function centerOrder(centerName) {
-        var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil", "Solda", "Projetos"];
+        var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil", "Solda", "Projetos", "ADM Geral", "Marketing"];
         var index = order.indexOf(centerName);
         return index < 0 ? order.length : index;
       }
 
+      function renderOrderPercentCenter(center, centerIndex) {
+        var toneClass = centerToneClass(center.name);
+        var removeButton = state.centers.length > 1 && centerIndex > 0
+          ? '<button type="button" class="btn btn-ghost" data-action="remove-center" data-center-index="' + centerIndex + '">Remover centro</button>'
+          : '';
+        return '<details class="center center-accordion ' + toneClass + '" data-center data-center-index="' + centerIndex + '" aria-label="Centro de custo ' + escapeHtml(center.name) + '">' +
+          '<summary><span class="center-card-heading"><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span><span class="center-card-meta" data-center-card-meta>Cobrança percentual sobre cada pedido</span><span class="center-card-cost" data-center-card-cost>Informe o percentual</span></span><span class="center-card-count"><span class="center-card-open">Ver taxa</span><span class="center-card-close">Fechar centro</span></span></summary>' +
+          '<div class="center-panel">' +
+          '<details class="center-overview">' +
+            '<summary>Configuração da cobrança</summary>' +
+            '<div class="overview-body">' +
+              '<div class="center-header">' +
+                '<label class="form-label field center-name">Centro de custo' +
+                  '<input class="form-control" type="text" data-field="center-name" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.name) + '">' +
+                '</label>' +
+                '<label class="form-label field">Percentual sobre o pedido (%)' +
+                  '<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-field="order-percent" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.orderPercent) + '" placeholder="Informe a taxa" aria-label="Percentual cobrado em cada pedido pelo centro ' + escapeHtml(center.name) + '">' +
+                  '<span class="text-small worker-help">A taxa fica em branco até ser informada pela empresa.</span>' +
+                '</label>' +
+              '</div>' +
+              '<div class="section-actions center-actions">' + removeButton + '</div>' +
+            '</div>' +
+          '</details>' +
+          '<div class="center-summary">' +
+            '<div class="card viz-stat"><span class="text-muted">Taxa configurada</span><strong class="viz-stat-value tabular-nums" data-order-percent-rate>Pendente</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Base de cálculo informada</span><strong class="viz-stat-value tabular-nums" data-order-percent-base>Informe o valor do pedido</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Cobrança estimada por pedido</span><strong class="viz-stat-value tabular-nums" data-order-percent-charge>Pendente</strong></div>' +
+          '</div>' +
+          '<p class="text-small text-muted" data-order-percent-formula aria-live="polite">Informe o percentual e o valor do pedido para calcular a cobrança.</p>' +
+          '</div>' +
+        '</details>';
+      }
+
       function renderCenter(center, centerIndex) {
+        if (center.billingMode === "orderPercent") return renderOrderPercentCenter(center, centerIndex);
         var missingVolumeProcess = missingAllocationBlocker(center);
         var processesHtml = center.processes.map(function (process, processIndex) {
           var quantity = processQuantity(process);
@@ -1762,6 +1845,41 @@
           var centerIndex = Number(centerNode.getAttribute("data-center-index"));
           var center = state.centers[centerIndex];
           if (!center) return;
+          if (center.billingMode === "orderPercent") {
+            var orderPercent = numberValue(center.orderPercent);
+            var orderBase = numberValue(state.orderValue);
+            var orderCharge = Number.isFinite(orderPercent) && orderPercent >= 0 &&
+              Number.isFinite(orderBase) && orderBase >= 0
+              ? orderBase * orderPercent / 100
+              : NaN;
+            var percentRate = centerNode.querySelector("[data-order-percent-rate]");
+            var percentBase = centerNode.querySelector("[data-order-percent-base]");
+            var percentCharge = centerNode.querySelector("[data-order-percent-charge]");
+            var percentFormula = centerNode.querySelector("[data-order-percent-formula]");
+            var centerCardName = centerNode.querySelector("[data-center-card-name]");
+            var centerCardMeta = centerNode.querySelector("[data-center-card-meta]");
+            var centerCardCost = centerNode.querySelector("[data-center-card-cost]");
+            if (centerCardName) centerCardName.textContent = center.name;
+            if (centerCardMeta) centerCardMeta.textContent = "Cobrança percentual sobre cada pedido";
+            if (centerCardCost) centerCardCost.textContent = Number.isFinite(orderPercent) && orderPercent >= 0
+              ? formatNumber(orderPercent, 2) + "% do pedido" + (Number.isFinite(orderCharge) ? " · " + formatCurrency(orderCharge) + " por pedido" : "")
+              : "Informe o percentual";
+            if (percentRate) percentRate.textContent = Number.isFinite(orderPercent) && orderPercent >= 0
+              ? formatNumber(orderPercent, 2) + "%"
+              : "Pendente";
+            if (percentBase) percentBase.textContent = Number.isFinite(orderBase) && orderBase >= 0
+              ? formatCurrency(orderBase)
+              : "Informe o valor do pedido";
+            if (percentCharge) percentCharge.textContent = Number.isFinite(orderCharge)
+              ? formatCurrency(orderCharge)
+              : "Pendente";
+            if (percentFormula) percentFormula.textContent = !Number.isFinite(orderPercent) || orderPercent < 0
+              ? "Informe um percentual válido para este centro."
+              : !Number.isFinite(orderBase) || orderBase < 0
+                ? "Informe o valor do pedido usado como base para calcular a cobrança."
+                : "Cobrança por pedido = " + formatCurrency(orderBase) + " × " + formatNumber(orderPercent, 2) + "% = " + formatCurrency(orderCharge) + ".";
+            return;
+          }
           var employees = numberValue(center.employees);
           var dedication = boundedNumber(numberValue(center.dedication), 0, 100, NaN);
           var periodCost = centerCostForPeriod(center);
@@ -1958,6 +2076,7 @@
         else if (field === "employees") center.employees = input.value;
         else if (field === "dedication") center.dedication = input.value;
         else if (field === "monthly-cost") center.monthlyCost = input.value;
+        else if (field === "order-percent") center.orderPercent = input.value;
         else if (center.processes[processIndex]) {
           if (field === "process-name") center.processes[processIndex].name = input.value;
           if (field === "description") center.processes[processIndex].description = input.value;
@@ -2054,6 +2173,8 @@
         } else if (action === "add-center") {
           state.centers.push({
             name: "Novo centro de custo",
+            billingMode: "process",
+            orderPercent: "",
             employees: "1",
             teamHourlyRate: false,
             dedication: "100",
