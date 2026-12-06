@@ -347,7 +347,7 @@
 
       function defaultState() {
         return {
-          modelVersion: 9,
+          modelVersion: 10,
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
           breakMinutes: "20",
@@ -426,6 +426,7 @@
             teamHourlyRate: false,
             dedication: "100",
             monthlyCost: "",
+            allocationPending: true,
             processes: [{
               name: "Corte Acrílico Geral",
               description: defaultProcessDescription("Corte Acrílico Geral"),
@@ -436,18 +437,18 @@
                 { label: "Outubro 2026", quantity: "100.32" },
                 { label: "Novembro 2026", quantity: "88.24" }
               ],
-              share: 100,
+              share: 0,
               simultaneousWorkers: "1",
               monthlySource: false
             }, {
               name: "Corte de Gabarito Eucadur — Laser CO₂",
               description: defaultProcessDescription("Corte de Gabarito Eucadur — Laser CO₂"),
               driver: "m²",
-              quantity: "",
+              quantity: "3.250",
               monthlyVolumes: [
-                { label: "Setembro 2026", quantity: "" },
-                { label: "Outubro 2026", quantity: "" },
-                { label: "Novembro 2026", quantity: "" }
+                { label: "Setembro 2026", quantity: "2.130" },
+                { label: "Outubro 2026", quantity: "0" },
+                { label: "Novembro 2026", quantity: "1.120" }
               ],
               monthlyVolumeDigits: 3,
               share: 0,
@@ -459,13 +460,13 @@
               name: "Corte de Gabarito Papelão — Laser CO₂",
               description: defaultProcessDescription("Corte de Gabarito Papelão — Laser CO₂"),
               driver: "m²",
-              quantity: "",
+              quantity: "112.4149",
               monthlyVolumes: [
-                { label: "Setembro 2026", quantity: "" },
-                { label: "Outubro 2026", quantity: "" },
-                { label: "Novembro 2026", quantity: "" }
+                { label: "Setembro 2026", quantity: "35.6042" },
+                { label: "Outubro 2026", quantity: "35.6760" },
+                { label: "Novembro 2026", quantity: "41.1347" }
               ],
-              monthlyVolumeDigits: 3,
+              monthlyVolumeDigits: 4,
               share: 0,
               locked: false,
               lockedMinutes: null,
@@ -706,11 +707,11 @@
               name: "Impressão de Gabarito Kraft",
               description: defaultProcessDescription("Impressão de Gabarito Kraft"),
               driver: "m²",
-              quantity: "",
+              quantity: "771.446",
               monthlyVolumes: [
-                { label: "Setembro 2026", quantity: "" },
-                { label: "Outubro 2026", quantity: "" },
-                { label: "Novembro 2026", quantity: "" }
+                { label: "Setembro 2026", quantity: "222.086" },
+                { label: "Outubro 2026", quantity: "401.148" },
+                { label: "Novembro 2026", quantity: "148.212" }
               ],
               monthlyVolumeDigits: 3,
               share: 0,
@@ -749,9 +750,9 @@
           "Vinco e Dobra de Perfil": "Vinco e dobra de perfis metálicos. Volume provisório de 10.970,35 metros lineares, incluindo 40 de perfis de alumínio. A equivalência em metros lineares de 853,60 do total depende de confirmação; o alumínio tem unidade genérica, apesar da composição por perímetro. Os 49 Perfil Flat sem material identificado também estão separados.",
           "Projeto Executivo": "Um projeto executivo por O.S. faturada, independentemente da quantidade de itens. Base do trimestre: 497 O.S. distintas — 185 em setembro, 161 em outubro e 151 em novembro. Tempo informado: 20 min-pessoa por projeto; total de 9.940 min-pessoa no período.",
           "Alimentação PCP": "Uma alimentação do PCP por O.S. faturada, usando a mesma base de 497 O.S. — 185 em setembro, 161 em outubro e 151 em novembro. Tempo informado: 20 min-pessoa por projeto; total de 9.940 min-pessoa no período.",
-          "Impressão de Gabarito Kraft": "Impressão de gabarito em papel Kraft, medida em m² efetivamente impressos. Volume mensal ainda não informado. Não usar a metragem do serviço vendido como substituta da produção real. Eucadur e papelão são cortados no laser CO₂ e ficam fora deste processo.",
-          "Corte de Gabarito Eucadur — Laser CO₂": "Corte a laser CO₂ de gabaritos feitos em Eucadur. Unidade de acompanhamento: m². Volumes mensais de setembro, outubro e novembro de 2026 ainda não informados; o cálculo permanece pendente até receber a produção.",
-          "Corte de Gabarito Papelão — Laser CO₂": "Corte a laser CO₂ de gabaritos feitos em papelão. Unidade de acompanhamento: m². Volumes mensais de setembro, outubro e novembro de 2026 ainda não informados; o cálculo permanece pendente até receber a produção.",
+          "Impressão de Gabarito Kraft": "Impressão de 125 gabaritos de papel Kraft no trimestre, com 771,446 m² de área vendida: 222,086 m² em setembro, 401,148 m² em outubro e 148,212 m² em novembro de 2026. Volume por mês de faturamento, não confirmação de produção no mesmo mês. A impressão compartilha a capacidade de Projetos com Projeto Executivo e Alimentação PCP.",
+          "Corte de Gabarito Eucadur — Laser CO₂": "Corte a laser CO₂ de 3 gabaritos MDF/Eucadur 3 mm, com 3,250 m² vendidos: 2,130 m² em setembro, 0 m² em outubro e 1,120 m² em novembro de 2026. Volume por mês de faturamento; não representa letras ou peças recortadas dentro do gabarito nem confirma produção no mesmo mês.",
+          "Corte de Gabarito Papelão — Laser CO₂": "Corte a laser CO₂ de 69 gabaritos Papelão Onda B, com 112,4149 m² vendidos: 35,6042 m² em setembro, 35,6760 m² em outubro e 41,1347 m² em novembro de 2026. Volume por mês de faturamento; não representa letras ou peças recortadas dentro do gabarito nem confirma produção no mesmo mês.",
           "Solda Inox": "Perímetro dos itens de inox qualificados por produtividade de solda. Base da análise: 2.215 m, sendo 669 m em setembro, 974 m em outubro e 572 m em novembro. O perímetro do item é contado uma vez.",
           "Solda Galvanizado": "Perímetro dos itens galvanizados qualificados por produtividade de solda. Base da análise: 7.523 m, sendo 2.665 m em setembro, 2.812 m em outubro e 2.046 m em novembro. Os 211 m da O.S. 7398 foram classificados em ACM conforme confirmação; o lançamento original no MubiSys permanece preservado.",
           "Solda Latão": "Perímetro dos itens de latão qualificados por produtividade de solda. Base da análise: 143 m, sendo 6 m em setembro, 32 m em outubro e 105 m em novembro. A O.S. 7386 ficou somente em Latão para evitar duplicidade.",
@@ -771,6 +772,7 @@
         var needsVersionSixMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 6;
         var needsVersionSevenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 7;
         var needsVersionEightMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 8;
+        var needsVersionTenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 10;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
           var processes = Array.isArray(center.processes) ? center.processes : [];
@@ -1057,6 +1059,69 @@
             });
           });
         }
+        var projectsCenter = centers.find(function (center) { return center.name === "Projetos"; });
+        var defaultProjectsCenter = initial.centers.find(function (center) { return center.name === "Projetos"; });
+        if (projectsCenter && defaultProjectsCenter) {
+          defaultProjectsCenter.processes.forEach(function (defaultProcess) {
+            if (projectsCenter.processes.some(function (process) { return process.name === defaultProcess.name; })) return;
+            projectsCenter.processes.push({
+              name: defaultProcess.name,
+              description: defaultProcess.description,
+              driver: defaultProcess.driver,
+              quantity: defaultProcess.quantity,
+              monthlyVolumes: Array.isArray(defaultProcess.monthlyVolumes)
+                ? defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; })
+                : null,
+              monthlyVolumeDigits: defaultProcess.monthlyVolumeDigits,
+              share: defaultProcess.share,
+              locked: defaultProcess.locked,
+              lockedMinutes: defaultProcess.lockedMinutes,
+              simultaneousWorkers: defaultProcess.simultaneousWorkers,
+              monthlySource: defaultProcess.monthlySource
+            });
+          });
+        }
+        if (needsVersionTenMigration) {
+          [
+            { centerName: "Corte CO2", processName: "Corte de Gabarito Eucadur — Laser CO₂" },
+            { centerName: "Corte CO2", processName: "Corte de Gabarito Papelão — Laser CO₂" },
+            { centerName: "Projetos", processName: "Impressão de Gabarito Kraft" }
+          ].forEach(function (entry) {
+            var center = centers.find(function (candidate) { return candidate.name === entry.centerName; });
+            var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === entry.centerName; });
+            var process = center && center.processes.find(function (candidate) { return candidate.name === entry.processName; });
+            var defaultProcess = defaultCenter && defaultCenter.processes.find(function (candidate) { return candidate.name === entry.processName; });
+            if (!process || !defaultProcess) return;
+            var hasVolume = String(process.quantity == null ? "" : process.quantity).trim() !== "" ||
+              (Array.isArray(process.monthlyVolumes) && process.monthlyVolumes.some(function (month) {
+                return String(month.quantity == null ? "" : month.quantity).trim() !== "";
+              }));
+            if (!hasVolume) {
+              process.quantity = defaultProcess.quantity;
+              process.monthlyVolumes = defaultProcess.monthlyVolumes.map(function (month) {
+                return { label: month.label, quantity: month.quantity };
+              });
+              process.monthlyVolumeDigits = defaultProcess.monthlyVolumeDigits;
+              if (!process.description || process.description.indexOf("ainda não informado") >= 0 ||
+                  process.description.indexOf("ainda não informados") >= 0) {
+                process.description = defaultProcess.description;
+              }
+            }
+          });
+          if (co2Center) {
+            var acrylicProcess = co2Center.processes.find(function (process) { return process.name === "Corte Acrílico Geral"; });
+            var eucadurProcess = co2Center.processes.find(function (process) { return process.name === "Corte de Gabarito Eucadur — Laser CO₂"; });
+            var cardboardProcess = co2Center.processes.find(function (process) { return process.name === "Corte de Gabarito Papelão — Laser CO₂"; });
+            var originalAcrylicOnlyAllocation = acrylicProcess && eucadurProcess && cardboardProcess &&
+              Math.abs(acrylicProcess.share - 100) < 0.01 &&
+              Math.abs(eucadurProcess.share) < 0.01 && Math.abs(cardboardProcess.share) < 0.01 &&
+              !acrylicProcess.locked && !eucadurProcess.locked && !cardboardProcess.locked;
+            if (originalAcrylicOnlyAllocation) {
+              co2Center.allocationPending = true;
+              co2Center.processes.forEach(function (process) { process.share = 0; });
+            }
+          }
+        }
         var cuttingTeamDefaults = { "Corte Fibra": "2", "Corte CO2": "1", "Corte Router": "1", "Pintura": "2", "Dobra e Vinco de Perfil": "1", "Solda": "8" };
         centers.forEach(function (center) {
           if (!Object.prototype.hasOwnProperty.call(cuttingTeamDefaults, center.name)) return;
@@ -1092,7 +1157,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 9,
+          modelVersion: 10,
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
           breakMinutes: textValue(saved.breakMinutes, "20"),
@@ -1511,27 +1576,40 @@
             '<p><strong>Conferência pendente:</strong> o resumo informa 44 itens-folha, mas a tabela mensal soma 43 linhas (1 + 12 + 3 + 14 + 13). Além disso, o Serviço B é informado como 40 O.S. distintas (13 + 14 + 13), enquanto a tabela soma 39 linhas (12 + 14 + 13). Os metros mensais e o total seguem os valores apurados; reconcilie a contagem de O.S., linhas e itens-folha antes de tratar esses totais como equivalentes.</p></section>',
           '<section><h3>Fundo PVC e ponto de energia — 560 objetos cada</h3><p>560 = 40 O.S. distintas com o serviço faturado “Serviço de instalação de LED e colagem de acrílico [Frontlight]” × média de 14 objetos por pedido. É uma estimativa, não uma contagem de execução. O serviço qualifica a O.S., mas não comprova que cada fundo PVC foi fixado ou que cada objeto recebeu ponto de energia.</p>' +
             '<p>Para ponto de energia, o ERP não fornece contador de letras iluminadas ou conexões: <code>extra_modelo</code> e <code>extra_variacao</code> estão zerados; não há itens nem descrições com “ponto energia”. “Fio Bicolor Paralelo” aparece apenas como matéria-prima, não como registro de pontos montados.</p></section>',
-          '<section><h3>Volumes dos setores de corte — O.S. faturadas</h3><p>Volumes aproximados das matérias-primas nas composições faturadas entre 01/09/2026 e 30/11/2026. Foram expandidos os conjuntos agrupados; a quantidade comercial do produto não foi reaplicada e perfis foram excluídos.</p>' +
+          '<section><h3>Volumes dos setores de corte — O.S. faturadas</h3><p>Volumes aproximados das matérias-primas nas composições faturadas entre 01/09/2026 e 30/11/2026, mais os gabaritos identificados pelas linhas comerciais do período. Os conjuntos foram expandidos sem duplicar itens; a quantidade comercial não foi multiplicada pelo número de letras ou peças contidas no gabarito; perfis foram excluídos.</p>' +
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Setor</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total antes do arredondamento</th></tr></thead><tbody>' +
               '<tr><th>Corte Fibra — galvanizado + inox + chapas de latão</th><td>304,34 m²</td><td>344,74 m²</td><td>225,04 m²</td><td>874,12222 m²</td></tr>' +
               '<tr><th>Corte CO2 — acrílico</th><td>94,93 m²</td><td>100,32 m²</td><td>88,24 m²</td><td>283,50034 m²</td></tr>' +
+              '<tr><th>Corte CO2 — gabarito MDF/Eucadur 3 mm</th><td>2,130 m²</td><td>0 m²</td><td>1,120 m²</td><td>3,250 m²</td></tr>' +
+              '<tr><th>Corte CO2 — gabarito Papelão Onda B</th><td>35,6042 m²</td><td>35,6760 m²</td><td>41,1347 m²</td><td>112,4149 m²</td></tr>' +
+              '<tr><th>Corte CO2 — acrílico + gabaritos</th><td>132,6642 m²*</td><td>135,9960 m²*</td><td>130,4947 m²*</td><td>399,16524 m²*</td></tr>' +
               '<tr><th>Corte Router — PVC + policarbonato + ACM</th><td>108,42 m²</td><td>229,70 m²</td><td>101,56 m²</td><td>439,67474 m²*</td></tr>' +
-              '<tr><th>Total</th><td>507,69 m²</td><td>674,76 m²</td><td>414,85 m²</td><td><strong>1.597,29730 m²*</strong></td></tr></tbody></table></div>' +
+              '<tr><th>Total</th><td>545,42 m²</td><td>710,44 m²</td><td>457,10 m²</td><td><strong>1.712,96220 m²*</strong></td></tr></tbody></table></div>' +
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Material</th><th>Setor</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
               '<tr><th>Galvanizado</th><td>Corte Fibra</td><td>261,89 m²</td><td>278,12 m²</td><td>182,45 m²</td><td>722,45 m²</td></tr>' +
               '<tr><th>Inox</th><td>Corte Fibra</td><td>41,60 m²</td><td>65,30 m²</td><td>39,14 m²</td><td>146,04 m²</td></tr>' +
               '<tr><th>Latão Mole 24″</th><td>Corte Fibra</td><td>0,852 m²</td><td>1,320 m²</td><td>3,456 m²</td><td>5,628 m²</td></tr>' +
               '<tr><th>Acrílico</th><td>Corte CO2</td><td>94,93 m²</td><td>100,32 m²</td><td>88,24 m²</td><td>283,50 m²</td></tr>' +
+              '<tr><th>Gabarito MDF/Eucadur 3 mm</th><td>Corte CO2</td><td>2,130 m²</td><td>0 m²</td><td>1,120 m²</td><td>3,250 m²</td></tr>' +
+              '<tr><th>Gabarito Papelão Onda B</th><td>Corte CO2</td><td>35,6042 m²</td><td>35,6760 m²</td><td>41,1347 m²</td><td>112,4149 m²</td></tr>' +
               '<tr><th>PVC Expandido</th><td>Corte Router</td><td>102,72 m²</td><td>141,50 m²</td><td>88,03 m²</td><td>332,24 m²</td></tr>' +
               '<tr><th>Policarbonato</th><td>Corte Router</td><td>0,00 m²</td><td>6,20 m²</td><td>8,20 m²</td><td>14,40 m²</td></tr>' +
               '<tr><th>ACM</th><td>Corte Router</td><td>5,70 m²</td><td>82,00 m²*</td><td>5,33 m²</td><td>93,03 m²*</td></tr></tbody></table></div>' +
             '<p><strong>ACM — inclusão provisória:</strong> 16 linhas de composição em 14 O.S., incluindo ACM espelhado prata, dourado, colorido sortido e azul. Na O.S. 7398, faturada em 22/10/2026, 22 m² estão em unidade m² e 60 estão registrados como <code>mt</code> para ACM Azul Brilho. Para estimar, esses 60 foram tratados como m²; confirme a unidade física. Sem essa parcela, o total do Corte Router pelo cálculo exato é 379,67474 m². A soma dos meses arredondados é 439,68 m², enquanto o campo de volume usa o total-base exato de 346,64474 + 93,03 de ACM = 439,67474 m²; a diferença de 0,00526 m² decorre dos arredondamentos mensais.</p>' +
             '<p><strong>Latão em Corte Fibra:</strong> 10 linhas de composição em 10 O.S., todas de Latão Mole 24″ — 1200 × 600 × 0,56 mm. O cadastro informa m² como unidade de movimentação e custo. As chapas somam 5,628 m²; os produtos com “Latão” no nome nas O.S. 7033 e 7386 ficaram fora porque não têm chapa de latão na composição. Perfis de latão permanecem no centro Vinco e Dobra. O volume é consumo registrado, não área líquida cortada.</p>' +
-            '<p><strong>Materiais e regra de atribuição:</strong> Corte Fibra = chapas de galvanizado, inox e latão; Corte CO2 = qualquer chapa com acrílico no nome, incluindo Acrílico Branco 4 mm sem categoria; Corte Router = PVC Expandido, policarbonato e ACM. Não entram perfis, fitas, colas, fixadores, parafusos, prolongadores, produtividade nem adicionais de pintura.</p>' +
+            '<p><strong>Materiais e regra de atribuição:</strong> Corte Fibra = chapas de galvanizado, inox e latão; Corte CO2 = chapas com acrílico no nome e gabaritos MDF/Eucadur e Papelão Onda B identificados separadamente pela área da linha vendida; Corte Router = PVC Expandido, policarbonato e ACM. Não entram perfis, fitas, colas, fixadores, parafusos, prolongadores, produtividade nem adicionais de pintura.</p>' +
+            '<p><strong>Gabaritos no CO2:</strong> MDF/Eucadur 3 mm = 3,250 m²; Papelão Onda B = 112,4149 m²; juntos acrescentam 115,6649 m² aos 283,50034 m² de acrílico. O volume total do centro Corte CO2 passa a 399,16524 m². Os valores mensais do acrílico são exibidos arredondados a 0,01 m²; por isso podem diferir em 0,01034 m² da soma exata trimestral. Os volumes de gabarito seguem a área faturada (quantidade × largura × altura) e não comprovam produção no mesmo mês.</p>' +
             '<p><strong>Ressalvas de unidade:</strong> parte das composições tem unidade histórica <code>un</code> embora a chapa esteja cadastrada em m²; foram incluídos como área 14,52 m² em Fibra, 58,29 m² em CO2 e 9,75 m² em Router. A inclusão é aproximada e requer revisão. Os 2,10 m² de “Acrílico Cristal 3mm” nas O.S. 7413 e 7457 foram mantidos como estimativa sem correspondência no catálogo atual. Acrílico espelhado prata lançado em metro linear foi convertido pela largura assumida de 1 m: 2,004 m².</p>' +
             '<p><strong>Lacunas sem estimativa:</strong> O.S. 7190, 7243, 6996 e 7298 têm produto personalizado em acrílico sem composição nem medidas e ficaram fora. A classificação por material segue a regra do setor; não confirma qual máquina executou o corte. Faturamento não confirma o mês de produção. A consulta conferiu 12/12 páginas e 497 O.S. no período.</p>' +
             '<p><strong>Comparação correta:</strong> os 874,12222 m² de Corte Fibra são por faturamento. Os 939,74 m² citados anteriormente são por aprovação da venda; são critérios de data distintos e esse volume por aprovação não foi recalculado nesta atualização.</p></section>',
-          '<section><h3>Projetos e tipos de gabarito</h3><p>O histórico da análise registra 497 O.S. faturadas: 185 em setembro, 161 em outubro e 151 em novembro de 2026. Projeto Executivo e Alimentação PCP usam uma unidade por O.S. e 20 min-pessoa por unidade, conforme informação recebida: 3.700, 3.220 e 3.020 min-pessoa por processo nos três meses; 9.940 min-pessoa por processo no trimestre. Os dois processos estão travados nesse tempo.</p><p>O gabarito Kraft é impresso no centro Projetos, em m². Eucadur e papelão são cortados no laser CO₂; cada material tem um processo separado, também em m². Os volumes reais mensais dos três tipos ainda não foram informados. Não usei os 771,446 m² de serviço vendido da calculadora anterior como produção efetiva. A capacidade restante dos Projetos não é rateada enquanto o volume do Kraft estiver vazio.</p></section>',
+          '<section><h3>Projetos e gabaritos faturados</h3><p>As duas extrações locais das 497 O.S. do período foram expandidas e cruzadas sem duplicar itens. A área de cada linha comercial foi calculada por quantidade × largura × altura. O resultado registra 197 gabaritos na quantidade comercial e 887,1109 m² no total vendido, pelo mês de faturamento. Os gabaritos são contados como itens comerciais; a contagem não representa letras ou peças recortadas dentro deles.</p>' +
+            '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Gabarito</th><th>Qtd. comercial</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
+              '<tr><th>Papel kraft impresso</th><td>125</td><td>222,086 m²</td><td>401,148 m²</td><td>148,212 m²</td><td>771,446 m²</td></tr>' +
+              '<tr><th>MDF/Eucadur 3 mm</th><td>3</td><td>2,130 m²</td><td>0 m²</td><td>1,120 m²</td><td>3,250 m²</td></tr>' +
+              '<tr><th>Papelão Onda B</th><td>69</td><td>35,6042 m²</td><td>35,6760 m²</td><td>41,1347 m²</td><td>112,4149 m²</td></tr>' +
+              '<tr><th>Total</th><td>197</td><td>259,8202 m²</td><td>436,8240 m²</td><td>190,4667 m²</td><td><strong>887,1109 m²</strong></td></tr></tbody></table></div>' +
+            '<p>Projeto Executivo e Alimentação PCP usam uma unidade por O.S. e 20 min-pessoa por unidade: 497 O.S. (185 em setembro, 161 em outubro e 151 em novembro), ou 9.940 min-pessoa por processo no trimestre. Com 2 colaboradores e a capacidade trimestral configurada de 58.169,6 min-pessoa, esses dois tempos travados consomem 19.880 min-pessoa. O modelo atribui os 38.289,6 min-pessoa restantes à Impressão de Gabarito Kraft: 65,82% da capacidade ou cerca de 49,63 min-pessoa/m² sobre 771,446 m². É uma estimativa por capacidade residual, não uma medição do ciclo de impressão.</p>' +
+            '<p>O Kraft é impresso no centro Projetos. MDF/Eucadur e papelão são cortados no laser CO₂, em processos próprios em m². Todas as áreas são vendas por mês de faturamento; não comprovam que a produção ocorreu no mesmo mês.</p></section>',
           '<section><h3>Solda e polimento</h3><p>O centro Solda reúne os 6 colaboradores de solda e os 2 de polimento registrados na análise anterior (8 no total). O rateio da capacidade permanece pendente; não atribuí tempos iguais aos seis processos. As bases de volume abaixo são as da análise de setembro a novembro de 2026, não uma medição de tempo de ciclo ou confirmação do mês em que cada peça foi produzida.</p>' +
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Processo</th><th>Unidade</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
               '<tr><th>Solda Inox</th><td>m de perímetro</td><td>669</td><td>974</td><td>572</td><td>2.215</td></tr>' +
@@ -1543,7 +1621,7 @@
               '<tr><th>Subtotal Solda (perímetro)</th><td>m de perímetro</td><td>3.391</td><td>4.076</td><td>2.759</td><td>10.226</td></tr></tbody></table></div>' +
             '<p>O volume de Solda Galvanizado já considera a reclassificação dos 211 m da O.S. 7398 para ACM conforme confirmação anterior; Solda Acrílico/ACM/Alumínio agrega 65 m de acrílico, 211 m de ACM e 69 m de alumínio. Polimento Inox soma as categorias polido e escovado; a base é área de chapa nas composições, não uma medição independente da superfície efetivamente polida.</p></section>',
           '<section><h3>Capacidade e limites da estimativa</h3><p>Montagem de Letreiros mantém 2 colaboradores × 42 h/semana, 5 dias/semana, 20 min de pausas e 7,2 min de caminhada por pessoa/dia (120 m × 4 trechos a 4 km/h). Outras perdas = 0 min é uma premissa. Em 61 dias úteis, são 29.084,8 min-pessoa por colaborador e 58.169,6 no centro; o rateio inicial de 25% por processo aplica-se somente a esse centro.</p>' +
-          '<p><strong>Estimativa dos setores de corte, com dedicação provisória de 100%:</strong> Fibra usa 2 colaboradores; CO2 e Router usam 1 cada, conforme informado. Cada pessoa dispõe de 29.084,8 min-pessoa nos 61 dias úteis. Logo, Corte Fibra = 58.169,6 ÷ 874,12222 = <strong>66,55 min-pessoa/m²</strong>; com a dupla trabalhando na mesma peça, o cenário ideal é <strong>33,27 min de relógio/m²</strong>. Corte CO2 = 29.084,8 ÷ 283,50034 = <strong>102,59 min-pessoa/m²</strong>; Corte Router com ACM = 29.084,8 ÷ 439,67474 = <strong>66,15 min-pessoa/m²</strong>. O total do Router e o tempo por m² são provisórios enquanto não se confirmar se os 60 <code>mt</code> da O.S. 7398 equivalem a m². A dedicação está em 100% como hipótese inicial; reduza-a se houver setup, manuseio, manutenção ou outras tarefas fora do corte.</p>' +
+          '<p><strong>Estimativa dos setores de corte, com dedicação provisória de 100%:</strong> Fibra usa 2 colaboradores; CO2 e Router usam 1 cada, conforme informado. Cada pessoa dispõe de 29.084,8 min-pessoa nos 61 dias úteis. Logo, Corte Fibra = 58.169,6 ÷ 874,12222 = <strong>66,55 min-pessoa/m²</strong>; com a dupla trabalhando na mesma peça, o cenário ideal é <strong>33,27 min de relógio/m²</strong>. Corte CO2 soma 283,50034 m² de acrílico e 115,6649 m² de gabaritos. A referência agregada é 29.084,8 ÷ 399,16524 = <strong>72,86 min-pessoa/m²</strong> se toda a capacidade for dedicada a essas três operações; o rateio individual entre acrílico, MDF/Eucadur e papelão permanece pendente porque os tempos por material não foram medidos. Corte Router com ACM = 29.084,8 ÷ 439,67474 = <strong>66,15 min-pessoa/m²</strong>. O total do Router e o tempo por m² são provisórios enquanto não se confirmar se os 60 <code>mt</code> da O.S. 7398 equivalem a m². A dedicação está em 100% como hipótese inicial; reduza-a se houver setup, manuseio, manutenção ou outras tarefas fora do corte.</p>' +
             '<p>O faturamento não garante execução no mesmo mês. O resultado é esforço em minutos-pessoa, não duração de relógio; duas pessoas trabalhando simultaneamente no mesmo objeto poderiam reduzir a duração ideal à metade, mas isso não foi medido. O rateio integral também não inclui ociosidade adicional.</p>' +
             '<p>Os totais vieram de 12/12 páginas da consulta (522 registros com folga de um dia nas bordas; 497 O.S. distintas no período), com IDs das páginas iguais à extração anterior. A extração usou <code>status=TODOS</code>, filtrou a data de faturamento exata e não excluiu linhas dos dois serviços: todas tinham valor final e quantidade positivos e status não cancelado. Ajuste os dias úteis ao calendário da fábrica; os volumes podem ser editados e não sincronizam automaticamente.</p></section>',
           '<section><h3>Pintura — quatro processos</h3><p>Volumes faturados com metragem informada nos serviços vendidos entre setembro e novembro de 2026; unidade interpretada como área líquida em m², sem remedição geométrica. O Verniz Latão usa uma premissa operacional separada.</p>' +
