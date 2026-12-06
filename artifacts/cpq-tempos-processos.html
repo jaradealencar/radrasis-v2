@@ -256,12 +256,43 @@
     #cpq-tempos-processos .process-monthly-memory .monthly-volume-table { width: 100%; }
     #cpq-tempos-processos .process-monthly-memory .monthly-volume-table th:last-child,
     #cpq-tempos-processos .process-monthly-memory .monthly-volume-table td:last-child { text-align: right; }
+    #cpq-tempos-processos .expedition-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+    #cpq-tempos-processos .expedition-layout > section,
+    #cpq-tempos-processos .expedition-quote { display: grid; gap: .65rem; min-width: 0; }
+    #cpq-tempos-processos .expedition-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+      gap: .75rem;
+      align-items: end;
+    }
+    #cpq-tempos-processos .expedition-fields label { margin: 0; }
+    #cpq-tempos-processos .expedition-formula {
+      border: 1px solid var(--cpq-border);
+      border-radius: .65rem;
+      padding: .8rem 1rem;
+      background: var(--center-tint);
+    }
+    #cpq-tempos-processos .expedition-note {
+      border-left: 3px solid var(--center-accent);
+      padding: .55rem .75rem;
+      background: var(--cpq-tint);
+    }
+    #cpq-tempos-processos .expedition-table { width: 100%; }
+    #cpq-tempos-processos .expedition-table input { min-width: 6rem; }
+    #cpq-tempos-processos .expedition-table tfoot th,
+    #cpq-tempos-processos .expedition-table tfoot td { font-weight: 700; }
     @media (max-width: 720px) {
       #cpq-tempos-processos .global-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .order-fee-reference { align-items: stretch; flex-direction: column; }
       #cpq-tempos-processos .center-name { grid-column: 1 / -1; }
+      #cpq-tempos-processos .expedition-layout { grid-template-columns: 1fr; }
       #cpq-tempos-processos .process-summary {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       }
@@ -280,7 +311,7 @@
 
   <section aria-labelledby="cpq-tempos-title">
     <h1 id="cpq-tempos-title">Tempos estimados por centro de custo</h1>
-    <p class="intro">O rateio de mão de obra parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas. Nos centros com compartilhamento de equipe, o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE; Solda usa custo por hora-pessoa com equipes exclusivas. ADM Geral e Marketing usam taxas percentuais sobre o pedido, sem rateio de horas.</p>
+    <p class="intro">O rateio de mão de obra parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas. Nos centros com compartilhamento de equipe, o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE; Solda usa custo por hora-pessoa com equipes exclusivas. ADM Geral e Marketing usam taxas percentuais sobre o pedido. Expedição usa uma taxa única por m², somando equipe, estrutura e consumo médio de embalagem.</p>
   </section>
 
   <details class="disclosure" aria-labelledby="cpq-jornada-title">
@@ -336,7 +367,7 @@
 
   <section aria-labelledby="cpq-centers-title">
     <h2 id="cpq-centers-title">Centros de custo</h2>
-    <p class="text-small text-muted">Abra um centro para ver processos e tempos ou configurar uma taxa sobre cada pedido. Ao ajustar um tempo, os outros processos flexíveis daquele centro se compensam; trave os valores que deseja preservar.</p>
+    <p class="text-small text-muted">Abra um centro para ver processos e tempos ou configurar uma taxa por pedido ou por m². Ao ajustar um tempo, os outros processos flexíveis daquele centro se compensam; trave os valores que deseja preservar.</p>
     <div class="order-fee-reference">
       <label class="form-label field">Valor do pedido usado como base (R$)
         <input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-global="orderValue" placeholder="Valor para simulação">
@@ -345,6 +376,79 @@
     </div>
     <p class="allocation-warning" role="status" aria-live="polite" data-allocation-warning hidden></p>
     <div id="cpq-centers"></div>
+    <details id="cpq-expedition-center" class="center center-accordion center-tone-expedicao" aria-labelledby="cpq-expedition-title">
+      <summary>
+        <span class="center-card-heading">
+          <span id="cpq-expedition-title" class="center-card-title">Expedição</span>
+          <span class="center-card-meta">Taxa única por m² · equipe, estrutura e embalagem</span>
+          <span class="center-card-cost" data-expedition-rate-summary aria-live="polite">Taxa completa pendente; embalagem: R$ 36,99/m²</span>
+        </span>
+        <span class="center-card-count"><span class="center-card-open">Ver taxa</span><span class="center-card-close">Fechar centro</span></span>
+      </summary>
+      <div class="center-panel">
+        <div class="expedition-layout">
+          <section aria-labelledby="cpq-expedition-volume-title">
+            <h3 id="cpq-expedition-volume-title">Área histórica de referência</h3>
+            <p class="text-small text-muted">Área geral do letreiro = largura × altura × quantidade. Cada conjunto é contado uma vez, sem somar as camadas de acrílico, galvanizado e PVC.</p>
+            <div class="table-responsive">
+              <table class="table expedition-table">
+                <thead><tr><th scope="col">Mês</th><th scope="col">O.S. com área</th><th scope="col">Área geral dos letreiros</th></tr></thead>
+                <tbody data-expedition-month-rows></tbody>
+                <tfoot><tr><th scope="row">Total trimestral</th><td data-expedition-orders-total>—</td><td data-expedition-area-total>—</td></tr></tfoot>
+              </table>
+            </div>
+            <p class="text-small text-muted">Média mensal: <strong data-expedition-area-monthly>—</strong>. Base faturada, não confirmação de despacho no mesmo mês. Em 497 O.S. analisadas, 45 não tiveram área calculável; isso não significa que não deram trabalho à Expedição.</p>
+          </section>
+          <section aria-labelledby="cpq-expedition-inputs-title">
+            <h3 id="cpq-expedition-inputs-title">Custos mensais e capacidade</h3>
+            <div class="expedition-fields">
+              <label class="form-label">Colaboradores que atendem a Expedição
+                <input class="form-control" type="number" min="0" step="1" inputmode="numeric" data-expedition-field="employees" aria-label="Colaboradores que atendem a Expedição">
+              </label>
+              <label class="form-label">Dedicação à Expedição (%)
+                <input class="form-control" type="number" min="0" max="100" step="1" inputmode="decimal" data-expedition-field="dedication" aria-label="Dedicação dos colaboradores à Expedição em porcentagem">
+              </label>
+              <label class="form-label">Dias úteis no trimestre
+                <input class="form-control" type="number" min="0" step="1" inputmode="numeric" data-expedition-field="workDays" aria-label="Dias úteis no trimestre da Expedição">
+              </label>
+              <label class="form-label">Custo mensal completo da equipe (R$)
+                <input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-expedition-field="monthlyTeamCost" placeholder="Salários, encargos e benefícios">
+              </label>
+              <label class="form-label">Estrutura mensal alocada (R$)
+                <input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-expedition-field="monthlyStructureCost" placeholder="Informe o custo do centro">
+              </label>
+              <label class="form-label">Consumo médio mensal de embalagem (R$)
+                <input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-expedition-field="monthlyPackagingCost" aria-label="Consumo médio mensal de embalagem em reais">
+              </label>
+            </div>
+            <p class="text-small text-muted">Informe o custo mensal completo do grupo antes do rateio. O cálculo considera custo da equipe × dedicação; a estrutura deve ser informada já alocada à Expedição.</p>
+            <p class="text-small expedition-note" data-expedition-staff-note>A apuração informa 3 colaboradores; uma anotação posterior cita 2. Ajuste a quantidade para quem realmente atende o centro e informe a dedicação proporcional se a equipe também atuar em outros setores.</p>
+            <div class="center-summary">
+              <div class="card viz-stat"><span class="text-muted">Capacidade estimada no trimestre</span><strong class="viz-stat-value tabular-nums" data-expedition-capacity aria-live="polite">—</strong></div>
+              <div class="card viz-stat"><span class="text-muted">Rateio de capacidade por área conhecida</span><strong class="viz-stat-value tabular-nums" data-expedition-minutes-per-area aria-live="polite">—</strong></div>
+              <div class="card viz-stat"><span class="text-muted">Embalagem por m²</span><strong class="viz-stat-value tabular-nums" data-expedition-packaging-rate aria-live="polite">—</strong></div>
+              <div class="card viz-stat"><span class="text-muted">Equipe alocada por m²</span><strong class="viz-stat-value tabular-nums" data-expedition-team-rate aria-live="polite">Pendente</strong></div>
+              <div class="card viz-stat"><span class="text-muted">Estrutura por m²</span><strong class="viz-stat-value tabular-nums" data-expedition-structure-rate aria-live="polite">Pendente</strong></div>
+              <div class="card viz-stat"><span class="text-muted">Taxa completa da Expedição</span><strong class="viz-stat-value tabular-nums" data-expedition-full-rate aria-live="polite">Pendente</strong></div>
+            </div>
+            <p class="text-small text-muted" data-expedition-capacity-note aria-live="polite"></p>
+          </section>
+        </div>
+        <section class="expedition-quote" aria-labelledby="cpq-expedition-quote-title">
+          <h3 id="cpq-expedition-quote-title">Simulação do bloco no orçamento</h3>
+          <div class="expedition-fields">
+            <label class="form-label">Área de referência da embalagem no orçamento (m²)
+              <input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-expedition-field="quoteArea" placeholder="Informe a área do conjunto embalado">
+            </label>
+            <div class="card viz-stat"><span class="text-muted">Custo da Expedição no orçamento</span><strong class="viz-stat-value tabular-nums" data-expedition-quote-cost aria-live="polite">Pendente</strong></div>
+            <div class="card viz-stat"><span class="text-muted">Parcela provisória só de embalagem</span><strong class="viz-stat-value tabular-nums" data-expedition-quote-packaging aria-live="polite">Informe a área</strong></div>
+          </div>
+          <p class="text-small expedition-formula" data-expedition-formula aria-live="polite">Taxa completa = (custo mensal da equipe × dedicação + estrutura mensal + consumo de embalagem) ÷ área mensal de referência.</p>
+          <p class="text-small text-muted">Regra para o CPQ: lançar uma única parcela de Expedição fora da composição editável do produto. Não cobrar novamente um processo de embalagem com a mesma mão de obra. Frete externo pago pela empresa permanece separado.</p>
+          <p class="text-small text-muted">A lista de insumos inclui cantoneira, fita de arquear, papelão, fita d’água, fita kraft e cola instantânea. O valor de R$ 12 mil precisa representar consumo médio; se forem compras, ajuste pelo estoque. <a href="cpq-frontlight-simulacao.html#L219-L244">Ver levantamento de embalagem</a>.</p>
+        </section>
+      </div>
+    </details>
   </section>
 
   <details class="disclosure">
@@ -376,6 +480,20 @@
             { label: "Outubro 2026", days: "21", quantity: "8485" },
             { label: "Novembro 2026", days: "19", quantity: "7262" }
           ],
+          expedition: {
+            employees: "3",
+            dedication: "100",
+            workDays: "61",
+            monthlyTeamCost: "",
+            monthlyStructureCost: "",
+            monthlyPackagingCost: "12000",
+            quoteArea: "",
+            months: [
+              { label: "Setembro 2026", orders: "167", area: "351.957" },
+              { label: "Outubro 2026", orders: "148", area: "363.037" },
+              { label: "Novembro 2026", orders: "137", area: "258.221" }
+            ]
+          },
           centers: [{
             name: "Montagem de Letreiros",
             employees: "2",
@@ -1298,6 +1416,17 @@
             quantity: textValue(month.quantity, initial.months[index] ? initial.months[index].quantity : "0")
           };
         }) : initial.months;
+        var savedExpedition = saved.expedition && typeof saved.expedition === "object" ? saved.expedition : {};
+        var expeditionMonths = Array.isArray(savedExpedition.months) && savedExpedition.months.length
+          ? savedExpedition.months.map(function (month, index) {
+              var defaultMonth = initial.expedition.months[index];
+              return {
+                label: textValue(month.label, defaultMonth ? defaultMonth.label : "Mês " + (index + 1)),
+                orders: textValue(month.orders, defaultMonth ? defaultMonth.orders : ""),
+                area: textValue(month.area, defaultMonth ? defaultMonth.area : "")
+              };
+            })
+          : initial.expedition.months;
         if (months.length === 3 && months[0].label === "Setembro 2026" &&
             months[0].quantity === "1185" && months[1].label === "Outubro 2026" &&
             months[1].quantity === "1033" && months[2].label === "Novembro 2026" &&
@@ -1398,6 +1527,16 @@
           walkingSpeedKmh: textValue(saved.walkingSpeedKmh, "4"),
           otherLossMinutes: textValue(saved.otherLossMinutes, ""),
           months: months,
+          expedition: {
+            employees: textValue(savedExpedition.employees, initial.expedition.employees),
+            dedication: textValue(savedExpedition.dedication, initial.expedition.dedication),
+            workDays: textValue(savedExpedition.workDays, initial.expedition.workDays),
+            monthlyTeamCost: textValue(savedExpedition.monthlyTeamCost, initial.expedition.monthlyTeamCost),
+            monthlyStructureCost: textValue(savedExpedition.monthlyStructureCost, initial.expedition.monthlyStructureCost),
+            monthlyPackagingCost: textValue(savedExpedition.monthlyPackagingCost, initial.expedition.monthlyPackagingCost),
+            quoteArea: textValue(savedExpedition.quoteArea, initial.expedition.quoteArea),
+            months: expeditionMonths
+          },
           centers: centers
         };
       }
@@ -1854,6 +1993,14 @@
         '</tr>';
       }
 
+      function renderExpeditionMonth(month, monthIndex) {
+        return '<tr data-expedition-month-row data-expedition-month-index="' + monthIndex + '">' +
+          '<th scope="row">' + escapeHtml(month.label) + '</th>' +
+          '<td><input class="form-control" type="number" min="0" step="1" inputmode="numeric" data-expedition-month-field="orders" data-expedition-month-index="' + monthIndex + '" value="' + escapeHtml(month.orders) + '" aria-label="O.S. com área calculável em ' + escapeHtml(month.label) + '"></td>' +
+          '<td><input class="form-control" type="number" min="0" step="0.001" inputmode="decimal" data-expedition-month-field="area" data-expedition-month-index="' + monthIndex + '" value="' + escapeHtml(month.area) + '" aria-label="Área geral dos letreiros em metros quadrados em ' + escapeHtml(month.label) + '"></td>' +
+        '</tr>';
+      }
+
       function renderUnitOptions(selectedUnit) {
         return consumptionUnits.map(function (unit) {
           return '<option value="' + escapeHtml(unit) + '"' + (unit === selectedUnit ? ' selected' : '') + '>' + escapeHtml(unit) + '</option>';
@@ -2057,13 +2204,19 @@
 
       function render() {
         var centersRoot = root.querySelector("#cpq-centers");
+        var expeditionCenter = root.querySelector("#cpq-expedition-center");
+        var expeditionWasOpen = expeditionCenter.open;
         var openCenterIndexes = Array.from(centersRoot.querySelectorAll("[data-center][open]")).map(function (centerNode) {
           return Number(centerNode.getAttribute("data-center-index"));
         });
         root.querySelectorAll("[data-global]").forEach(function (input) {
           input.value = state[input.getAttribute("data-global")];
         });
+        root.querySelectorAll("[data-expedition-field]").forEach(function (input) {
+          input.value = state.expedition[input.getAttribute("data-expedition-field")];
+        });
         root.querySelector("#cpq-month-rows").innerHTML = state.months.map(renderMonth).join("");
+        root.querySelector("[data-expedition-month-rows]").innerHTML = state.expedition.months.map(renderExpeditionMonth).join("");
         var orderedCenters = state.centers.map(function (center, index) { return { center: center, index: index }; });
         orderedCenters.sort(function (left, right) {
           return centerOrder(left.center.name) - centerOrder(right.center.name) || left.index - right.index;
@@ -2075,6 +2228,7 @@
           var centerNode = centersRoot.querySelector('[data-center-index="' + centerIndex + '"]');
           if (centerNode) centerNode.open = true;
         });
+        expeditionCenter.open = expeditionWasOpen;
         updateSourceNote();
         updateScheduleNote();
         state.centers.forEach(function (center) { rebalanceCenter(center); });
@@ -2185,6 +2339,131 @@
           String(netMinutes % 60).padStart(2, "0") + " min úteis por pessoa/dia. Trajeto calculado com distância de ida, " +
           formatNumber(numberValue(state.travelLegsPerDay), 0) + " trechos/dia e velocidade de " +
           formatNumber(numberValue(state.walkingSpeedKmh), 1) + " km/h.";
+      }
+
+      function expeditionVolumeTotals() {
+        var orders = 0;
+        var area = 0;
+        var ordersComplete = state.expedition.months.length > 0;
+        var areaComplete = state.expedition.months.length > 0;
+        state.expedition.months.forEach(function (month) {
+          var monthOrders = numberValue(month.orders);
+          var monthArea = numberValue(month.area);
+          if (!Number.isFinite(monthOrders) || monthOrders < 0) ordersComplete = false;
+          else orders += monthOrders;
+          if (!Number.isFinite(monthArea) || monthArea < 0) areaComplete = false;
+          else area += monthArea;
+        });
+        return {
+          orders: ordersComplete ? orders : NaN,
+          area: areaComplete ? area : NaN,
+          monthlyArea: areaComplete && area > 0 ? area / state.expedition.months.length : NaN
+        };
+      }
+
+      function updateExpeditionOutputs() {
+        var expedition = state.expedition;
+        var totals = expeditionVolumeTotals();
+        var monthlyArea = totals.monthlyArea;
+        var employees = numberValue(expedition.employees);
+        var dedication = numberValue(expedition.dedication);
+        var workDays = numberValue(expedition.workDays);
+        var dedicationValid = Number.isFinite(dedication) && dedication >= 0 && dedication <= 100;
+        var capacityMinutes = Number.isFinite(netHoursPerPersonDay()) && Number.isFinite(workDays) && workDays >= 0 &&
+          Number.isFinite(employees) && employees >= 0 && dedicationValid
+          ? netHoursPerPersonDay() * 60 * workDays * employees * dedication / 100
+          : NaN;
+        var minutesPerArea = Number.isFinite(capacityMinutes) && Number.isFinite(totals.area) && totals.area > 0
+          ? capacityMinutes / totals.area
+          : NaN;
+        var teamCost = numberValue(expedition.monthlyTeamCost);
+        var structureCost = numberValue(expedition.monthlyStructureCost);
+        var packagingCost = numberValue(expedition.monthlyPackagingCost);
+        var teamCostValid = String(expedition.monthlyTeamCost).trim() !== "" && Number.isFinite(teamCost) && teamCost >= 0;
+        var structureCostValid = String(expedition.monthlyStructureCost).trim() !== "" && Number.isFinite(structureCost) && structureCost >= 0;
+        var packagingCostValid = String(expedition.monthlyPackagingCost).trim() !== "" && Number.isFinite(packagingCost) && packagingCost >= 0;
+        var allocatedTeamCost = teamCostValid && dedicationValid ? teamCost * dedication / 100 : NaN;
+        var teamRate = Number.isFinite(allocatedTeamCost) && Number.isFinite(monthlyArea) && monthlyArea > 0
+          ? allocatedTeamCost / monthlyArea
+          : NaN;
+        var structureRate = structureCostValid && Number.isFinite(monthlyArea) && monthlyArea > 0
+          ? structureCost / monthlyArea
+          : NaN;
+        var packagingRate = packagingCostValid && Number.isFinite(monthlyArea) && monthlyArea > 0
+          ? packagingCost / monthlyArea
+          : NaN;
+        var fullRate = Number.isFinite(allocatedTeamCost) && structureCostValid && packagingCostValid && Number.isFinite(monthlyArea) && monthlyArea > 0
+          ? (allocatedTeamCost + structureCost + packagingCost) / monthlyArea
+          : NaN;
+        var quoteArea = numberValue(expedition.quoteArea);
+        var quoteAreaValid = String(expedition.quoteArea).trim() !== "" && Number.isFinite(quoteArea) && quoteArea >= 0;
+        var quoteCost = Number.isFinite(fullRate) && quoteAreaValid ? fullRate * quoteArea : NaN;
+        var quotePackagingCost = Number.isFinite(packagingRate) && quoteAreaValid ? packagingRate * quoteArea : NaN;
+
+        root.querySelector("[data-expedition-orders-total]").textContent = Number.isFinite(totals.orders)
+          ? formatNumber(totals.orders, 0)
+          : "Base incompleta";
+        root.querySelector("[data-expedition-area-total]").textContent = Number.isFinite(totals.area)
+          ? formatNumber(totals.area, 3) + " m²"
+          : "Base incompleta";
+        root.querySelector("[data-expedition-area-monthly]").textContent = Number.isFinite(monthlyArea)
+          ? formatNumber(monthlyArea, 3) + " m²/mês"
+          : "Base incompleta";
+        root.querySelector("[data-expedition-capacity]").textContent = Number.isFinite(capacityMinutes)
+          ? formatNumber(capacityMinutes, 1) + " min-pessoa · " + formatNumber(capacityMinutes / 60, 2) + " h-pessoa"
+          : "Confira equipe, dedicação, dias úteis e jornada";
+        root.querySelector("[data-expedition-minutes-per-area]").textContent = Number.isFinite(minutesPerArea)
+          ? formatNumber(minutesPerArea, 2) + " min-pessoa/m²"
+          : "Pendente";
+        var travelMinutes = travelMinutesPerPersonDay();
+        var otherLossMinutes = state.otherLossMinutes.trim() === "" ? 0 : numberValue(state.otherLossMinutes);
+        root.querySelector("[data-expedition-capacity-note]").textContent = Number.isFinite(netHoursPerPersonDay()) &&
+          Number.isFinite(travelMinutes) && Number.isFinite(otherLossMinutes) && Number.isFinite(workDays) &&
+          Number.isFinite(employees) && employees >= 0 && dedicationValid
+          ? "Capacidade estimada para " + formatNumber(employees, 2) + " colaboradores × " + formatNumber(dedication, 1) +
+            "% de dedicação, com " + formatNumber(numberValue(state.hoursPerWeek), 2) + " h semanais, " +
+            formatNumber(numberValue(state.breakMinutes), 0) + " min de pausa e " + formatNumber(travelMinutes, 1) +
+            " min de trajeto por pessoa/dia, " + formatNumber(workDays, 0) + " dias úteis e " +
+            formatNumber(otherLossMinutes, 0) + " min de outras perdas. O rateio por m² divide toda essa disponibilidade pela área conhecida; não é tempo cronometrado de embalagem e pode incluir conferência, separação, movimentação, carregamento, espera e O.S. sem área."
+          : "Complete jornada, trajeto, dias úteis e perdas para descrever a capacidade estimada. O rateio por m² não é tempo cronometrado de embalagem.";
+        root.querySelector("[data-expedition-packaging-rate]").textContent = Number.isFinite(packagingRate)
+          ? formatCurrency(packagingRate) + " / m²"
+          : "Pendente";
+        root.querySelector("[data-expedition-team-rate]").textContent = Number.isFinite(teamRate)
+          ? formatCurrency(teamRate) + " / m²"
+          : "Pendente";
+        root.querySelector("[data-expedition-structure-rate]").textContent = Number.isFinite(structureRate)
+          ? formatCurrency(structureRate) + " / m²"
+          : "Pendente";
+        root.querySelector("[data-expedition-full-rate]").textContent = Number.isFinite(fullRate)
+          ? formatCurrency(fullRate) + " / m²"
+          : "Pendente";
+        root.querySelector("[data-expedition-rate-summary]").textContent = Number.isFinite(fullRate)
+          ? "Taxa completa: " + formatCurrency(fullRate) + " / m² · embalagem: " + formatCurrency(packagingRate) + " / m²"
+          : "Taxa completa pendente · embalagem: " + (Number.isFinite(packagingRate) ? formatCurrency(packagingRate) + " / m²" : "aguardando consumo e área");
+        root.querySelector("[data-expedition-quote-cost]").textContent = Number.isFinite(quoteCost)
+          ? formatCurrency(quoteCost)
+          : quoteAreaValid ? "Taxa completa pendente" : "Informe a área";
+        root.querySelector("[data-expedition-quote-packaging]").textContent = Number.isFinite(quotePackagingCost)
+          ? formatCurrency(quotePackagingCost)
+          : quoteAreaValid ? "Pendente" : "Informe a área";
+        var formula = root.querySelector("[data-expedition-formula]");
+        formula.textContent = Number.isFinite(fullRate)
+          ? "Taxa completa = (equipe alocada " + formatCurrency(allocatedTeamCost) + " + estrutura " + formatCurrency(structureCost) +
+            " + embalagem " + formatCurrency(packagingCost) + ") ÷ " + formatNumber(monthlyArea, 3) +
+            " m²/mês = " + formatCurrency(fullRate) + "/m²." + (quoteAreaValid
+              ? " No orçamento: " + formatCurrency(fullRate) + "/m² × " + formatNumber(quoteArea, 3) + " m² = " + formatCurrency(quoteCost) + "."
+              : " Informe a área do orçamento para calcular o bloco da Expedição.")
+          : !Number.isFinite(monthlyArea)
+            ? "Taxa completa pendente: complete a área histórica mensal de referência."
+            : !dedicationValid
+              ? "Informe uma dedicação entre 0% e 100% para alocar corretamente o custo e a capacidade da equipe."
+            : !teamCostValid || !structureCostValid
+              ? "Taxa completa = (custo mensal da equipe × dedicação + estrutura mensal + consumo de embalagem) ÷ " +
+                formatNumber(monthlyArea, 3) + " m². Informe o custo completo da equipe e a estrutura alocada; campos vazios ficam pendentes, não viram custo zero."
+              : !packagingCostValid
+                ? "Informe um consumo mensal de embalagem válido para concluir a taxa por m²."
+                : "Confira os custos e a área mensal de referência para calcular a taxa por m².";
       }
 
       function updateOutputs() {
@@ -2439,6 +2718,7 @@
                 : "Informe custo mensal, colaboradores e capacidade útil para calcular o custo-hora.";
           }
         });
+        updateExpeditionOutputs();
       }
 
       function fieldValue(input) {
@@ -2497,6 +2777,22 @@
 
       root.addEventListener("input", function (event) {
         var input = event.target;
+        if (input.matches("[data-expedition-month-field]")) {
+          var expeditionMonthIndex = Number(input.getAttribute("data-expedition-month-index"));
+          var expeditionMonth = state.expedition.months[expeditionMonthIndex];
+          if (expeditionMonth) {
+            expeditionMonth[input.getAttribute("data-expedition-month-field")] = input.value;
+            saveState();
+            updateOutputs();
+          }
+          return;
+        }
+        if (input.matches("[data-expedition-field]")) {
+          state.expedition[input.getAttribute("data-expedition-field")] = input.value;
+          saveState();
+          updateOutputs();
+          return;
+        }
         if (input.matches("[data-month-field]")) {
           var monthIndex = Number(input.getAttribute("data-month-index"));
           var month = state.months[monthIndex];
