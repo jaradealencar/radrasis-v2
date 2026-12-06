@@ -2192,7 +2192,7 @@ html&gt;body{padding:0}&lt;/style&gt;
 
       function defaultState() {
         return {
-          modelVersion: 10,
+          modelVersion: 11,
           hoursPerWeek: &quot;42&quot;,
           workdaysPerWeek: &quot;5&quot;,
           breakMinutes: &quot;20&quot;,
@@ -2386,7 +2386,7 @@ html&gt;body{padding:0}&lt;/style&gt;
             }]
           }, {
             name: &quot;Solda&quot;, employees: &quot;6&quot;, dedication: &quot;100&quot;, monthlyCost: &quot;&quot;, allocationPending: true,
-            processes: [historicalProcess(&quot;Solda Inox&quot;, &quot;perímetro&quot;, &quot;2215&quot;, [669,974,572], 0), historicalProcess(&quot;Solda Galvanizado&quot;, &quot;perímetro&quot;, &quot;7734&quot;, [2665,3023,2046], 0), historicalProcess(&quot;Solda ACM&quot;, &quot;perímetro&quot;, &quot;0&quot;, [0,0,0], 0), historicalProcess(&quot;Solda Alumínio&quot;, &quot;perímetro&quot;, &quot;69&quot;, [51,0,18], 0), historicalProcess(&quot;Solda Acrílico&quot;, &quot;perímetro&quot;, &quot;65&quot;, [0,47,18], 0), historicalProcess(&quot;Solda Latão&quot;, &quot;perímetro&quot;, &quot;143&quot;, [6,32,105], 0)]
+            processes: [historicalProcess(&quot;Solda Inox&quot;, &quot;perímetro&quot;, &quot;2215&quot;, [669,974,572], 0), historicalProcess(&quot;Solda Galvanizado&quot;, &quot;perímetro&quot;, &quot;7523&quot;, [2665,2812,2046], 0), historicalProcess(&quot;Solda ACM&quot;, &quot;perímetro&quot;, &quot;211&quot;, [0,211,0], 0), historicalProcess(&quot;Solda Alumínio&quot;, &quot;perímetro&quot;, &quot;69&quot;, [51,0,18], 0), historicalProcess(&quot;Solda Acrílico&quot;, &quot;perímetro&quot;, &quot;65&quot;, [0,47,18], 0), historicalProcess(&quot;Solda Latão&quot;, &quot;perímetro&quot;, &quot;143&quot;, [6,32,105], 0)]
           }, {
             name: &quot;Polimento&quot;, employees: &quot;2&quot;, dedication: &quot;100&quot;, monthlyCost: &quot;&quot;, allocationPending: true,
             processes: [historicalProcess(&quot;Polimento Inox Polido&quot;, &quot;m²&quot;, &quot;65.94745&quot;, [&quot;23.65515&quot;,&quot;22.45120&quot;,&quot;19.84110&quot;], 5), historicalProcess(&quot;Polimento Inox Escovado&quot;, &quot;m²&quot;, &quot;80.09285&quot;, [&quot;17.94515&quot;,&quot;42.84980&quot;,&quot;19.29790&quot;], 5), historicalProcess(&quot;Polimento Latão&quot;, &quot;m²&quot;, &quot;5.62800&quot;, [&quot;0.85200&quot;,&quot;1.32000&quot;,&quot;3.45600&quot;], 5)]
@@ -2426,8 +2426,8 @@ html&gt;body{padding:0}&lt;/style&gt;
           &quot;Verniz Latão&quot;: &quot;Aplicação de verniz nas chapas de latão usadas no letreiro, como premissa operacional informada. Volume aproximado: 5,628 m² de chapa em 10 O.S.; não é serviço de verniz vendido no MubiSys nem medição independente da superfície envernizada. Não multiplica por faces ou demãos. As O.S. 7033 e 7386 não têm chapa de latão na composição e ficaram fora.&quot;,
           &quot;Vinco e Dobra de Perfil&quot;: &quot;Vinco e dobra de perfis metálicos. Volume provisório de 10.970,35 metros lineares, incluindo 40 de perfis de alumínio. A equivalência em metros lineares de 853,60 do total depende de confirmação; o alumínio tem unidade genérica, apesar da composição por perímetro. Os 49 Perfil Flat sem material identificado também estão separados.&quot;,
           &quot;Solda Inox&quot;: &quot;Perímetro dos itens de inox qualificados por MP de produtividade de solda. Volume: 2.215 m; usa o perímetro do item uma única vez.&quot;,
-          &quot;Solda Galvanizado&quot;: &quot;Perímetro dos itens de galvanizado qualificados por produtividade de solda. Volume: 7.734 m. Inclui os 211 m da O.S. 7398: o produto ACM somente corte registra produtividade de Galvanizado.&quot;,
-          &quot;Solda ACM&quot;: &quot;Não foi identificado volume de ACM Montado por produtividade de solda: 0 m. Zero identificado não confirma ausência de trabalho físico; a O.S. 7398 ficou em Solda Galvanizado.&quot;,
+          &quot;Solda Galvanizado&quot;: &quot;Perímetro dos itens de galvanizado qualificados por produtividade de solda. Volume corrigido: 7.523 m. Os 211 m da O.S. 7398, faturada em outubro/2026, foram transferidos para Solda ACM por confirmação do responsável. O lançamento original do MubiSys permanece preservado.&quot;,
+          &quot;Solda ACM&quot;: &quot;Volume corrigido: 211 m em outubro/2026, referentes à O.S. 7398. Por confirmação do responsável, a análise usa Produtividade Solda 49º [R$9,50] [ACM Padrão] (ID 4559), no lugar da 16º de Galvanizado lançada equivocadamente. É uma reclassificação operacional da análise; não altera a O.S., os custos históricos ou o cadastro no MubiSys.&quot;,
           &quot;Solda Alumínio&quot;: &quot;Perímetro dos itens classificados como alumínio e qualificados por produtividade de solda. Volume: 69 m. Inclui Perfil Flat conforme confirmação.&quot;,
           &quot;Solda Acrílico&quot;: &quot;Perímetro de acrílicos qualificados por produtividade de solda. Volume: 65 m. Inclui 17 m da O.S. 7337, semiacabada.&quot;,
           &quot;Solda Latão&quot;: &quot;Perímetro dos itens de latão qualificados por produtividade de solda. Volume: 143 m. A O.S. 7386 ficou somente em latão para não duplicar 5 m em Galvanizado.&quot;,
@@ -2448,6 +2448,43 @@ html&gt;body{padding:0}&lt;/style&gt;
           monthlyVolumeDigits: digits, share: share == null ? 0 : share, simultaneousWorkers: &quot;1&quot;, monthlySource: false };
       }
 
+      function corrigirSoldaAcm7398(center, modelVersion) {
+        if (center.name !== &quot;Solda&quot; || Number(modelVersion) &gt;= 11 || !Array.isArray(center.processes)) return center;
+        var legacy = {
+          &quot;Solda Galvanizado&quot;: {
+            quantity: &quot;7734&quot;, months: [2665,3023,2046], correctedQuantity: &quot;7523&quot;, correctedMonths: [2665,2812,2046],
+            description: &quot;Perímetro dos itens de galvanizado qualificados por produtividade de solda. Volume: 7.734 m. Inclui os 211 m da O.S. 7398: o produto ACM somente corte registra produtividade de Galvanizado.&quot;
+          },
+          &quot;Solda ACM&quot;: {
+            quantity: &quot;0&quot;, months: [0,0,0], correctedQuantity: &quot;211&quot;, correctedMonths: [0,211,0],
+            description: &quot;Não foi identificado volume de ACM Montado por produtividade de solda: 0 m. Zero identificado não confirma ausência de trabalho físico; a O.S. 7398 ficou em Solda Galvanizado.&quot;
+          }
+        };
+        var labels = [&quot;Setembro 2026&quot;, &quot;Outubro 2026&quot;, &quot;Novembro 2026&quot;];
+        // Só migra o par original completo; volumes personalizados são preservados.
+        var matches = Object.keys(legacy).every(function (name) {
+          var candidates = center.processes.filter(function (process) { return process.name === name; });
+          if (candidates.length !== 1) return false;
+          var process = candidates[0], previous = legacy[name];
+          return process.quantity === previous.quantity &amp;&amp; (!Array.isArray(process.monthlyVolumes) ||
+            (process.monthlyVolumes.length === 3 &amp;&amp; process.monthlyVolumes.every(function (month, index) {
+              return month.label === labels[index] &amp;&amp; String(month.quantity) === String(previous.months[index]);
+            })));
+        });
+        if (!matches) return center;
+        return Object.assign({}, center, {
+          processes: center.processes.map(function (process) {
+            if (!Object.prototype.hasOwnProperty.call(legacy, process.name)) return process;
+            var previous = legacy[process.name];
+            return Object.assign({}, process, {
+              quantity: previous.correctedQuantity,
+              monthlyVolumes: labels.map(function (label, index) { return { label: label, quantity: String(previous.correctedMonths[index]) }; }),
+              description: process.description === previous.description ? defaultProcessDescription(process.name) : process.description
+            });
+          })
+        });
+      }
+
       function cleanState(saved) {
         var initial = defaultState();
         if (!saved || typeof saved !== &quot;object&quot;) return initial;
@@ -2459,6 +2496,7 @@ html&gt;body{padding:0}&lt;/style&gt;
         var needsVersionEightMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) &lt; 8;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
+          center = corrigirSoldaAcm7398(center, saved.modelVersion);
           var processes = Array.isArray(center.processes) ? center.processes : [];
           if (!processes.length) processes = initial.centers[0].processes;
           var paintingSplitMigration = needsVersionFiveMigration &amp;&amp; center.name === &quot;Pintura&quot; &amp;&amp;
@@ -2753,7 +2791,7 @@ html&gt;body{padding:0}&lt;/style&gt;
           pvcProcess.quantity = &quot;560&quot;;
         }
         return {
-          modelVersion: 10,
+          modelVersion: 11,
           hoursPerWeek: textValue(saved.hoursPerWeek, &quot;42&quot;),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, &quot;5&quot;),
           breakMinutes: textValue(saved.breakMinutes, &quot;20&quot;),
@@ -3206,7 +3244,7 @@ html&gt;body{padding:0}&lt;/style&gt;
               &#x27;&lt;tr&gt;&lt;th&gt;Alumínio&lt;/th&gt;&lt;td&gt;22,00&lt;/td&gt;&lt;td&gt;0,00&lt;/td&gt;&lt;td&gt;18,00&lt;/td&gt;&lt;td&gt;40,00&lt;/td&gt;&lt;/tr&gt;&#x27; +
               &#x27;&lt;tr&gt;&lt;th&gt;Total no relatório&lt;/th&gt;&lt;td&gt;3.795,00&lt;/td&gt;&lt;td&gt;4.244,60&lt;/td&gt;&lt;td&gt;2.930,75&lt;/td&gt;&lt;td&gt;10.970,35&lt;/td&gt;&lt;/tr&gt;&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;&#x27; +
             &#x27;&lt;p&gt;&lt;strong&gt;Unidades pendentes:&lt;/strong&gt; 853,60 do total dependem de confirmação por registros em &lt;code&gt;un&lt;/code&gt;, cadastro genérico ou perfil histórico sem cadastro atual. Entre eles, os 40 de alumínio têm unidade genérica, embora a composição esteja por perímetro. Esses valores foram mantidos no volume provisório e, por isso, os 2,65 min-pessoa/m dependem de validar sua equivalência em metros lineares. Os 49 Perfis Flat sem material identificado também ficaram separados e fora do total. Não houve consumo de perfis de acrílico ou ACM no universo analisado.&lt;/p&gt;&lt;/section&gt;&#x27;,
-           &#x27;&lt;section&gt;&lt;h3&gt;Solda e Polimento&lt;/h3&gt;&lt;p&gt;Solda: 316 itens em 303 O.S. distintas, 25 produtividades, 10.226 m no trimestre e 6 colaboradores; capacidade estimada de 174.508,8 min-pessoa. O.S. 7386 entrou só em Latão; O.S. 7337 entrou em Acrílico (17 m); Perfil Flat foi atribuído a Alumínio. O.S. 7398 (ACM somente corte) tem produtividade de Galvanizado e 211 m, classificados em Solda Galvanizado. Solda ACM tem 0 m identificado pelo critério, sem confirmar ausência de trabalho.&lt;/p&gt;&#x27; +
+           &#x27;&lt;section&gt;&lt;h3&gt;Solda e Polimento&lt;/h3&gt;&lt;p&gt;Solda: 316 itens em 303 O.S. distintas, 25 produtividades no histórico original, 10.226 m no trimestre e 6 colaboradores; capacidade estimada de 174.508,8 min-pessoa. O.S. 7386 entrou só em Latão; O.S. 7337 entrou em Acrílico (17 m); Perfil Flat foi atribuído a Alumínio. Correção confirmada pelo responsável: os 211 m da O.S. 7398, faturada em outubro/2026, saem de Solda Galvanizado e entram em Solda ACM, usando na análise a Produtividade Solda 49º [R$9,50] [ACM Padrão] (ID 4559), em substituição à 16º de Galvanizado lançada equivocadamente. Galvanizado passa a 7.523 m (2.665 / 2.812 / 2.046); ACM passa a 211 m (0 / 211 / 0). O total mensal e trimestral não muda. A correção não altera o lançamento nem os custos históricos do MubiSys.&lt;/p&gt;&#x27; +
              &#x27;&lt;p&gt;Polimento: 151,66830 m² de chapa no trimestre, 2 colaboradores e capacidade estimada de 58.169,6 min-pessoa. Inox Polido inclui provisoriamente 2,96 lançados como un na O.S. 7392. O.S. 7033 e 7386 não têm chapa de latão na composição; não foi estimada área. Os rateios entre processos ficam pendentes até informar um tempo inicial.&lt;/p&gt;&lt;/section&gt;&#x27;,
            &#x27;&lt;section&gt;&lt;h3&gt;Projetos — rateio igual entre três processos&lt;/h3&gt;&lt;p&gt;O.S. faturadas de setembro a novembro de 2026: 497 O.S. em 12/12 páginas. O centro tem 2 colaboradores. Com jornada de 42 h/semana, pausas de 20 min e deslocamento de 7,2 min por pessoa/dia, a disponibilidade é 476,8 min por pessoa/dia. Em 61 dias úteis, a capacidade do centro é 58.169,6 min-pessoa. Cada processo recebe capacidade ÷ 3 = 19.389,8667 min-pessoa, equivalente a 2 × 1/3 = 0,6667 colaborador. O cálculo usa 1 ÷ 3, destinando toda a capacidade.&lt;/p&gt;&#x27; +
              &#x27;&lt;div class=&quot;table-responsive&quot;&gt;&lt;table class=&quot;table source-table&quot;&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Processo&lt;/th&gt;&lt;th&gt;Volume set/out/nov&lt;/th&gt;&lt;th&gt;Tempo set/out/nov&lt;/th&gt;&lt;th&gt;Tempo trimestral&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27; +
