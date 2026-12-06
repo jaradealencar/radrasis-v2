@@ -370,7 +370,7 @@
     #cpq-tempos-processos .expedition-table tfoot td { font-weight: 700; }
     #cpq-tempos-processos .employee-section { display: grid; gap: .85rem; }
     #cpq-tempos-processos .employee-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; }
-    #cpq-tempos-processos .employee-table { width: 100%; min-width: 74rem; }
+    #cpq-tempos-processos .employee-table { width: 100%; min-width: 100rem; }
     #cpq-tempos-processos .employee-table input,
     #cpq-tempos-processos .employee-table select { min-width: 7rem; }
     #cpq-tempos-processos .employee-editor-row[hidden] { display: none; }
@@ -486,20 +486,21 @@
       <div class="card viz-stat"><span class="text-muted">Pessoas cadastradas</span><strong class="viz-stat-value tabular-nums" data-employees-count>—</strong></div>
       <div class="card viz-stat"><span class="text-muted">CLT</span><strong class="viz-stat-value tabular-nums" data-employees-clt>—</strong></div>
       <div class="card viz-stat"><span class="text-muted">PJ</span><strong class="viz-stat-value tabular-nums" data-employees-pj>—</strong></div>
+      <div class="card viz-stat"><span class="text-muted">Vínculo a confirmar</span><strong class="viz-stat-value tabular-nums" data-employees-contract-pending>—</strong></div>
       <div class="card viz-stat"><span class="text-muted">Custo mensal dos ativos</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">Pendente</strong></div>
       <div class="card viz-stat"><span class="text-muted">Passivos informados</span><strong class="viz-stat-value tabular-nums" data-employees-liabilities aria-live="polite">Pendente</strong></div>
     </div>
-    <div class="employee-callout text-small">Todos começam no pool <strong>Administrativo — não rateado</strong>. Essa parcela permanece fora dos processos até você distribuí-la. Para reutilizar um número, inative primeiro o cadastro antigo e crie outro; cada registro conserva sua própria identidade e dados.</div>
+    <div class="employee-callout text-small">A parcela não distribuída de cada pessoa permanece no pool <strong>Administrativo — não rateado</strong>. Para reutilizar um número, inative primeiro o cadastro antigo e crie outro; cada registro conserva sua própria identidade e dados.</div>
     <div class="section-actions">
       <button type="button" class="btn" data-action="add-employee">Adicionar colaborador</button>
     </div>
     <div class="table-responsive">
       <table class="table employee-table">
-        <thead><tr><th scope="col">Nº</th><th scope="col">Colaborador</th><th scope="col">Vínculo</th><th scope="col">Situação</th><th scope="col">Remuneração mensal (R$)</th><th scope="col">Custo efetivo/mês (R$)</th><th scope="col">Rateio atual</th><th scope="col">Cadastro</th></tr></thead>
+        <thead><tr><th scope="col">Nº</th><th scope="col">Colaborador</th><th scope="col">Vínculo</th><th scope="col">Situação</th><th scope="col">Salário na folha (R$)</th><th scope="col">Complemento fora da folha/nota (R$)</th><th scope="col">Ajuda de custo (R$/mês)</th><th scope="col">Custo efetivo/mês (R$)</th><th scope="col">Rateio atual</th><th scope="col">Cadastro</th></tr></thead>
         <tbody data-employee-rows></tbody>
       </table>
     </div>
-    <p class="text-small employee-callout">Premissas gerenciais: 13º provisionado como remuneração ÷ 12; férias com 1/3 provisionadas como remuneração × 4/3 ÷ 12; FGTS inicia em 8% e é editável. Informe os encargos patronais e reservas conforme a folha e o enquadramento da empresa. Passivo já acumulado usa os avos informados mais o valor manual; é uma estimativa para controle, não cálculo de rescisão ou parecer trabalhista. <a href="https://www.planalto.gov.br/ccivil_03/leis/l4090.htm" target="_blank" rel="noreferrer">Lei do 13º</a> · <a href="https://www4.planalto.gov.br/legislacao/legis-federal/constituicao" target="_blank" rel="noreferrer">Constituição, art. 7º</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/l8036compilada.htm" target="_blank" rel="noreferrer">Lei do FGTS</a>.</p>
+    <p class="text-small employee-callout">Premissas gerenciais: 13º provisionado como remuneração ÷ 12; férias com 1/3 provisionadas como remuneração × 4/3 ÷ 12; FGTS inicia em 8% e é editável. O complemento pago habitualmente como salário entra na base estimada das verbas CLT e deve ser refletido corretamente na folha. A ajuda de custo de R$ 160 entra no custo interno, mas fica fora dessa base; o tratamento depende da finalidade e da forma real do pagamento. Informe encargos patronais e reservas conforme a folha e o enquadramento da empresa. Passivo já acumulado usa os avos informados mais o valor manual; é uma estimativa para controle, não cálculo de rescisão ou parecer trabalhista. <a href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452compilado.htm" target="_blank" rel="noreferrer">CLT, art. 457</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/l4090.htm" target="_blank" rel="noreferrer">Lei do 13º</a> · <a href="https://www4.planalto.gov.br/legislacao/legis-federal/constituicao" target="_blank" rel="noreferrer">Constituição, art. 7º</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/l8036compilada.htm" target="_blank" rel="noreferrer">Lei do FGTS</a>.</p>
   </section>
 
   <section aria-labelledby="cpq-centers-title">
@@ -634,7 +635,8 @@
           { name: "Luka Guilherme Marcelino Cristaldo Rios", type: "PJ" },
           { name: "Wendreon Maycon Figueira de Barros", type: "PJ" },
           { name: "Lua Denys Azuaga do Amaral", type: "PJ" },
-          { name: "João Gabriel de Lima", type: "PJ" }
+          { name: "João Gabriel de Lima", type: "PJ" },
+          { name: "Daniel Jara de Alencar", type: "Não informado", status: "Ativo", assignments: [{ target: JSON.stringify(["ADM Geral", "Custos administrativos"]), share: "100" }] }
         ];
         return roster.map(function (person, index) {
           var slot = String(index + 1);
@@ -645,6 +647,8 @@
             contractType: person.type,
             status: person.status || "Ativo",
             monthlyRemuneration: "",
+            monthlyOffBookPay: "",
+            monthlyCostAllowance: "160",
             monthlyBenefits: "",
             monthlyEmployerCharges: "",
             fgtsRate: person.type === "CLT" ? "8" : "",
@@ -653,7 +657,7 @@
             thirteenthAccruedMonths: "",
             vacationAccruedMonths: "",
             otherLiability: "",
-            assignments: []
+            assignments: person.assignments || [{ target: JSON.stringify(["ADM Geral", "Custos administrativos"]), share: "100" }]
           };
         });
       }
@@ -689,6 +693,7 @@
             ]
           },
           employees: defaultEmployeeRoster(),
+          employeeAdminAllocationInitialized: true,
           centers: [{
             name: "Montagem de Letreiros",
             employees: "2",
@@ -1777,15 +1782,18 @@
           ? saved.employees.map(function (employee, index) {
               var employeeId = textValue(employee.id, "legacy-employee-" + (index + 1));
               var defaultEmployee = initial.employees.find(function (candidate) { return candidate.id === employeeId; });
-              var contractType = employee.contractType === "PJ" ? "PJ" : "CLT";
-              var assignments = Array.isArray(employee.assignments)
-                ? employee.assignments.map(function (assignment) {
+              var contractType = ["CLT", "PJ", "Não informado"].indexOf(employee.contractType) >= 0 ? employee.contractType : "CLT";
+              var savedAssignments = Array.isArray(employee.assignments) ? employee.assignments : [];
+              var assignments = savedAssignments.length
+                ? savedAssignments.map(function (assignment) {
                     return {
                       target: textValue(assignment.target, ""),
                       share: textValue(assignment.share, "0")
                     };
                   })
-                : [];
+                : saved.employeeAdminAllocationInitialized !== true && defaultEmployee ? defaultEmployee.assignments.map(function (assignment) {
+                    return { target: assignment.target, share: assignment.share };
+                  }) : [];
               return {
                 id: employeeId,
                 number: textValue(employee.number, defaultEmployee ? defaultEmployee.number : String(index + 1)),
@@ -1793,6 +1801,8 @@
                 contractType: contractType,
                 status: ["Ativo", "A confirmar", "Inativo"].indexOf(employee.status) >= 0 ? employee.status : "Ativo",
                 monthlyRemuneration: textValue(employee.monthlyRemuneration, ""),
+                monthlyOffBookPay: textValue(employee.monthlyOffBookPay, ""),
+                monthlyCostAllowance: textValue(employee.monthlyCostAllowance, defaultEmployee ? defaultEmployee.monthlyCostAllowance : "160"),
                 monthlyBenefits: textValue(employee.monthlyBenefits, ""),
                 monthlyEmployerCharges: textValue(employee.monthlyEmployerCharges, ""),
                 fgtsRate: textValue(employee.fgtsRate, defaultEmployee ? defaultEmployee.fgtsRate : contractType === "CLT" ? "8" : ""),
@@ -1842,6 +1852,7 @@
           otherLossMinutes: textValue(saved.otherLossMinutes, ""),
           months: months,
           employees: employees,
+          employeeAdminAllocationInitialized: true,
           expedition: {
             employees: textValue(savedExpedition.employees, initial.expedition.employees),
             dedication: textValue(savedExpedition.dedication, initial.expedition.dedication),
@@ -1997,27 +2008,33 @@
 
       function employeeMonthlyCostInfo(employee) {
         var pay = numberValue(employee.monthlyRemuneration);
+        var offBookPay = numberValue(employee.monthlyOffBookPay);
+        var costAllowance = numberValue(employee.monthlyCostAllowance);
         var benefits = numberValue(employee.monthlyBenefits);
         var reserve = numberValue(employee.monthlyRiskReserve);
         if (employee.status !== "Ativo") return { complete: false, monthlyCost: NaN, components: null, reason: "Cadastro não ativo" };
-        if (![pay, benefits, reserve].every(function (value) { return Number.isFinite(value) && value >= 0; })) {
-          return { complete: false, monthlyCost: NaN, components: null, reason: "Informe remuneração, benefícios e reserva (use 0 quando não houver)." };
+        if (![pay, offBookPay, costAllowance, benefits, reserve].every(function (value) { return Number.isFinite(value) && value >= 0; })) {
+          return { complete: false, monthlyCost: NaN, components: null, reason: "Informe salário da folha, complemento, ajuda de custo, benefícios e reserva (use 0 quando não houver)." };
         }
+        var wageBase = pay + offBookPay;
         if (employee.contractType === "CLT") {
           var employerCharges = numberValue(employee.monthlyEmployerCharges);
           var fgtsRate = numberValue(employee.fgtsRate);
           if (!Number.isFinite(employerCharges) || employerCharges < 0 || !Number.isFinite(fgtsRate) || fgtsRate < 0) {
             return { complete: false, monthlyCost: NaN, components: null, reason: "Informe encargos patronais e alíquota de FGTS." };
           }
-          var thirteenth = pay / 12;
-          var vacation = pay * 4 / 3 / 12;
-          var fgtsBase = pay + thirteenth + vacation;
+          var thirteenth = wageBase / 12;
+          var vacation = wageBase * 4 / 3 / 12;
+          var fgtsBase = wageBase + thirteenth + vacation;
           var fgts = fgtsBase * fgtsRate / 100;
           return {
             complete: true,
-            monthlyCost: pay + thirteenth + vacation + benefits + employerCharges + fgts + reserve,
-            components: { pay: pay, thirteenth: thirteenth, vacation: vacation, benefits: benefits, employerCharges: employerCharges, fgtsBase: fgtsBase, fgts: fgts, reserve: reserve }
+            monthlyCost: wageBase + thirteenth + vacation + costAllowance + benefits + employerCharges + fgts + reserve,
+            components: { pay: pay, offBookPay: offBookPay, wageBase: wageBase, thirteenth: thirteenth, vacation: vacation, costAllowance: costAllowance, benefits: benefits, employerCharges: employerCharges, fgtsBase: fgtsBase, fgts: fgts, reserve: reserve }
           };
+        }
+        if (employee.contractType !== "PJ") {
+          return { complete: false, monthlyCost: NaN, components: null, reason: "Confirme o vínculo para definir a base de cálculo." };
         }
         var companyCosts = numberValue(employee.monthlyCompanyCosts);
         if (!Number.isFinite(companyCosts) || companyCosts < 0) {
@@ -2025,15 +2042,15 @@
         }
         return {
           complete: true,
-          monthlyCost: pay + benefits + companyCosts + reserve,
-          components: { pay: pay, benefits: benefits, companyCosts: companyCosts, reserve: reserve }
+          monthlyCost: pay + offBookPay + costAllowance + benefits + companyCosts + reserve,
+          components: { pay: pay, offBookPay: offBookPay, costAllowance: costAllowance, benefits: benefits, companyCosts: companyCosts, reserve: reserve }
         };
       }
 
       function employeeLiabilityInfo(employee) {
         var otherLiability = numberValue(employee.otherLiability);
         if (employee.contractType === "CLT") {
-          var pay = numberValue(employee.monthlyRemuneration);
+          var pay = numberValue(employee.monthlyRemuneration) + numberValue(employee.monthlyOffBookPay);
           var thirteenthMonths = numberValue(employee.thirteenthAccruedMonths);
           var vacationMonths = numberValue(employee.vacationAccruedMonths);
           if (!Number.isFinite(pay) || pay < 0 || !Number.isFinite(thirteenthMonths) || thirteenthMonths < 0 || thirteenthMonths > 12 ||
@@ -2044,6 +2061,7 @@
           var vacation = pay * vacationMonths / 12 * 4 / 3;
           return { complete: true, total: thirteenth + vacation + otherLiability, thirteenth: thirteenth, vacation: vacation, other: otherLiability };
         }
+        if (employee.contractType !== "PJ") return { complete: false, total: NaN, thirteenth: NaN, vacation: NaN, other: NaN };
         if (!Number.isFinite(otherLiability) || otherLiability < 0) return { complete: false, total: NaN, thirteenth: 0, vacation: 0, other: NaN };
         return { complete: true, total: otherLiability, thirteenth: 0, vacation: 0, other: otherLiability };
       }
@@ -2408,7 +2426,14 @@
         var options = ['<option value="">Selecione centro e processo</option>'];
         var knownTarget = false;
         state.centers.forEach(function (center) {
-          if (center.billingMode === "orderPercent") return;
+          if (center.billingMode === "orderPercent") {
+            if (center.name === "ADM Geral") {
+              var adminTarget = processAllocationTarget(center.name, "Custos administrativos");
+              if (adminTarget === target) knownTarget = true;
+              options.push('<option value="' + escapeHtml(adminTarget) + '"' + (adminTarget === target ? ' selected' : '') + '>ADM Geral · Custos administrativos</option>');
+            }
+            return;
+          }
           center.processes.forEach(function (process) {
             var value = processAllocationTarget(center.name, process.name);
             if (value === target) knownTarget = true;
@@ -2508,7 +2533,7 @@
 
       function renderEmployeeRow(employee, employeeIndex) {
         var cost = employeeMonthlyCostInfo(employee);
-        var typeOptions = ["CLT", "PJ"].map(function (type) {
+        var typeOptions = ["CLT", "PJ", "Não informado"].map(function (type) {
           return '<option value="' + type + '"' + (employee.contractType === type ? ' selected' : '') + '>' + type + '</option>';
         }).join("");
         var statusOptions = ["Ativo", "A confirmar", "Inativo"].map(function (status) {
@@ -2523,12 +2548,14 @@
           '<td><input class="form-control" type="text" data-employee-field="name" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.name) + '" aria-label="Nome do colaborador"></td>' +
           '<td><select class="form-control" data-employee-field="contractType" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Vínculo de ' + escapeHtml(employee.name) + '">' + typeOptions + '</select></td>' +
           '<td><select class="form-control" data-employee-field="status" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Situação de ' + escapeHtml(employee.name) + '">' + statusOptions + '</select></td>' +
-          '<td><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyRemuneration" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyRemuneration) + '" placeholder="Informe" aria-label="Remuneração mensal de ' + escapeHtml(employee.name) + '"></td>' +
+          '<td><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyRemuneration" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyRemuneration) + '" placeholder="Informe" aria-label="Salário mensal na folha de ' + escapeHtml(employee.name) + '"></td>' +
+          '<td><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyOffBookPay" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyOffBookPay) + '" placeholder="0,00" aria-label="Complemento mensal fora da folha ou nota de ' + escapeHtml(employee.name) + '"></td>' +
+          '<td><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyCostAllowance" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyCostAllowance) + '" aria-label="Ajuda de custo mensal de ' + escapeHtml(employee.name) + '"></td>' +
           '<td><strong data-employee-cost-summary>' + costLabel + '</strong></td>' +
           '<td class="employee-allocation-summary" data-employee-allocation-summary>' + escapeHtml(employeeAllocationSummary(employee)) + '</td>' +
           '<td><button type="button" class="btn btn-ghost" data-action="toggle-employee-editor" data-employee-id="' + escapeHtml(employee.id) + '" aria-expanded="false">Editar e ratear</button></td>' +
         '</tr>' +
-        '<tr class="employee-editor-row" data-employee-editor-row data-employee-id="' + escapeHtml(employee.id) + '" hidden><td colspan="8" class="employee-editor-cell"><div class="employee-editor">' +
+        '<tr class="employee-editor-row" data-employee-editor-row data-employee-id="' + escapeHtml(employee.id) + '" hidden><td colspan="10" class="employee-editor-cell"><div class="employee-editor">' +
           '<h3>Remuneração, encargos e passivos — nº ' + escapeHtml(employee.number) + ' · ' + escapeHtml(employee.name || "Novo colaborador") + '</h3>' +
           '<div class="employee-editor-grid">' +
             '<label class="form-label">Benefícios e custos mensais adicionais (R$)<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyBenefits" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyBenefits) + '" placeholder="Use 0 se não houver"></label>' +
@@ -2556,12 +2583,14 @@
         if (!cost || !cost.complete) return "Pendente";
         var parts = cost.components;
         if (parts.thirteenth != null) {
-          return "Salário " + formatCurrency(parts.pay) + " + 13º " + formatCurrency(parts.thirteenth) + " + férias com 1/3 " + formatCurrency(parts.vacation) +
-            " + benefícios " + formatCurrency(parts.benefits) + " + encargos " + formatCurrency(parts.employerCharges) +
+          return "Salário na folha " + formatCurrency(parts.pay) + " + complemento fora da folha " + formatCurrency(parts.offBookPay) +
+            " + 13º " + formatCurrency(parts.thirteenth) + " + férias com 1/3 " + formatCurrency(parts.vacation) +
+            " + ajuda de custo " + formatCurrency(parts.costAllowance) + " + benefícios " + formatCurrency(parts.benefits) + " + encargos " + formatCurrency(parts.employerCharges) +
             " + FGTS " + formatCurrency(parts.fgts) + " + provisão interna " + formatCurrency(parts.reserve) +
             ". Base estimada de FGTS: " + formatCurrency(parts.fgtsBase) + ".";
         }
-        return "Remuneração/nota " + formatCurrency(parts.pay) + " + benefícios " + formatCurrency(parts.benefits) + " + custos contratuais " +
+        return "Remuneração/nota " + formatCurrency(parts.pay) + " + complemento fora da nota " + formatCurrency(parts.offBookPay) +
+          " + ajuda de custo " + formatCurrency(parts.costAllowance) + " + benefícios " + formatCurrency(parts.benefits) + " + custos contratuais " +
           formatCurrency(parts.companyCosts) + " + provisão interna " + formatCurrency(parts.reserve) + ".";
       }
 
@@ -2614,6 +2643,11 @@
 
       function renderOrderPercentCenter(center, centerIndex) {
         var toneClass = centerToneClass(center.name);
+        var adminWorkforceHtml = center.name === "ADM Geral"
+          ? '<div class="center-summary"><div class="card viz-stat"><span class="text-muted">Custo mensal da equipe alocada</span><strong class="viz-stat-value tabular-nums" data-admin-monthly-labor>Pendente</strong></div></div>' +
+            '<p class="text-small text-muted">A equipe fica registrada no centro para controle interno. Essa folha não altera automaticamente o percentual cobrado nos pedidos.</p>' +
+            renderProcessEmployeeManager(center.name, "Custos administrativos")
+          : '';
         var removeButton = state.centers.length > 1 && centerIndex > 0
           ? '<button type="button" class="btn btn-ghost" data-action="remove-center" data-center-index="' + centerIndex + '">Remover centro</button>'
           : '';
@@ -2641,6 +2675,7 @@
             '<div class="card viz-stat"><span class="text-muted">Cobrança estimada por pedido</span><strong class="viz-stat-value tabular-nums" data-order-percent-charge>Pendente</strong></div>' +
           '</div>' +
           '<p class="text-small text-muted" data-order-percent-formula aria-live="polite">Informe o percentual e o valor do pedido para calcular a cobrança.</p>' +
+          adminWorkforceHtml +
           '</div>' +
         '</details>';
       }
@@ -3081,6 +3116,7 @@
         root.querySelector("[data-employees-count]").textContent = formatNumber(state.employees.length, 0);
         root.querySelector("[data-employees-clt]").textContent = formatNumber(cltCount, 0);
         root.querySelector("[data-employees-pj]").textContent = formatNumber(pjCount, 0);
+        root.querySelector("[data-employees-contract-pending]").textContent = formatNumber(state.employees.filter(function (employee) { return employee.contractType === "Não informado"; }).length, 0);
         var totalCost = 0;
         var costComplete = true;
         var totalLiabilities = 0;
@@ -3187,6 +3223,19 @@
             var percentBase = centerNode.querySelector("[data-order-percent-base]");
             var percentCharge = centerNode.querySelector("[data-order-percent-charge]");
             var percentFormula = centerNode.querySelector("[data-order-percent-formula]");
+            if (center.name === "ADM Geral") {
+              var adminLaborNode = centerNode.querySelector("[data-admin-monthly-labor]");
+              var adminLabor = employeeCenterCost(center.name);
+              if (adminLaborNode) adminLaborNode.textContent = !hasEmployeeRoster()
+                ? "Cadastre os colaboradores"
+                : !adminLabor.hasAssignments
+                  ? "Nenhum colaborador selecionado"
+                  : !adminLabor.allocationValid
+                    ? "Corrija o rateio"
+                    : adminLabor.costComplete
+                      ? formatCurrency(adminLabor.monthlyCost)
+                      : "Pendente — confirme vínculo e remuneração";
+            }
             var centerCardName = centerNode.querySelector("[data-center-card-name]");
             var centerCardMeta = centerNode.querySelector("[data-center-card-meta]");
             var centerCardCost = centerNode.querySelector("[data-center-card-cost]");
@@ -3651,6 +3700,8 @@
             contractType: "CLT",
             status: "Ativo",
             monthlyRemuneration: "",
+            monthlyOffBookPay: "",
+            monthlyCostAllowance: "160",
             monthlyBenefits: "",
             monthlyEmployerCharges: "",
             fgtsRate: "8",
