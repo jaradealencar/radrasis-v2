@@ -2189,7 +2189,8 @@
         var candidates = (Array.isArray(slot.employeeIds) ? slot.employeeIds : []).map(function (employeeId) {
           return state.employees.find(function (employee) { return employee.id === employeeId; });
         }).filter(function (employee) { return employee && employee.status !== "Inativo"; });
-        var costs = candidates.map(function (employee) {
+        var activeCandidates = candidates.filter(function (employee) { return employee.status === "Ativo"; });
+        var costs = activeCandidates.map(function (employee) {
           return { employee: employee, cost: employeeMonthlyCostInfo(employee) };
         });
         var completeCosts = costs.filter(function (entry) { return entry.cost.complete; });
@@ -2198,9 +2199,10 @@
         }, null);
         return {
           candidates: candidates,
+          activeCandidates: activeCandidates,
           maximum: maximum,
-          complete: candidates.length > 0 && completeCosts.length === candidates.length,
-          monthlyCost: candidates.length > 0 && completeCosts.length === candidates.length && maximum
+          complete: candidates.length > 0 && activeCandidates.length === candidates.length && completeCosts.length === candidates.length,
+          monthlyCost: candidates.length > 0 && activeCandidates.length === candidates.length && completeCosts.length === candidates.length && maximum
             ? maximum.cost.monthlyCost
             : NaN
         };
@@ -2362,6 +2364,26 @@
             if (target) totalFte += share / 100;
           });
         });
+        workforceSlotContexts().forEach(function (context) {
+          if ((target && context.target !== target) || (!target && context.centerName !== centerName)) return;
+          context.slots.forEach(function (slot) {
+            var share = numberValue(slot.share);
+            var slotCost = workforceSlotCostInfo(slot);
+            var candidates = slotCost.activeCandidates;
+            if (!candidates.length || !Number.isFinite(share) || share <= 0) return;
+            hasAssignments = true;
+            if (share > 100) allocationValid = false;
+            var slotMaximumCost = slotCost.monthlyCost;
+            var slotRepresentative = slotCost.maximum ? slotCost.maximum.employee : candidates[0];
+            candidates.forEach(function (employee) {
+              if (!employeeAllocationState(employee).valid) allocationValid = false;
+            });
+            if (!slotCost.complete) costComplete = false;
+            else totalMonthlyCost += slotMaximumCost * share / 100;
+            assigned.push({ employee: slotRepresentative, share: share, equivalent: true, alternatives: candidates, slotId: slot.id });
+            if (target) totalFte += share / 100;
+          });
+        });
         return {
           assigned: assigned,
           hasAssignments: hasAssignments,
@@ -2383,12 +2405,27 @@
               (employee.status === "A confirmar" ? " (a confirmar)" : ""));
           });
         });
-        return names.length ? names.join("; ") : "Nenhum colaborador alocado. Faça o rateio no painel de colaboradores.";
+        var context = workforceSlotContext(target);
+        if (context) context.slots.forEach(function (slot) {
+          var slotCost = workforceSlotCostInfo(slot);
+          var slotCandidates = (Array.isArray(slot.employeeIds) ? slot.employeeIds : []).map(function (employeeId) {
+            return state.employees.find(function (employee) { return employee.id === employeeId; });
+          }).filter(function (employee) { return employee && employee.status !== "Inativo"; });
+          if (!slotCandidates.length) return;
+          var alternatives = slotCandidates.map(function (employee) {
+            return employee.name + " · nº " + employee.number + (employee.status === "A confirmar" ? " (a confirmar)" : "");
+          });
+          var maximum = slotCost.complete && slotCost.maximum
+            ? "maior custo: " + slotCost.maximum.employee.name + " (" + formatCurrency(slotCost.maximum.cost.monthlyCost) + "/mês)"
+            : "custo pendente";
+          names.push(slot.name + ": " + alternatives.join(" ou ") + " · " + formatNumber(numberValue(slot.share), 1) + "% · " + maximum);
+        });
+        return names.length ? names.join("; ") : "Nenhuma equipe configurada para este processo.";
       }
 
       function employeeAllocationSummary(employee) {
         var allocation = employeeAllocationState(employee);
-        if (!allocation.valid) return "Rateio inválido; confira número e percentuais";
+        var warning = allocation.valid ? "" : "Rateio inválido; confira número e percentuais. ";
         var parts = [];
         (Array.isArray(employee.assignments) ? employee.assignments : []).forEach(function (assignment) {
           var target = parseProcessAllocationTarget(assignment.target);
@@ -2396,8 +2433,13 @@
           if (!target || !Number.isFinite(share) || share <= 0) return;
           parts.push(target.center + " · " + target.process + " " + formatNumber(share, 1) + "%");
         });
+        employeeWorkforceSlotAssignments(employee.id).forEach(function (assignment) {
+          var share = numberValue(assignment.share);
+          if (!Number.isFinite(share) || share <= 0) return;
+          parts.push(assignment.centerName + " · " + assignment.processName + " · " + assignment.slotName + " (alternativa) " + formatNumber(share, 1) + "%");
+        });
         if (allocation.unallocated > 0.000001) parts.push("Administrativo — não rateado " + formatNumber(allocation.unallocated, 1) + "%");
-        return parts.length ? parts.join("; ") : "Administrativo — não rateado 100%";
+        return warning + (parts.length ? parts.join("; ") : "Administrativo — não rateado 100%");
       }
 
       function employeeProcessCost(centerName, processName) {
@@ -2899,18 +2941,80 @@
         return rows.length ? rows.join("") : '<tr><td colspan="3" class="text-muted">Nenhum colaborador vinculado a este processo.</td></tr>';
       }
 
+      function renderWorkforceSlotOptions(slot, selectedId) {
+        var existingIds = Array.isArray(slot.employeeIds) ? slot.employeeIds : [];
+        var eligible = state.employees.filter(function (employee) {
+          return employee.status === "Ativo" && existingIds.indexOf(employee.id) < 0;
+        });
+        return '<option value="">' + (eligible.length ? 'Selecione uma alternativa' : 'Todas as pessoas ativas já estão neste posto') + '</option>' +
+          eligible.map(function (employee) {
+            var status = employee.status === "A confirmar" ? " · A confirmar" : "";
+            return '<option value="' + escapeHtml(employee.id) + '"' + (employee.id === selectedId ? ' selected' : '') + '>' +
+              escapeHtml(employee.name + " · nº " + employee.number + status) + '</option>';
+          }).join("");
+      }
+
+      function renderWorkforceSlotRows(slot) {
+        var slotCost = workforceSlotCostInfo(slot);
+        var rows = (Array.isArray(slot.employeeIds) ? slot.employeeIds : []).map(function (employeeId) {
+          var employee = state.employees.find(function (candidate) { return candidate.id === employeeId; });
+          if (!employee) return "";
+          var cost = employeeMonthlyCostInfo(employee);
+          var isMaximum = slotCost.complete && slotCost.maximum && slotCost.maximum.employee.id === employee.id;
+          return '<tr data-workforce-slot-candidate data-employee-id="' + escapeHtml(employee.id) + '">' +
+            '<td><span data-workforce-candidate-name>' + escapeHtml(employee.name + " · nº " + employee.number) + '</span>' +
+              '<span class="text-muted" data-workforce-candidate-status>' + (employee.status === "Inativo" ? ' (inativo)' : employee.status === "A confirmar" ? ' (a confirmar)' : '') + '</span></td>' +
+            '<td data-workforce-candidate-cost>' + (cost.complete ? formatCurrency(cost.monthlyCost) : 'Pendente') + '</td>' +
+            '<td><span class="text-small" data-workforce-candidate-maximum>' + (isMaximum ? 'Maior custo aplicado' : '') + '</span></td>' +
+            '<td><button type="button" class="btn btn-ghost" data-action="remove-workforce-slot-candidate" data-workforce-slot-id="' + escapeHtml(slot.id) + '" data-employee-id="' + escapeHtml(employee.id) + '">Remover</button></td>' +
+            '</tr>';
+        }).filter(Boolean);
+        return rows.length ? rows.join("") : '<tr><td colspan="4" class="text-muted">Adicione as pessoas que podem ocupar esta vaga.</td></tr>';
+      }
+
+      function workforceSlotCostText(slot) {
+        var slotCost = workforceSlotCostInfo(slot);
+        if (!slotCost.candidates.length) return "Adicione pelo menos uma alternativa para calcular a vaga.";
+        var share = numberValue(slot.share);
+        if (!Number.isFinite(share) || share < 0 || share > 100) return "Informe uma dedicação entre 0% e 100%.";
+        if (!slotCost.complete || !slotCost.maximum) return "Custo pendente — confirme vínculo e remuneração de todas as alternativas.";
+        return "Custo do posto = maior custo da lista: " + slotCost.maximum.employee.name + " (" + formatCurrency(slotCost.monthlyCost) + "/mês) × " + formatNumber(share, 1) + "% = " + formatCurrency(slotCost.monthlyCost * share / 100) + "/mês.";
+      }
+
+      function renderWorkforceSlots(target) {
+        var context = workforceSlotContext(target);
+        var slots = context ? context.slots : [];
+        if (!slots.length) return '<p class="text-small text-muted">Nenhum posto equivalente configurado para este processo.</p>';
+        return slots.map(function (slot, slotIndex) {
+          return '<section class="process-workforce-slot" data-workforce-slot data-workforce-slot-id="' + escapeHtml(slot.id) + '">' +
+            '<div class="process-workforce-slot-heading"><div><strong>' + escapeHtml(slot.name || ("Posto " + (slotIndex + 1))) + '</strong><p class="text-small text-muted">As alternativas desta vaga não são somadas; o cálculo usa o maior custo.</p></div>' +
+              '<button type="button" class="btn btn-ghost" data-action="remove-workforce-slot" data-process-target="' + escapeHtml(target) + '" data-workforce-slot-id="' + escapeHtml(slot.id) + '">Remover posto</button></div>' +
+            '<div class="process-employee-controls"><label class="form-label process-workforce-slot-share">Dedicação deste posto no processo (%)<input class="form-control" type="number" min="0" max="100" step="0.1" inputmode="decimal" data-workforce-slot-field="share" data-process-target="' + escapeHtml(target) + '" data-workforce-slot-id="' + escapeHtml(slot.id) + '" value="' + escapeHtml(slot.share) + '"></label>' +
+              '<p class="text-small process-workforce-slot-cost" data-workforce-slot-cost>' + escapeHtml(workforceSlotCostText(slot)) + '</p></div>' +
+            '<div class="process-employee-controls"><label class="form-label">Adicionar pessoa alternativa<select class="form-control" data-workforce-slot-picker data-workforce-slot-id="' + escapeHtml(slot.id) + '">' + renderWorkforceSlotOptions(slot, "") + '</select></label>' +
+              '<button type="button" class="btn" data-action="add-workforce-slot-candidate" data-process-target="' + escapeHtml(target) + '" data-workforce-slot-id="' + escapeHtml(slot.id) + '">Adicionar alternativa</button></div>' +
+            '<div class="table-responsive"><table class="table process-workforce-slot-table"><thead><tr><th scope="col">Pessoa elegível</th><th scope="col">Custo efetivo mensal</th><th scope="col">Base do posto</th><th scope="col">Ação</th></tr></thead><tbody data-workforce-slot-candidates>' + renderWorkforceSlotRows(slot) + '</tbody></table></div>' +
+          '</section>';
+        }).join("");
+      }
+
       function renderProcessEmployeeManager(centerName, processName) {
         var target = processAllocationTarget(centerName, processName);
         var participants = employeeProcessParticipants(centerName, processName);
         return '<div class="process-employee-panel" data-process-employee-manager data-process-target="' + escapeHtml(target) + '">' +
-          '<p class="text-small employee-process-list" data-process-participants>Colaboradores alocados: ' + escapeHtml(participants) + ' · <a href="#cpq-employees-section">Editar custos no painel de colaboradores</a></p>' +
-          '<details class="process-employee-editor"><summary>Escolher colaboradores deste processo</summary>' +
-            '<div class="process-employee-controls">' +
-              '<label class="form-label">Adicionar colaborador<select class="form-control" data-process-employee-picker data-process-target="' + escapeHtml(target) + '">' + renderProcessEmployeeOptions(target, "") + '</select></label>' +
-              '<button type="button" class="btn" data-action="add-process-employee" data-process-target="' + escapeHtml(target) + '">Adicionar</button>' +
-            '</div>' +
-            '<p class="text-small text-muted process-employee-feedback" data-process-employee-feedback role="status">Informe o percentual alocado a esta equipe/processo. A soma das alocações da pessoa entre todos os centros deve ser de até 100%; reduza a parcela em outro centro ao transferi-la. O restante fica não rateado.</p>' +
-            '<div class="table-responsive"><table class="table process-employee-table"><thead><tr><th scope="col">Colaborador</th><th scope="col">Percentual alocado</th><th scope="col">Ação</th></tr></thead><tbody data-process-employee-rows data-process-target="' + escapeHtml(target) + '">' + renderProcessEmployeeRows(target) + '</tbody></table></div>' +
+          '<p class="text-small employee-process-list" data-process-participants>Equipe configurada: ' + escapeHtml(participants) + ' · <a href="#cpq-employees-section">Editar custos no painel de colaboradores</a></p>' +
+          '<details class="process-employee-editor"><summary>Equipe e postos equivalentes deste processo</summary>' +
+            '<p class="text-small text-muted">Cada posto representa uma pessoa equivalente. Se o processo precisar de duas pessoas, crie dois postos. Dentro de cada posto, cadastre quem pode ocupá-lo; as alternativas não somam. O custo usa a pessoa de maior custo efetivo. A dedicação de cada alternativa entre este processo, outros processos e ADM deve totalizar no máximo 100%.</p>' +
+            '<div class="section-actions"><button type="button" class="btn" data-action="add-process-workforce-slot" data-process-target="' + escapeHtml(target) + '">Adicionar posto equivalente</button></div>' +
+            '<div class="process-workforce-slots" data-workforce-slot-container data-process-target="' + escapeHtml(target) + '">' + renderWorkforceSlots(target) + '</div>' +
+            '<details class="process-employee-editor"><summary>Vincular uma pessoa específica, sem alternativas</summary>' +
+              '<div class="process-employee-controls">' +
+                '<label class="form-label">Adicionar colaborador<select class="form-control" data-process-employee-picker data-process-target="' + escapeHtml(target) + '">' + renderProcessEmployeeOptions(target, "") + '</select></label>' +
+                '<button type="button" class="btn" data-action="add-process-employee" data-process-target="' + escapeHtml(target) + '">Adicionar pessoa específica</button>' +
+              '</div>' +
+              '<p class="text-small text-muted process-employee-feedback" data-process-employee-feedback role="status">Vínculos específicos são somados separadamente. Para alternativas, crie um posto equivalente.</p>' +
+              '<div class="table-responsive"><table class="table process-employee-table"><thead><tr><th scope="col">Colaborador</th><th scope="col">Percentual alocado</th><th scope="col">Ação</th></tr></thead><tbody data-process-employee-rows data-process-target="' + escapeHtml(target) + '">' + renderProcessEmployeeRows(target) + '</tbody></table></div>' +
+            '</details>' +
           '</details>' +
         '</div>';
       }
@@ -2920,13 +3024,15 @@
           if (manager.getAttribute("data-process-target") !== target) return;
           var parsed = parseProcessAllocationTarget(target);
           var participants = manager.querySelector("[data-process-participants]");
-          if (participants && parsed) participants.innerHTML = 'Colaboradores alocados: ' + escapeHtml(employeeProcessParticipants(parsed.center, parsed.process)) + ' · <a href="#cpq-employees-section">Editar custos no painel de colaboradores</a>';
+          if (participants && parsed) participants.innerHTML = 'Equipe configurada: ' + escapeHtml(employeeProcessParticipants(parsed.center, parsed.process)) + ' · <a href="#cpq-employees-section">Editar custos no painel de colaboradores</a>';
           var body = manager.querySelector("[data-process-employee-rows]");
           if (body) body.innerHTML = renderProcessEmployeeRows(target);
+          var slotContainer = manager.querySelector("[data-workforce-slot-container]");
+          if (slotContainer) slotContainer.innerHTML = renderWorkforceSlots(target);
           var picker = manager.querySelector("[data-process-employee-picker]");
           if (picker) picker.innerHTML = renderProcessEmployeeOptions(target, "");
           var feedback = manager.querySelector("[data-process-employee-feedback]");
-          if (feedback) feedback.textContent = "Informe o percentual alocado a esta equipe/processo. A soma das alocações da pessoa entre todos os centros deve ser de até 100%; reduza a parcela em outro centro ao transferi-la. O restante fica não rateado.";
+          if (feedback) feedback.textContent = "Vínculos específicos são somados separadamente. Para alternativas, configure um posto equivalente.";
         });
       }
 
@@ -2935,12 +3041,39 @@
           var target = manager.getAttribute("data-process-target");
           var parsed = parseProcessAllocationTarget(target);
           var participants = manager.querySelector("[data-process-participants]");
-          if (participants && parsed) participants.innerHTML = 'Colaboradores alocados: ' + escapeHtml(employeeProcessParticipants(parsed.center, parsed.process)) + ' · <a href="#cpq-employees-section">Editar custos no painel de colaboradores</a>';
+          if (participants && parsed) participants.innerHTML = 'Equipe configurada: ' + escapeHtml(employeeProcessParticipants(parsed.center, parsed.process)) + ' · <a href="#cpq-employees-section">Editar custos no painel de colaboradores</a>';
           var picker = manager.querySelector("[data-process-employee-picker]");
           if (picker) {
             var selectedId = picker.value;
             picker.innerHTML = renderProcessEmployeeOptions(target, selectedId);
           }
+          var context = workforceSlotContext(target);
+          manager.querySelectorAll("[data-workforce-slot]").forEach(function (slotNode) {
+            var slotId = slotNode.getAttribute("data-workforce-slot-id");
+            var slot = context && context.slots.find(function (candidate) { return candidate.id === slotId; });
+            if (!slot) return;
+            var costNode = slotNode.querySelector("[data-workforce-slot-cost]");
+            if (costNode) costNode.textContent = workforceSlotCostText(slot);
+            var slotPicker = slotNode.querySelector("[data-workforce-slot-picker]");
+            if (slotPicker) {
+              var selectedSlotEmployee = slotPicker.value;
+              slotPicker.innerHTML = renderWorkforceSlotOptions(slot, selectedSlotEmployee);
+            }
+            var slotCost = workforceSlotCostInfo(slot);
+            slotNode.querySelectorAll("[data-workforce-slot-candidate]").forEach(function (candidateNode) {
+              var candidate = state.employees.find(function (entry) { return entry.id === candidateNode.getAttribute("data-employee-id"); });
+              if (!candidate) return;
+              var candidateCost = employeeMonthlyCostInfo(candidate);
+              var candidateName = candidateNode.querySelector("[data-workforce-candidate-name]");
+              var candidateStatus = candidateNode.querySelector("[data-workforce-candidate-status]");
+              var candidateCostNode = candidateNode.querySelector("[data-workforce-candidate-cost]");
+              var candidateMaximum = candidateNode.querySelector("[data-workforce-candidate-maximum]");
+              if (candidateName) candidateName.textContent = candidate.name + " · nº " + candidate.number;
+              if (candidateStatus) candidateStatus.textContent = candidate.status === "Inativo" ? " (inativo)" : candidate.status === "A confirmar" ? " (a confirmar)" : "";
+              if (candidateCostNode) candidateCostNode.textContent = candidateCost.complete ? formatCurrency(candidateCost.monthlyCost) : "Pendente";
+              if (candidateMaximum) candidateMaximum.textContent = slotCost.complete && slotCost.maximum && slotCost.maximum.employee.id === candidate.id ? "Maior custo aplicado" : "";
+            });
+          });
           manager.querySelectorAll("[data-process-employee-row]").forEach(function (row) {
             var employee = state.employees.find(function (candidate) { return candidate.id === row.getAttribute("data-employee-id"); });
             var name = row.querySelector("[data-process-employee-name]");
@@ -2993,7 +3126,7 @@
             '<label class="form-label">Passivos contratuais acumulados (R$)<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="otherLiability" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.otherLiability) + '" placeholder="Use 0 se não houver"></label>' +
           '</div>' +
           '<div class="employee-cost-breakdown text-small"><strong>Custo mensal estimado: <span data-employee-cost-detail>' + (cost.complete ? formatCurrency(cost.monthlyCost) : escapeHtml(cost.reason || "Pendente")) + '</span></strong><span data-employee-liability-detail>Passivo atual: ' + (liability.complete ? formatCurrency(liability.total) : "informe avos e saldo manual") + '</span><span data-employee-formula-detail>' + (cost.complete ? escapeHtml(employeeCostFormula(cost)) : escapeHtml(cost.reason || "Complete a remuneração e as bases de custo.")) + '</span></div>' +
-          '<div><h3>Processos e centros de custo atribuídos</h3><p class="text-small text-muted">Distribua o tempo deste colaborador. A soma não pode superar 100%; o restante aparece como Administrativo — não rateado.</p></div>' +
+          '<div><h3>Processos e centros de custo atribuídos</h3><p class="text-small text-muted">Rateios individuais e dedicação em postos equivalentes entram na soma deste colaborador. As alternativas do mesmo posto não somam o custo entre si; configure os postos dentro do processo. A dedicação total não pode superar 100%.</p></div>' +
           '<div class="table-responsive"><table class="table employee-allocation-table"><thead><tr><th scope="col">Centro de custo e processo</th><th scope="col">Participação no tempo (%)</th><th scope="col">Ação</th></tr></thead><tbody>' + assignments.map(function (assignment, index) { return renderEmployeeAssignment(employee, assignment, index); }).join("") + '</tbody></table></div>' +
           '<button type="button" class="btn btn-ghost" data-action="add-employee-allocation" data-employee-id="' + escapeHtml(employee.id) + '">Adicionar processo ao rateio</button>' +
         '</div></td></tr>';
@@ -3842,7 +3975,7 @@
               ? Number.isFinite(processShare) ? formatNumber(processShare, 1) + "% da equipe do centro" : "Sem colaboradores alocados"
               : quantity > 0 ? formatNumber(process.share, 1) + "% da capacidade" : "Volume pendente";
             var participants = row.querySelector("[data-process-participants]");
-            if (participants) participants.innerHTML = 'Colaboradores alocados: ' + escapeHtml(employeeProcessParticipants(center.name, process.name)) + ' · <a href="#cpq-employees-section">Editar no painel de colaboradores</a>';
+            if (participants) participants.innerHTML = 'Equipe configurada: ' + escapeHtml(employeeProcessParticipants(center.name, process.name)) + ' · <a href="#cpq-employees-section">Editar no painel de colaboradores</a>';
             row.querySelector('[data-out="unit"]').textContent = process.driver || "unidade";
             row.querySelector('[data-out="minutes"]').textContent = Number.isFinite(minutes) ? formatNumber(minutes, 2) : "—";
             row.querySelector('[data-out="clock-minutes"]').textContent = Number.isFinite(clockMinutes) ? formatNumber(clockMinutes, 2) : "—";
@@ -4021,6 +4154,17 @@
 
       root.addEventListener("input", function (event) {
         var input = event.target;
+        if (input.matches('[data-workforce-slot-field="share"]')) {
+          var slotTarget = input.getAttribute("data-process-target");
+          var slotContext = workforceSlotContext(slotTarget);
+          var slotToUpdate = slotContext && slotContext.slots.find(function (slot) { return slot.id === input.getAttribute("data-workforce-slot-id"); });
+          if (slotToUpdate) {
+            slotToUpdate.share = input.value;
+            saveState();
+            updateOutputs();
+          }
+          return;
+        }
         if (input.matches('[data-process-employee-field="share"]')) {
           var processEmployee = state.employees.find(function (employee) { return employee.id === input.getAttribute("data-employee-id"); });
           var processAssignmentIndex = Number(input.getAttribute("data-employee-assignment-index"));
@@ -4166,6 +4310,63 @@
         var monthIndex = Number(button.getAttribute("data-month-index"));
         var processIndexToOpen = null;
 
+        if (action === "add-process-workforce-slot") {
+          var slotTargetToAdd = button.getAttribute("data-process-target");
+          var slotContextToAdd = workforceSlotContext(slotTargetToAdd);
+          if (!slotContextToAdd) return;
+          if (!Array.isArray(slotContextToAdd.owner.workforceSlots)) slotContextToAdd.owner.workforceSlots = [];
+          var slotNumber = slotContextToAdd.owner.workforceSlots.length + 1;
+          slotContextToAdd.owner.workforceSlots.push({
+            id: "workforce-slot-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
+            name: "Posto " + slotNumber,
+            share: "0",
+            employeeIds: []
+          });
+          saveState();
+          refreshProcessEmployeeManager(slotTargetToAdd);
+          updateOutputs();
+          return;
+        }
+
+        if (action === "add-workforce-slot-candidate") {
+          var candidateTarget = button.getAttribute("data-process-target");
+          var candidateContext = workforceSlotContext(candidateTarget);
+          var candidateSlot = candidateContext && candidateContext.slots.find(function (slot) { return slot.id === button.getAttribute("data-workforce-slot-id"); });
+          var candidatePicker = button.closest("[data-workforce-slot]") && button.closest("[data-workforce-slot]").querySelector("[data-workforce-slot-picker]");
+          var candidateId = candidatePicker && candidatePicker.value;
+          var candidateEmployee = state.employees.find(function (employee) { return employee.id === candidateId; });
+          if (!candidateSlot || !candidateEmployee || candidateEmployee.status === "Inativo" || candidateSlot.employeeIds.indexOf(candidateId) >= 0) return;
+          candidateSlot.employeeIds.push(candidateId);
+          saveState();
+          refreshProcessEmployeeManager(candidateTarget);
+          updateOutputs();
+          return;
+        }
+
+        if (action === "remove-workforce-slot-candidate") {
+          var candidateManager = button.closest("[data-process-employee-manager]");
+          var candidateManagerTarget = candidateManager && candidateManager.getAttribute("data-process-target");
+          var candidateRemoveContext = workforceSlotContext(candidateManagerTarget);
+          var candidateRemoveSlot = candidateRemoveContext && candidateRemoveContext.slots.find(function (slot) { return slot.id === button.getAttribute("data-workforce-slot-id"); });
+          if (!candidateRemoveSlot) return;
+          candidateRemoveSlot.employeeIds = candidateRemoveSlot.employeeIds.filter(function (employeeId) { return employeeId !== button.getAttribute("data-employee-id"); });
+          saveState();
+          refreshProcessEmployeeManager(candidateManagerTarget);
+          updateOutputs();
+          return;
+        }
+
+        if (action === "remove-workforce-slot") {
+          var removeSlotTarget = button.getAttribute("data-process-target");
+          var removeSlotContext = workforceSlotContext(removeSlotTarget);
+          if (!removeSlotContext) return;
+          removeSlotContext.owner.workforceSlots = removeSlotContext.slots.filter(function (slot) { return slot.id !== button.getAttribute("data-workforce-slot-id"); });
+          saveState();
+          refreshProcessEmployeeManager(removeSlotTarget);
+          updateOutputs();
+          return;
+        }
+
         if (action === "add-process-employee") {
           var target = button.getAttribute("data-process-target");
           var manager = button.closest("[data-process-employee-manager]");
@@ -4185,7 +4386,7 @@
           saveState();
           refreshProcessEmployeeManager(target);
           updateOutputs();
-          if (feedback) feedback.textContent = "Colaborador vinculado com 0%. Informe o percentual alocado para incluir sua parcela nos custos e, nos processos produtivos, na capacidade.";
+          if (feedback) feedback.textContent = "Pessoa específica vinculada com 0%. Informe a dedicação neste processo. Para usar alternativas, configure um posto equivalente.";
           return;
         }
 
@@ -4342,16 +4543,17 @@
             teamGroup: Array.isArray(center.workforceGroups) && center.workforceGroups.length
               ? center.workforceGroups[0].key
               : "",
-            simultaneousWorkers: "1"
+            simultaneousWorkers: "1",
+            workforceSlots: []
           });
           processIndexToOpen = newIndex;
         } else if (action === "remove-process" && state.centers[centerIndex] && state.centers[centerIndex].processes.length > 1) {
           var selectedCenter = state.centers[centerIndex];
           var removedProcess = selectedCenter.processes[processIndex];
-          var hasAssignedEmployees = removedProcess && state.employees.some(function (employee) {
+          var hasAssignedEmployees = removedProcess && (state.employees.some(function (employee) {
             return employee.assignments.some(function (assignment) { return assignment.target === processAllocationTarget(selectedCenter.name, removedProcess.name); });
-          });
-          if (hasAssignedEmployees && !window.confirm("Remover este processo? Os vínculos dos colaboradores serão retirados e as parcelas voltarão ao Administrativo — não rateado.")) return;
+          }) || (Array.isArray(removedProcess.workforceSlots) && removedProcess.workforceSlots.length > 0));
+          if (hasAssignedEmployees && !window.confirm("Remover este processo? Os vínculos e postos equivalentes dos colaboradores serão retirados e as parcelas voltarão ao Administrativo — não rateado.")) return;
           if (removedProcess) removeProcessAssignments(selectedCenter.name, removedProcess.name);
           selectedCenter.processes.splice(processIndex, 1);
           if (Array.isArray(selectedCenter.workforceGroups) && selectedCenter.workforceGroups.length) {
