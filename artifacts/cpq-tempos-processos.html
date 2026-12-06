@@ -347,7 +347,7 @@
 
       function defaultState() {
         return {
-          modelVersion: 10,
+          modelVersion: 11,
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
           breakMinutes: "20",
@@ -670,7 +670,7 @@
             teamHourlyRate: false,
             dedication: "100",
             monthlyCost: "",
-            allocationPending: false,
+            allocationPending: true,
             processes: [{
               name: "Projeto Executivo",
               description: defaultProcessDescription("Projeto Executivo"),
@@ -719,6 +719,18 @@
               lockedMinutes: null,
               simultaneousWorkers: "1",
               monthlySource: false
+            }, {
+              name: "Impressão 3D",
+              description: defaultProcessDescription("Impressão 3D"),
+              driver: "perímetro",
+              quantity: "",
+              monthlyVolumeDigits: 2,
+              share: 0,
+              locked: false,
+              lockedMinutes: null,
+              simultaneousWorkers: "1",
+              monthlySource: false,
+              allocationBlocker: true
             }]
           }]
         };
@@ -750,7 +762,7 @@
           "Vinco e Dobra de Perfil": "Vinco e dobra de perfis metálicos. Volume provisório de 10.970,35 metros lineares, incluindo 40 de perfis de alumínio. A equivalência em metros lineares de 853,60 do total depende de confirmação; o alumínio tem unidade genérica, apesar da composição por perímetro. Os 49 Perfil Flat sem material identificado também estão separados.",
           "Projeto Executivo": "Um projeto executivo por O.S. faturada, independentemente da quantidade de itens. Base do trimestre: 497 O.S. distintas — 185 em setembro, 161 em outubro e 151 em novembro. Tempo informado: 20 min-pessoa por projeto; total de 9.940 min-pessoa no período.",
           "Alimentação PCP": "Uma alimentação do PCP por O.S. faturada, usando a mesma base de 497 O.S. — 185 em setembro, 161 em outubro e 151 em novembro. Tempo informado: 20 min-pessoa por projeto; total de 9.940 min-pessoa no período.",
-          "Impressão de Gabarito Kraft": "Impressão de 125 gabaritos de papel Kraft no trimestre, com 771,446 m² de área vendida: 222,086 m² em setembro, 401,148 m² em outubro e 148,212 m² em novembro de 2026. Volume por mês de faturamento, não confirmação de produção no mesmo mês. A impressão compartilha a capacidade de Projetos com Projeto Executivo e Alimentação PCP.",
+          "Impressão de Gabarito Kraft": "Impressão de 125 gabaritos de papel Kraft no trimestre, com 771,446 m² de área vendida: 222,086 m² em setembro, 401,148 m² em outubro e 148,212 m² em novembro de 2026. Volume por mês de faturamento, não confirmação de produção no mesmo mês. A impressão compartilha a capacidade de Projetos com Projeto Executivo, Alimentação PCP e o novo processo Impressão 3D; o rateio do centro está pendente enquanto faltam os dados de perímetro da impressão 3D.",
           "Corte de Gabarito Eucadur — Laser CO₂": "Corte a laser CO₂ de 3 gabaritos MDF/Eucadur 3 mm, com 3,250 m² vendidos: 2,130 m² em setembro, 0 m² em outubro e 1,120 m² em novembro de 2026. Volume por mês de faturamento; não representa letras ou peças recortadas dentro do gabarito nem confirma produção no mesmo mês.",
           "Corte de Gabarito Papelão — Laser CO₂": "Corte a laser CO₂ de 69 gabaritos Papelão Onda B, com 112,4149 m² vendidos: 35,6042 m² em setembro, 35,6760 m² em outubro e 41,1347 m² em novembro de 2026. Volume por mês de faturamento; não representa letras ou peças recortadas dentro do gabarito nem confirma produção no mesmo mês.",
           "Solda Inox": "Perímetro dos itens de inox qualificados por produtividade de solda. Base da análise: 2.215 m, sendo 669 m em setembro, 974 m em outubro e 572 m em novembro. O perímetro do item é contado uma vez.",
@@ -758,7 +770,8 @@
           "Solda Latão": "Perímetro dos itens de latão qualificados por produtividade de solda. Base da análise: 143 m, sendo 6 m em setembro, 32 m em outubro e 105 m em novembro. A O.S. 7386 ficou somente em Latão para evitar duplicidade.",
           "Polimento Inox": "Área de chapas de inox polido e escovado agregada em um processo: 146,04030 m² (41,60030 em setembro, 65,301 em outubro e 39,139 em novembro). A base vem das composições e não mede independentemente a superfície efetivamente polida; inclui provisoriamente 2,96 lançados como un na O.S. 7392.",
           "Polimento Latão": "Área de chapa de latão usada como base operacional: 5,628 m² (0,852 em setembro, 1,320 em outubro e 3,456 em novembro). As O.S. 7033 e 7386 não registram chapa na composição; não estimei pelos perfis nem pelas dimensões externas.",
-          "Solda Acrílico/ACM/Alumínio": "Agrega os perímetros classificados como acrílico (65 m), ACM (211 m) e alumínio (69 m): 345 m no trimestre — 51 m em setembro, 258 m em outubro e 36 m em novembro. Inclui 17 m da O.S. 7337, semiacabada, e Perfil Flat atribuído a Alumínio. A classificação da O.S. 7398 em ACM é uma reclassificação da análise; não altera o lançamento nem os custos históricos no MubiSys."
+          "Solda Acrílico/ACM/Alumínio": "Agrega os perímetros classificados como acrílico (65 m), ACM (211 m) e alumínio (69 m): 345 m no trimestre — 51 m em setembro, 258 m em outubro e 36 m em novembro. Inclui 17 m da O.S. 7337, semiacabada, e Perfil Flat atribuído a Alumínio. A classificação da O.S. 7398 em ACM é uma reclassificação da análise; não altera o lançamento nem os custos históricos no MubiSys.",
+          "Impressão 3D": "Novo processo do centro Projetos, acompanhado pelo perímetro consumido. O setor ainda não tem dados de volume; o campo permanece em branco, não zero. O rateio de Projetos fica pendente para não atribuir à impressão Kraft a capacidade que também poderá ser consumida pela impressão 3D."
         };
         return descriptions[name] || "";
       }
@@ -773,6 +786,7 @@
         var needsVersionSevenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 7;
         var needsVersionEightMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 8;
         var needsVersionTenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 10;
+        var needsVersionElevenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 11;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
           var processes = Array.isArray(center.processes) ? center.processes : [];
@@ -888,7 +902,8 @@
                   ? Number(process.lockedMinutes)
                   : null,
                 simultaneousWorkers: simultaneousWorkersValue,
-                monthlySource: process.monthlySource === true || (centerIndex === 0 && processIndex === 0)
+                monthlySource: process.monthlySource === true || (centerIndex === 0 && processIndex === 0),
+                allocationBlocker: process.allocationBlocker === true || Boolean(defaultProcess && defaultProcess.allocationBlocker === true)
               };
             })
           };
@@ -939,7 +954,9 @@
             });
           }
           if (result.allocationPending) {
-            result.processes.forEach(function (process) { process.share = 0; });
+            result.processes.forEach(function (process) {
+              if (!process.locked) process.share = 0;
+            });
           } else {
             normalizeShares(result);
           }
@@ -1029,7 +1046,8 @@
                 simultaneousWorkers: process.simultaneousWorkers,
                 locked: process.locked,
                 lockedMinutes: process.lockedMinutes,
-                monthlySource: process.monthlySource
+                monthlySource: process.monthlySource,
+                allocationBlocker: process.allocationBlocker === true
               };
             })
           });
@@ -1055,7 +1073,8 @@
               locked: defaultProcess.locked,
               lockedMinutes: defaultProcess.lockedMinutes,
               simultaneousWorkers: defaultProcess.simultaneousWorkers,
-              monthlySource: defaultProcess.monthlySource
+              monthlySource: defaultProcess.monthlySource,
+              allocationBlocker: defaultProcess.allocationBlocker === true
             });
           });
         }
@@ -1122,6 +1141,12 @@
             }
           }
         }
+        if (needsVersionElevenMigration && projectsCenter) {
+          projectsCenter.allocationPending = true;
+          projectsCenter.processes.forEach(function (process) {
+            if (!process.locked) process.share = 0;
+          });
+        }
         var cuttingTeamDefaults = { "Corte Fibra": "2", "Corte CO2": "1", "Corte Router": "1", "Pintura": "2", "Dobra e Vinco de Perfil": "1", "Solda": "8" };
         centers.forEach(function (center) {
           if (!Object.prototype.hasOwnProperty.call(cuttingTeamDefaults, center.name)) return;
@@ -1157,7 +1182,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 10,
+          modelVersion: 11,
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
           breakMinutes: textValue(saved.breakMinutes, "20"),
@@ -1295,6 +1320,18 @@
         return process.monthlySource ? monthlyTotal("quantity") : numberValue(process.quantity);
       }
 
+      function hasConfiguredVolume(process) {
+        return process.monthlySource
+          ? Number.isFinite(processQuantity(process))
+          : String(process.quantity == null ? "" : process.quantity).trim() !== "";
+      }
+
+      function missingAllocationBlocker(center) {
+        return center.processes.find(function (process) {
+          return process.allocationBlocker === true && !hasConfiguredVolume(process);
+        }) || null;
+      }
+
       function centerCapacityMinutes(center) {
         var days = monthlyTotal("days");
         var netPerPersonDay = netHoursPerPersonDay();
@@ -1313,9 +1350,22 @@
       }
 
       function rebalanceCenter(center, keepProcessIndex) {
-        if (center.allocationPending) return;
         var capacity = centerCapacityMinutes(center);
         if (!Number.isFinite(capacity) || capacity <= 0) return;
+        if (center.allocationPending) {
+          center.processes.forEach(function (process) {
+            if (!process.locked) {
+              process.share = 0;
+              return;
+            }
+            var quantity = processQuantity(process);
+            var fixedMinutes = Number(process.lockedMinutes);
+            process.share = Number.isFinite(fixedMinutes) && Number.isFinite(quantity) && quantity > 0
+              ? fixedMinutes * quantity / capacity * 100
+              : 0;
+          });
+          return;
+        }
         var lockedTotal = 0;
         center.processes.forEach(function (process) {
           if (!process.locked) return;
@@ -1363,6 +1413,11 @@
         var process = center.processes[processIndex];
         var capacity = centerCapacityMinutes(center);
         if (!process) return false;
+        var missingBlocker = missingAllocationBlocker(center);
+        if (missingBlocker) {
+          setAllocationWarning("Informe primeiro o volume de " + missingBlocker.name + " por perímetro; o rateio de " + center.name + " fica pendente enquanto esse processo estiver sem dados.");
+          return false;
+        }
         var quantity = processQuantity(process);
         var minutes = numberValue(rawMinutes);
         if (process.locked || !Number.isFinite(minutes) || minutes < 0 ||
@@ -1427,8 +1482,10 @@
       }
 
       function renderCenter(center, centerIndex) {
+        var missingVolumeProcess = missingAllocationBlocker(center);
         var processesHtml = center.processes.map(function (process, processIndex) {
           var quantity = processQuantity(process);
+          var processPending = center.allocationPending && !process.locked;
           var monthlyVolumesHtml = Array.isArray(process.monthlyVolumes) && process.monthlyVolumes.length
             ? '<details class="calc-memory process-monthly-memory"><summary>Volumes mensais do histórico</summary><div class="memory-body">' +
                 '<p class="text-small memory-note">Volumes faturados por mês. Os valores mensais estão arredondados; o cálculo usa o total exato do período informado no campo de volume.</p>' +
@@ -1442,7 +1499,7 @@
           return '<details class="process-item" data-process-row data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' +
             '<summary class="process-summary">' +
               '<span class="process-summary-title" data-summary="name">' + escapeHtml(process.name) + '</span>' +
-              '<span class="process-summary-meta"><span data-summary="quantity">' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + '</span> <span data-summary="unit">' + escapeHtml(process.driver || "unidade") + '</span><br><span data-summary="share">' + (center.allocationPending ? 'Rateio pendente' : formatNumber(process.share, 1) + '% da capacidade') + '</span></span>' +
+              '<span class="process-summary-meta"><span data-summary="quantity">' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + '</span> <span data-summary="unit">' + escapeHtml(process.driver || "unidade") + '</span><br><span data-summary="share">' + (processPending ? 'Rateio pendente' : formatNumber(process.share, 1) + '% da capacidade') + '</span></span>' +
               '<span class="process-summary-estimate"><strong data-out="minutes" aria-live="polite">—</strong><span>min-pessoa / <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span></span><span class="process-summary-clock"><span data-out="clock-minutes">—</span> min de relógio · <span data-out="clock-workers-label">1 pessoa na mesma unidade</span></span><span class="process-summary-cost" data-out="cost-per-unit-summary">Custo pendente</span></span>' +
               '<span class="process-lock-state" data-lock-state>' + (process.locked ? '🔒 Travado' : '🔓 Flexível') + '</span>' +
             '</summary>' +
@@ -1532,7 +1589,9 @@
           '</div>' +
           '</div>' +
           '</details>' +
-          '<p class="allocation-warning center-allocation-warning" data-allocation-pending-banner' + (center.allocationPending ? '' : ' hidden') + '>Rateio pendente: a calculadora não divide a equipe deste centro em partes iguais. Informe e confirme o tempo de um processo; a capacidade restante será distribuída entre os outros processos flexíveis. Depois, trave o tempo se quiser preservá-lo.</p>' +
+          '<p class="allocation-warning center-allocation-warning" data-allocation-pending-banner' + (center.allocationPending ? '' : ' hidden') + '>Rateio pendente: ' + (missingVolumeProcess
+            ? 'informe primeiro o volume de ' + escapeHtml(missingVolumeProcess.name) + ' por perímetro; depois registre um tempo de referência para liberar a divisão da capacidade.'
+            : 'informe e confirme o tempo de um processo; a capacidade restante será distribuída entre os outros processos flexíveis. Depois, trave os valores que quiser preservar.') + '</p>' +
           '<div class="process-list">' + processesHtml + '</div>' +
           '</div>' +
         '</details>';
@@ -1608,7 +1667,7 @@
               '<tr><th>MDF/Eucadur 3 mm</th><td>3</td><td>2,130 m²</td><td>0 m²</td><td>1,120 m²</td><td>3,250 m²</td></tr>' +
               '<tr><th>Papelão Onda B</th><td>69</td><td>35,6042 m²</td><td>35,6760 m²</td><td>41,1347 m²</td><td>112,4149 m²</td></tr>' +
               '<tr><th>Total</th><td>197</td><td>259,8202 m²</td><td>436,8240 m²</td><td>190,4667 m²</td><td><strong>887,1109 m²</strong></td></tr></tbody></table></div>' +
-            '<p>Projeto Executivo e Alimentação PCP usam uma unidade por O.S. e 20 min-pessoa por unidade: 497 O.S. (185 em setembro, 161 em outubro e 151 em novembro), ou 9.940 min-pessoa por processo no trimestre. Com 2 colaboradores e a capacidade trimestral configurada de 58.169,6 min-pessoa, esses dois tempos travados consomem 19.880 min-pessoa. O modelo atribui os 38.289,6 min-pessoa restantes à Impressão de Gabarito Kraft: 65,82% da capacidade ou cerca de 49,63 min-pessoa/m² sobre 771,446 m². É uma estimativa por capacidade residual, não uma medição do ciclo de impressão.</p>' +
+            '<p>Projeto Executivo e Alimentação PCP usam uma unidade por O.S. e 20 min-pessoa por unidade: 497 O.S. (185 em setembro, 161 em outubro e 151 em novembro), ou 9.940 min-pessoa por processo no trimestre. Com 2 colaboradores e a capacidade trimestral configurada de 58.169,6 min-pessoa, esses dois tempos travados consomem 19.880 min-pessoa. Como Impressão 3D é um processo novo, medido por perímetro, e ainda não há volume informado, o rateio de Projetos permanece pendente. Os 38.289,6 min-pessoa restantes não são atribuídos ao Kraft até que exista volume de 3D e um tempo de referência para iniciar o rateio.</p>' +
             '<p>O Kraft é impresso no centro Projetos. MDF/Eucadur e papelão são cortados no laser CO₂, em processos próprios em m². Todas as áreas são vendas por mês de faturamento; não comprovam que a produção ocorreu no mesmo mês.</p></section>',
           '<section><h3>Solda e polimento</h3><p>O centro Solda reúne os 6 colaboradores de solda e os 2 de polimento registrados na análise anterior (8 no total). O rateio da capacidade permanece pendente; não atribuí tempos iguais aos seis processos. As bases de volume abaixo são as da análise de setembro a novembro de 2026, não uma medição de tempo de ciclo ou confirmação do mês em que cada peça foi produzida.</p>' +
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Processo</th><th>Unidade</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
@@ -1759,23 +1818,25 @@
             : "Custo por minuto-pessoa útil";
           var totalAssigned = 0;
           var allocationPending = center.allocationPending === true;
+          var missingVolumeProcess = missingAllocationBlocker(center);
           centerNode.querySelectorAll("[data-process-row]").forEach(function (row) {
             var processIndex = Number(row.getAttribute("data-process-index"));
             var process = center.processes[processIndex];
             if (!process) return;
             var quantity = processQuantity(process);
+            var processPending = allocationPending && !process.locked;
             var capacityMinutes = Number.isFinite(capacityHours) ? capacityHours * 60 : NaN;
-            var hours = allocationPending ? NaN : process.locked && Number.isFinite(Number(process.lockedMinutes)) && Number.isFinite(quantity)
+            var hours = processPending ? NaN : process.locked && Number.isFinite(Number(process.lockedMinutes)) && Number.isFinite(quantity)
               ? Number(process.lockedMinutes) * Math.max(0, quantity) / 60
               : Number.isFinite(capacityHours) ? capacityHours * process.share / 100 : NaN;
             var ceiling = Number.isFinite(capacityHours) && quantity > 0 ? capacityHours * 60 / quantity : NaN;
-            var minutes = allocationPending ? NaN : process.locked && Number.isFinite(Number(process.lockedMinutes))
+            var minutes = processPending ? NaN : process.locked && Number.isFinite(Number(process.lockedMinutes))
               ? Number(process.lockedMinutes)
               : Number.isFinite(hours) && quantity > 0 ? hours * 60 / quantity : NaN;
             var concurrentWorkers = Math.max(1, Math.floor(numberValue(process.simultaneousWorkers) || 1));
             process.simultaneousWorkers = String(concurrentWorkers);
             var clockMinutes = Number.isFinite(minutes) && concurrentWorkers > 0 ? minutes / concurrentWorkers : NaN;
-            var allocatedCost = !allocationPending && Number.isFinite(periodCost) ? periodCost * process.share / 100 : NaN;
+            var allocatedCost = !processPending && Number.isFinite(periodCost) ? periodCost * process.share / 100 : NaN;
             var costPerUnit = Number.isFinite(allocatedCost) && Number.isFinite(quantity) && quantity > 0
               ? allocatedCost / quantity
               : NaN;
@@ -1787,7 +1848,7 @@
             row.querySelector('[data-summary="name"]').textContent = process.name;
             row.querySelector('[data-summary="quantity"]').textContent = Number.isFinite(quantity) ? formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) : "—";
             row.querySelector('[data-summary="unit"]').textContent = process.driver || "unidade";
-            row.querySelector('[data-summary="share"]').textContent = allocationPending ? "Rateio pendente" : quantity > 0 ? formatNumber(process.share, 1) + "% da capacidade" : "Volume pendente";
+            row.querySelector('[data-summary="share"]').textContent = processPending ? "Rateio pendente" : quantity > 0 ? formatNumber(process.share, 1) + "% da capacidade" : "Volume pendente";
             row.querySelector('[data-out="unit"]').textContent = process.driver || "unidade";
             row.querySelector('[data-out="minutes"]').textContent = Number.isFinite(minutes) ? formatNumber(minutes, 2) : "—";
             row.querySelector('[data-out="clock-minutes"]').textContent = Number.isFinite(clockMinutes) ? formatNumber(clockMinutes, 2) : "—";
@@ -1819,10 +1880,10 @@
               : "Ao travar, este valor fica protegido nos próximos ajustes.";
             row.querySelector('[data-memory-calculation]').textContent = process.locked
               ? "Travado: " + formatNumber(minutes, 4) + " min-pessoa por " + process.driver + " × " + formatNumber(quantity, 2) + " " + process.driver + " = " + formatNumber(minutes * quantity, 2) + " min-pessoa alocados."
-              : allocationPending
+              : processPending
                 ? "Rateio pendente. Informe um tempo inicial para este processo e confirme a alteração; a capacidade restante será distribuída entre os demais processos flexíveis."
                 : "Estimativa = (capacidade útil de " + formatNumber(capacityMinutes, 2) + " min-pessoa × " + formatNumber(process.share, 2) + "% da capacidade) ÷ " + formatNumber(quantity, 2) + " " + process.driver + " = " + formatNumber(minutes, 4) + " min-pessoa por " + process.driver + ".";
-            row.querySelector('[data-memory-clock]').textContent = allocationPending
+            row.querySelector('[data-memory-clock]').textContent = processPending
               ? "O cenário de relógio será exibido depois que o rateio de capacidade for iniciado."
               : "Cenário de relógio: " + formatNumber(minutes, 4) + " min-pessoa ÷ " + concurrentWorkers +
               " pessoa(s) simultânea(s) na mesma unidade = " + formatNumber(clockMinutes, 4) +
@@ -1831,14 +1892,19 @@
               ? "Custo do processo = " + formatCurrency(periodCost) + " do centro no período × " + formatNumber(process.share, 2) + "% = " +
                 formatCurrency(allocatedCost) + "; custo por unidade = " + formatCurrency(allocatedCost) + " ÷ " +
                 formatNumber(quantity, 2) + " " + process.driver + " = " + formatCurrency(costPerUnit, 4) + "."
-              : allocationPending
+              : processPending
                 ? "Custo pendente até definir a participação deste processo na capacidade do centro."
                 : "Informe o custo mensal alocado ao centro para calcular os custos deste processo.";
             var concurrentInput = row.querySelector('[data-field="simultaneous-workers"]');
             concurrentInput.value = process.simultaneousWorkers;
           });
           var allocationBanner = centerNode.querySelector("[data-allocation-pending-banner]");
-          if (allocationBanner) allocationBanner.hidden = !allocationPending;
+          if (allocationBanner) {
+            allocationBanner.hidden = !allocationPending;
+            if (allocationPending) allocationBanner.textContent = "Rateio pendente: " + (missingVolumeProcess
+              ? "informe primeiro o volume de " + missingVolumeProcess.name + " por perímetro; depois registre um tempo de referência para liberar a divisão da capacidade."
+              : "informe e confirme o tempo de um processo; a capacidade restante será distribuída entre os outros processos flexíveis. Depois, trave os valores que quiser preservar.");
+          }
           centerNode.querySelector("[data-center-hours]").textContent = Number.isFinite(capacityHours)
             ? formatNumber(capacityHours, 2) + " h"
             : "—";
