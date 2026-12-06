@@ -8,28 +8,92 @@
       --cpq-ink: #24364b;
       --cpq-muted: #5f7083;
       --cpq-primary: #285f8f;
+      box-sizing: border-box;
+      font-family: "Segoe UI", Inter, Arial, sans-serif;
+      font-size: 1rem;
+      line-height: 1.5;
       color: var(--cpq-ink);
       background: var(--cpq-page);
       display: grid;
-      gap: calc(var(--font-size-base) * 1);
+      gap: 1rem;
       padding: 1rem;
       border-radius: .9rem;
     }
+    #cpq-tempos-processos *,
+    #cpq-tempos-processos *::before,
+    #cpq-tempos-processos *::after { box-sizing: border-box; }
     #cpq-tempos-processos h1,
     #cpq-tempos-processos h2,
     #cpq-tempos-processos h3,
     #cpq-tempos-processos p { margin: 0; }
-    #cpq-tempos-processos h1 { margin-bottom: calc(var(--font-size-base) * .5); }
-    #cpq-tempos-processos h2 { margin-bottom: calc(var(--font-size-base) * .5); }
-    #cpq-tempos-processos h3 { margin-bottom: calc(var(--font-size-base) * .25); }
+    #cpq-tempos-processos h1 { margin-bottom: .5rem; }
+    #cpq-tempos-processos h2 { margin-bottom: .5rem; }
+    #cpq-tempos-processos h3 { margin-bottom: .25rem; }
     #cpq-tempos-processos .intro { color: var(--cpq-muted); max-width: 72ch; }
     #cpq-tempos-processos .text-muted { color: var(--cpq-muted) !important; }
-    #cpq-tempos-processos .form-label { color: var(--cpq-ink); }
+    #cpq-tempos-processos .form-label {
+      display: grid;
+      align-content: start;
+      gap: .4rem;
+      min-width: 0;
+      margin: 0;
+      color: var(--cpq-ink);
+      font-size: .94rem;
+      font-weight: 650;
+      line-height: 1.4;
+    }
     #cpq-tempos-processos .form-control {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      min-height: 2.75rem;
+      padding: .55rem .7rem;
       color: var(--cpq-ink) !important;
       background: var(--cpq-surface) !important;
       border-color: var(--cpq-border) !important;
+      border-style: solid;
+      border-width: 1px;
+      border-radius: .5rem;
+      font: inherit;
+      font-weight: 400;
+      line-height: 1.35;
+      box-shadow: 0 1px 2px rgb(26 45 65 / 5%);
     }
+    #cpq-tempos-processos .form-control:focus-visible {
+      border-color: var(--cpq-primary) !important;
+      outline: 3px solid rgb(40 95 143 / 22%);
+      outline-offset: 1px;
+      box-shadow: none;
+    }
+    #cpq-tempos-processos textarea.form-control { min-height: 7rem; resize: vertical; }
+    #cpq-tempos-processos select.form-control { padding-right: 2rem; }
+    #cpq-tempos-processos .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2.75rem;
+      padding: .5rem .85rem;
+      border: 1px solid var(--cpq-primary);
+      border-radius: .5rem;
+      color: #fff;
+      background: var(--cpq-primary);
+      font: inherit;
+      font-weight: 650;
+      line-height: 1.25;
+      cursor: pointer;
+    }
+    #cpq-tempos-processos .btn:hover:not(:disabled) { filter: brightness(.94); }
+    #cpq-tempos-processos .btn:focus-visible,
+    #cpq-tempos-processos summary:focus-visible {
+      outline: 3px solid rgb(40 95 143 / 28%);
+      outline-offset: 2px;
+    }
+    #cpq-tempos-processos .btn:disabled { opacity: .55; cursor: not-allowed; }
+    #cpq-tempos-processos .text-small { font-size: .9rem; line-height: 1.45; }
+    #cpq-tempos-processos .form-hint { color: var(--cpq-muted); font-weight: 400; }
+    #cpq-tempos-processos details > summary { min-height: 2.75rem; }
+    #cpq-tempos-processos a { color: var(--cpq-primary); }
+    #cpq-tempos-processos a:focus-visible { outline: 3px solid rgb(40 95 143 / 28%); outline-offset: 2px; }
     #cpq-tempos-processos .btn-ghost {
       color: var(--cpq-ink);
       background: var(--cpq-surface);
@@ -58,14 +122,14 @@
     #cpq-tempos-processos .global-fields {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: calc(var(--font-size-base) * .75);
+      gap: .75rem;
       align-items: end;
     }
     #cpq-tempos-processos .field { min-width: 0; }
     #cpq-tempos-processos .center-header {
       display: grid;
       grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(120px, 1fr));
-      gap: calc(var(--font-size-base) * .75);
+      gap: .75rem;
       align-items: end;
     }
     #cpq-tempos-processos .workforce-group-controls { grid-column: 1 / -1; display: grid; gap: .35rem; }
@@ -89,11 +153,11 @@
     #cpq-tempos-processos .center-summary {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-      gap: calc(var(--font-size-base) * .75);
+      gap: .75rem;
     }
     #cpq-tempos-processos .process-list {
       display: grid;
-      gap: calc(var(--font-size-base) * .65);
+      gap: .65rem;
     }
     #cpq-tempos-processos .process-item {
       min-width: 0;
@@ -137,44 +201,61 @@
     #cpq-tempos-processos .process-edit-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: calc(var(--font-size-base) * .5);
-      align-items: end;
+      gap: 1rem;
+      align-items: start;
     }
+    #cpq-tempos-processos .process-section-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: .25rem .75rem;
+      padding-top: .15rem;
+    }
+    #cpq-tempos-processos .process-section-heading strong { font-size: 1rem; }
     #cpq-tempos-processos .process-description { grid-column: 1 / -1; }
-    #cpq-tempos-processos .process-description textarea { min-height: 7rem; resize: vertical; }
     #cpq-tempos-processos .time-lock-row {
       display: flex;
       flex-wrap: wrap;
-      align-items: end;
+      align-items: center;
       gap: .75rem;
+      padding: .9rem 1rem;
+      border: 1px solid var(--cpq-border);
+      border-radius: .75rem;
+      background: var(--cpq-tint);
     }
-    #cpq-tempos-processos .time-field { width: min(100%, 20rem); }
-    #cpq-tempos-processos .lock-help { color: var(--cpq-muted); max-width: 68ch; }
+    #cpq-tempos-processos .time-field { width: min(100%, 22rem); }
+    #cpq-tempos-processos .lock-help { color: var(--cpq-muted); max-width: 58ch; }
     #cpq-tempos-processos .worker-field { min-width: 0; }
-    #cpq-tempos-processos .worker-help { display: block; margin-top: .3rem; font-weight: 400; color: var(--cpq-muted); }
+    #cpq-tempos-processos .worker-help { display: block; font-weight: 400; color: var(--cpq-muted); }
+    #cpq-tempos-processos .process-edit-grid .form-label { min-height: 100%; }
+    #cpq-tempos-processos .process-description textarea { min-height: 6.5rem; }
     #cpq-tempos-processos .results {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-      gap: calc(var(--font-size-base) * .5);
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+      gap: .75rem;
       min-width: 0;
     }
     #cpq-tempos-processos .process-remove { justify-self: start; }
     #cpq-tempos-processos .result {
       display: grid;
       gap: .25rem;
-      padding-bottom: .35rem;
+      min-height: 4.75rem;
+      padding: .75rem;
       min-width: 0;
+      border: 1px solid var(--cpq-border);
+      border-radius: .65rem;
+      background: var(--cpq-surface);
     }
     #cpq-tempos-processos .result strong { font-variant-numeric: tabular-nums; }
     #cpq-tempos-processos .section-actions {
       display: flex;
       flex-wrap: wrap;
-      gap: calc(var(--font-size-base) * .5);
+      gap: .5rem;
       align-items: center;
     }
     #cpq-tempos-processos .center {
       display: grid;
-      gap: calc(var(--font-size-base) * .75);
+      gap: .75rem;
     }
     #cpq-tempos-processos .center-accordion {
       --center-accent: #63758b;
@@ -240,7 +321,7 @@
     }
     #cpq-tempos-processos .source-note code { background: var(--cpq-tint); padding: .05rem .2rem; border-radius: .2rem; }
     #cpq-tempos-processos .source-table { min-width: 34rem; }
-    #cpq-tempos-processos .monthly-summary { display: grid; gap: calc(var(--font-size-base) * .5); }
+    #cpq-tempos-processos .monthly-summary { display: grid; gap: .5rem; }
     #cpq-tempos-processos .monthly-table { width: 100%; }
     #cpq-tempos-processos .monthly-table input { min-width: 5.5rem; }
     #cpq-tempos-processos .allocation-warning {
@@ -301,11 +382,17 @@
       #cpq-tempos-processos .process-edit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    @media (max-width: 420px) {
+    @media (max-width: 520px) {
+      #cpq-tempos-processos { padding: .75rem; }
       #cpq-tempos-processos .global-fields { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .center-header,
       #cpq-tempos-processos .center-summary { grid-template-columns: 1fr; }
       #cpq-tempos-processos .process-edit-grid,
       #cpq-tempos-processos .results { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .process-description { grid-column: auto; }
+      #cpq-tempos-processos .process-summary { padding: .8rem; }
+      #cpq-tempos-processos .time-lock-row { align-items: stretch; }
+      #cpq-tempos-processos .time-field { width: 100%; }
     }
   </style>
 
@@ -2106,12 +2193,14 @@
             '</summary>' +
             '<div class="process-body">' +
               '<div class="time-lock-row">' +
-                '<label class="form-label time-field">Tempo estimado (min-pessoa por unidade)' +
+                '<label class="form-label time-field">Tempo por unidade (min-pessoa)' +
                   '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="target-minutes" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value=""' + (process.locked ? ' disabled' : '') + '>' +
+                  '<span class="text-small form-hint">Tempo de trabalho de uma pessoa para produzir uma unidade.</span>' +
                 '</label>' +
                 '<button type="button" class="btn btn-ghost" data-action="toggle-lock" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' + (process.locked ? '🔒 Destravar este tempo' : '🔓 Travar este tempo') + '</button>' +
                 '<span class="text-small lock-help" data-lock-help>' + (process.locked ? 'Este valor permanece fixo enquanto os outros processos flexíveis se compensam.' : 'Ao travar, este valor fica protegido nos próximos ajustes.') + '</span>' +
               '</div>' +
+              '<div class="process-section-heading"><strong>Dados do processo</strong><span class="text-small form-hint">Confira o que é produzido, a unidade e o volume no período analisado.</span></div>' +
               '<div class="process-edit-grid">' + teamGroupFieldHtml +
                 '<label class="form-label">Nome do processo' +
                   '<input class="form-control" type="text" data-field="process-name" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + escapeHtml(process.name) + '">' +
@@ -2121,13 +2210,15 @@
                 '</label>' +
                 '<label class="form-label">Volume no período' +
                   '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="quantity" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + (Number.isFinite(quantity) ? String(quantity) : "") + '" placeholder="Quantidade"' + (process.monthlySource ? ' readonly aria-label="Volume do período somado da base mensal do MubiSys"' : '') + '>' +
+                  '<span class="text-small form-hint">Total do período na unidade selecionada.</span>' +
                 '</label>' +
-                '<label class="form-label worker-field">Pessoas trabalhando juntas na mesma unidade' +
+                '<label class="form-label worker-field">Pessoas atuando juntas por unidade' +
                   '<input class="form-control" type="number" min="1" step="1" inputmode="numeric" data-field="simultaneous-workers" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + escapeHtml(process.simultaneousWorkers) + '">' +
-                  '<span class="text-small worker-help">Informe quantas pessoas atuam juntas na mesma peça. Ex.: 2 no Corte Fibra. Isso muda só o tempo de relógio, não o custo por unidade.</span>' +
+                  '<span class="text-small worker-help">Quantas pessoas atuam ao mesmo tempo na mesma peça. Altera o tempo de relógio, não o custo por unidade.</span>' +
                 '</label>' +
-                '<label class="form-label process-description">Etapas incluídas neste processo' +
+                '<label class="form-label process-description">Etapas incluídas no processo' +
                   '<textarea class="form-control" rows="4" data-field="description" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" aria-label="Etapas de ' + escapeHtml(process.name) + '">' + escapeHtml(process.description || "") + '</textarea>' +
+                  '<span class="text-small form-hint">Liste as operações incluídas para deixar claro o que este tempo cobre.</span>' +
                 '</label>' +
               '</div>' +
               monthlyVolumesHtml +
