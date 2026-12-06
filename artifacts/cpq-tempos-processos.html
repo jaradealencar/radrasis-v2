@@ -189,6 +189,7 @@
     #cpq-tempos-processos .center-tone-montagem { --center-accent: #a66118; --center-tint: #fff4e7; }
     #cpq-tempos-processos .center-tone-pintura { --center-accent: #b04462; --center-tint: #fbf0f3; }
     #cpq-tempos-processos .center-tone-vinco { --center-accent: #536d83; --center-tint: #eef3f6; }
+    #cpq-tempos-processos .center-tone-projetos { --center-accent: #286b57; --center-tint: #edf7f2; }
     #cpq-tempos-processos .center-accordion > summary {
       display: flex;
       align-items: center;
@@ -341,7 +342,7 @@
     (function () {
       var root = document.getElementById("cpq-tempos-processos");
       if (!root) return;
-      var consumptionUnits = ["m²", "metro linear", "unidade", "perímetro", "Objetos"];
+      var consumptionUnits = ["m²", "metro linear", "unidade", "projeto", "perímetro", "Objetos"];
 
       function defaultState() {
         return {
@@ -537,6 +538,62 @@
               simultaneousWorkers: "1",
               monthlySource: false
             }]
+          }, {
+            name: "Projetos",
+            employees: "2",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            allocationPending: false,
+            processes: [{
+              name: "Projeto Executivo",
+              description: defaultProcessDescription("Projeto Executivo"),
+              driver: "projeto",
+              quantity: "497",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "185" },
+                { label: "Outubro 2026", quantity: "161" },
+                { label: "Novembro 2026", quantity: "151" }
+              ],
+              monthlyVolumeDigits: 0,
+              share: 17.09,
+              locked: true,
+              lockedMinutes: 20,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Alimentação PCP",
+              description: defaultProcessDescription("Alimentação PCP"),
+              driver: "projeto",
+              quantity: "497",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "185" },
+                { label: "Outubro 2026", quantity: "161" },
+                { label: "Novembro 2026", quantity: "151" }
+              ],
+              monthlyVolumeDigits: 0,
+              share: 17.09,
+              locked: true,
+              lockedMinutes: 20,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Impressão de Gabarito Kraft",
+              description: defaultProcessDescription("Impressão de Gabarito Kraft"),
+              driver: "m²",
+              quantity: "",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "" },
+                { label: "Outubro 2026", quantity: "" },
+                { label: "Novembro 2026", quantity: "" }
+              ],
+              monthlyVolumeDigits: 3,
+              share: 0,
+              locked: false,
+              lockedMinutes: null,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }]
           }]
         };
       }
@@ -558,13 +615,16 @@
           "Fixação Fundo PVC": "Fixar o fundo de PVC no objeto/letra contemplado pelo processo. A quantidade usa a premissa média de 14 objetos por O.S. qualificada; a seleção da O.S. pelo serviço cobrado não confirma, por si só, a execução física da fixação.",
           "Ponto energia": "Um ponto de energia por letra iluminada.\n1. Cortar o fio de energia.\n2. Desencapar as pontas do fio.\n3. Cortar o tubo termorretrátil.\n4. Soldar o fio no ponto de conexão.\n5. Aquecer o tubo para selar a solda.\n6. Colar o ponto de energia na peça.\n7. Testar a iluminação.",
           "Corte de chapa metálica fina": "Corte de chapas finas de aço galvanizado, inox e latão atribuídas ao Corte Fibra, conforme as composições das O.S. faturadas. Volume de referência: 874,12222 m². O latão soma 5,628 m² em 10 linhas de 10 O.S., todas de Latão Mole 24\" — 1200 × 600 × 0,56 mm, cadastrado em m². Perfis de latão não entram aqui; permanecem em Vinco e Dobra. O volume representa consumo registrado, não área líquida cortada, e não confirma qual máquina executou cada corte.",
-          "Corte Acrílico Geral": "Corte de chapas com acrílico no nome, de todas as cores e espessuras atribuídas ao setor Corte CO2. Volume aproximado: 283,50034 m². Inclui 2,10 m² de Acrílico Cristal 3mm em O.S. 7413 e 7457, com nome histórico não localizado no catálogo atual. Não inclui quatro O.S. de produtos personalizados sem composição ou medidas.",
+          "Corte Acrílico Geral": "Corte de chapas com acrílico no nome, de todas as cores e espessuras atribuídas ao setor Corte CO2. Volume aproximado: 283,50034 m². Inclui 2,10 m² de Acrílico Cristal 3mm em O.S. 7413 e 7457, com nome histórico não localizado no catálogo atual. Não inclui quatro O.S. de produtos personalizados sem composição ou medidas. Gabaritos Kraft cortados a laser não estão medidos neste volume; informar separadamente para incluí-los.",
           "Corte Router Geral": "Corte de PVC Expandido, policarbonato e ACM atribuídos ao setor Corte Router. Total calculado provisoriamente: 439,67474 m², incluindo 93,03 m² de ACM. Na O.S. 7398, 60 lançados como ‘mt’ foram considerados provisoriamente como m²; confirme a unidade física. Sem esses 60, o total calculado é 379,67474 m². Não inclui perfis e não confirma qual máquina executou cada corte.",
           "Pintura PU Galvanizado": "Pintura PU em peças de galvanizado, com m² líquidos informados nos serviços vendidos. Volume de referência: 93,356 m². Não multiplica por cores ou demãos.",
           "Pintura PU PVC": "Pintura PU em peças de PVC, com m² líquidos informados nos serviços vendidos. Volume de referência: 3,888 m². Não multiplica por cores ou demãos.",
           "Pintura Poliéster": "Pintura premium metalizada poliéster com metragem informada no serviço vendido. O volume de referência é 4,392 m². Não multiplica por cores ou demãos; o rateio de capacidade entre os quatro processos de Pintura permanece pendente de um tempo informado.",
           "Verniz Latão": "Aplicação de verniz nas chapas de latão usadas no letreiro, como premissa operacional informada. Volume aproximado: 5,628 m² de chapa em 10 O.S.; não é serviço de verniz vendido no MubiSys nem medição independente da superfície envernizada. Não multiplica por faces ou demãos. As O.S. 7033 e 7386 não têm chapa de latão na composição e ficaram fora.",
-          "Vinco e Dobra de Perfil": "Vinco e dobra de perfis metálicos. Volume provisório de 10.970,35 metros lineares, incluindo 40 de perfis de alumínio. A equivalência em metros lineares de 853,60 do total depende de confirmação; o alumínio tem unidade genérica, apesar da composição por perímetro. Os 49 Perfil Flat sem material identificado também estão separados."
+          "Vinco e Dobra de Perfil": "Vinco e dobra de perfis metálicos. Volume provisório de 10.970,35 metros lineares, incluindo 40 de perfis de alumínio. A equivalência em metros lineares de 853,60 do total depende de confirmação; o alumínio tem unidade genérica, apesar da composição por perímetro. Os 49 Perfil Flat sem material identificado também estão separados.",
+          "Projeto Executivo": "Um projeto executivo por O.S. faturada, independentemente da quantidade de itens. Base do trimestre: 497 O.S. distintas — 185 em setembro, 161 em outubro e 151 em novembro. Tempo informado: 20 min-pessoa por projeto; total de 9.940 min-pessoa no período.",
+          "Alimentação PCP": "Uma alimentação do PCP por O.S. faturada, usando a mesma base de 497 O.S. — 185 em setembro, 161 em outubro e 151 em novembro. Tempo informado: 20 min-pessoa por projeto; total de 9.940 min-pessoa no período.",
+          "Impressão de Gabarito Kraft": "Impressão de gabarito em papel Kraft, medida em m² efetivamente impressos. Volume mensal ainda não informado. Não usar a metragem do serviço vendido como substituta da produção real. Gabaritos cortados no laser CO₂ devem ser informados separadamente no processo do Corte CO₂."
         };
         return descriptions[name] || "";
       }
@@ -1051,7 +1111,13 @@
         var protectedTotal = lockedTotal + keptShare;
         var available = Math.max(0, 100 - protectedTotal);
         var flexible = center.processes.filter(function (process, index) {
-          return !process.locked && index !== keepProcessIndex;
+          if (process.locked || index === keepProcessIndex) return false;
+          var quantity = processQuantity(process);
+          if (!Number.isFinite(quantity) || quantity <= 0) {
+            process.share = 0;
+            return false;
+          }
+          return true;
         });
         var weightTotal = flexible.reduce(function (sum, process) {
           return sum + Math.max(0, Number(process.share) || 0);
@@ -1124,13 +1190,14 @@
           "Corte Fibra": "center-tone-fibra",
           "Montagem de Letreiros": "center-tone-montagem",
           "Pintura": "center-tone-pintura",
-          "Dobra e Vinco de Perfil": "center-tone-vinco"
+          "Dobra e Vinco de Perfil": "center-tone-vinco",
+          "Projetos": "center-tone-projetos"
         };
         return tones[centerName] || "";
       }
 
       function centerOrder(centerName) {
-        var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil"];
+        var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil", "Projetos"];
         var index = order.indexOf(centerName);
         return index < 0 ? order.length : index;
       }
@@ -1141,17 +1208,17 @@
           var monthlyVolumesHtml = Array.isArray(process.monthlyVolumes) && process.monthlyVolumes.length
             ? '<details class="calc-memory process-monthly-memory"><summary>Volumes mensais do histórico</summary><div class="memory-body">' +
                 '<p class="text-small memory-note">Volumes faturados por mês. Os valores mensais estão arredondados; o cálculo usa o total exato do período informado no campo de volume.</p>' +
-                '<table class="table monthly-volume-table"><thead><tr><th>Mês</th><th>Volume (m²)</th></tr></thead><tbody>' +
+                '<table class="table monthly-volume-table"><thead><tr><th>Mês</th><th>Volume (' + escapeHtml(process.driver || "unidade") + ')</th></tr></thead><tbody>' +
                   process.monthlyVolumes.map(function (month) {
-                    return '<tr><td>' + escapeHtml(month.label) + '</td><td>' + formatNumber(numberValue(month.quantity), process.monthlyVolumeDigits || 2) + ' m²</td></tr>';
+                    return '<tr><td>' + escapeHtml(month.label) + '</td><td>' + formatNumber(numberValue(month.quantity), process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + escapeHtml(process.driver || "unidade") + '</td></tr>';
                   }).join("") +
-                '</tbody><tfoot><tr><th>Total exato usado no cálculo</th><td>' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 5 : process.monthlyVolumeDigits) + ' m²</td></tr></tfoot></table>' +
+                '</tbody><tfoot><tr><th>Total exato usado no cálculo</th><td>' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 5 : process.monthlyVolumeDigits) + ' ' + escapeHtml(process.driver || "unidade") + '</td></tr></tfoot></table>' +
               '</div></details>'
             : "";
           return '<details class="process-item" data-process-row data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' +
             '<summary class="process-summary">' +
               '<span class="process-summary-title" data-summary="name">' + escapeHtml(process.name) + '</span>' +
-              '<span class="process-summary-meta"><span data-summary="quantity">' + formatNumber(quantity, process.monthlyVolumeDigits || 2) + '</span> <span data-summary="unit">' + escapeHtml(process.driver || "unidade") + '</span><br><span data-summary="share">' + (center.allocationPending ? 'Rateio pendente' : formatNumber(process.share, 1) + '% da capacidade') + '</span></span>' +
+              '<span class="process-summary-meta"><span data-summary="quantity">' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + '</span> <span data-summary="unit">' + escapeHtml(process.driver || "unidade") + '</span><br><span data-summary="share">' + (center.allocationPending ? 'Rateio pendente' : formatNumber(process.share, 1) + '% da capacidade') + '</span></span>' +
               '<span class="process-summary-estimate"><strong data-out="minutes" aria-live="polite">—</strong><span>min-pessoa / <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span></span><span class="process-summary-clock"><span data-out="clock-minutes">—</span> min de relógio · <span data-out="clock-workers-label">1 pessoa na mesma unidade</span></span><span class="process-summary-cost" data-out="cost-per-unit-summary">Custo pendente</span></span>' +
               '<span class="process-lock-state" data-lock-state>' + (process.locked ? '🔒 Travado' : '🔓 Flexível') + '</span>' +
             '</summary>' +
@@ -1305,6 +1372,7 @@
             '<p><strong>Ressalvas de unidade:</strong> parte das composições tem unidade histórica <code>un</code> embora a chapa esteja cadastrada em m²; foram incluídos como área 14,52 m² em Fibra, 58,29 m² em CO2 e 9,75 m² em Router. A inclusão é aproximada e requer revisão. Os 2,10 m² de “Acrílico Cristal 3mm” nas O.S. 7413 e 7457 foram mantidos como estimativa sem correspondência no catálogo atual. Acrílico espelhado prata lançado em metro linear foi convertido pela largura assumida de 1 m: 2,004 m².</p>' +
             '<p><strong>Lacunas sem estimativa:</strong> O.S. 7190, 7243, 6996 e 7298 têm produto personalizado em acrílico sem composição nem medidas e ficaram fora. A classificação por material segue a regra do setor; não confirma qual máquina executou o corte. Faturamento não confirma o mês de produção. A consulta conferiu 12/12 páginas e 497 O.S. no período.</p>' +
             '<p><strong>Comparação correta:</strong> os 874,12222 m² de Corte Fibra são por faturamento. Os 939,74 m² citados anteriormente são por aprovação da venda; são critérios de data distintos e esse volume por aprovação não foi recalculado nesta atualização.</p></section>',
+          '<section><h3>Projetos — base e premissas</h3><p>O histórico da análise registra 497 O.S. faturadas: 185 em setembro, 161 em outubro e 151 em novembro de 2026. Projeto Executivo e Alimentação PCP usam uma unidade por O.S. e 20 min-pessoa por unidade, conforme informação recebida: 3.700, 3.220 e 3.020 min-pessoa por processo nos três meses; 9.940 min-pessoa por processo no trimestre. Os dois processos estão travados nesse tempo.</p><p>A Impressão de Gabarito Kraft está em m², mas os volumes reais mensais ainda não foram informados. Não usei os 771,446 m² de serviço vendido da calculadora anterior como produção efetiva. O volume de gabaritos cortados no laser CO₂ também não está apurado aqui; informe-o separadamente para atualizar Corte CO₂. A capacidade restante dos Projetos não é rateada enquanto o volume do Kraft estiver vazio.</p></section>',
           '<section><h3>Capacidade e limites da estimativa</h3><p>Montagem de Letreiros mantém 2 colaboradores × 42 h/semana, 5 dias/semana, 20 min de pausas e 7,2 min de caminhada por pessoa/dia (120 m × 4 trechos a 4 km/h). Outras perdas = 0 min é uma premissa. Em 61 dias úteis, são 29.084,8 min-pessoa por colaborador e 58.169,6 no centro; o rateio inicial de 25% por processo aplica-se somente a esse centro.</p>' +
           '<p><strong>Estimativa dos setores de corte, com dedicação provisória de 100%:</strong> Fibra usa 2 colaboradores; CO2 e Router usam 1 cada, conforme informado. Cada pessoa dispõe de 29.084,8 min-pessoa nos 61 dias úteis. Logo, Corte Fibra = 58.169,6 ÷ 874,12222 = <strong>66,55 min-pessoa/m²</strong>; com a dupla trabalhando na mesma peça, o cenário ideal é <strong>33,27 min de relógio/m²</strong>. Corte CO2 = 29.084,8 ÷ 283,50034 = <strong>102,59 min-pessoa/m²</strong>; Corte Router com ACM = 29.084,8 ÷ 439,67474 = <strong>66,15 min-pessoa/m²</strong>. O total do Router e o tempo por m² são provisórios enquanto não se confirmar se os 60 <code>mt</code> da O.S. 7398 equivalem a m². A dedicação está em 100% como hipótese inicial; reduza-a se houver setup, manuseio, manutenção ou outras tarefas fora do corte.</p>' +
             '<p>O faturamento não garante execução no mesmo mês. O resultado é esforço em minutos-pessoa, não duração de relógio; duas pessoas trabalhando simultaneamente no mesmo objeto poderiam reduzir a duração ideal à metade, mas isso não foi medido. O rateio integral também não inclui ociosidade adicional.</p>' +
@@ -1470,9 +1538,9 @@
               if (volumeInput) volumeInput.value = String(quantity);
             }
             row.querySelector('[data-summary="name"]').textContent = process.name;
-            row.querySelector('[data-summary="quantity"]').textContent = Number.isFinite(quantity) ? formatNumber(quantity, process.monthlyVolumeDigits || 2) : "—";
+            row.querySelector('[data-summary="quantity"]').textContent = Number.isFinite(quantity) ? formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) : "—";
             row.querySelector('[data-summary="unit"]').textContent = process.driver || "unidade";
-            row.querySelector('[data-summary="share"]').textContent = allocationPending ? "Rateio pendente" : formatNumber(process.share, 1) + "% da capacidade";
+            row.querySelector('[data-summary="share"]').textContent = allocationPending ? "Rateio pendente" : quantity > 0 ? formatNumber(process.share, 1) + "% da capacidade" : "Volume pendente";
             row.querySelector('[data-out="unit"]').textContent = process.driver || "unidade";
             row.querySelector('[data-out="minutes"]').textContent = Number.isFinite(minutes) ? formatNumber(minutes, 2) : "—";
             row.querySelector('[data-out="clock-minutes"]').textContent = Number.isFinite(clockMinutes) ? formatNumber(clockMinutes, 2) : "—";
