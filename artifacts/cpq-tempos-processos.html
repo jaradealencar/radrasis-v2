@@ -123,15 +123,27 @@
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: .75rem;
-      align-items: end;
+      align-items: start;
     }
     #cpq-tempos-processos .field { min-width: 0; }
+    #cpq-tempos-processos .global-fields .form-label,
+    #cpq-tempos-processos .center-header .form-label,
+    #cpq-tempos-processos .expedition-fields .form-label,
+    #cpq-tempos-processos .center-team-add .form-label,
+    #cpq-tempos-processos .employee-editor-grid .form-label,
+    #cpq-tempos-processos .process-edit-grid .form-label,
+    #cpq-tempos-processos .process-employee-controls .form-label {
+      grid-template-rows: minmax(2.75rem, auto) auto auto;
+      align-content: start;
+    }
     #cpq-tempos-processos .center-header {
       display: grid;
-      grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(120px, 1fr));
+      grid-template-columns: minmax(15rem, 1.65fr) repeat(3, minmax(13rem, 1fr));
       gap: .75rem;
-      align-items: end;
+      align-items: start;
     }
+    #cpq-tempos-processos .center-header--fee { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #cpq-tempos-processos .center-header .center-team-field > label:first-child { display: flex; align-items: flex-end; min-height: 100%; }
     #cpq-tempos-processos .workforce-group-controls { grid-column: 1 / -1; display: grid; gap: .35rem; }
     #cpq-tempos-processos .workforce-group-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; }
     #cpq-tempos-processos .team-control-row {
@@ -155,6 +167,13 @@
       grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
       gap: .75rem;
     }
+    #cpq-tempos-processos .viz-stat {
+      display: grid;
+      align-content: start;
+      gap: .25rem;
+      min-width: 0;
+    }
+    #cpq-tempos-processos .viz-stat-value { display: block; min-width: 0; overflow-wrap: anywhere; }
     #cpq-tempos-processos .process-list {
       display: grid;
       gap: .65rem;
@@ -458,13 +477,16 @@
     #cpq-tempos-processos .process-workforce-slot-share { width: min(15rem, 100%); }
     #cpq-tempos-processos .process-workforce-slot-table { width: 100%; min-width: 28rem; }
     #cpq-tempos-processos .process-workforce-slot-cost { font-weight: 650; }
+    @media (max-width: 1000px) {
+      #cpq-tempos-processos .center-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .center-name { grid-column: 1 / -1; }
+    }
     @media (max-width: 720px) {
       #cpq-tempos-processos .memory-capacity-step { grid-template-columns: 1fr; gap: .2rem; }
       #cpq-tempos-processos .global-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .order-fee-reference { align-items: stretch; flex-direction: column; }
-      #cpq-tempos-processos .center-name { grid-column: 1 / -1; }
       #cpq-tempos-processos .expedition-layout { grid-template-columns: 1fr; }
       #cpq-tempos-processos .employee-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-team-add { grid-template-columns: 1fr 1fr; }
@@ -3574,7 +3596,7 @@
           '<details class="center-overview">' +
             '<summary>Configuração da cobrança</summary>' +
             '<div class="overview-body">' +
-              '<div class="center-header">' +
+              '<div class="center-header center-header--fee">' +
                 '<label class="form-label field center-name">Centro de custo' +
                   '<input class="form-control" type="text" data-field="center-name" data-original-center-name="' + escapeHtml(center.name) + '" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.name) + '">' +
                   '<span class="text-small employee-warning" data-center-name-feedback aria-live="polite"></span>' +
