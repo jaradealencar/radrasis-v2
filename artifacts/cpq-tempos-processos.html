@@ -384,6 +384,11 @@
     #cpq-tempos-processos .employee-warning { color: #873d12; font-weight: 650; }
     #cpq-tempos-processos .employee-process-list { padding-top: .25rem; }
     #cpq-tempos-processos .employee-cost-breakdown { display: grid; gap: .35rem; padding: .75rem; border: 1px solid var(--cpq-border); border-radius: .6rem; background: var(--cpq-surface); }
+    #cpq-tempos-processos .process-employee-panel { display: grid; gap: .45rem; padding: .65rem; border: 1px solid var(--cpq-border); border-radius: .6rem; }
+    #cpq-tempos-processos .process-employee-controls { display: grid; grid-template-columns: minmax(12rem, 1fr) auto; gap: .65rem; align-items: end; }
+    #cpq-tempos-processos .process-employee-table { width: 100%; min-width: 30rem; }
+    #cpq-tempos-processos .process-employee-table input { min-width: 6rem; }
+    #cpq-tempos-processos .process-employee-feedback { min-height: 1.2em; }
     @media (max-width: 720px) {
       #cpq-tempos-processos .global-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -406,6 +411,7 @@
       #cpq-tempos-processos .center-header,
       #cpq-tempos-processos .center-summary,
       #cpq-tempos-processos .employee-summary { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .process-employee-controls { grid-template-columns: 1fr; }
       #cpq-tempos-processos .process-edit-grid,
       #cpq-tempos-processos .results { grid-template-columns: 1fr; }
       #cpq-tempos-processos .process-description { grid-column: auto; }
@@ -553,7 +559,7 @@
               </label>
             </div>
             <p class="text-small text-muted" data-expedition-roster-note>O custo e o FTE da equipe são calculados pelo rateio individual no painel de colaboradores; as parcelas individuais já incluem a dedicação à Expedição. A estrutura deve ser informada já alocada à Expedição.</p>
-            <p class="text-small employee-process-list" data-expedition-participants>Colaboradores alocados: nenhum.</p>
+            <div data-expedition-employee-manager></div>
             <p class="text-small expedition-note" data-expedition-staff-note>A apuração informa 3 colaboradores; uma anotação posterior cita 2. Ajuste a quantidade para quem realmente atende o centro e informe a dedicação proporcional se a equipe também atuar em outros setores.</p>
             <div class="center-summary">
               <div class="card viz-stat"><span class="text-muted">Capacidade estimada no trimestre</span><strong class="viz-stat-value tabular-nums" data-expedition-capacity aria-live="polite">—</strong></div>
@@ -2420,6 +2426,86 @@
         '</tr>';
       }
 
+      function renderProcessEmployeeOptions(target, selectedId) {
+        var eligible = state.employees.filter(function (employee) {
+          return employee.status !== "Inativo" && !(Array.isArray(employee.assignments) && employee.assignments.some(function (assignment) { return assignment.target === target; }));
+        });
+        return '<option value="">' + (eligible.length ? 'Selecione um colaborador' : 'Todos já estão vinculados') + '</option>' +
+          eligible.map(function (employee) {
+            var status = employee.status === "A confirmar" ? " · A confirmar" : "";
+            return '<option value="' + escapeHtml(employee.id) + '"' + (employee.id === selectedId ? ' selected' : '') + '>' +
+              escapeHtml(employee.name + " · nº " + employee.number + status) + '</option>';
+          }).join("");
+      }
+
+      function renderProcessEmployeeRows(target) {
+        var rows = [];
+        state.employees.forEach(function (employee) {
+          (Array.isArray(employee.assignments) ? employee.assignments : []).forEach(function (assignment, assignmentIndex) {
+            if (assignment.target !== target) return;
+            rows.push('<tr data-process-employee-row data-employee-id="' + escapeHtml(employee.id) + '">' +
+              '<td><span data-process-employee-name>' + escapeHtml(employee.name + " · nº " + employee.number) + '</span>' +
+                '<span class="text-muted" data-process-employee-status>' + (employee.status === "Inativo" ? ' (inativo)' : employee.status === "A confirmar" ? ' (a confirmar)' : '') + '</span></td>' +
+              '<td><input class="form-control" type="number" min="0" max="100" step="0.1" inputmode="decimal" data-process-employee-field="share" data-process-target="' + escapeHtml(target) + '" data-employee-id="' + escapeHtml(employee.id) + '" data-employee-assignment-index="' + assignmentIndex + '" value="' + escapeHtml(assignment.share) + '" aria-label="Percentual de ' + escapeHtml(employee.name) + ' neste processo"></td>' +
+              '<td><button type="button" class="btn btn-ghost" data-action="remove-process-employee" data-process-target="' + escapeHtml(target) + '" data-employee-id="' + escapeHtml(employee.id) + '" data-employee-assignment-index="' + assignmentIndex + '">Remover</button></td>' +
+              '</tr>');
+          });
+        });
+        return rows.length ? rows.join("") : '<tr><td colspan="3" class="text-muted">Nenhum colaborador vinculado a este processo.</td></tr>';
+      }
+
+      function renderProcessEmployeeManager(centerName, processName) {
+        var target = processAllocationTarget(centerName, processName);
+        var participants = employeeProcessParticipants(centerName, processName);
+        return '<div class="process-employee-panel" data-process-employee-manager data-process-target="' + escapeHtml(target) + '">' +
+          '<p class="text-small employee-process-list" data-process-participants>Colaboradores alocados: ' + escapeHtml(participants) + ' · <a href="#cpq-employees-section">Editar custos no painel de colaboradores</a></p>' +
+          '<details class="process-employee-editor"><summary>Escolher colaboradores deste processo</summary>' +
+            '<div class="process-employee-controls">' +
+              '<label class="form-label">Adicionar colaborador<select class="form-control" data-process-employee-picker data-process-target="' + escapeHtml(target) + '">' + renderProcessEmployeeOptions(target, "") + '</select></label>' +
+              '<button type="button" class="btn" data-action="add-process-employee" data-process-target="' + escapeHtml(target) + '">Adicionar</button>' +
+            '</div>' +
+            '<p class="text-small text-muted process-employee-feedback" data-process-employee-feedback role="status">Informe a parcela de tempo de cada pessoa. O restante permanece no pool Administrativo — não rateado.</p>' +
+            '<div class="table-responsive"><table class="table process-employee-table"><thead><tr><th scope="col">Colaborador</th><th scope="col">Percentual do tempo</th><th scope="col">Ação</th></tr></thead><tbody data-process-employee-rows data-process-target="' + escapeHtml(target) + '">' + renderProcessEmployeeRows(target) + '</tbody></table></div>' +
+          '</details>' +
+        '</div>';
+      }
+
+      function refreshProcessEmployeeManager(target) {
+        root.querySelectorAll("[data-process-employee-manager]").forEach(function (manager) {
+          if (manager.getAttribute("data-process-target") !== target) return;
+          var parsed = parseProcessAllocationTarget(target);
+          var participants = manager.querySelector("[data-process-participants]");
+          if (participants && parsed) participants.innerHTML = 'Colaboradores alocados: ' + escapeHtml(employeeProcessParticipants(parsed.center, parsed.process)) + ' · <a href="#cpq-employees-section">Editar custos no painel de colaboradores</a>';
+          var body = manager.querySelector("[data-process-employee-rows]");
+          if (body) body.innerHTML = renderProcessEmployeeRows(target);
+          var picker = manager.querySelector("[data-process-employee-picker]");
+          if (picker) picker.innerHTML = renderProcessEmployeeOptions(target, "");
+          var feedback = manager.querySelector("[data-process-employee-feedback]");
+          if (feedback) feedback.textContent = "Informe a parcela de tempo de cada pessoa. O restante permanece no pool Administrativo — não rateado.";
+        });
+      }
+
+      function updateProcessEmployeeManagers() {
+        root.querySelectorAll("[data-process-employee-manager]").forEach(function (manager) {
+          var target = manager.getAttribute("data-process-target");
+          var parsed = parseProcessAllocationTarget(target);
+          var participants = manager.querySelector("[data-process-participants]");
+          if (participants && parsed) participants.innerHTML = 'Colaboradores alocados: ' + escapeHtml(employeeProcessParticipants(parsed.center, parsed.process)) + ' · <a href="#cpq-employees-section">Editar custos no painel de colaboradores</a>';
+          var picker = manager.querySelector("[data-process-employee-picker]");
+          if (picker) {
+            var selectedId = picker.value;
+            picker.innerHTML = renderProcessEmployeeOptions(target, selectedId);
+          }
+          manager.querySelectorAll("[data-process-employee-row]").forEach(function (row) {
+            var employee = state.employees.find(function (candidate) { return candidate.id === row.getAttribute("data-employee-id"); });
+            var name = row.querySelector("[data-process-employee-name]");
+            var status = row.querySelector("[data-process-employee-status]");
+            if (name && employee) name.textContent = employee.name + " · nº " + employee.number;
+            if (status && employee) status.textContent = employee.status === "Inativo" ? " (inativo)" : employee.status === "A confirmar" ? " (a confirmar)" : "";
+          });
+        });
+      }
+
       function renderEmployeeRow(employee, employeeIndex) {
         var cost = employeeMonthlyCostInfo(employee);
         var typeOptions = ["CLT", "PJ"].map(function (type) {
@@ -2611,7 +2697,7 @@
                 '<span class="text-small lock-help" data-lock-help>' + (process.locked ? 'Este valor permanece fixo enquanto os outros processos flexíveis se compensam.' : 'Ao travar, este valor fica protegido nos próximos ajustes.') + '</span>' +
               '</div>' +
               '<div class="process-section-heading"><strong>Dados do processo</strong><span class="text-small form-hint">Confira o que é produzido, a unidade e o volume no período analisado.</span></div>' +
-              '<p class="text-small text-muted employee-process-list" data-process-participants>Colaboradores alocados: ' + escapeHtml(employeeProcessParticipants(center.name, process.name)) + ' · <a href="#cpq-employees-section">Editar no painel de colaboradores</a></p>' +
+              renderProcessEmployeeManager(center.name, process.name) +
               '<div class="process-edit-grid">' + teamGroupFieldHtml +
                 '<label class="form-label">Nome do processo' +
                   '<input class="form-control" type="text" data-field="process-name" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + escapeHtml(process.name) + '">' +
@@ -2721,6 +2807,7 @@
         root.querySelector("#cpq-month-rows").innerHTML = state.months.map(renderMonth).join("");
         root.querySelector("[data-expedition-month-rows]").innerHTML = state.expedition.months.map(renderExpeditionMonth).join("");
         renderEmployeePanel();
+        root.querySelector("[data-expedition-employee-manager]").innerHTML = renderProcessEmployeeManager("Expedição", "Taxa única por m²");
         var orderedCenters = state.centers.map(function (center, index) { return { center: center, index: index }; });
         orderedCenters.sort(function (left, right) {
           return centerOrder(left.center.name) - centerOrder(right.center.name) || left.index - right.index;
@@ -2927,7 +3014,6 @@
           expeditionDedicationInput.readOnly = true;
           expeditionTeamCostInput.value = teamCostValid ? String(Math.round(teamCost * 100) / 100) : "";
           expeditionTeamCostInput.readOnly = true;
-          root.querySelector("[data-expedition-participants]").textContent = "Colaboradores alocados: " + employeeProcessParticipants("Expedição", "Taxa única por m²");
           root.querySelector("[data-expedition-roster-note]").textContent = "O custo e o FTE da equipe são calculados pelo rateio individual no painel de colaboradores; as parcelas individuais já incluem a dedicação à Expedição. A estrutura deve ser informada já alocada à Expedição.";
         }
         root.querySelector("[data-expedition-capacity]").textContent = Number.isFinite(capacityMinutes)
@@ -3350,6 +3436,7 @@
         });
         updateExpeditionOutputs();
         updateEmployeeOutputs();
+        updateProcessEmployeeManagers();
       }
 
       function fieldValue(input) {
@@ -3408,6 +3495,17 @@
 
       root.addEventListener("input", function (event) {
         var input = event.target;
+        if (input.matches('[data-process-employee-field="share"]')) {
+          var processEmployee = state.employees.find(function (employee) { return employee.id === input.getAttribute("data-employee-id"); });
+          var processAssignmentIndex = Number(input.getAttribute("data-employee-assignment-index"));
+          var processAssignment = processEmployee && processEmployee.assignments[processAssignmentIndex];
+          if (processAssignment && processAssignment.target === input.getAttribute("data-process-target")) {
+            processAssignment.share = input.value;
+            saveState();
+            updateOutputs();
+          }
+          return;
+        }
         if (input.matches("[data-employee-field]") && input.getAttribute("data-employee-field") !== "contractType" && input.getAttribute("data-employee-field") !== "status") {
           var employee = state.employees.find(function (candidate) { return candidate.id === input.getAttribute("data-employee-id"); });
           if (employee) {
@@ -3504,6 +3602,41 @@
         var centerIndex = Number(button.getAttribute("data-center-index"));
         var processIndex = Number(button.getAttribute("data-process-index"));
         var monthIndex = Number(button.getAttribute("data-month-index"));
+
+        if (action === "add-process-employee") {
+          var target = button.getAttribute("data-process-target");
+          var manager = button.closest("[data-process-employee-manager]");
+          var picker = manager && manager.querySelector("[data-process-employee-picker]");
+          var employeeId = picker && picker.value;
+          var employee = state.employees.find(function (candidate) { return candidate.id === employeeId; });
+          var feedback = manager && manager.querySelector("[data-process-employee-feedback]");
+          if (!employee || !target) {
+            if (feedback) feedback.textContent = "Selecione um colaborador para adicionar.";
+            return;
+          }
+          if (employee.status === "Inativo" || employee.assignments.some(function (assignment) { return assignment.target === target; })) {
+            if (feedback) feedback.textContent = "Este colaborador já está vinculado ao processo ou está inativo.";
+            return;
+          }
+          employee.assignments.push({ target: target, share: "0" });
+          saveState();
+          refreshProcessEmployeeManager(target);
+          updateOutputs();
+          if (feedback) feedback.textContent = "Colaborador vinculado com 0%. Informe o percentual do tempo para incluir o rateio nos custos e na capacidade.";
+          return;
+        }
+
+        if (action === "remove-process-employee") {
+          var targetToRemove = button.getAttribute("data-process-target");
+          var employeeToUpdate = state.employees.find(function (candidate) { return candidate.id === button.getAttribute("data-employee-id"); });
+          var assignmentToRemove = Number(button.getAttribute("data-employee-assignment-index"));
+          if (!employeeToUpdate || !employeeToUpdate.assignments[assignmentToRemove] || employeeToUpdate.assignments[assignmentToRemove].target !== targetToRemove) return;
+          employeeToUpdate.assignments.splice(assignmentToRemove, 1);
+          saveState();
+          refreshProcessEmployeeManager(targetToRemove);
+          updateOutputs();
+          return;
+        }
 
         if (action === "add-employee") {
           var nextNumber = state.employees.reduce(function (max, employee) {
