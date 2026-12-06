@@ -2414,7 +2414,7 @@
         }
       }
 
-      function setProcessMinutes(center, processIndex, rawMinutes) {
+      function setProcessMinutes(center, processIndex, rawClockMinutes) {
         var process = center.processes[processIndex];
         var capacity = centerCapacityMinutes(center);
         if (!process) return false;
@@ -2424,10 +2424,12 @@
           return false;
         }
         var quantity = processQuantity(process);
-        var minutes = numberValue(rawMinutes);
+        var concurrentWorkers = Math.max(1, Math.floor(numberValue(process.simultaneousWorkers) || 1));
+        var clockMinutes = numberValue(rawClockMinutes);
+        var minutes = clockMinutes * concurrentWorkers;
         if (process.locked || !Number.isFinite(minutes) || minutes < 0 ||
             !Number.isFinite(capacity) || capacity <= 0 || !Number.isFinite(quantity) || quantity <= 0) {
-          setAllocationWarning("Informe um tempo e um volume válidos; confirme também que o centro tem capacidade útil no período.");
+          setAllocationWarning("Informe um tempo medido e um volume válidos; confirme também que o centro tem capacidade útil no período.");
           return false;
         }
         var groupManaged = Array.isArray(center.workforceGroups) && center.workforceGroups.length && process.teamGroup;
@@ -2779,7 +2781,7 @@
             '<summary class="process-summary">' +
               '<span class="process-summary-title" data-summary="name">' + escapeHtml(process.name) + '</span>' +
               '<span class="process-summary-meta"><span data-summary="quantity">' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + '</span> <span data-summary="unit">' + escapeHtml(process.driver || "unidade") + '</span><br><span data-summary="share">' + (processPending ? 'Rateio pendente' : formatNumber(process.share, 1) + '% da capacidade') + '</span></span>' +
-              '<span class="process-summary-estimate"><strong data-out="minutes" aria-live="polite">—</strong><span>min-pessoa / <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span></span><span class="process-summary-clock"><span data-out="clock-minutes">—</span> min de relógio · <span data-out="clock-workers-label">1 pessoa na mesma unidade</span></span><span class="process-summary-cost" data-out="cost-per-unit-summary">Custo pendente</span></span>' +
+              '<span class="process-summary-estimate"><span>Esforço da equipe</span><strong data-out="minutes" aria-live="polite">—</strong><span>min-pessoa / <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span></span><span class="process-summary-clock">Duração estimada: <span data-out="clock-minutes">—</span> min de relógio · <span data-out="clock-workers-label">1 pessoa na mesma unidade</span></span><span class="process-summary-cost" data-out="cost-per-unit-summary">Custo pendente</span></span>' +
               '<span class="process-summary-action"><span data-process-edit-open>Editar processo</span><span data-process-edit-close>Fechar edição</span></span>' +
               '<span class="process-lock-state" data-lock-state>' + (process.locked ? '🔒 Travado' : '🔓 Flexível') + '</span>' +
             '</summary>' +
@@ -2810,14 +2812,17 @@
               monthlyVolumesHtml +
               '<div class="process-section-heading"><strong>Equipe</strong><span class="text-small form-hint">Escolha as pessoas que participam e ajuste a parcela de tempo de cada uma.</span></div>' +
               renderProcessEmployeeManager(center.name, process.name) +
-              '<div class="process-section-heading"><strong>Tempo de referência</strong><span class="text-small form-hint">Informe o tempo médio por unidade; os resultados e rateios são atualizados automaticamente.</span></div>' +
+              '<div data-time-reference-control>' +
+              '<div class="process-section-heading"><strong>Tempo medido para o rateio</strong><span class="text-small form-hint">Informe quanto tempo a equipe leva por unidade. O sistema converte essa duração em esforço de trabalho para dividir a capacidade.</span></div>' +
               '<div class="time-lock-row">' +
-                '<label class="form-label time-field">Tempo por unidade (min-pessoa)' +
-                  '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="target-minutes" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value=""' + (process.locked ? ' disabled' : '') + '>' +
-                  '<span class="text-small form-hint">Tempo de trabalho de uma pessoa para produzir uma unidade.</span>' +
+                '<label class="form-label time-field">Tempo da equipe por unidade (minutos de relógio)' +
+                  '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="target-clock-minutes" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value=""' + (process.locked ? ' disabled' : '') + '>' +
+                  '<span class="text-small form-hint">Ex.: 10 min com 2 pessoas = 20 min-pessoa. O resumo mostra o esforço e a duração estimada.</span>' +
                 '</label>' +
-                '<button type="button" class="btn btn-ghost" data-action="toggle-lock" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' + (process.locked ? '🔒 Destravar este tempo' : '🔓 Travar este tempo') + '</button>' +
+                '<button type="button" class="btn btn-ghost" data-action="toggle-lock" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' + (process.locked ? '🔒 Destravar este esforço' : '🔓 Travar este esforço') + '</button>' +
                 '<span class="text-small lock-help" data-lock-help>' + (process.locked ? 'Este valor permanece fixo enquanto os outros processos flexíveis se compensam.' : 'Ao travar, este valor fica protegido nos próximos ajustes.') + '</span>' +
+              '</div>' +
+              '<p class="text-small form-hint" data-time-reference-roster-note hidden>Com colaboradores cadastrados, o esforço e a duração são calculados pela capacidade alocada e pelo volume. Ajuste a participação da equipe no bloco acima.</p>' +
               '</div>' +
               '<div class="results">' +
                 '<div class="result"><span class="text-small text-muted">Horas-pessoa alocadas</span><strong data-out="hours" aria-live="polite">—</strong></div>' +
@@ -3483,11 +3488,21 @@
             row.querySelector('[data-out="capacity"]').textContent = Number.isFinite(poolCapacityMinutes)
               ? formatNumber(poolCapacityMinutes, 2) + " min-pessoa"
               : "—";
-            var minuteInput = row.querySelector('[data-field="target-minutes"]');
+            var timeReferenceControl = row.querySelector("[data-time-reference-control]");
+            var timeReferenceRosterNote = row.querySelector("[data-time-reference-roster-note]");
+            if (timeReferenceControl) timeReferenceControl.hidden = hasEmployeeRoster();
+            if (timeReferenceRosterNote) {
+              timeReferenceRosterNote.hidden = !hasEmployeeRoster();
+              timeReferenceRosterNote.textContent = processRoster && processRoster.hasAssignments
+                ? "Com colaboradores alocados, o esforço e a duração são calculados pela capacidade dessas pessoas e pelo volume. Ajuste a participação da equipe no bloco acima."
+                : "Este processo ainda não tem colaboradores alocados. Escolha a equipe no bloco acima para calcular o esforço, a duração e o custo por unidade.";
+            }
+            var minuteInput = row.querySelector('[data-field="target-clock-minutes"]');
             minuteInput.disabled = process.locked;
-            minuteInput.value = Number.isFinite(minutes) ? String(Math.round(minutes * 1000000) / 1000000) : "";
+            var referenceClockMinutes = Number.isFinite(minutes) && concurrentWorkers > 0 ? minutes / concurrentWorkers : NaN;
+            minuteInput.value = Number.isFinite(referenceClockMinutes) ? String(Math.round(referenceClockMinutes * 1000000) / 1000000) : "";
             var lockButton = row.querySelector('[data-action="toggle-lock"]');
-            lockButton.textContent = process.locked ? "🔒 Destravar este tempo" : "🔓 Travar este tempo";
+            lockButton.textContent = process.locked ? "🔒 Destravar este esforço" : "🔓 Travar este esforço";
             lockButton.setAttribute("aria-pressed", String(process.locked));
             row.querySelector('[data-lock-state]').textContent = process.locked ? "🔒 Travado" : "🔓 Flexível";
             row.querySelector('[data-lock-help]').textContent = process.locked
@@ -3582,7 +3597,7 @@
           return;
         }
         field = input.getAttribute("data-field");
-        if (!field || field === "share" || field === "target-minutes" || field === "process-name") return;
+        if (!field || field === "share" || field === "target-clock-minutes" || field === "process-name") return;
         var centerIndex = Number(input.getAttribute("data-center-index"));
         var processIndex = Number(input.getAttribute("data-process-index"));
         var center = state.centers[centerIndex];
@@ -3745,7 +3760,7 @@
           }
           return;
         }
-        if (input.matches('[data-field="target-minutes"]')) {
+        if (input.matches('[data-field="target-clock-minutes"]')) {
           var centerIndex = Number(input.getAttribute("data-center-index"));
           var processIndex = Number(input.getAttribute("data-process-index"));
           var center = state.centers[centerIndex];
@@ -3889,10 +3904,10 @@
             lockProcess.locked = false;
             lockProcess.lockedMinutes = null;
           } else {
-            var currentMinutes = numberValue(button.closest("[data-process-row]").querySelector('[data-field="target-minutes"]').value);
-            if (!Number.isFinite(currentMinutes)) return;
+            var currentClockMinutes = numberValue(button.closest("[data-process-row]").querySelector('[data-field="target-clock-minutes"]').value);
+            if (!Number.isFinite(currentClockMinutes)) return;
             lockProcess.locked = true;
-            lockProcess.lockedMinutes = currentMinutes;
+            lockProcess.lockedMinutes = currentClockMinutes * Math.max(1, Math.floor(numberValue(lockProcess.simultaneousWorkers) || 1));
           }
           rebalanceCenter(lockCenter);
           saveState();
