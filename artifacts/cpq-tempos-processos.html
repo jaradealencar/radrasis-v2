@@ -274,6 +274,7 @@
     #cpq-tempos-processos .center-tone-vinco { --center-accent: #536d83; --center-tint: #eef3f6; }
     #cpq-tempos-processos .center-tone-solda { --center-accent: #a85522; --center-tint: #fff2e9; }
     #cpq-tempos-processos .center-tone-projetos { --center-accent: #286b57; --center-tint: #edf7f2; }
+    #cpq-tempos-processos .center-tone-logistica { --center-accent: #315c78; --center-tint: #edf4f8; }
     #cpq-tempos-processos .center-tone-expedicao { --center-accent: #275b78; --center-tint: #edf4f7; }
     #cpq-tempos-processos .center-accordion > summary {
       display: flex;
@@ -549,7 +550,7 @@
     (function () {
       var root = document.getElementById("cpq-tempos-processos");
       if (!root) return;
-      var consumptionUnits = ["m²", "metro linear", "unidade", "projeto", "perímetro", "Objetos"];
+      var consumptionUnits = ["m²", "metro linear", "unidade", "pedido", "projeto", "perímetro", "Objetos"];
 
       function defaultState() {
         return {
@@ -946,6 +947,24 @@
               simultaneousWorkers: "1",
               monthlySource: false,
               allocationBlocker: true
+            }]
+          }, {
+            name: "Logística",
+            employees: "1",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            processes: [{
+              name: "Acompanhamento Logístico",
+              description: "Acompanhamento de cada pedido ao longo do fluxo logístico. Tempo padrão informado: 20 minutos-pessoa por pedido. Informe o volume de pedidos do período para fechar o rateio.",
+              driver: "pedido",
+              quantity: "",
+              monthlyVolumeDigits: 0,
+              share: 0,
+              locked: true,
+              lockedMinutes: 20,
+              simultaneousWorkers: "1",
+              monthlySource: false
             }]
           }, {
             name: "ADM Geral",
@@ -2104,6 +2123,7 @@
           "Dobra e Vinco de Perfil": "center-tone-vinco",
           "Solda": "center-tone-solda",
           "Projetos": "center-tone-projetos",
+          "Logística": "center-tone-logistica",
           "ADM Geral": "center-tone-admin",
           "Marketing": "center-tone-marketing"
         };
@@ -2111,7 +2131,7 @@
       }
 
       function centerOrder(centerName) {
-        var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil", "Solda", "Projetos", "ADM Geral", "Marketing"];
+        var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil", "Solda", "Projetos", "Logística", "ADM Geral", "Marketing"];
         var index = order.indexOf(centerName);
         return index < 0 ? order.length : index;
       }
