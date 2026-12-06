@@ -297,6 +297,7 @@
     #cpq-tempos-processos .center-tone-solda { --center-accent: #a85522; --center-tint: #fff2e9; }
     #cpq-tempos-processos .center-tone-projetos { --center-accent: #286b57; --center-tint: #edf7f2; }
     #cpq-tempos-processos .center-tone-logistica { --center-accent: #315c78; --center-tint: #edf4f8; }
+    #cpq-tempos-processos .center-tone-supervisao { --center-accent: #6753a2; --center-tint: #f2eff9; }
     #cpq-tempos-processos .center-tone-expedicao { --center-accent: #275b78; --center-tint: #edf4f7; }
     #cpq-tempos-processos .center-accordion > summary {
       display: flex;
@@ -704,6 +705,7 @@
         ];
         return roster.map(function (person, index) {
           var slot = String(index + 1);
+          var isSupervisionEmployee = person.name === "Henrique Junior dos Santos" || person.name === "Suellen Karoline Figueira";
           return {
             id: "employee-" + ("00" + slot).slice(-3),
             number: slot,
@@ -721,14 +723,16 @@
             thirteenthAccruedMonths: "",
             vacationAccruedMonths: "",
             otherLiability: "",
-            assignments: person.assignments || [{ target: JSON.stringify(["ADM Geral", "Custos administrativos"]), share: "100" }]
+            assignments: isSupervisionEmployee
+              ? [{ target: JSON.stringify(["Supervisão", "Supervisão"]), share: "100" }]
+              : person.assignments || [{ target: JSON.stringify(["ADM Geral", "Custos administrativos"]), share: "100" }]
           };
         });
       }
 
       function defaultState() {
         return {
-          modelVersion: 19,
+          modelVersion: 20,
           orderValue: "",
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
@@ -1149,6 +1153,29 @@
               monthlySource: false
             }]
           }, {
+            name: "Supervisão",
+            employees: "2",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            processes: [{
+              name: "Supervisão",
+              description: "Supervisão de cada pedido/O.S., com Henrique e Suellen trabalhando em dupla. Cada colaborador dedica 20 minutos de relógio por pedido (40 minutos-pessoa no total). Volume de referência reaproveitado de Projetos: 497 O.S. no trimestre — 185 em setembro, 161 em outubro e 151 em novembro; confirme se a supervisão se aplica a todas as O.S.",
+              driver: "pedido",
+              quantity: "497",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "185" },
+                { label: "Outubro 2026", quantity: "161" },
+                { label: "Novembro 2026", quantity: "151" }
+              ],
+              monthlyVolumeDigits: 0,
+              share: 100,
+              locked: true,
+              lockedMinutes: 40,
+              simultaneousWorkers: "2",
+              monthlySource: false
+            }]
+          }, {
             name: "ADM Geral",
             billingMode: "orderPercent",
             orderPercent: "",
@@ -1227,6 +1254,7 @@
         var needsVersionSixteenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 16;
         var needsVersionSeventeenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 17;
         var needsVersionEighteenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 18;
+        var needsVersionTwentyMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 20;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
           var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === center.name; });
@@ -1970,6 +1998,31 @@
           if (employees.some(function (employee) { return employee.id === defaultEmployee.id; })) return;
           employees.push(defaultEmployee);
         });
+        if (needsVersionTwentyMigration) {
+          var supervisionEmployeeIds = ["employee-012", "employee-024"];
+          var supervisionTarget = JSON.stringify(["Supervisão", "Supervisão"]);
+          employees.forEach(function (employee) {
+            if (supervisionEmployeeIds.indexOf(employee.id) < 0) return;
+            employee.assignments = [{ target: supervisionTarget, share: "100" }];
+          });
+          centers.forEach(function (center) {
+            center.processes.forEach(function (process) {
+              if (!Array.isArray(process.workforceSlots)) return;
+              process.workforceSlots.forEach(function (slot) {
+                slot.employeeIds = (Array.isArray(slot.employeeIds) ? slot.employeeIds : []).filter(function (employeeId) {
+                  return supervisionEmployeeIds.indexOf(employeeId) < 0;
+                });
+              });
+            });
+          });
+          if (Array.isArray(savedExpedition.workforceSlots)) {
+            savedExpedition.workforceSlots.forEach(function (slot) {
+              slot.employeeIds = (Array.isArray(slot.employeeIds) ? slot.employeeIds : []).filter(function (employeeId) {
+                return supervisionEmployeeIds.indexOf(employeeId) < 0;
+              });
+            });
+          }
+        }
         if (months.length === 3 && months[0].label === "Setembro 2026" &&
             months[0].quantity === "1185" && months[1].label === "Outubro 2026" &&
             months[1].quantity === "1033" && months[2].label === "Novembro 2026" &&
@@ -1992,7 +2045,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 19,
+          modelVersion: 20,
           orderValue: textValue(saved.orderValue, initial.orderValue),
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
@@ -3182,6 +3235,7 @@
           "Solda": "center-tone-solda",
           "Projetos": "center-tone-projetos",
           "Logística": "center-tone-logistica",
+          "Supervisão": "center-tone-supervisao",
           "ADM Geral": "center-tone-admin",
           "Marketing": "center-tone-marketing"
         };
@@ -3189,7 +3243,7 @@
       }
 
       function centerOrder(centerName) {
-        var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil", "Solda", "Projetos", "Logística", "ADM Geral", "Marketing"];
+        var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil", "Solda", "Projetos", "Supervisão", "Logística", "ADM Geral", "Marketing"];
         var index = order.indexOf(centerName);
         return index < 0 ? order.length : index;
       }
@@ -4585,6 +4639,7 @@
       });
 
       render();
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 20)) saveState();
     })();
   </script>
 </div>
