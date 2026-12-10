@@ -18,9 +18,9 @@ afterEach(() => {
 });
 
 describe("build artifact metadata", () => {
-  it("prefers the Vercel commit SHA and emits it without environment values", () => {
+  it("prefers the GitHub commit SHA and emits it without environment values", () => {
     const sha = resolveBuildCommitSha(
-      { VERCEL_GIT_COMMIT_SHA: validSha, GITHUB_SHA: "b".repeat(40) },
+      { GITHUB_SHA: validSha, SOURCE_COMMIT: "b".repeat(40) },
       () => "c".repeat(40),
     );
     const directory = mkdtempSync(join(tmpdir(), "radrasis-build-info-"));
@@ -42,7 +42,7 @@ describe("build artifact metadata", () => {
 
   it("uses the GitHub SHA in CI and rejects a malformed configured SHA", () => {
     expect(resolveBuildCommitSha({ GITHUB_SHA: "b".repeat(40) }, () => undefined)).toBe("b".repeat(40));
-    expect(() => resolveBuildCommitSha({ VERCEL_GIT_COMMIT_SHA: "short" }, () => validSha)).toThrow(
+    expect(() => resolveBuildCommitSha({ GITHUB_SHA: "short" }, () => validSha)).toThrow(
       "full 40-character Git commit SHA",
     );
   });
@@ -56,7 +56,7 @@ describe("build artifact metadata", () => {
 
   it("marks generated outputs separately from uncommitted source changes", () => {
     expect(
-      resolveBuildTreeState(() => " M api/index.js\n?? dist/public/build-info.json\n"),
+      resolveBuildTreeState(() => " M dist/index.js\n?? dist/public/build-info.json\n"),
     ).toBe("clean");
     expect(resolveBuildTreeState(() => " M server/db/db-connection.ts\n")).toBe("dirty");
     expect(resolveBuildTreeState(() => undefined)).toBe("unknown");

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
  * Serviço HTTP do Deepnest para o nesting do CPQ. Roda numa máquina própria (Node 20 + checkout do Deepnest com o
- * addon compilado) e atende o app hospedado na Vercel, que não executa o addon nativo.
+ * addon compilado) e atende o app quando o servidor dele não tem o addon nativo.
  *
  *   DEEPNEST_SERVICE_TOKEN=<segredo>  DEEPNEST_NODE_ENTRY=<módulo que exporta nest>  node cpq-deepnest-service.mjs
  *
- * No app (Vercel): DEEPNEST_REMOTE_URL=https://<host>:<porta>  e  DEEPNEST_REMOTE_TOKEN=<o mesmo segredo>.
+ * No app: DEEPNEST_REMOTE_URL=https://<host>:<porta>  e  DEEPNEST_REMOTE_TOKEN=<o mesmo segredo>.
  * Sem este serviço (ou com ele fora do ar) o app usa o motor interno por caixas, sem travar o orçamento.
  *
  * POST /nesting  (Authorization: Bearer <token>)  corpo: { pecas, larguraMm, alturaMm, espacamentoMm, timeoutMs }

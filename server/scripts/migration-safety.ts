@@ -96,15 +96,14 @@ function expectedIdentity(environment: Environment): DatabaseIdentity {
 function validateEnvironment(target: MigrationTarget, identity: DatabaseIdentity, environment: Environment): void {
   const appEnvironment = environment.APP_ENV;
   const nodeEnvironment = environment.NODE_ENV;
-  const vercelEnvironment = environment.VERCEL_ENV;
 
   switch (target) {
     case "local":
       if (!new Set(["local", "development"]).has(appEnvironment ?? "")) {
         return fail("APP_ENV must be local or development for a local migration.");
       }
-      if (nodeEnvironment === "production" || vercelEnvironment) {
-        return fail("A local migration cannot run in a production or Vercel environment.");
+      if (nodeEnvironment === "production") {
+        return fail("A local migration cannot run in a production environment.");
       }
       if (!isLocal(identity)) {
         return fail("A local migration is allowed only on a loopback database host.");
@@ -122,9 +121,6 @@ function validateEnvironment(target: MigrationTarget, identity: DatabaseIdentity
       if (appEnvironment !== "staging" || nodeEnvironment !== "production") {
         return fail("A staging migration requires APP_ENV=staging and NODE_ENV=production.");
       }
-      if (vercelEnvironment && vercelEnvironment !== "preview") {
-        return fail("A staging migration conflicts with the Vercel environment.");
-      }
       if (isLocal(identity)) {
         return fail("A staging target cannot use a loopback database host.");
       }
@@ -132,9 +128,6 @@ function validateEnvironment(target: MigrationTarget, identity: DatabaseIdentity
     case "production":
       if (appEnvironment !== "production" || nodeEnvironment !== "production") {
         return fail("A production migration requires APP_ENV=production and NODE_ENV=production.");
-      }
-      if (vercelEnvironment && vercelEnvironment !== "production") {
-        return fail("A production migration conflicts with the Vercel environment.");
       }
       if (isLocal(identity)) {
         return fail("A production target cannot use a loopback database host.");
@@ -183,7 +176,7 @@ export function assertMigrationTarget(environment: Environment = process.env): {
 }
 
 export function assertSafeTestDatabase(environment: Environment = process.env): DatabaseIdentity {
-  if (environment.NODE_ENV === "production" || environment.APP_ENV === "production" || environment.VERCEL_ENV === "production") {
+  if (environment.NODE_ENV === "production" || environment.APP_ENV === "production") {
     return fail("Tests are blocked in a production application environment.");
   }
 

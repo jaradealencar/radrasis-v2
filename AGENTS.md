@@ -85,11 +85,11 @@ interface, proposta e documentação atual.
 
 ## Gerenciador de pacotes
 
-Os builds completos (`yarn build` e `yarn build:vercel`) gravam
+O build (`yarn build`) grava
 `dist/public/build-info.json` com o SHA completo do commit de origem e o estado
 da árvore-fonte (`clean`, `dirty` ou `unknown`), e registram ambos no log do
-build. Na Vercel usam `VERCEL_GIT_COMMIT_SHA`; no GitHub
-Actions usam `GITHUB_SHA`; no Coolify usam `SOURCE_COMMIT`; localmente usam `git rev-parse HEAD`. O arquivo não
+build. No GitHub Actions usa `GITHUB_SHA`; no Coolify usa `SOURCE_COMMIT`;
+localmente usa `git rev-parse HEAD`. O arquivo não
 contém variáveis de ambiente nem credenciais.
 
 **Yarn (classic, 1.x)** — não use `npm install` nem `pnpm`. O projeto foi
@@ -99,7 +99,6 @@ migrado de pnpm para yarn; o lockfile é `yarn.lock`.
 yarn install     # instala dependências (roda patch-package automaticamente)
 yarn dev         # servidor de desenvolvimento (Vite + Express na mesma porta)
 yarn build       # build de produção (client via Vite, server via esbuild)
-yarn build:vercel # build do client e API para Vercel; não aplica migrations
 yarn start       # roda o build de produção
 yarn run check   # tsc --noEmit (app) + tsconfig.cpq3d.json + tsconfig.e2e.json
                  # + tsc -p tsconfig.e2e.json (Playwright/fixtures), ver o comentário abaixo;
@@ -134,11 +133,20 @@ a migration, revise o SQL, confirme que o journal está em ordem e que não há
 colisão de sequência.
 
 Fluxo obrigatório de entrega: valide localmente com `yarn run check` e
-`yarn build:vercel`; se houver migration, aplique-a no banco de destino antes
+`yarn build`; se houver migration, aplique-a no banco de destino antes
 da publicação; integre e faça commit do resultado na `main`; por fim, execute
-`git push origin main`. O push para `main` dispara a publicação automática da
-Vercel. Não exija workflow manual de migration, revisor de ambiente, abertura
-de navegador ou operação no painel/CLI da Vercel como etapa deste fluxo.
+`git push origin main`. O push para `main` dispara a publicação automática no
+**Coolify** (app `radrasis`, nixpacks, `yarn build` + `yarn start`, porta 3000,
+auto-deploy ligado). A Vercel não é mais usada (saída em 10/12/2026): não
+reintroduza `vercel.json`, handler serverless nem ramos `VERCEL_*`.
+
+**Hospedagem (Coolify):** domínios `radrasis.com` (canônico, `BETTER_AUTH_URL`)
+e `www.radrasis.com`; DNS na Cloudflare em modo Proxied, então a requisição
+passa por dois proxies (Cloudflare + Traefik) e `trust proxy` usa 2 saltos
+(`TRUST_PROXY_HOPS`). O app é um processo Node único de vida longa: rate
+limiting em memória vale; mais de uma réplica exigiria store compartilhado.
+Vários limites do código (corpo de 4,5 MB nas rotas de imagem, lotes que
+"cabem em 60 s") nasceram da Vercel; continuam valendo, mas podem ser revistos.
 
 No runtime normal, consultas avulsas por `getPool().query()` usam HTTP via
 Neon. Transações Drizzle (`db.transaction`) reservam um `PoolClient` por
@@ -230,11 +238,12 @@ existente antes da migração (`master, admin, gestor, vendas, logistica,
 producao, financeiro, empacotamento`, ver `AppRole`/`APP_ROLES` em
 `drizzle/schema.ts`):
 
-- Na Vercel em produção, o `baseURL` e `trustedOrigins` usam o domínio
-  canônico `https://www.radrasis.com`. `VERCEL_URL` aponta para o host do
-  deploy (`*.vercel.app`) e sozinho não cobre o domínio customizado; se o
-  login retornar `Invalid origin`, confira primeiro o domínio recebido e
-  mantenha o canônico explicitamente confiável em `server/_core/auth.ts`.
+- `baseURL` = `BETTER_AUTH_URL` (`https://radrasis.com` em produção);
+  `radrasis.com` e `www.radrasis.com` são confiáveis no código
+  (`trustedOrigins` em `server/_core/auth.ts`); outro domínio precisa entrar
+  em `BETTER_AUTH_TRUSTED_ORIGINS` (lista por vírgula). O Better Auth só
+  confere a origem quando a requisição traz cookie: testar o login com `curl`
+  sem cookie não revela `INVALID_ORIGIN`.
 
 - **Hash de senha em bcrypt** (`emailAndPassword.password.hash/verify`
   sobrescritos com `bcryptjs`), não o scrypt padrão do Better Auth — mesma
@@ -504,9 +513,9 @@ com dados fictícios servidos por uma fixture Vite local, sem conexão ao banco 
 - `docs/guia-fornecedores-whatsapp.md` — vendedor da O.S. mais recente, evidência de WhatsApp via ProxyBox/histórico das Campanhas e controle SDR do relatório mensal.
 - `docs/protecao-ambientes-banco-publicacao.md` — documentação arquivada,
   mantida só como histórico; não seguir os procedimentos de publicação ali descritos.
-- `docs/sprint-migracao-vercel/` — sprint concluída e documentação arquivada;
-  instruções de navegador, painel e CLI são obsoletas. Use o fluxo deste
-  `AGENTS.md`.
+- `docs/sprint-migracao-vercel/` — histórico de quando o app rodou na Vercel
+  (abandonada em 10/12/2026, hoje é Coolify). Nada ali vale mais. Use o fluxo
+  deste `AGENTS.md`.
 - `docs/escola-corporativa.md` — modelo de conteúdo, modos de avaliação,
   pontuação, permissões e formato de questões da Escola Corporativa.
 - `docs/cpq-cores-materiais-pre-nesting.md` — análise, aprovação e custo de cores do CPQ antes do nesting.
@@ -894,16 +903,6 @@ precisar investigar uma decisão antiga, é aí que está, mas o código ativo
   Fora do escopo da Fase 7 (que tratava só de módulos/env/config mortos do
   Forge); renomear é tarefa separada, cuidado com o enum `"gemini"` que pode
   estar persistido em dados existentes.
-- **Sem rate limiting de aplicação quando roda na Vercel.** O
-  `express-rate-limit` de `server/_core/app.ts` fica atrás de um
-  `if (!IS_SERVERLESS)`: o MemoryStore dele conta por processo, e em
-  serverless isso significa um contador por instância — limite efetivo
-  indeterminado e reset a cada cold start. Foi uma decisão consciente da
-  `docs/sprint-migracao-vercel` (Fase 4), não um esquecimento. No `yarn dev` /
-  `yarn start` o rate limiting continua ativo e inalterado (300 req/min geral,
-  10/min em sign-in e sign-up). Para reativar em produção seria preciso um
-  store distribuído (Redis) ou regra de firewall na Vercel — nenhum dos dois
-  está implementado.
 - **Pré-processamento e redesenho de letra caixa via GPT Image ainda sem validação real.**
   `client/cpq-letreiros-express.html` chama a rota autenticada
   `POST /api/letra-caixa/redesenho`; a chave OpenAI fica no servidor. A
@@ -1134,7 +1133,7 @@ image URLs.
 (1) serviço Deepnest remoto (`DEEPNEST_REMOTE_URL` + `DEEPNEST_REMOTE_TOKEN`; o serviço é
 `server/scripts/cpq-deepnest-service.mjs`, que embrulha o worker abaixo e roda numa máquina com o Deepnest),
 (2) Deepnest local (`DEEPNEST_NODE_BIN`/`DEEPNEST_NODE_ENTRY`) e (3) o **motor interno**
-(`server/services/cpqNestingInterno.ts`, roda em qualquer servidor, inclusive Vercel; calcula dois empacotamentos e fica
+(`server/services/cpqNestingInterno.ts`, roda em qualquer servidor; calcula dois empacotamentos e fica
 com o de menor consumo: caixas giradas de 5 em 5° com MaxRects, e **contorno real** em `cpqNestingRaster.ts` — máscara
 de células conservadora por peça e ângulo (4 lados + alinhamento da maior aresta), posição mais à esquerda/abaixo,
 avançando pelo comprimento da chapa como quem fatia um pão; peças pequenas entram nos vazados das grandes; espaçamento
@@ -1190,8 +1189,8 @@ The nesting endpoint runs `server/scripts/cpq-deepnest-worker.mjs` with a separa
 Node 20 executable (`DEEPNEST_NODE_BIN`) and a local Deepnest Node entry
 (`DEEPNEST_NODE_ENTRY`). This isolates Deepnest's native addon from the Radrasys
 Node 22 process. It requires a self-hosted server with the Deepnest checkout and
-compiled addon; the current Vercel serverless deployment cannot execute this local
-worker. Configure the two variables in `.env` only on a compatible self-hosted node.
+compiled addon; the Coolify server does not have it today, so production uses the
+remote service or the internal engine. Configure the two variables in `.env` only on a compatible self-hosted node.
 
 The endpoint needs the approved SVG canvas width/height in millimeters and the IDs
 of the selected sheet materials. It evaluates each active format in its registered
@@ -1393,7 +1392,7 @@ bordas**: aro = silhueta da face − silhueta deslocada para dentro pela largura
 ajustável em Administração > Configurações, `larguraFaixaAroMm` em `config/geral`, de 1 a 50 mm). Cada contorno externo ganha a
 faixa por dentro, cada vazado (miolo do P, do O, do R) ganha a faixa em volta dele e haste mais fina que o dobro da largura vira peça
 inteira; cada anel é uma peça de metal separada no nesting (`faixaDeBorda` em `server/services/cpqFaixaAro.ts`, deslocamento pelo
-`clipper-lib`, JS puro, que por isso também entra em `includeFiles` do `vercel.json`). O HTML envia `faixaMm` em
+`clipper-lib`, JS puro). O HTML envia `faixaMm` em
 `camadasMateriais` só para a linha com papel Aro; o servidor repassa como `faixaDaFaceMm` ao lote e só gera a faixa se o SVG **não**
 tiver camada `Aro` própria (o desenho do usuário vence), com aviso no resultado. Área líquida, perímetro de corte e custo vêm da
 geometria da faixa pelo nesting. Testado na factibilidade e na rota; o fluxo completo do CPQ (foto → nesting → orçamento) ainda não
