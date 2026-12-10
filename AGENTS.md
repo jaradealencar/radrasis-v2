@@ -122,9 +122,12 @@ Variáveis de ambiente: ver `.env.example`. `DATABASE_URL` (string de conexão
 **PostgreSQL**, ex: `postgresql://user:pass@host/db?sslmode=require` — o
 projeto roda contra Neon) é obrigatória para rodar o server ou scripts de
 banco. Migrations exigem também `DB_MIGRATION_TARGET`, ambiente coerente,
-identidade esperada (host/porta/banco) e confirmação específica do alvo. Os
-testes exigem `TEST_DATABASE_URL` em loopback e com nome de banco de teste/CI.
-Ver `docs/protecao-ambientes-banco-publicacao.md`.
+identidade esperada (host/porta/banco) e confirmação específica do alvo.
+`local` aceita apenas loopback; `development` aceita banco remoto isolado com
+`APP_ENV=development` e `NODE_ENV=development`, fora da Vercel e diferente dos
+alvos de produção e staging; `staging` e `production` mantêm suas
+validações próprias. Os testes exigem `TEST_DATABASE_URL` em loopback e com nome
+de banco de teste/CI. Ver `server/scripts/migration-safety.ts`.
 
 ## Banco de dados e fluxo de entrega
 

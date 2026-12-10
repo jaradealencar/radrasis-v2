@@ -59,7 +59,7 @@ describe("migration target safety", () => {
   it("rejects unknown migration targets", () => {
     expect(() =>
       assertMigrationTarget({ DB_MIGRATION_TARGET: "unknown" }),
-    ).toThrow("DB_MIGRATION_TARGET must be local, ci, staging, or production");
+    ).toThrow("DB_MIGRATION_TARGET must be local, ci, development, staging, or production");
   });
 
   it("allows a CI migration only on a named local CI database", () => {

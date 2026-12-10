@@ -1,4 +1,4 @@
-export type MigrationTarget = "local" | "ci" | "staging" | "production";
+export type MigrationTarget = "local" | "ci" | "development" | "staging" | "production";
 
 export type DatabaseIdentity = {
   host: string;
@@ -118,6 +118,17 @@ function validateEnvironment(target: MigrationTarget, identity: DatabaseIdentity
         return fail("CI migrations are allowed only on a local database named for CI or tests.");
       }
       break;
+    case "development":
+      if (appEnvironment !== "development" || nodeEnvironment !== "development") {
+        return fail("A remote development migration requires APP_ENV=development and NODE_ENV=development.");
+      }
+      if (vercelEnvironment) {
+        return fail("A remote development migration cannot run in a Vercel environment.");
+      }
+      if (isLocal(identity)) {
+        return fail("A development target requires a remote database; use local for loopback.");
+      }
+      break;
     case "staging":
       if (appEnvironment !== "staging" || nodeEnvironment !== "production") {
         return fail("A staging migration requires APP_ENV=staging and NODE_ENV=production.");
@@ -148,8 +159,8 @@ export function assertMigrationTarget(environment: Environment = process.env): {
   identity: DatabaseIdentity;
 } {
   const rawTarget = environment.DB_MIGRATION_TARGET;
-  if (!rawTarget || !["local", "ci", "staging", "production"].includes(rawTarget)) {
-    return fail("DB_MIGRATION_TARGET must be local, ci, staging, or production.");
+  if (!rawTarget || !["local", "ci", "development", "staging", "production"].includes(rawTarget)) {
+    return fail("DB_MIGRATION_TARGET must be local, ci, development, staging, or production.");
   }
   const target = rawTarget as MigrationTarget;
   const identity = databaseIdentity(environment.DATABASE_URL);
@@ -177,6 +188,15 @@ export function assertMigrationTarget(environment: Environment = process.env): {
   const testUrl = environment.TEST_DATABASE_URL;
   if (target === "production" && testUrl && sameDatabase(identity, databaseIdentity(testUrl))) {
     return fail("The production target is also configured as the test database.");
+  }
+
+  if (target === "development") {
+    for (const variable of ["PRODUCTION_DATABASE_URL", "STAGING_DATABASE_URL"] as const) {
+      const protectedUrl = environment[variable];
+      if (protectedUrl && sameDatabase(identity, databaseIdentity(protectedUrl))) {
+        return fail(`The development target matches a protected ${variable} database.`);
+      }
+    }
   }
 
   return { target, identity };
