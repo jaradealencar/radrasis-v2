@@ -163,10 +163,22 @@ gerada por `drizzle-kit generate`, revisada, commitada junto com o
 `schema.ts` e aplicada com `yarn db:migrate`. Achado de 10/12/2026: produção
 estava sem as estruturas das migrations 0012, 0116, 0135, 0140 e 0155–0157, e
 o Guia de Fornecedores ficou zerado até elas serem reaplicadas (`0158`
-reaplica 0012/0116/0135 de forma idempotente). **Pendente:** a `0140`
-(conteúdo da Escola: renomeia "Técnicas de Closer" para "Atendimento Novo
-Cliente" e arquiva as aulas antigas) nunca rodou em produção e não foi
-reaplicada, porque altera conteúdo visível; decidir com o autor antes.
+reaplica 0012/0116/0135 de forma idempotente e `0159` reaplica a 0140, com
+guarda para não rodar duas vezes). Causa: migrations de uma branch nunca
+integrada (`codex/marketing-financeiro-metricas`, `0116_lethal_wind_dancer`
+e `0117_curved_sharon_ventura`) foram aplicadas em produção; seus recibos têm
+`when` maior que o das migrations da `main` geradas antes, e o migrador passou
+a pular essas. **Nunca aplique migrations de branch não integrada em
+produção.** Essas migrations deixaram em produção 11 tabelas fora do
+`schema.ts` (`campanhas_whatsapp_contatos`, `_contato_telefones`,
+`_contato_campanhas`, `_contato_tentativas`, `_contato_vinculos`,
+`_contato_vinculo_auditoria`, `_inscricoes`, `_mensagens_inbound`,
+`_leads_qualificados`, `campanhas_auditor_requisitos`,
+`campanhas_auditor_execucoes`; só 10 linhas de teste de 21/10/2026). Nenhum
+código da `main` as usa. Não foram removidas; para remover, use uma
+migration. Dump anterior à correção:
+`Documents/backups-radrasis/radrasis-prod-20261210-094839.dump`, fora do
+repositório.
 
 Nunca altere o schema do banco rodando SQL direto (`psql`, script one-off,
 `selectQuery`/`mutationQuery` solto para `ALTER TABLE`/`CREATE TYPE`/etc.).

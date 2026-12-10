@@ -1100,6 +1100,13 @@
       "when": 1796909762201,
       "tag": "0158_reaplicar_migrations_puladas",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1796910650760,
+      "tag": "0159_reaplicar_0140_atendimento_novo_cliente",
+      "breakpoints": true
     }
   ]
 }
