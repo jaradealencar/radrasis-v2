@@ -115,7 +115,7 @@ yarn test:safety # guardas e regressões puras do CRM; não acessa banco
 yarn format      # prettier --write .
 yarn db:generate # drizzle-kit generate, sem alterar banco
 yarn db:migrate  # migration protegida por alvo, identidade e confirmação
-yarn db:push     # gera e aplica; aplicação passa pela mesma proteção
+yarn db:push     # PROIBIDO — nunca use (ver "Banco de dados e fluxo de entrega")
 ```
 
 Variáveis de ambiente: ver `.env.example`. `DATABASE_URL` (string de conexão
@@ -153,6 +153,21 @@ registrar apenas a categoria segura do erro. Não registre SQL, parâmetros,
 payloads de clientes nem objetos de erro do driver.
 
 Dialeto: **PostgreSQL** (`drizzle.config.ts` tem `dialect: "postgresql"`).
+
+⛔ **Regra inviolável: nunca use `yarn db:push` nem `drizzle-kit push`**, em
+nenhum banco e com nenhuma justificativa. O push altera a estrutura sem gravar
+migration nem recibo em `drizzle.__drizzle_migrations`, e o banco passa a
+divergir do repositório sem que ninguém perceba. **Toda modificação nas tabelas
+do banco (tabela, coluna, tipo, enum, índice, constraint) exige uma migration**
+gerada por `drizzle-kit generate`, revisada, commitada junto com o
+`schema.ts` e aplicada com `yarn db:migrate`. Achado de 10/12/2026: produção
+estava sem as estruturas das migrations 0012, 0116, 0135, 0140 e 0155–0157, e
+o Guia de Fornecedores ficou zerado até elas serem reaplicadas (`0158`
+reaplica 0012/0116/0135 de forma idempotente). **Pendente:** a `0140`
+(conteúdo da Escola: renomeia "Técnicas de Closer" para "Atendimento Novo
+Cliente" e arquiva as aulas antigas) nunca rodou em produção e não foi
+reaplicada, porque altera conteúdo visível; decidir com o autor antes.
+
 Nunca altere o schema do banco rodando SQL direto (`psql`, script one-off,
 `selectQuery`/`mutationQuery` solto para `ALTER TABLE`/`CREATE TYPE`/etc.).
 Toda mudança de estrutura (coluna, tipo, enum, índice) segue este fluxo:

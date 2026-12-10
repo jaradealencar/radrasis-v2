@@ -1093,6 +1093,13 @@
       "when": 1796161124903,
       "tag": "0157_guia_fornecedores_relatorio_status",
       "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1796909762201,
+      "tag": "0158_reaplicar_migrations_puladas",
+      "breakpoints": true
     }
   ]
 }
