@@ -140,6 +140,17 @@ da publicação; integre e faça commit do resultado na `main`; por fim, execute
 auto-deploy ligado). A Vercel não é mais usada (saída em 10/12/2026): não
 reintroduza `vercel.json`, handler serverless nem ramos `VERCEL_*`.
 
+**Site público do Guia de Fornecedores** ("Encontre parceiros mais próximos de
+você"): página estática em `client/public/guia/` (`index.html` +
+`profile-view.mjs`), servida pelo próprio app quando o host é
+`acheigrafica.com`/`www.acheigrafica.com` (`GUIA_FORNECEDORES_HOSTS`;
+`server/routes/site-guia-fornecedores.ts`). Nesse host só respondem a página e
+`/api/publico/guia-fornecedores*` (mesma origem); outro caminho redireciona para
+`/` e outra API dá 404. Antes era um projeto Vercel à parte
+(`guia-letreiros-express`) que chamava `radrasis-v2.vercel.app`; editar o guia
+agora é editar esses dois arquivos. O domínio precisa estar nos Domains do app
+no Coolify e com o DNS apontando para o servidor.
+
 **Hospedagem (Coolify):** domínios `radrasis.com` (canônico, `BETTER_AUTH_URL`)
 e `www.radrasis.com`; DNS na Cloudflare em modo Proxied, então a requisição
 passa por dois proxies (Cloudflare + Traefik) e `trust proxy` usa 2 saltos
@@ -396,7 +407,7 @@ server/
                        de compra crítica, catálogo sincronizado com o
                        MubiSys, contagem de múltiplas bobinas por câmera/diâmetros/peso/metros e
                        baixa idempotente pelas O.S. e BOM espelhada)
-  routes/              rotas REST fora do tRPC: publico-guia-fornecedores.ts (CORS aberto, site
+  routes/              rotas REST fora do tRPC: site-guia-fornecedores.ts (entrega a página do guia quando o host é acheigrafica.com), publico-guia-fornecedores.ts (API pública do guia, site
                        espelho: listagem pública, busca por CEP em raio de 300km com cálculo Haversine e fallback dos 2 mais próximos,
                        questionário público de enriquecimento de parceiros por token com logo, cidade, raio, estado ou Brasil, modalidade de instalação para coberturas ampliadas; o painel administrativo sincroniza sob demanda os telefones do cadastro MubiSys para corrigir perfis e links de WhatsApp; tabela municipios_brasil guarda 5.571 municipios com codigo IBGE, UF e coordenadas para buscas por CEP; produtos fabricados;
                        tabela `guia_fornecedores_questionarios` na migration 0116), campanhas-whatsapp-api.ts (webhooks e worker da fila com chave CAMPANHAS_API_KEY)
@@ -706,16 +717,16 @@ precisar investigar uma decisão antiga, é aí que está, mas o código ativo
   mesma transação. A tabela `propostas_excecoes_margem` não tem operações de
   edição/exclusão; sua migration também bloqueia `UPDATE`, `DELETE` e
   `TRUNCATE` no banco.
-  **Padrão de rota pública**: diferente do site espelho do Guia de
-  Fornecedores (`server/routes/publico-guia-fornecedores.ts`, REST fora do
-  tRPC por ser outro deploy Vercel/outra origem), a Proposta pública é
+  **Padrão de rota pública**: diferente do site do Guia de
+  Fornecedores (página estática + REST fora do tRPC, ver "Site público do
+  Guia de Fornecedores" abaixo), a Proposta pública é
   servida pelo mesmo app React — usa `publicProcedure` do tRPC direto
   (`server/routers/propostas.ts`, sub-router `publico`) e a rota
   `/proposta/:token` tem um bypass dedicado no `AuthGate`
   (`client/src/App.tsx`), sem exigir sessão. Reaproveitar esse padrão
   (`publicProcedure` + bypass no `AuthGate`) para qualquer link público
-  futuro dentro do próprio app — só usar o padrão REST+CORS do Guia de
-  Fornecedores quando for de fato um domínio/deploy diferente. Exceção
+  futuro dentro do próprio app — só usar o padrão do Guia de Fornecedores
+  (página estática num domínio próprio) quando for de fato outro domínio. Exceção
   específica: o HTML estático do CPQ Letreiros Express não usa React/tRPC;
   suas cotações concluídas usam `/api/letra-caixa/cotacoes` no mesmo host,
   com sessão para criar/listar e token público para abrir a cotação e enviar

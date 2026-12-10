@@ -36,7 +36,8 @@ import {
  * Servida em dois lugares que consomem este MESMO router:
  *  - client/src/pages/comercial/GuiaFornecedores.tsx — aba interna (protegida) para o Daniel
  *    gerenciar (ver estatísticas, incluir/excluir manualmente).
- *  - o site espelho, em domínio separado, para os clientes finais (sem acesso ao radrasis).
+ *  - o site público do guia (client/public/guia/), servido pelo próprio app no domínio
+ *    acheigrafica.com, para os clientes finais (sem acesso ao radrasis).
  *
  * REGRA DE NEGÓCIO (nome de referência: "Guia de Fornecedores — critério de ativo", distinta
  * da "Lógica do Cliente Novo e Reativado" de 6 meses usada no Performance Comercial — aqui o

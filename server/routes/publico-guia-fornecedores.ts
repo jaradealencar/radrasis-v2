@@ -1,9 +1,9 @@
 /**
- * Rotas REST simples (fora do tRPC) para o site espelho do Guia de Fornecedores — um segundo
- * deploy Vercel, em domínio próprio, que o Daniel compartilha com os clientes finais (sem
- * acesso ao radrasis). Um site num domínio diferente não pode chamar o tRPC batch link como o
- * próprio front-end do radrasis faz (mesma origem); JSON simples + CORS aberto aqui é mais
- * fácil de consumir de um app estranho ao monorepo do que replicar o cliente tRPC lá.
+ * Rotas REST simples (fora do tRPC) para o site público do Guia de Fornecedores, que o Daniel
+ * compartilha com os clientes finais (sem acesso ao radrasis). A página estática fica em
+ * `client/public/guia/` e é servida pelo próprio app no domínio do guia
+ * (server/routes/site-guia-fornecedores.ts), chamando estas rotas na mesma origem. O CORS
+ * aberto ficou do tempo em que o site era outro deploy, em outra origem.
  *
  * CORS liberado para qualquer origem só nestas 3 rotas — todas de dado já público por design
  * (a própria lista que aparece no site) ou mutações de baixíssimo risco (somar 1 num contador de

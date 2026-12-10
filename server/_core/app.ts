@@ -70,6 +70,11 @@ export async function createApp(): Promise<Express> {
     app.use("/api/auth/sign-up", loginLimiter);
   }
 
+  // Site público do Guia de Fornecedores no domínio próprio (acheigrafica.com): nesse host só
+  // a página do guia e a API pública dele respondem. Ver server/routes/site-guia-fornecedores.ts.
+  const { registrarSiteGuiaFornecedores } = await import("../routes/site-guia-fornecedores");
+  registrarSiteGuiaFornecedores(app);
+
   // Processamento de imagem autenticado. As rotas leem o corpo binário antes dos
   // parsers JSON, com limites próprios para a foto.
   const { registrarRotasRedesenhoLetraCaixa } =
@@ -127,8 +132,8 @@ export async function createApp(): Promise<Express> {
     })
   );
 
-  // ─── Guia de Fornecedores: rotas públicas (CORS aberto) para o site espelho ─
-  // em domínio separado do radrasis, sem login. Ver server/routes/publico-guia-fornecedores.ts.
+  // ─── Guia de Fornecedores: rotas públicas (sem login) usadas pelo site do guia ─
+  // (mesma origem, ver acima). Ver server/routes/publico-guia-fornecedores.ts.
   const { registrarRotasPublicoGuiaFornecedores } =
     await import("../routes/publico-guia-fornecedores");
   registrarRotasPublicoGuiaFornecedores(app);

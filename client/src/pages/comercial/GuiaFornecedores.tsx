@@ -40,7 +40,7 @@ import {
   rotuloModalidadeAtendimento,
 } from "@shared/guia-fornecedores";
 
-// Site espelho (projeto Vercel separado, "guia-letreiros-express").
+// Site público do guia, servido pelo próprio radrasis nesse domínio (client/public/guia/).
 const URL_SITE_PUBLICO = "https://www.acheigrafica.com";
 
 const diasEntre = (a: string, b: string) => Math.round((new Date(`${b}T12:00:00`).getTime() - new Date(`${a}T12:00:00`).getTime()) / 86_400_000);

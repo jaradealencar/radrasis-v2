@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guia de Fornecedores | Letreiros Express</title>
+<meta name="description" content="Encontre um fornecedor de comunicação visual perto de você, indicado pela Letreiros Express.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏪</text></svg>">
+<style>
+  :root{
+    --azul-escuro:#0b3d78; --azul:#1259a3; --azul-claro:#2f7fe0;
+    --whats:#25D366; --whats-hover:#1fb955; --dourado:#e0a800; --dourado-escuro:#8a6300;
+    --fundo:#f4f7fb; --cartao:#ffffff; --texto:#1c2733; --texto-suave:#5c6b7a;
+    --borda:#dde5ef;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--fundo);color:var(--texto);}
+  header{background:linear-gradient(135deg,var(--azul-escuro),var(--azul));color:#fff;padding:28px 20px 40px;text-align:center;}
+  header h1{margin:0 0 4px;font-size:clamp(22px,4vw,32px);}
+  header p.tagline{margin:0 0 6px;font-size:15px;font-weight:600;opacity:.95;}
+  header p.subtitulo{margin:0;opacity:.9;font-size:14px;}
+  header p.chamada{max-width:640px;margin:16px auto 0;font-size:14px;font-weight:600;line-height:1.5;color:#3a2a00;background:linear-gradient(135deg,#ffe9a8,#ffd35c);border-radius:10px;padding:12px 16px;box-shadow:0 2px 8px rgba(0,0,0,.15);}
+  header p.aviso{max-width:640px;margin:12px auto 0;font-size:13.5px;line-height:1.5;opacity:.92;background:rgba(255,255,255,.12);border-radius:10px;padding:12px 16px;}
+  .stats{display:flex;justify-content:center;gap:28px;margin-top:20px;flex-wrap:wrap;}
+  .stats div{text-align:center;}
+  .stats strong{display:block;font-size:24px;}
+  .stats span{font-size:12px;opacity:.85;text-transform:uppercase;letter-spacing:.04em;}
+  main{max-width:900px;margin:0 auto;padding:20px 16px 60px;}
+
+  /* Área de Busca Integrada */
+  .area-busca{position:sticky;top:0;background:var(--fundo);padding:16px 0 12px;z-index:5;}
+  .card-busca-cep{background:var(--cartao);border:1px solid var(--borda);border-radius:14px;padding:16px 18px;box-shadow:0 2px 8px rgba(11,61,120,.05);margin-bottom:12px;}
+  .card-busca-cep .titulo-cep{font-size:14.5px;font-weight:700;color:var(--azul-escuro);margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+  .card-busca-cep .sub-cep{font-size:12.5px;color:var(--texto-suave);margin-bottom:12px;}
+  .form-cep{display:flex;gap:8px;flex-wrap:wrap;}
+  .form-cep input{flex:1;min-width:180px;padding:11px 14px;border-radius:10px;border:1px solid var(--borda);font-size:15px;background:#fff;}
+  .form-cep input:focus{outline:2px solid var(--azul-claro);}
+  .btn-buscar-cep{background:var(--azul);color:#fff;border:none;border-radius:10px;padding:11px 20px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .2s;}
+  .btn-buscar-cep:hover{background:var(--azul-escuro);}
+  .btn-buscar-cep:disabled{opacity:.6;cursor:not-allowed;}
+
+  .divisor-busca{display:flex;align-items:center;text-align:center;margin:10px 0;color:var(--texto-suave);font-size:12px;}
+  .divisor-busca::before, .divisor-busca::after{content:"";flex:1;border-bottom:1px solid var(--borda);}
+  .divisor-busca span{padding:0 10px;}
+
+  .busca-texto-wrap{position:relative;}
+  .busca-texto-wrap input{width:100%;padding:12px 16px;border-radius:12px;border:1px solid var(--borda);font-size:14.5px;background:#fff;}
+  .busca-texto-wrap input:focus{outline:2px solid var(--azul-claro);}
+
+  /* Banner de feedback do CEP */
+  .banner-resultado-cep{background:#e8f3ff;border:1px solid #b9d9ff;border-radius:12px;padding:14px 16px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;}
+  .banner-resultado-cep.aviso-fallback{background:#fff9e6;border-color:#ffe08a;}
+  .banner-resultado-cep .info-texto{font-size:13.5px;line-height:1.45;color:var(--texto);}
+  .banner-resultado-cep .info-texto strong{color:var(--azul-escuro);}
+  .banner-resultado-cep.aviso-fallback .info-texto strong{color:var(--dourado-escuro);}
+  .btn-limpar-cep{background:#fff;border:1px solid var(--borda);color:var(--texto-suave);border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s;}
+  .btn-limpar-cep:hover{background:#f0f4f9;color:var(--texto);}
+
+  .erro-cep{color:#c53030;background:#fff5f5;border:1px solid #feb2b2;border-radius:8px;padding:10px 14px;font-size:13px;margin-top:10px;}
+
+  /* Lista de fornecedores por CEP */
+  .card-proximos{background:var(--cartao);border-radius:14px;border:1px solid var(--borda);padding:6px 16px 10px;margin-bottom:14px;}
+  .badge-distancia{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--azul);background:#e4edf9;border:1px solid #c8dcf5;border-radius:8px;padding:3px 8px;white-space:nowrap;}
+  .badge-distancia.mesma-cidade{color:#0f8a3c;background:#e6f9ed;border-color:#b4e8c5;}
+
+  /* Lista agrupada por Estado (Padrão) */
+  .estado{margin-bottom:14px;background:var(--cartao);border-radius:14px;border:1px solid var(--borda);overflow:hidden;}
+  .estado summary{cursor:pointer;padding:16px 18px;font-weight:600;display:flex;justify-content:space-between;align-items:center;list-style:none;}
+  .estado summary::-webkit-details-marker{display:none;}
+  .estado summary .badge{font-weight:400;color:var(--texto-suave);font-size:13px;}
+  .cidade{padding:0 14px 12px;}
+  .cidade h3{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--azul-escuro);background:#e4edf9;border-left:4px solid var(--azul-claro);border-radius:0 10px 10px 0;padding:9px 12px;margin:16px 0 4px;}
+  .cidade h3 svg{flex-shrink:0;color:var(--azul);}
+  .cidade .fornecedor{padding-left:16px;}
+  .cidade h3 + .fornecedor{border-top:none;}
+  .fornecedor{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid var(--borda);gap:10px;}
+  .fornecedor[role="button"]{cursor:pointer;}
+  .fornecedor[role="button"]:hover{background:#f7faff;}
+  .fornecedor[role="button"]:focus-visible{outline:3px solid #4d9fff;outline-offset:2px;}
+  .fornecedor:first-child{border-top:none;}
+  .fornecedor.destaque{background:linear-gradient(90deg,#fff9e8,transparent);border-radius:8px;padding-left:6px;margin-left:-6px;}
+  .fornecedor-coluna-esq{display:flex;align-items:center;gap:12px;min-width:0;}
+  .fornecedor-logo{width:42px;height:42px;object-fit:contain;border-radius:8px;border:1px solid var(--borda);background:#fff;padding:2px;flex-shrink:0;}
+  .fornecedor .info-bloco{display:flex;flex-direction:column;gap:3px;}
+  .fornecedor .nome-wrap{display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+  .fornecedor .nome{font-size:14.5px;font-weight:500;}
+  .fornecedor.destaque .nome{font-weight:700;}
+  .fornecedor .local-linha{font-size:12px;color:var(--texto-suave);display:flex;align-items:center;gap:6px;margin-top:2px;}
+  .fornecedor .local-base{font-size:12px;color:var(--texto-suave);margin-top:2px;}
+  .trofeu{font-size:15px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.2));}
+  .selo-destaque{font-size:11px;font-weight:700;color:var(--dourado-escuro);background:#fff3d1;border:1px solid #f0d68a;border-radius:10px;padding:2px 8px;white-space:nowrap;}
+  .selo-vizinhas{font-size:11px;font-weight:600;color:#0f8a3c;background:#e6f9ed;border:1px solid #b4e8c5;border-radius:8px;padding:2px 7px;white-space:nowrap;}
+  .selo-estadual{font-size:11px;font-weight:600;color:#245bb5;background:#eaf2ff;border:1px solid #c5d8ff;border-radius:8px;padding:2px 7px;white-space:nowrap;}
+  .selo-cobertura{font-size:11px;font-weight:600;color:#245bb5;background:#eaf2ff;border:1px solid #c5d8ff;border-radius:8px;padding:2px 7px;white-space:nowrap;}
+  .produtos-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;}
+  .tag-produto{font-size:11px;color:var(--texto-suave);background:#f0f4f9;border-radius:6px;padding:1px 6px;white-space:nowrap;}
+  .tag-produto.mais{color:var(--azul);font-weight:600;}
+  .btn-whats{display:inline-flex;align-items:center;gap:6px;background:var(--whats);color:#fff;text-decoration:none;padding:8px 14px;border-radius:20px;font-size:13px;font-weight:600;white-space:nowrap;flex-shrink:0;}
+  .btn-whats:hover{background:var(--whats-hover);}
+  .fornecedor-acoes{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;flex-shrink:0;}
+  .btn-ver-perfil{background:#fff;border:1px solid #b9cbe0;color:var(--azul-escuro);text-decoration:none;padding:8px 12px;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;}
+  .btn-ver-perfil:hover{background:#eaf2ff;}
+  .sem-whats{font-size:12.5px;color:var(--texto-suave);font-style:italic;}
+  .vazio{text-align:center;padding:40px 20px;color:var(--texto-suave);}
+  .ajuda-guia{display:flex;justify-content:space-between;align-items:center;gap:20px;margin:28px 0 0;padding:20px 22px;background:#fff;border:1px solid var(--borda);border-left:4px solid var(--azul-claro);border-radius:14px;box-shadow:0 2px 8px rgba(11,61,120,.05);}
+  .ajuda-guia h2{margin:0 0 6px;color:var(--azul-escuro);font-size:17px;}
+  .ajuda-guia p{margin:0;color:var(--texto-suave);font-size:13.5px;line-height:1.5;}
+  .ajuda-guia .btn-ajuda-whats{display:inline-flex;justify-content:center;align-items:center;gap:8px;flex-shrink:0;padding:11px 16px;border-radius:22px;background:var(--whats);color:#fff;text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap;}
+  .ajuda-guia .btn-ajuda-whats:hover{background:var(--whats-hover);}
+  footer{text-align:center;padding:24px;color:var(--texto-suave);font-size:12px;}
+  .carregando{text-align:center;padding:60px 20px;color:var(--texto-suave);}
+  .perfil-dialog{width:min(680px,calc(100% - 28px));max-height:min(88vh,900px);padding:0;border:0;border-radius:16px;box-shadow:0 24px 80px rgba(11,34,64,.28);color:var(--texto);}
+  .perfil-dialog::backdrop{background:rgba(10,27,48,.58);}
+  .perfil-dialog-barra{position:sticky;top:0;z-index:1;display:flex;justify-content:flex-end;padding:10px 12px 0;background:#fff;}
+  .perfil-fechar{width:36px;height:36px;border:1px solid var(--borda);border-radius:50%;background:#fff;color:var(--texto);font-size:22px;cursor:pointer;}
+  .perfil-conteudo{padding:0 24px 24px;}
+  .perfil-cabecalho{display:flex;align-items:center;gap:16px;margin-bottom:20px;}
+  .perfil-dialog .perfil-cabecalho{background:#fff;color:var(--texto);padding:0;text-align:left;}
+  .perfil-cabecalho h2{margin:3px 0 0;font-size:22px;overflow-wrap:anywhere;}
+  .perfil-local{margin:0;color:var(--texto-suave);font-size:13px;}
+  .perfil-logo{width:76px;height:76px;object-fit:contain;border:1px solid var(--borda);border-radius:12px;padding:4px;flex-shrink:0;}
+  .perfil-secao{padding:16px 0;border-top:1px solid var(--borda);}
+  .perfil-secao h3{margin:0 0 10px;color:var(--azul-escuro);font-size:15px;}
+  .perfil-descricao{margin:0;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;}
+  .perfil-grade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;margin:0;}
+  .perfil-campo{min-width:0;overflow-wrap:anywhere;}
+  .perfil-campo dt{font-size:12px;color:var(--texto-suave);margin-bottom:3px;}
+  .perfil-campo dd{margin:0;line-height:1.45;}
+  .perfil-campo ul{margin:0;padding-left:18px;}
+  .perfil-nao-informado{color:#8491a0;font-style:italic;}
+  .perfil-dialog a{color:var(--azul);overflow-wrap:anywhere;}
+  .perfil-cta-whatsapp{display:inline-flex;margin-top:8px;padding:10px 16px;background:var(--whats);color:#fff!important;text-decoration:none;border-radius:22px;font-weight:600;}
+  @media(max-width:560px){.fornecedor{align-items:flex-start;flex-direction:column;}.fornecedor-acoes{width:100%;justify-content:flex-start;padding-left:54px;}.perfil-conteudo{padding:0 18px 20px;}.perfil-grade{grid-template-columns:1fr;}.ajuda-guia{align-items:stretch;flex-direction:column;padding:18px;}.ajuda-guia .btn-ajuda-whats{width:100%;}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Guia de Fornecedores</h1>
+  <p class="tagline">Indicamos nossos clientes parceiros</p>
+  <p class="subtitulo">Encontre comunicação visual perto de você, indicada pela <strong>Letreiros Express</strong></p>
+  <div class="stats" id="stats"></div>
+  <p class="chamada">✅ Na hora de fechar seu letreiro, peça que seja feito com material <strong>Letreiros Express</strong> — é a garantia de qualidade que você merece.</p>
+  <p class="aviso">Esta é uma lista de indicação de parceiros que já compram da Letreiros Express. Não somos responsáveis pela qualidade do atendimento, prazos ou produtos desses fornecedores — a negociação é feita diretamente com eles.</p>
+</header>
+<main>
+  <div class="area-busca">
+    <!-- Caixa de Busca por CEP (raio de 300 km) -->
+    <div class="card-busca-cep">
+      <div class="titulo-cep">
+        <span>📍</span> Encontre parceiros mais próximos de você
+      </div>
+      <div class="sub-cep">Digite seu CEP para listar as empresas mais próximas em um raio de 300 km:</div>
+      <form id="form-cep" class="form-cep" onsubmit="event.preventDefault(); buscarPorCep();">
+        <input type="text" id="cep-input" inputmode="numeric" maxlength="9" placeholder="Digite seu CEP (ex: 01001-000)" autocomplete="postal-code">
+        <button type="submit" id="btn-buscar-cep" class="btn-buscar-cep">
+          <span>Buscar por CEP</span>
+        </button>
+      </form>
+      <div id="cep-erro" class="erro-cep" style="display:none;"></div>
+    </div>
+
+    <div class="divisor-busca">
+      <span>ou filtre por cidade, estado ou nome da empresa</span>
+    </div>
+
+    <div class="busca-texto-wrap">
+      <input type="text" id="busca" placeholder="Buscar por cidade, estado ou nome do fornecedor...">
+    </div>
+  </div>
+
+  <div id="resultado-cep-banner" style="display:none;"></div>
+  <div id="lista"><div class="carregando">Carregando fornecedores...</div></div>
+  <section class="ajuda-guia" aria-labelledby="ajuda-guia-titulo">
+    <div>
+      <h2 id="ajuda-guia-titulo">Precisa de ajuda?</h2>
+      <p>Se você recebeu um mau atendimento de um fornecedor ou teve algum problema com o Guia, fale com a equipe da Letreiros Express.</p>
+    </div>
+    <a class="btn-ajuda-whats" href="https://wa.me/5511963724513?text=Olá%21%20Tive%20um%20problema%20com%20o%20Guia%20de%20Fornecedores%20e%20gostaria%20de%20falar%20com%20a%20equipe." target="_blank" rel="noopener noreferrer" aria-label="Falar com a equipe da Letreiros Express pelo WhatsApp">
+      <span aria-hidden="true">☏</span> Falar pelo WhatsApp
+    </a>
+  </section>
+</main>
+<dialog id="perfil-dialog" class="perfil-dialog" aria-label="Perfil do parceiro">
+  <div class="perfil-dialog-barra"><button type="button" class="perfil-fechar" aria-label="Fechar perfil">×</button></div>
+  <div id="perfil-conteudo" class="perfil-conteudo"></div>
+</dialog>
+<footer>Guia de Fornecedores · Letreiros Express</footer>
+
+<script>
+// Mesma origem: a página é servida pelo próprio radrasis (server/routes/site-guia-fornecedores.ts).
+const API_BASE = "";
+let DADOS = null;
+let DADOS_CEP_ATIVO = null;
+
+function idVisitante() {
+  try {
+    let id = localStorage.getItem("gf_visitante_id");
+    if (!id) {
+      id = "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+      localStorage.setItem("gf_visitante_id", id);
+    }
+    return id;
+  } catch { return "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); }
+}
+
+function registrarVisita() {
+  fetch(API_BASE + "/api/publico/guia-fornecedores/visita", {
+    method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+    body: JSON.stringify({ visitanteId: idVisitante() }),
+  }).catch(() => {});
+}
+
+function registrarClique(nomeEmpresa) {
+  // keepalive: no celular o clique troca para o app do WhatsApp na hora — sem isso o envio
+  // pode ser cancelado junto com a página.
+  fetch(API_BASE + "/api/publico/guia-fornecedores/clique", {
+    method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+    body: JSON.stringify({ empresa: nomeEmpresa }),
+  }).catch(() => {});
+}
+
+function svgPin() {
+  return '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C8.1 2 5 5.1 5 9c0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+}
+
+function svgWhats() {
+  return '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.1.2-.3.3-.4.1-.2 0-.4 0-.5C10 9 9.4 7.6 9.2 7c-.2-.5-.4-.5-.6-.5h-.5c-.2 0-.5.1-.7.3-.2.3-1 1-1 2.3 0 1.4 1 2.7 1.1 2.9.1.2 2 3 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3z"/><path d="M12 2C6.5 2 2 6.5 2 12c0 1.9.5 3.7 1.5 5.3L2 22l4.8-1.5c1.5.8 3.3 1.3 5.2 1.3 5.5 0 10-4.5 10-10S17.5 2 12 2zm0 18.2c-1.7 0-3.4-.5-4.8-1.3l-.3-.2-3.3 1 1-3.2-.2-.3C3.5 15 3 13.5 3 12c0-5 4-9 9-9s9 4 9 9-4 9-9 9.2z"/></svg>';
+}
+
+function renderStats(d) {
+  const totalEstados = d.estados.length;
+  const totalCidades = d.estados.reduce((s, e) => s + e.cidades.length, 0);
+  document.getElementById("stats").innerHTML = `
+    <div><strong>${d.totalFornecedores}</strong><span>Fornecedores</span></div>
+    <div><strong>${totalEstados}</strong><span>Estados</span></div>
+    <div><strong>${totalCidades}</strong><span>Cidades</span></div>
+  `;
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function rotuloAbrangenciaFornecedor(f) {
+  if (f.abrangenciaAtendimento === "brasil") return "Atende todo o Brasil";
+  if (f.abrangenciaAtendimento === "estado") return `Todo o estado (${f.estadoBase || f.estado || "UF"})`;
+  if (f.abrangenciaAtendimento === "raio") return `Até ${f.raioAtendimentoKm || 300} km`;
+  if (f.abrangenciaAtendimento === "cidade") return `Somente ${f.cidadeBase || f.cidade || "a cidade"}`;
+  if (f.atendeTodoMs) return "Atende todo o MS";
+  if (f.atendeCidadesVizinhas) return `Até ${f.raioAtendimentoKm || 300} km`;
+  return `Somente ${f.cidadeBase || f.cidade || "a cidade"}`;
+}
+
+function registrarPerfil(fornecedor) {
+  const perfis = window.__perfisAtivos || (window.__perfisAtivos = []);
+  const indice = perfis.length;
+  perfis.push(fornecedor);
+  return indice;
+}
+
+function semAcento(s) {
+  return (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+function formatarMascaraCep(valor) {
+  const digitos = (valor || "").replace(/\D/g, "").slice(0, 8);
+  if (digitos.length <= 5) return digitos;
+  return `${digitos.slice(0, 5)}-${digitos.slice(5)}`;
+}
+
+// Renderiza a lista padrão agrupada por Estado > Cidade
+function renderPadrao(filtro) {
+  const termo = semAcento((filtro || "").trim());
+  const container = document.getElementById("lista");
+  window.__perfisAtivos = [];
+  document.getElementById("resultado-cep-banner").style.display = "none";
+
+  if (!DADOS || !DADOS.estados.length) {
+    container.innerHTML = '<div class="vazio">Nenhum fornecedor cadastrado no momento.</div>';
+    return;
+  }
+
+  const blocos = [];
+  for (const estado of DADOS.estados) {
+    const cidadesFiltradas = estado.cidades
+      .map(c => ({ cidade: c.cidade, fornecedores: c.fornecedores.filter(f =>
+        !termo || semAcento(f.nome).includes(termo) || semAcento(c.cidade).includes(termo) || semAcento(estado.nome).includes(termo) || estado.uf.toLowerCase() === termo
+      ) }))
+      .filter(c => c.fornecedores.length > 0);
+    if (!cidadesFiltradas.length) continue;
+
+    const totalNoEstado = new Set(cidadesFiltradas.flatMap(c => c.fornecedores.map(f => f.nome))).size;
+    const cidadesHtml = cidadesFiltradas.map(c => `
+      <div class="cidade">
+        <h3>${svgPin()}${esc(c.cidade)}</h3>
+        ${c.fornecedores.map(f => {
+          const perfilIndex = registrarPerfil({ ...f, cidade: c.cidade, estado: estado.uf });
+          return `
+          <div class="fornecedor${f.destaque ? " destaque" : ""}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Abrir perfil de ${esc(f.nome)}" data-perfil-index="${perfilIndex}">
+            <div class="fornecedor-coluna-esq">
+              ${f.logoUrl ? `<img src="${esc(f.logoUrl)}" alt="Logo" class="fornecedor-logo">` : ""}
+              <div class="info-bloco">
+                <span class="nome-wrap">
+                  ${f.destaque ? '<span class="trofeu" title="Mais procurada">🏆</span>' : ""}
+                  <span class="nome">${esc(f.nome)}</span>
+                  ${f.destaque ? '<span class="selo-destaque">Mais procurada</span>' : ""}
+                  <span class="selo-cobertura">${esc(rotuloAbrangenciaFornecedor(f))}</span>
+                </span>
+                ${f.cidadeBase && f.estadoBase ? `<span class="local-base">Base em ${esc(f.cidadeBase)}/${esc(f.estadoBase)}</span>` : ""}
+                ${f.produtos && f.produtos.length ? `
+                  <div class="produtos-tags">
+                    ${f.produtos.slice(0, 4).map(p => `<span class="tag-produto">${esc(p)}</span>`).join("")}
+                    ${f.produtos.length > 4 ? `<span class="tag-produto mais">+${f.produtos.length - 4}</span>` : ""}
+                  </div>
+                ` : ""}
+              </div>
+            </div>
+            <div class="fornecedor-acoes"><span class="btn-ver-perfil">Ver perfil e servi&ccedil;os</span></div>
+          </div>
+        `;
+        }).join("")}
+      </div>
+    `).join("");
+
+    blocos.push(`
+      <details class="estado" ${termo ? "open" : ""}>
+        <summary><span>${esc(estado.nome)}</span><span class="badge">${totalNoEstado} fornecedor${totalNoEstado === 1 ? "" : "es"}</span></summary>
+        ${cidadesHtml}
+      </details>
+    `);
+  }
+
+  container.innerHTML = blocos.length ? blocos.join("") : '<div class="vazio">Nenhum fornecedor encontrado para essa busca.</div>';
+}
+
+// Renderiza a lista ordenada por proximidade a partir do CEP
+function renderResultadoCep(resultado) {
+  const container = document.getElementById("lista");
+  const banner = document.getElementById("resultado-cep-banner");
+  window.__perfisAtivos = [];
+  banner.style.display = "block";
+
+  const { cliente, houveNoRaio, totalNoRaio, fornecedores } = resultado;
+  const localCliente = `${esc(cliente.cidade)} - ${esc(cliente.uf)}`;
+
+  if (houveNoRaio) {
+    banner.className = "banner-resultado-cep";
+    banner.innerHTML = `
+      <div class="info-texto">
+        📍 Mostrando <strong>${totalNoRaio} parceiro${totalNoRaio === 1 ? "" : "s"}</strong> a até 300 km de <strong>${localCliente}</strong>, ordenados do mais próximo ao mais distante:
+      </div>
+      <button type="button" class="btn-limpar-cep" onclick="limparBuscaCep()">✕ Ver todos os estados</button>
+    `;
+  } else {
+    banner.className = "banner-resultado-cep aviso-fallback";
+    banner.innerHTML = `
+      <div class="info-texto">
+        ⚠️ Não encontramos nenhum parceiro em um raio de 300 km de <strong>${localCliente}</strong>.<br>
+        Para te atender da melhor forma, indicamos abaixo os <strong>2 parceiros mais próximos</strong> de você:
+      </div>
+      <button type="button" class="btn-limpar-cep" onclick="limparBuscaCep()">✕ Ver todos os estados</button>
+    `;
+  }
+
+  if (!fornecedores || !fornecedores.length) {
+    container.innerHTML = '<div class="vazio">Nenhum fornecedor disponível no momento.</div>';
+    return;
+  }
+
+  const itensHtml = fornecedores.map(f => {
+    const perfilIndex = registrarPerfil(f);
+    const badgeDist = f.mesmaCidade
+      ? `<span class="badge-distancia mesma-cidade">📍 Na sua cidade</span>`
+      : `<span class="badge-distancia">📍 a ${f.distanciaKm} km</span>`;
+
+    return `
+      <div class="fornecedor${f.destaque ? " destaque" : ""}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Abrir perfil de ${esc(f.nome)}" data-perfil-index="${perfilIndex}">
+        <div class="fornecedor-coluna-esq">
+          ${f.logoUrl ? `<img src="${esc(f.logoUrl)}" alt="Logo" class="fornecedor-logo">` : ""}
+          <div class="info-bloco">
+            <span class="nome-wrap">
+              ${f.destaque ? '<span class="trofeu" title="Mais procurada">🏆</span>' : ""}
+              <span class="nome">${esc(f.nome)}</span>
+              ${f.destaque ? '<span class="selo-destaque">Mais procurada</span>' : ""}
+              <span class="selo-cobertura">${esc(rotuloAbrangenciaFornecedor(f))}</span>
+            </span>
+            <div class="local-linha">
+              ${badgeDist}
+              <span>${f.cidadeBase && f.estadoBase ? `Base em ${esc(f.cidadeBase)}/${esc(f.estadoBase)}` : `${esc(f.cidade)} - ${esc(f.estado)}`}</span>
+            </div>
+            ${f.produtos && f.produtos.length ? `
+              <div class="produtos-tags">
+                ${f.produtos.slice(0, 4).map(p => `<span class="tag-produto">${esc(p)}</span>`).join("")}
+                ${f.produtos.length > 4 ? `<span class="tag-produto mais">+${f.produtos.length - 4}</span>` : ""}
+              </div>
+            ` : ""}
+          </div>
+        </div>
+        <div class="fornecedor-acoes"><span class="btn-ver-perfil">Ver perfil e servi&ccedil;os</span></div>
+      </div>
+    `;
+  }).join("");
+
+  container.innerHTML = `<div class="card-proximos">${itensHtml}</div>`;
+}
+
+async function buscarPorCep() {
+  const cepInput = document.getElementById("cep-input");
+  const cepLimpo = (cepInput.value || "").replace(/\D/g, "");
+  const erroEl = document.getElementById("cep-erro");
+  const btn = document.getElementById("btn-buscar-cep");
+
+  erroEl.style.display = "none";
+  erroEl.textContent = "";
+
+  if (cepLimpo.length !== 8) {
+    erroEl.textContent = "Por favor, digite um CEP válido com 8 números.";
+    erroEl.style.display = "block";
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = "Localizando...";
+  document.getElementById("lista").innerHTML = '<div class="carregando">Localizando parceiros próximos ao seu CEP...</div>';
+
+  try {
+    const url = `${API_BASE}/api/publico/guia-fornecedores/proximos?cep=${encodeURIComponent(cepLimpo)}&raio=300`;
+    const resp = await fetch(url);
+    const dados = await resp.json();
+
+    if (!resp.ok) {
+      throw new Error(dados.erro || "Não foi possível consultar este CEP.");
+    }
+
+    DADOS_CEP_ATIVO = dados;
+    document.getElementById("busca").value = "";
+    renderResultadoCep(dados);
+  } catch (erro) {
+    erroEl.textContent = erro.message || "Erro ao consultar o CEP. Tente novamente.";
+    erroEl.style.display = "block";
+    renderPadrao(document.getElementById("busca").value);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Buscar por CEP";
+  }
+}
+
+function limparBuscaCep() {
+  DADOS_CEP_ATIVO = null;
+  document.getElementById("cep-input").value = "";
+  document.getElementById("cep-erro").style.display = "none";
+  renderPadrao(document.getElementById("busca").value);
+}
+
+async function carregar() {
+  try {
+    const resp = await fetch(API_BASE + "/api/publico/guia-fornecedores");
+    DADOS = await resp.json();
+    renderStats(DADOS);
+    renderPadrao("");
+    registrarVisita();
+  } catch (e) {
+    document.getElementById("lista").innerHTML = '<div class="vazio">Não foi possível carregar a lista agora. Tente novamente em instantes.</div>';
+  }
+}
+
+// Máscara e auto-busca no input de CEP
+const cepInput = document.getElementById("cep-input");
+cepInput.addEventListener("input", (e) => {
+  e.target.value = formatarMascaraCep(e.target.value);
+  const digitos = e.target.value.replace(/\D/g, "");
+  if (digitos.length === 8) {
+    buscarPorCep();
+  }
+});
+
+// Filtro de texto por cidade/nome
+document.getElementById("busca").addEventListener("input", (e) => {
+  if (DADOS_CEP_ATIVO) {
+    DADOS_CEP_ATIVO = null;
+    document.getElementById("cep-input").value = "";
+    document.getElementById("cep-erro").style.display = "none";
+  }
+  renderPadrao(e.target.value);
+});
+
+carregar();
+</script>
+<script type="module">
+import { renderPerfilFornecedor } from "./profile-view.mjs";
+
+const dialog = document.getElementById("perfil-dialog");
+const lista = document.getElementById("lista");
+function abrirPerfil(card) {
+  const perfil = window.__perfisAtivos?.[Number(card.dataset.perfilIndex)];
+  if (!perfil) return;
+  document.getElementById("perfil-conteudo").innerHTML = renderPerfilFornecedor(perfil);
+  dialog.showModal();
+}
+lista.addEventListener("click", (event) => {
+  const card = event.target.closest(".fornecedor[data-perfil-index]");
+  if (card) abrirPerfil(card);
+});
+lista.addEventListener("keydown", (event) => {
+  const card = event.target.closest(".fornecedor[data-perfil-index]");
+  if (!card || (event.key !== "Enter" && event.key !== " ")) return;
+  event.preventDefault();
+  abrirPerfil(card);
+});
+dialog.querySelector(".perfil-fechar").addEventListener("click", () => dialog.close());
+dialog.addEventListener("click", (event) => {
+  const link = event.target.closest("a.perfil-cta-whatsapp");
+  if (link) registrarClique(link.dataset.empresa);
+});
+dialog.addEventListener("click", (event) => {
+  if (event.target === dialog) dialog.close();
+});
+</script>
+</body>
+</html>
