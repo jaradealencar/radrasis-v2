@@ -39,7 +39,7 @@ export function resolveBuildTreeState(
     .split(/\r?\n/)
     .filter(Boolean)
     .map(line => line.slice(3).replace(/\\/g, "/"))
-    .filter(path => path !== "api/index.js" && !path.startsWith("dist/"));
+    .filter(path => !path.startsWith("dist/"));
 
   return sourceChanges.length > 0 ? "dirty" : "clean";
 }
@@ -49,7 +49,6 @@ export function resolveBuildCommitSha(
   readGitSha: () => string | undefined = readCurrentCommitSha,
 ): string {
   const configuredSha = [
-    environment.VERCEL_GIT_COMMIT_SHA,
     environment.GITHUB_SHA,
     environment.GIT_COMMIT_SHA,
     // Coolify injeta o SHA aqui quando "Include Source Commit in Build" está ligado.

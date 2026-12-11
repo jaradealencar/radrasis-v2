@@ -6,9 +6,6 @@ const packageJson = JSON.parse(readFileSync(resolve("package.json"), "utf8")) as
   scripts: Record<string, string>;
 };
 const drizzleConfig = readFileSync(resolve("drizzle.config.ts"), "utf8");
-const vercelJson = JSON.parse(readFileSync(resolve("vercel.json"), "utf8")) as {
-  buildCommand: string;
-};
 const workflowDirectory = resolve(".github/workflows");
 const workflowNames = readdirSync(workflowDirectory)
   .filter(name => /\.ya?ml$/i.test(name))
@@ -20,17 +17,15 @@ const qualityWorkflow = workflows.get("quality.yml") ?? "";
 const workflowMigrationPattern = /\b(?:yarn\s+db:migrate|yarn\s+db:push|drizzle-kit\s+(?:migrate|push))\b/i;
 
 describe("deployment and migration separation", () => {
-  it("keeps database migrations out of Vercel builds and all startup scripts", () => {
-    expect(vercelJson.buildCommand).toBe("yarn build:vercel");
-
-    for (const scriptName of ["dev", "build", "build:client", "build:api", "build:vercel", "start", "postinstall"]) {
+  it("keeps database migrations out of builds and all startup scripts", () => {
+    for (const scriptName of ["dev", "build", "build:client", "start", "postinstall"]) {
       expect(packageJson.scripts[scriptName], scriptName).toBeDefined();
       expect(packageJson.scripts[scriptName], scriptName).not.toMatch(
         /\b(?:drizzle-kit\s+(?:migrate|push)|db:migrate|db:push)\b/i,
       );
     }
 
-    for (const startupFile of ["server/_core/index.ts", "server/_core/app.ts", "server/_core/serverless-handler.ts"]) {
+    for (const startupFile of ["server/_core/index.ts", "server/_core/app.ts"]) {
       expect(readFileSync(resolve(startupFile), "utf8"), startupFile).not.toMatch(
         /\b(?:drizzle-kit\s+(?:migrate|push)|db:migrate|db:push)\b/i,
       );
@@ -38,8 +33,7 @@ describe("deployment and migration separation", () => {
   });
 
   it("keeps the deploy build independent of database credentials and records its source SHA", () => {
-    expect(packageJson.scripts["build:vercel"]).not.toContain("DATABASE_URL");
-    expect(packageJson.scripts["build:vercel"]).toContain("write-build-metadata.ts");
+    expect(packageJson.scripts.build).not.toContain("DATABASE_URL");
     expect(packageJson.scripts.build).toContain("write-build-metadata.ts");
   });
 
@@ -68,7 +62,7 @@ describe("deployment and migration separation", () => {
     expect(buildJob).toContain("name: build-and-typecheck");
     expect(buildJob).toContain("run: yarn test:safety");
     expect(buildJob).toContain("run: yarn run check");
-    expect(buildJob).toContain("run: yarn build:vercel");
+    expect(buildJob).toContain("run: yarn build");
     expect(buildJob).not.toMatch(/DATABASE_URL\s*:/);
     expect(qualityWorkflow).toContain("name: isolated-database-tests");
     expect(qualityWorkflow).toContain("needs: [build-and-typecheck]");

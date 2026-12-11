@@ -28,7 +28,7 @@ async function main() {
   try {
     const sourceCommit =
       process.env.GITHUB_SHA ??
-      process.env.VERCEL_GIT_COMMIT_SHA ??
+      process.env.SOURCE_COMMIT ??
       process.env.GIT_COMMIT_SHA;
     console.info(
       `Migration target: ${target} ${identity.host}:${identity.port}/${identity.database}`,

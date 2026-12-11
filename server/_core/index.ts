@@ -24,11 +24,8 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 }
 
 /**
- * Bootstrap do servidor local (`yarn dev` / `yarn start`).
- *
- * Este arquivo NÃO roda na Vercel — lá o entrypoint é `api/index.ts`, que
- * usa o mesmo `createApp()` mas sem `listen()` e sem servir o client (o
- * client vira estático servido pela CDN).
+ * Bootstrap do servidor (`yarn dev` localmente, `yarn start` em produção no
+ * Coolify): monta a API com `createApp()`, serve o client e sobe o `listen()`.
  */
 async function startServer() {
   const app = await createApp();

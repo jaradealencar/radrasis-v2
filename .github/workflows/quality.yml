@@ -33,7 +33,7 @@ jobs:
       - name: Typecheck
         run: yarn run check
       - name: Build without database credentials
-        run: yarn build:vercel
+        run: yarn build
 
   isolated-database-tests:
     name: isolated-database-tests

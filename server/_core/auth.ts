@@ -13,45 +13,21 @@ import { APP_ROLES } from "../../drizzle/schema";
 // resto do server.
 const db = createAppDatabase();
 
-/** Aceita somente hosts Vercel fornecidos pelo runtime, nunca uma origem da requisição. */
-function vercelOrigin(host: string | undefined): string | undefined {
-  const normalizedHost = host?.trim().toLowerCase();
-  if (!normalizedHost || !normalizedHost.endsWith(".vercel.app")) return undefined;
-  return `https://${normalizedHost}`;
-}
-
-const vercelDeploymentOrigin = vercelOrigin(process.env.VERCEL_URL);
-const vercelBranchOrigin = vercelOrigin(process.env.VERCEL_BRANCH_URL);
-const productionAppOrigin = "https://www.radrasis.com";
-
-/** Em Preview, prefere o alias estável da branch ao host exclusivo do deploy. */
-function resolveBaseURL(): string | undefined {
-  if (process.env.VERCEL_ENV === "preview") {
-    return (
-      vercelBranchOrigin ??
-      vercelDeploymentOrigin ??
-      process.env.BETTER_AUTH_URL
-    );
-  }
-  if (process.env.VERCEL_ENV === "production") return productionAppOrigin;
-  if (process.env.BETTER_AUTH_URL) return process.env.BETTER_AUTH_URL;
-  return vercelDeploymentOrigin;
-}
+/**
+ * Domínios do próprio app, sempre confiáveis para o login. `BETTER_AUTH_URL`
+ * (a URL pública canônica) já entra na lista sozinha como `baseURL`; outros
+ * domínios temporários vão em `BETTER_AUTH_TRUSTED_ORIGINS` (lista separada
+ * por vírgula, lida nativamente pelo Better Auth).
+ */
+const appOrigins = ["https://radrasis.com", "https://www.radrasis.com"];
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", schema }),
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: resolveBaseURL(),
-  // Deploys de preview: cada um tem host próprio, e o Better Auth barra
-  // origem que não conhece. `baseURL` já entra na lista automaticamente;
-  // isto cobre o caso de a requisição chegar pelo domínio de produção
-  // enquanto a função roda num deploy de preview.
-  trustedOrigins: [
-    ...(process.env.VERCEL_ENV === "production" ? [productionAppOrigin] : []),
-    ...(process.env.BETTER_AUTH_URL ? [process.env.BETTER_AUTH_URL] : []),
-    ...(vercelDeploymentOrigin ? [vercelDeploymentOrigin] : []),
-    ...(vercelBranchOrigin ? [vercelBranchOrigin] : []),
-  ],
+  baseURL: process.env.BETTER_AUTH_URL,
+  // Sem estes, o login pelo `www` respondia INVALID_ORIGIN sempre que o
+  // navegador mandava algum cookie (o Better Auth só confere a origem nesse caso).
+  trustedOrigins: appOrigins,
   emailAndPassword: {
     enabled: true,
     autoSignIn: true,
