@@ -99,6 +99,25 @@ export default function GuiaFornecedores() {
   const { data: stats, isLoading: carregandoStats } = trpc.guiaFornecedores.getEstatisticas.useQuery();
   const { data: overrides } = trpc.guiaFornecedores.listarOverrides.useQuery();
   const { data: config } = trpc.guiaFornecedores.getConfig.useQuery();
+  const markWhatsappReviewed = trpc.guiaFornecedores.markWhatsappReviewed.useMutation({
+    onMutate: async variables => {
+      await utils.guiaFornecedores.getEstatisticas.cancel();
+      const anterior = utils.guiaFornecedores.getEstatisticas.getData();
+      utils.guiaFornecedores.getEstatisticas.setData(undefined, atual => atual && ({
+        ...atual,
+        cliques: atual.cliques.map(item => item.empresaChave === variables.supplierKey
+          ? { ...item, whatsappReviewed: true, whatsappReviewedAt: new Date(), whatsappReviewDetail: "Conferido manualmente." }
+          : item),
+      }));
+      return { anterior };
+    },
+    onError: (erro, _variables, contexto) => {
+      if (contexto?.anterior) utils.guiaFornecedores.getEstatisticas.setData(undefined, contexto.anterior);
+      toast.error(erro.message);
+    },
+    onSuccess: () => toast.success("Número marcado como conferido."),
+    onSettled: () => utils.guiaFornecedores.getEstatisticas.invalidate(),
+  });
 
   const [mensagem, setMensagem] = useState<string | null>(null);
   const mensagemAtual = mensagem ?? config?.mensagemWhatsapp ?? "";
@@ -937,7 +956,17 @@ export default function GuiaFornecedores() {
 
       {/* Ranking de cliques */}
       <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <h2 className="mb-3 text-sm font-semibold text-slate-700">Cliques no WhatsApp por fornecedor</h2>
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-700">Cliques no WhatsApp por fornecedor</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              {stats?.cliques.filter(item => item.whatsappUrl && !item.whatsappReviewed).length ?? 0} número(s) pendente(s) de conferência
+              {" · "}
+              {stats?.cliques.filter(item => !item.whatsappUrl).length ?? 0} sem número válido
+            </p>
+          </div>
+          <p className="text-[11px] text-slate-500">A conferência acompanha o número cadastrado; se ele mudar, volta a pendente.</p>
+        </div>
         {carregandoStats ? (
           <div className="flex items-center justify-center py-8 text-slate-400"><Loader2 className="h-5 w-5 animate-spin" /></div>
         ) : !stats || stats.cliques.length === 0 ? (
@@ -950,11 +979,13 @@ export default function GuiaFornecedores() {
                 <TableHead className="text-right">Cliques</TableHead>
                 <TableHead>Último clique</TableHead>
                 <TableHead>No guia agora?</TableHead>
+                <TableHead>WhatsApp</TableHead>
+                <TableHead>Conferência</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {stats.cliques.map((c, i) => (
-                <TableRow key={i}>
+              {stats.cliques.map(c => (
+                <TableRow key={c.empresaChave}>
                   <TableCell className="font-medium">{c.empresaNome}</TableCell>
                   <TableCell className="text-right font-mono">{c.cliques}</TableCell>
                   <TableCell className="text-slate-500">{c.ultimoCliqueEm ? new Date(c.ultimoCliqueEm).toLocaleString("pt-BR") : "—"}</TableCell>
@@ -962,6 +993,56 @@ export default function GuiaFornecedores() {
                     {c.ativoNoGuia
                       ? <Badge variant="outline" className="border-green-300 text-green-700">Sim</Badge>
                       : <Badge variant="outline" className="border-slate-300 text-slate-500">Não</Badge>}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {c.whatsappPhone
+                        ? <span className="font-mono text-slate-600">{numeroComDdi(c.whatsappPhone)}</span>
+                        : <span className="text-slate-400">Sem telefone no cadastro</span>}
+                      {c.whatsappUrl && (
+                        <Button asChild size="sm" variant="outline" className="h-7 gap-1 px-2 text-green-700 hover:bg-green-50">
+                          <a href={c.whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label={`Abrir WhatsApp para ${c.empresaNome}`}>
+                            <MessageCircle className="h-3.5 w-3.5" /> WhatsApp
+                          </a>
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    {c.whatsappUrl ? (() => {
+                      const isPending = markWhatsappReviewed.isPending
+                        && markWhatsappReviewed.variables?.supplierKey === c.empresaChave;
+                      const title = c.whatsappReviewed
+                        ? [c.whatsappReviewDetail, c.whatsappReviewedAt ? `Conferido em ${fmtDateTime(c.whatsappReviewedAt)}` : null].filter(Boolean).join(" · ")
+                        : "Abra o WhatsApp, confirme o contato e marque este número como conferido.";
+                      return (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Button
+                            size="sm"
+                            variant={c.whatsappReviewed ? "secondary" : "outline"}
+                            className={`h-7 gap-1 px-2 text-[11px] ${c.whatsappReviewed ? "text-green-700" : "text-slate-700"}`}
+                            disabled={isPending}
+                            title={title}
+                            aria-label={`${c.whatsappReviewed ? "Conferido" : "Marcar como conferido"}: ${c.empresaNome}`}
+                            onClick={() => {
+                              const agoraLocal = new Date();
+                              markWhatsappReviewed.mutate({
+                                supplierKey: c.empresaChave,
+                                phone: c.whatsappPhone!,
+                                month: agoraLocal.getMonth() + 1,
+                                year: agoraLocal.getFullYear(),
+                              });
+                            }}
+                          >
+                            {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
+                            {c.whatsappReviewed ? "Conferido" : "Marcar conferido"}
+                          </Button>
+                          {c.whatsappReviewedAt && (
+                            <span className="text-[10px] text-slate-500">{fmtDateTime(c.whatsappReviewedAt)}</span>
+                          )}
+                        </div>
+                      );
+                    })() : <span className="text-slate-400">Indisponível</span>}
                   </TableCell>
                 </TableRow>
               ))}

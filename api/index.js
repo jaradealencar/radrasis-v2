@@ -6080,20 +6080,21 @@ var init_env = __esm({
       cookieSecret: process.env.JWT_SECRET ?? "",
       databaseUrl: process.env.DATABASE_URL ?? "",
       isProduction: process.env.NODE_ENV === "production",
-      openaiApiKey: process.env.OPENAI_API_KEY ?? "",
-      anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? "",
-      // Consultor de IA do Painel da Meta (server/services/consultorLlm.ts): tenta os provedores
-      // com chave configurada, nesta ordem — Gemini (tem plano gratuito), Claude, OpenAI.
-      // CONSULTOR_IA_PROVEDOR ("gemini" | "anthropic" | "openai") força um só provedor.
+      // Provedor único de LLM (server/_core/llmGateway.ts): uma chave do Vercel AI Gateway (vck_...) ou do
+      // OpenRouter (sk-or-...); o gateway é escolhido pela chave. LLM_PROVIDER ("vercel" | "openrouter") força um.
+      llmApiKey: process.env.LLM_API_KEY || process.env.AI_GATEWAY_API_KEY || process.env.OPENROUTER_API_KEY || "",
+      llmProvider: process.env.LLM_PROVIDER ?? "",
+      // Modelo e esforço de raciocínio de todas as chamadas de texto/visão (o esforço pesa no custo e no tempo).
+      llmModel: process.env.LLM_MODEL || "openai/gpt-6-luna",
+      llmReasoningEffort: process.env.LLM_REASONING_EFFORT || "max",
+      // Edição/geração de imagem (CPQ e redesign de letra caixa).
+      llmImageModel: process.env.LLM_IMAGE_MODEL || "openai/gpt-image-2.5-sunburst",
+      llmImageQuality: process.env.LLM_IMAGE_QUALITY || "low",
+      // Consultor de IA do Painel da Meta (server/services/consultorLlm.ts): tenta Gemini (tem plano gratuito,
+      // chave própria do Google) e depois o gateway de LLM. CONSULTOR_IA_PROVEDOR ("gemini" | "gateway") força um só.
       geminiApiKey: process.env.GEMINI_API_KEY ?? "",
       geminiModel: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
       consultorProvedor: process.env.CONSULTOR_IA_PROVEDOR ?? "",
-      consultorModeloAnthropic: process.env.CONSULTOR_ANTHROPIC_MODEL ?? "claude-sonnet-5",
-      // Assistente de Inteligência de Clientes e chat do Painel Financeiro (server/integrations/anthropic-client.ts).
-      // Modelo e "esforço de raciocínio" (low | medium | high | xhigh | max) são o que mais pesa no custo e no
-      // tempo de cada pergunta: dá para ajustar aqui sem mexer no código. Vazio = padrão do código (medium).
-      assistentesModeloAnthropic: process.env.ASSISTENTES_ANTHROPIC_MODEL ?? "claude-opus-5",
-      assistentesEsforcoAnthropic: process.env.ASSISTENTES_ANTHROPIC_EFFORT ?? "",
       MUBISYS_ACCESS_TOKEN: process.env.MUBISYS_ACCESS_TOKEN ?? "",
       MUBISYS_PUBLIC_KEY: process.env.MUBISYS_PUBLIC_KEY ?? "",
       // Radar de Mercado (Inteligência de Clientes) — SerpAPI (serpapi.com). Trocado
@@ -7948,6 +7949,39 @@ var init_logistica = __esm({
   }
 });
 
+// server/_core/llmGateway.ts
+function detectarGateway(apiKey, forcado = "") {
+  const escolhido = forcado.trim().toLowerCase();
+  if (escolhido === "vercel" || escolhido === "openrouter") return escolhido;
+  return apiKey.trim().startsWith("sk-or-") ? "openrouter" : "vercel";
+}
+function configGateway() {
+  const apiKey = ENV.llmApiKey.trim();
+  if (!apiKey) {
+    throw new Error("LLM_API_KEY n\xE3o configurada (chave do Vercel AI Gateway ou do OpenRouter).");
+  }
+  const gateway = detectarGateway(apiKey, ENV.llmProvider);
+  return { gateway, apiKey, baseUrl: BASE_URL2[gateway] };
+}
+function modeloNoGateway(modelo) {
+  const nome = modelo.trim();
+  if (nome.includes("/")) return nome;
+  if (nome.startsWith("claude")) return `anthropic/${nome}`;
+  if (nome.startsWith("gemini")) return `google/${nome}`;
+  return `openai/${nome}`;
+}
+var BASE_URL2;
+var init_llmGateway = __esm({
+  "server/_core/llmGateway.ts"() {
+    "use strict";
+    init_env();
+    BASE_URL2 = {
+      vercel: "https://ai-gateway.vercel.sh/v1",
+      openrouter: "https://openrouter.ai/api/v1"
+    };
+  }
+});
+
 // server/_core/llm.ts
 var llm_exports = {};
 __export(llm_exports, {
@@ -7956,31 +7990,7 @@ __export(llm_exports, {
   generateImageEdit: () => generateImageEdit,
   invokeLLM: () => invokeLLM
 });
-async function uploadFileToOpenAI(buffer, filename) {
-  assertApiKey();
-  const form = new FormData();
-  form.append("purpose", "user_data");
-  form.append("file", new Blob([new Uint8Array(buffer)]), filename);
-  const response = await fetch(OPENAI_FILES_URL, {
-    method: "POST",
-    headers: { authorization: `Bearer ${ENV.openaiApiKey}` },
-    body: form
-  });
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `OpenAI file upload failed: ${response.status} ${response.statusText} \u2013 ${errorText}`
-    );
-  }
-  const data = await response.json();
-  return data.id;
-}
 async function buildFileContent(base64, mimeType, filename) {
-  const buffer = Buffer.from(base64, "base64");
-  if (buffer.byteLength > MAX_INLINE_FILE_BYTES) {
-    const file_id = await uploadFileToOpenAI(buffer, filename);
-    return { type: "file", file: { file_id } };
-  }
   return {
     type: "file",
     file: { filename, file_data: `data:${mimeType};base64,${base64}` }
@@ -7990,44 +8000,73 @@ function buildImageContent(base64, mimeType) {
   return { type: "image_url", image_url: { url: `data:${mimeType};base64,${base64}` } };
 }
 async function generateImageEdit(params) {
-  assertApiKey();
+  const { gateway, apiKey, baseUrl } = configGateway();
+  const model = modeloNoGateway(params.model ?? ENV.llmImageModel);
+  const imagens = [
+    { buffer: params.imageBuffer, mimeType: params.imageMimeType, filename: params.imageFilename },
+    ...params.imagensExtras ?? []
+  ];
+  if (gateway === "openrouter") {
+    const response2 = await fetch(`${baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
+      body: JSON.stringify({
+        model,
+        modalities: ["image", "text"],
+        messages: [{
+          role: "user",
+          content: [
+            { type: "text", text: params.prompt },
+            ...imagens.map((img) => ({
+              type: "image_url",
+              image_url: { url: `data:${img.mimeType};base64,${img.buffer.toString("base64")}` }
+            }))
+          ]
+        }]
+      }),
+      signal: AbortSignal.timeout(18e4)
+    });
+    if (!response2.ok) {
+      throw new Error(`Image edit failed: ${response2.status} ${response2.statusText} \u2013 ${await response2.text()}`);
+    }
+    const data2 = await response2.json();
+    const url = data2.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? "";
+    const match = /^data:([^;]+);base64,(.+)$/s.exec(url);
+    if (!match) throw new Error("Image edit response missing message.images[0]");
+    return { buffer: Buffer.from(match[2], "base64"), mimeType: match[1] };
+  }
   const form = new FormData();
-  form.append("model", params.model ?? "gpt-image-1");
+  form.append("model", model);
   form.append("prompt", params.prompt);
   form.append("size", params.size ?? "1024x1024");
-  if (params.quality) form.append("quality", params.quality);
+  form.append("quality", params.quality ?? ENV.llmImageQuality);
   if (params.background) form.append("background", params.background);
   if (params.inputFidelity) form.append("input_fidelity", params.inputFidelity);
   form.append("output_format", "png");
-  form.append(
-    "image[]",
-    new Blob([new Uint8Array(params.imageBuffer)], { type: params.imageMimeType }),
-    params.imageFilename
-  );
-  for (const extra of params.imagensExtras ?? []) {
-    form.append("image[]", new Blob([new Uint8Array(extra.buffer)], { type: extra.mimeType }), extra.filename);
+  for (const img of imagens) {
+    form.append("image[]", new Blob([new Uint8Array(img.buffer)], { type: img.mimeType }), img.filename);
   }
-  const response = await fetch(OPENAI_IMAGES_EDIT_URL, {
+  const response = await fetch(`${baseUrl}/images/edits`, {
     method: "POST",
-    headers: { authorization: `Bearer ${ENV.openaiApiKey}` },
+    headers: { authorization: `Bearer ${apiKey}` },
     body: form,
-    signal: AbortSignal.timeout(12e4)
+    signal: AbortSignal.timeout(18e4)
   });
   if (!response.ok) {
     const errorText = await response.text();
     throw new Error(
-      `OpenAI image edit failed: ${response.status} ${response.statusText} \u2013 ${errorText}`
+      `Image edit failed: ${response.status} ${response.statusText} \u2013 ${errorText}`
     );
   }
   const data = await response.json();
   const b64 = data.data?.[0]?.b64_json;
   if (!b64) {
-    throw new Error("OpenAI image edit response missing data[0].b64_json");
+    throw new Error("Image edit response missing data[0].b64_json");
   }
   return { buffer: Buffer.from(b64, "base64"), mimeType: "image/png" };
 }
 async function invokeLLM(params) {
-  assertApiKey();
+  const { gateway, apiKey, baseUrl } = configGateway();
   const {
     messages,
     tools,
@@ -8039,13 +8078,17 @@ async function invokeLLM(params) {
     response_format
   } = params;
   const payload = {
-    model: params.model ?? "gpt-5-mini",
+    model: modeloNoGateway(params.model ?? ENV.llmModel),
     messages: messages.map(normalizeMessage)
   };
   if (tools && tools.length > 0) {
     payload.tools = tools;
   }
-  if (params.reasoningEffort) payload.reasoning_effort = params.reasoningEffort;
+  const reasoningEffort = params.reasoningEffort ?? ENV.llmReasoningEffort;
+  if (reasoningEffort) {
+    if (gateway === "openrouter") payload.reasoning = { effort: reasoningEffort };
+    else payload.reasoning_effort = reasoningEffort;
+  }
   if (params.maxCompletionTokens) payload.max_completion_tokens = params.maxCompletionTokens;
   const normalizedToolChoice = normalizeToolChoice(
     toolChoice || tool_choice,
@@ -8063,11 +8106,11 @@ async function invokeLLM(params) {
   if (normalizedResponseFormat) {
     payload.response_format = normalizedResponseFormat;
   }
-  const response = await fetch(OPENAI_API_URL, {
+  const response = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${ENV.openaiApiKey}`
+      authorization: `Bearer ${apiKey}`
     },
     body: JSON.stringify(payload)
   });
@@ -8079,11 +8122,12 @@ async function invokeLLM(params) {
   }
   return await response.json();
 }
-var ensureArray, normalizeContentPart, normalizeMessage, normalizeToolChoice, OPENAI_API_URL, OPENAI_FILES_URL, assertApiKey, MAX_INLINE_FILE_BYTES, normalizeResponseFormat, OPENAI_IMAGES_EDIT_URL;
+var ensureArray, normalizeContentPart, normalizeMessage, normalizeToolChoice, normalizeResponseFormat;
 var init_llm = __esm({
   "server/_core/llm.ts"() {
     "use strict";
     init_env();
+    init_llmGateway();
     ensureArray = (value) => Array.isArray(value) ? value : [value];
     normalizeContentPart = (part) => {
       if (typeof part === "string") {
@@ -8154,14 +8198,6 @@ var init_llm = __esm({
       }
       return toolChoice;
     };
-    OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
-    OPENAI_FILES_URL = "https://api.openai.com/v1/files";
-    assertApiKey = () => {
-      if (!ENV.openaiApiKey) {
-        throw new Error("OPENAI_API_KEY is not configured");
-      }
-    };
-    MAX_INLINE_FILE_BYTES = 20 * 1024 * 1024;
     normalizeResponseFormat = ({
       responseFormat,
       response_format,
@@ -8191,7 +8227,6 @@ var init_llm = __esm({
         }
       };
     };
-    OPENAI_IMAGES_EDIT_URL = "https://api.openai.com/v1/images/edits";
   }
 });
 
@@ -9094,10 +9129,13 @@ function criarLimitador(maximo2, janelaMs) {
 function mensagemLimiteAtingido(reiniciaEmSegundos) {
   return `Limite de perguntas por hora atingido. Tente de novo em ${Math.max(1, Math.ceil(reiniciaEmSegundos / 60))} min.`;
 }
-function extrairTextoClaude(r) {
-  const texto4 = r.content.filter((b) => b.type === "text").map((b) => b.text ?? "").join("\n").trim();
-  if (!texto4) throw new Error(`Claude n\xE3o retornou texto (stop_reason=${r.stop_reason})`);
-  return r.stop_reason === "max_tokens" ? `${texto4}${NOTA_RESPOSTA_CORTADA}` : texto4;
+function extrairTextoChat(r) {
+  const escolha = r.choices?.[0];
+  const conteudo = escolha?.message?.content;
+  const texto4 = (typeof conteudo === "string" ? conteudo : Array.isArray(conteudo) ? conteudo.filter((c) => c?.type === "text").map((c) => c.text).join("\n") : "").trim();
+  const motivo = escolha?.finish_reason ?? null;
+  if (!texto4) throw new Error(`A IA n\xE3o retornou texto (finish_reason=${motivo})`);
+  return motivo === "length" ? `${texto4}${NOTA_RESPOSTA_CORTADA}` : texto4;
 }
 var MAX_MENSAGENS_HISTORICO, MAX_CARACTERES_MENSAGEM, MAX_CARACTERES_RESPOSTA_ANTIGA, NOTA_RESPOSTA_CORTADA;
 var init_iaEconomia = __esm({
@@ -9110,58 +9148,37 @@ var init_iaEconomia = __esm({
   }
 });
 
-// server/integrations/anthropic-client.ts
-import Anthropic from "@anthropic-ai/sdk";
-function getClient() {
-  if (!ENV.anthropicApiKey) {
-    throw new Error("ANTHROPIC_API_KEY n\xE3o configurada \u2014 o chat de IA do Painel Financeiro est\xE1 desativado.");
-  }
-  if (!client) client = new Anthropic({ apiKey: ENV.anthropicApiKey });
-  return client;
-}
-function esforcoConfigurado() {
-  const valor2 = ENV.assistentesEsforcoAnthropic;
-  return ESFORCOS.includes(valor2) ? valor2 : ESFORCO_PADRAO;
-}
-async function chamarClaudeAnalitico(rotulo, systemPrompt, contextoDados, messages) {
-  const anthropic = getClient();
-  const modelo = ENV.assistentesModeloAnthropic;
-  const esforco = esforcoConfigurado();
+// server/integrations/assistentes-ia.ts
+async function chamarAnalitico(rotulo, systemPrompt, contextoDados, messages) {
   const inicio = Date.now();
-  const response = await anthropic.messages.create({
-    model: modelo,
-    max_tokens: MAX_TOKENS_ANALISE,
-    system: [
-      { type: "text", text: systemPrompt },
-      { type: "text", text: contextoDados, cache_control: { type: "ephemeral" } }
-    ],
-    thinking: { type: "adaptive" },
-    output_config: { effort: esforco },
-    messages
+  const response = await invokeLLM({
+    maxCompletionTokens: MAX_TOKENS_ANALISE,
+    messages: [
+      { role: "system", content: systemPrompt },
+      { role: "system", content: contextoDados },
+      ...messages
+    ]
   });
-  console.log(`[ia:${rotulo}] modelo=${modelo} esforco=${esforco} uso=${JSON.stringify(response.usage)} stop=${response.stop_reason} ms=${Date.now() - inicio}`);
-  return extrairTextoClaude(response);
+  console.log(`[ia:${rotulo}] modelo=${response.model} esforco=${ENV.llmReasoningEffort} uso=${JSON.stringify(response.usage)} stop=${response.choices?.[0]?.finish_reason} ms=${Date.now() - inicio}`);
+  return extrairTextoChat(response);
 }
 async function perguntarSobreFinanceiro(contextoDados, historico, pergunta) {
   const messages = [
-    ...limitarHistorico(historico).map((m) => ({
-      role: m.role,
-      content: m.texto
-    })),
+    ...limitarHistorico(historico).map((m) => ({ role: m.role, content: m.texto })),
     { role: "user", content: pergunta }
   ];
-  return chamarClaudeAnalitico("financeiro", SYSTEM_PROMPT, contextoDados, messages);
+  return chamarAnalitico("financeiro", SYSTEM_PROMPT, contextoDados, messages);
 }
 async function perguntarSobreClientes(systemPrompt, contextoDados, pergunta) {
-  return chamarClaudeAnalitico("clientes", systemPrompt, contextoDados, [{ role: "user", content: pergunta }]);
+  return chamarAnalitico("clientes", systemPrompt, contextoDados, [{ role: "user", content: pergunta }]);
 }
-var client, SYSTEM_PROMPT, MAX_TOKENS_ANALISE, ESFORCOS, ESFORCO_PADRAO;
-var init_anthropic_client = __esm({
-  "server/integrations/anthropic-client.ts"() {
+var SYSTEM_PROMPT, MAX_TOKENS_ANALISE;
+var init_assistentes_ia = __esm({
+  "server/integrations/assistentes-ia.ts"() {
     "use strict";
+    init_llm();
     init_env();
     init_iaEconomia();
-    client = null;
     SYSTEM_PROMPT = `Voc\xEA \xE9 um CFO s\xEAnior atuando como consultor interno da Radra (Letreiros Express), uma ind\xFAstria de comunica\xE7\xE3o visual (letreiros, placas, pain\xE9is de LED). Voc\xEA responde perguntas do gestor sobre a sa\xFAde financeira da empresa usando os dados reais fornecidos no contexto abaixo.
 
 Use, quando fizerem sentido para a pergunta, estes frameworks de an\xE1lise financeira:
@@ -9179,9 +9196,7 @@ Use, quando fizerem sentido para a pergunta, estes frameworks de an\xE1lise fina
 Regra inegoci\xE1vel: NUNCA invente ou estime um n\xFAmero financeiro como se fosse dado real. Se o dado necess\xE1rio para responder algo com precis\xE3o n\xE3o estiver no contexto fornecido, diga explicitamente que falta esse dado e o que seria preciso para calcul\xE1-lo \u2014 n\xE3o preencha a lacuna com um chute. Voc\xEA pode fazer proje\xE7\xF5es/estimativas explicitamente rotuladas como tal (ex: "proje\xE7\xE3o baseada em regress\xE3o linear sobre os \xFAltimos N meses"), mas nunca as apresente como n\xFAmero realizado.
 
 Seja direto e quantitativo. Responda em portugu\xEAs do Brasil.`;
-    MAX_TOKENS_ANALISE = 4096;
-    ESFORCOS = ["low", "medium", "high", "xhigh", "max"];
-    ESFORCO_PADRAO = "medium";
+    MAX_TOKENS_ANALISE = 32e3;
   }
 });
 
@@ -11179,15 +11194,7 @@ ${pergunta}` };
   }
   return { historico, pergunta };
 }
-function extrairTextoResposta(res) {
-  const conteudo = res.choices?.[0]?.message?.content;
-  if (typeof conteudo === "string") return conteudo.trim();
-  if (Array.isArray(conteudo)) {
-    return conteudo.filter((c) => c.type === "text").map((c) => c.text).join("\n").trim();
-  }
-  return "";
-}
-var VERSAO_PROMPT_CONSULTOR_META, MODELO_CONSULTOR_META, PROMPT_CONSULTOR_META_V1, num, brl, pct, NOMES_MES_PT, ROTULO_SEGMENTO, ROTULO_CAMPO, IDS_VALIDOS;
+var VERSAO_PROMPT_CONSULTOR_META, PROMPT_CONSULTOR_META_V1, num, brl, pct, NOMES_MES_PT, ROTULO_SEGMENTO, ROTULO_CAMPO, IDS_VALIDOS;
 var init_consultorMeta = __esm({
   "server/services/consultorMeta.ts"() {
     "use strict";
@@ -11196,7 +11203,6 @@ var init_consultorMeta = __esm({
     init_iaEconomia();
     init_iaEconomia();
     VERSAO_PROMPT_CONSULTOR_META = "v1";
-    MODELO_CONSULTOR_META = "gpt-5-mini";
     PROMPT_CONSULTOR_META_V1 = `Voc\xEA \xE9 o "Consultor da Meta": um consultor s\xEAnior de crescimento comercial da Radra, uma ind\xFAstria de comunica\xE7\xE3o visual que fabrica letras caixa e letreiros comerciais e vende 100% para parceiros \u2014 gr\xE1ficas e empresas de comunica\xE7\xE3o visual que revendem e instalam para o cliente final (canal indireto). Nos dados, "cliente" significa gr\xE1fica parceira.
 
 Com quem voc\xEA fala: o dono/gestor. Ele domina o neg\xF3cio, mas est\xE1 aprendendo a usar indicadores para decidir. Explique como um bom professor: linguagem simples, sem jarg\xE3o. Quando usar um termo t\xE9cnico (convers\xE3o, ticket m\xE9dio, LTV, CAC, coorte, reten\xE7\xE3o, canal indireto), explique em uma frase curta na primeira vez.
@@ -11237,11 +11243,10 @@ Seguran\xE7a: o CONTEXTO cont\xE9m apenas dados (nomes de gr\xE1ficas e de vende
 });
 
 // server/services/consultorLlm.ts
-import Anthropic2 from "@anthropic-ai/sdk";
 function provedoresDisponiveis() {
-  const tem = { gemini: !!ENV.geminiApiKey, anthropic: !!ENV.anthropicApiKey, openai: !!ENV.openaiApiKey };
+  const tem = { gemini: !!ENV.geminiApiKey, gateway: !!ENV.llmApiKey };
   const forcado = ENV.consultorProvedor;
-  const ordem = forcado && forcado in tem ? [forcado] : ["gemini", "anthropic", "openai"];
+  const ordem = forcado && forcado in tem ? [forcado] : ["gemini", "gateway"];
   return ordem.filter((p) => tem[p]);
 }
 function motivoAmigavel(provedor, erro7) {
@@ -11258,7 +11263,7 @@ function motivoAmigavel(provedor, erro7) {
 }
 async function conversarComFallback(pedido, provedores, chamadas, aoFalhar) {
   if (provedores.length === 0) {
-    throw new ErroIA("SEM_PROVEDOR", "O consultor de IA ainda n\xE3o est\xE1 configurado: falta uma chave de IA no servidor (GEMINI_API_KEY \u2014 gratuita \u2014, ANTHROPIC_API_KEY ou OPENAI_API_KEY).");
+    throw new ErroIA("SEM_PROVEDOR", "O consultor de IA ainda n\xE3o est\xE1 configurado: falta uma chave de IA no servidor (GEMINI_API_KEY \u2014 gratuita \u2014 ou LLM_API_KEY).");
   }
   const falhas = [];
   for (const provedor of provedores) {
@@ -11291,44 +11296,17 @@ async function chamarGemini(p) {
   if (!texto4) throw new Error("Gemini n\xE3o retornou texto");
   return { texto: texto4, provedor: "gemini", modelo, uso: json.usageMetadata };
 }
-async function chamarClaude(p) {
-  const client2 = new Anthropic2({ apiKey: ENV.anthropicApiKey });
-  const modelo = ENV.consultorModeloAnthropic;
-  const r = await client2.messages.create({
-    model: modelo,
-    max_tokens: MAX_TOKENS_RESPOSTA,
-    // Sem "raciocínio" prévio: o contexto já traz os cálculos prontos e, com o raciocínio ligado, o modelo
-    // chegou a gastar TODO o teto de tokens pensando e devolver resposta vazia (visto em produção em
-    // 26/09/2026 numa pergunta analítica). Desligado, a resposta é mais rápida e o tempo é previsível
-    // (a função da Vercel tem limite de 60 s).
-    thinking: { type: "disabled" },
-    // O ponto de cache vai no fim da parte estável: tudo até ali (prompt + dados do painel, ~10 mil tokens) é
-    // guardado por 5 min e as perguntas seguintes pagam uma fração. A parte variável fica depois, fora do cache.
-    system: [
-      { type: "text", text: p.system, cache_control: { type: "ephemeral" } },
-      ...p.sistemaVariavel ? [{ type: "text", text: p.sistemaVariavel }] : []
-    ],
-    messages: [
-      ...p.historico.map((m) => ({ role: m.role, content: m.texto })),
-      { role: "user", content: p.pergunta }
-    ]
-  });
-  return { texto: extrairTextoClaude(r), provedor: "anthropic", modelo, uso: { ...r.usage, stop_reason: r.stop_reason } };
-}
-async function chamarOpenAI(p) {
+async function chamarGateway(p) {
   const r = await invokeLLM({
-    model: MODELO_CONSULTOR_META,
-    reasoningEffort: "low",
-    maxCompletionTokens: 3500,
+    maxCompletionTokens: MAX_TOKENS_RESPOSTA,
     messages: [
-      { role: "system", content: sistemaCompleto(p) },
+      { role: "system", content: p.system },
+      ...p.sistemaVariavel ? [{ role: "system", content: p.sistemaVariavel }] : [],
       ...p.historico.map((m) => ({ role: m.role, content: m.texto })),
       { role: "user", content: p.pergunta }
     ]
   });
-  const texto4 = extrairTextoResposta(r);
-  if (!texto4) throw new Error("OpenAI n\xE3o retornou texto");
-  return { texto: texto4, provedor: "openai", modelo: r.model, uso: r.usage };
+  return { texto: extrairTextoChat(r), provedor: "gateway", modelo: r.model, uso: r.usage };
 }
 function conversarComIA(pedido, aoFalhar) {
   return conversarComFallback(pedido, provedoresDisponiveis(), chamadasReais, aoFalhar);
@@ -11339,9 +11317,8 @@ var init_consultorLlm = __esm({
     "use strict";
     init_env();
     init_llm();
-    init_consultorMeta();
     init_iaEconomia();
-    NOME_PROVEDOR = { gemini: "Gemini", anthropic: "Claude", openai: "OpenAI" };
+    NOME_PROVEDOR = { gemini: "Gemini", gateway: "IA" };
     sistemaCompleto = (p) => p.sistemaVariavel ? `${p.system}
 
 ${p.sistemaVariavel}` : p.system;
@@ -11352,8 +11329,8 @@ ${p.sistemaVariavel}` : p.system;
         this.falhas = falhas;
       }
     };
-    MAX_TOKENS_RESPOSTA = 1500;
-    chamadasReais = { gemini: chamarGemini, anthropic: chamarClaude, openai: chamarOpenAI };
+    MAX_TOKENS_RESPOSTA = 16e3;
+    chamadasReais = { gemini: chamarGemini, gateway: chamarGateway };
   }
 });
 
@@ -14536,7 +14513,7 @@ var init_performanceComercial = __esm({
     init_consultoriaMeta();
     init_probabilidadeCompra();
     init_os_valida();
-    init_anthropic_client();
+    init_assistentes_ia();
     init_crmProbabilidadePerformance();
     apiCache = /* @__PURE__ */ new Map();
     CACHE_TTL_ATUAL_MS = 60 * 60 * 1e3;
@@ -16807,7 +16784,7 @@ var init_financeiro = __esm({
     init_trpc();
     init_db();
     init_schema();
-    init_anthropic_client();
+    init_assistentes_ia();
     init_iaEconomia();
     init_performanceComercial();
     limitadorChatFinanceiro = criarLimitador(30, 60 * 60 * 1e3);
@@ -17345,7 +17322,7 @@ var init_financeiro = __esm({
       perguntarIA: protectedProcedure.input(z6.object({
         pergunta: z6.string().trim().min(1).max(1500),
         // A tela manda a conversa inteira e as respostas do Claude passam de 8 mil caracteres: os limites daqui
-        // só barram abuso; quem enxuga a conversa (últimas 6 mensagens) é o limitarHistorico, no anthropic-client.
+        // só barram abuso; quem enxuga a conversa (últimas 6 mensagens) é o limitarHistorico, no assistentes-ia.
         historico: z6.array(z6.object({
           role: z6.enum(["user", "assistant"]),
           texto: z6.string().max(3e4)
@@ -21910,11 +21887,11 @@ function buildAbcClientes(osArray) {
   for (const os of osArray) {
     if (os.tipo === "Retrabalho") continue;
     totalOs++;
-    const client2 = os.cliente ?? "Desconhecido";
+    const client = os.cliente ?? "Desconhecido";
     const valor2 = parseFloat(String(os.valor_total ?? 0));
-    if (!clientMap[client2]) clientMap[client2] = { total: 0, count: 0 };
-    clientMap[client2].total += valor2;
-    clientMap[client2].count++;
+    if (!clientMap[client]) clientMap[client] = { total: 0, count: 0 };
+    clientMap[client].total += valor2;
+    clientMap[client].count++;
   }
   const sorted = Object.entries(clientMap).map(([nome, d]) => ({ nome, total: d.total, count: d.count })).sort((a, b) => b.total - a.total);
   const faturamento2 = sorted.reduce((s, r) => s + r.total, 0);
@@ -29569,9 +29546,7 @@ async function sugerirPrecoComGPT(args) {
   const contexto = precoContextoSchema.parse(args.contexto);
   if (contexto.custoDireto <= 0) throw new Error("O custo direto est\xE1 zerado. Revise custos e composi\xE7\xE3o antes de gerar pre\xE7o autom\xE1tico.");
   const response = await invokeLLM({
-    model: "gpt-5-mini",
     maxCompletionTokens: 1200,
-    reasoningEffort: "low",
     messages: [
       {
         role: "system",
@@ -35026,8 +35001,11 @@ function parseJsonArraySafe(jsonStr) {
     return [];
   }
 }
+function getSupplierWhatsappPhone(historicalPhone, contact) {
+  return contact?.whatsapp?.trim() || contact?.telefoneContato?.trim() || historicalPhone;
+}
 function dadosPerfilFornecedorPublico(questionario, telefoneHistorico, mensagemWhatsapp) {
-  const telefoneWhatsapp = questionario?.whatsapp?.trim() || questionario?.telefoneContato?.trim() || telefoneHistorico;
+  const telefoneWhatsapp = getSupplierWhatsappPhone(telefoneHistorico, questionario);
   const linkWhatsapp = telefoneWhatsapp ? formatarLinkWhatsApp(telefoneWhatsapp) : "";
   return {
     logoUrl: questionario?.logoUrl ?? null,
@@ -35368,6 +35346,7 @@ var init_guiaFornecedores = __esm({
     init_storage();
     init_uploadthing_token();
     init_campanhas_whatsapp();
+    init_clientes_mubisys();
     init_guia_fornecedores();
     MESES_JANELA_CONTAGEM = 12;
     MESES_LIMITE_INATIVIDADE = 4;
@@ -35520,19 +35499,125 @@ var init_guiaFornecedores = __esm({
           total: sql17`count(*)::int`,
           unicos: sql17`count(distinct ${guiaFornecedoresVisitas.visitanteId})::int`
         }).from(guiaFornecedoresVisitas).where(sql17`${guiaFornecedoresVisitas.createdAt} >= ${desde30d}`);
-        const cliquesRows = await db5.select().from(guiaFornecedoresCliques).orderBy(desc13(guiaFornecedoresCliques.cliques));
-        const guiaAtual = await montarGuia();
+        const [cliquesRows, guiaAtual, questionarios, overrides, revisoesManuais] = await Promise.all([
+          db5.select().from(guiaFornecedoresCliques).orderBy(desc13(guiaFornecedoresCliques.cliques)),
+          montarGuia(),
+          carregarQuestionariosMap(db5),
+          db5.select({ empresaChave: guiaFornecedoresOverrides.empresaChave, telefone: guiaFornecedoresOverrides.telefone }).from(guiaFornecedoresOverrides),
+          db5.select({
+            empresaChave: guiaFornecedoresRelatorioStatus.empresaChave,
+            telefoneValidado: guiaFornecedoresRelatorioStatus.telefoneValidado,
+            whatsappVerificadoEm: guiaFornecedoresRelatorioStatus.whatsappVerificadoEm,
+            whatsappDetalhe: guiaFornecedoresRelatorioStatus.whatsappDetalhe
+          }).from(guiaFornecedoresRelatorioStatus).where(eq29(guiaFornecedoresRelatorioStatus.whatsappFonte, "manual")).orderBy(desc13(guiaFornecedoresRelatorioStatus.whatsappVerificadoEm))
+        ]);
         const chavesNoGuia = new Set(guiaAtual.estados.flatMap((e) => e.cidades.flatMap((c) => c.fornecedores.map((f2) => normalizeEmpresaKey(f2.nome)))));
+        const telefonePorChave = /* @__PURE__ */ new Map();
+        for (const estado of guiaAtual.estados) {
+          for (const cidade of estado.cidades) {
+            for (const fornecedor of cidade.fornecedores) {
+              const telefone = getSupplierWhatsappPhone(fornecedor.telefone, {
+                whatsapp: fornecedor.whatsappContato,
+                telefoneContato: fornecedor.telefoneContato
+              });
+              if (telefone) telefonePorChave.set(normalizeEmpresaKey(fornecedor.nome), telefone);
+            }
+          }
+        }
+        for (const [chave, questionario] of questionarios) {
+          const telefone = getSupplierWhatsappPhone(null, questionario);
+          if (telefone && !telefonePorChave.has(chave)) telefonePorChave.set(chave, telefone);
+        }
+        for (const override of overrides) {
+          if (override.telefone && !telefonePorChave.has(override.empresaChave)) {
+            telefonePorChave.set(override.empresaChave, override.telefone);
+          }
+        }
+        const revisaoManualPorChave = /* @__PURE__ */ new Map();
+        for (const revisao of revisoesManuais) {
+          if (!revisaoManualPorChave.has(revisao.empresaChave)) {
+            revisaoManualPorChave.set(revisao.empresaChave, revisao);
+          }
+        }
         return {
           visitasTotais: total,
           visitantesUnicos: unicos,
-          cliques: cliquesRows.map((c) => ({
-            empresaNome: c.empresaNome,
-            cliques: c.cliques,
-            ultimoCliqueEm: c.ultimoCliqueEm,
-            ativoNoGuia: chavesNoGuia.has(c.empresaChave)
-          }))
+          cliques: cliquesRows.map((c) => {
+            const whatsappPhone = telefonePorChave.get(c.empresaChave) ?? null;
+            const numero8 = whatsappPhone ? normalizarTelefone(whatsappPhone) : null;
+            const revisao = revisaoManualPorChave.get(c.empresaChave);
+            const whatsappReviewed = !!numero8 && revisao?.telefoneValidado === numero8;
+            return {
+              empresaChave: c.empresaChave,
+              empresaNome: c.empresaNome,
+              cliques: c.cliques,
+              ultimoCliqueEm: c.ultimoCliqueEm,
+              ativoNoGuia: chavesNoGuia.has(c.empresaChave),
+              whatsappPhone,
+              whatsappUrl: numero8 ? `https://wa.me/${numero8}` : null,
+              whatsappReviewed,
+              whatsappReviewedAt: whatsappReviewed ? revisao?.whatsappVerificadoEm ?? null : null,
+              whatsappReviewDetail: whatsappReviewed ? revisao?.whatsappDetalhe ?? null : null
+            };
+          })
         };
+      }),
+      /** Registra a conferência manual do número exibido. A conferência pertence ao telefone atual;
+       * quando o cadastro muda, o número deixa de corresponder e volta a aparecer como pendente. */
+      markWhatsappReviewed: protectedProcedure.input(z25.object({
+        supplierKey: z25.string().trim().min(1).max(256),
+        phone: z25.string().trim().min(1).max(40),
+        month: z25.number().int().min(1).max(12),
+        year: z25.number().int().min(2020).max(2100)
+      })).mutation(async ({ input, ctx }) => {
+        const db5 = await getDb();
+        if (!db5) throw new TRPCError9({ code: "INTERNAL_SERVER_ERROR", message: "DB indispon\xEDvel." });
+        const [clique] = await db5.select({ empresaChave: guiaFornecedoresCliques.empresaChave }).from(guiaFornecedoresCliques).where(eq29(guiaFornecedoresCliques.empresaChave, input.supplierKey)).limit(1);
+        if (!clique) throw new TRPCError9({ code: "NOT_FOUND", message: "Fornecedor n\xE3o encontrado no relat\xF3rio." });
+        const [fornecedores, questionarios, overrides] = await Promise.all([
+          carregarFornecedoresCalculados(db5),
+          carregarQuestionariosMap(db5),
+          db5.select({ empresaChave: guiaFornecedoresOverrides.empresaChave, telefone: guiaFornecedoresOverrides.telefone }).from(guiaFornecedoresOverrides).where(eq29(guiaFornecedoresOverrides.empresaChave, input.supplierKey)).limit(1)
+        ]);
+        const fornecedor = fornecedores.find((item) => item.chave === input.supplierKey);
+        const telefoneAtual = getSupplierWhatsappPhone(
+          fornecedor?.telefone ?? overrides[0]?.telefone ?? null,
+          questionarios.get(input.supplierKey)
+        );
+        const numeroAtual = telefoneAtual ? normalizarTelefone(telefoneAtual) : null;
+        const numeroInformado = normalizarTelefone(input.phone);
+        if (!numeroAtual || numeroAtual !== numeroInformado) {
+          throw new TRPCError9({ code: "CONFLICT", message: "O telefone do cadastro mudou. Atualize a lista antes de conferir." });
+        }
+        const agora = /* @__PURE__ */ new Date();
+        const usuario = ctx.user?.name?.trim() || ctx.user?.email || "usu\xE1rio autenticado";
+        const detalhe = `Conferido manualmente por ${usuario}.`.slice(0, 200);
+        await db5.insert(guiaFornecedoresRelatorioStatus).values({
+          empresaChave: input.supplierKey,
+          mes: input.month,
+          ano: input.year,
+          telefoneValidado: numeroAtual,
+          whatsappTelefoneValido: true,
+          whatsappTemConta: true,
+          whatsappNumero: numeroAtual,
+          whatsappFonte: "manual",
+          whatsappDetalhe: detalhe,
+          whatsappVerificadoEm: agora,
+          updatedAt: agora
+        }).onConflictDoUpdate({
+          target: [guiaFornecedoresRelatorioStatus.ano, guiaFornecedoresRelatorioStatus.mes, guiaFornecedoresRelatorioStatus.empresaChave],
+          set: {
+            telefoneValidado: numeroAtual,
+            whatsappTelefoneValido: true,
+            whatsappTemConta: true,
+            whatsappNumero: numeroAtual,
+            whatsappFonte: "manual",
+            whatsappDetalhe: detalhe,
+            whatsappVerificadoEm: agora,
+            updatedAt: agora
+          }
+        });
+        return { ok: true, reviewedAt: agora };
       }),
       /** Config atual (mensagem do WhatsApp + template do relatório mensal). Sempre devolve algo,
        * mesmo sem linha salva ainda. */
@@ -35860,6 +35945,67 @@ var init_guiaFornecedores = __esm({
         return { ok: true };
       }),
       // ─── Questionários de Fornecedores Parceiros ────────────────────────────────
+      /** Atualiza o espelho de clientes do MubiSys e, ao concluir todas as páginas, troca os telefones
+       * dos perfis do Guia pelos números atuais do cadastro. A paginação mantém cada chamada dentro
+       * do limite da Vercel; a tela continua até receber `proximaPagina: null`. */
+      atualizarTelefonesCadastroMubisys: protectedProcedure.input(z25.object({ pagina: z25.number().int().min(1).default(1) })).mutation(async ({ input }) => {
+        let lote;
+        try {
+          lote = await sincronizarClientesLote(input.pagina);
+        } catch (erro7) {
+          throw new TRPCError9({
+            code: "BAD_GATEWAY",
+            message: erro7 instanceof Error ? erro7.message : "N\xE3o foi poss\xEDvel ler o cadastro do MubiSys."
+          });
+        }
+        if (lote.proximaPagina !== null) {
+          return { ...lote, telefonesAtualizados: null, fornecedoresSemTelefoneValido: null };
+        }
+        const db5 = await getDb();
+        if (!db5) throw new TRPCError9({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indispon\xEDvel." });
+        const [fornecedores, clientes2] = await Promise.all([
+          carregarFornecedoresCalculados(db5),
+          db5.select({
+            nomeFantasia: mubisysClientesCache.nomeFantasia,
+            razaoSocial: mubisysClientesCache.razaoSocial,
+            telefone: mubisysClientesCache.telefone
+          }).from(mubisysClientesCache).orderBy(mubisysClientesCache.id)
+        ]);
+        const telefonePorNome = /* @__PURE__ */ new Map();
+        for (const cliente of clientes2) {
+          if (!cliente.telefone) continue;
+          for (const nome of [cliente.nomeFantasia, cliente.razaoSocial]) {
+            const chave = normalizeEmpresaKey(nome ?? "");
+            if (chave && !telefonePorNome.has(chave)) telefonePorNome.set(chave, cliente.telefone);
+          }
+        }
+        const valores = fornecedores.flatMap((f2) => {
+          const telefone = telefonePorNome.get(f2.chave);
+          if (!telefone) return [];
+          return [{
+            empresaChave: f2.chave,
+            empresaNome: f2.nome,
+            token: crypto.randomBytes(16).toString("hex"),
+            telefoneContato: telefone,
+            whatsapp: telefone
+          }];
+        });
+        if (valores.length > 0) {
+          await db5.insert(guiaFornecedoresQuestionarios).values(valores).onConflictDoUpdate({
+            target: guiaFornecedoresQuestionarios.empresaChave,
+            set: {
+              telefoneContato: sql17`excluded.telefone_contato`,
+              whatsapp: sql17`excluded.whatsapp`,
+              updatedAt: sql17`now()`
+            }
+          });
+        }
+        return {
+          ...lote,
+          telefonesAtualizados: valores.length,
+          fornecedoresSemTelefoneValido: fornecedores.length - valores.length
+        };
+      }),
       /** Lista todos os questionários dos parceiros ativos, gerando tokens automaticamente
        * para quem ainda não tem link gerado, e consolidando métricas para o painel. */
       listarQuestionarios: protectedProcedure.query(async () => {
@@ -35870,10 +36016,21 @@ var init_guiaFornecedores = __esm({
             lista: []
           };
         }
-        const [fornecedores, questionariosExistentes] = await Promise.all([
+        const [fornecedores, questionariosExistentes, historicoVendedores] = await Promise.all([
           carregarFornecedoresCalculados(db5),
-          db5.select().from(guiaFornecedoresQuestionarios)
+          db5.select().from(guiaFornecedoresQuestionarios),
+          db5.select({
+            id: historicoOs.id,
+            empresa: historicoOs.empresa,
+            vendedor: historicoOs.vendedor,
+            dataAprovacao: historicoOs.dataAprovacao,
+            mes: historicoOs.mes,
+            ano: historicoOs.ano,
+            tipoOs: historicoOs.tipoOs,
+            status: historicoOs.status
+          }).from(historicoOs)
         ]);
+        const ultimoVendedorPorChave = obterUltimoVendedorPorCliente(historicoVendedores);
         const mapaQ = new Map(questionariosExistentes.map((q) => [q.empresaChave, q]));
         const novosParaInserir = [];
         for (const f2 of fornecedores) {
@@ -35904,7 +36061,8 @@ var init_guiaFornecedores = __esm({
             empresaNome: f2.nome,
             cidade: f2.cidade,
             estado: f2.estado,
-            telefone: f2.telefone,
+            ultimoVendedor: ultimoVendedorPorChave.get(f2.chave) ?? null,
+            telefone: q?.whatsapp ?? q?.telefoneContato ?? f2.telefone,
             token: q?.token ?? "",
             status: q?.status ?? "pendente",
             logoUrl: q?.logoUrl ?? null,
@@ -35915,8 +36073,8 @@ var init_guiaFornecedores = __esm({
             cidadesAtendidas: textoCidadesAtendidas(q),
             produtos: produtos2,
             outrosProdutos,
-            telefoneContato: q?.telefoneContato ?? f2.telefone,
-            whatsapp: q?.whatsapp ?? f2.telefone,
+            telefoneContato: q?.telefoneContato ?? q?.whatsapp ?? f2.telefone,
+            whatsapp: q?.whatsapp ?? q?.telefoneContato ?? f2.telefone,
             instagram: q?.instagram ?? null,
             site: q?.site ?? null,
             descricao: q?.descricao ?? null,
@@ -42677,7 +42835,6 @@ var init_serpapi_client = __esm({
 });
 
 // server/services/radarMercadoLlm.ts
-import Anthropic3 from "@anthropic-ai/sdk";
 function normalizarSinal(bruto) {
   const obj = bruto ?? {};
   const tipoEvento = typeof obj.tipoEvento === "string" && TIPOS_EVENTO.includes(obj.tipoEvento) ? obj.tipoEvento : null;
@@ -42712,18 +42869,7 @@ async function chamarGemini2(item, termo) {
   if (!texto4) throw new Error("Gemini n\xE3o retornou texto");
   return extrairJson(texto4);
 }
-async function chamarClaude2(item, termo) {
-  const client2 = new Anthropic3({ apiKey: ENV.anthropicApiKey });
-  const r = await client2.messages.create({
-    model: ENV.consultorModeloAnthropic,
-    max_tokens: 500,
-    thinking: { type: "disabled" },
-    system: SYSTEM_PROMPT2,
-    messages: [{ role: "user", content: montarPergunta(item, termo) }]
-  });
-  return extrairJson(extrairTextoClaude(r));
-}
-async function chamarOpenAI2(item, termo) {
+async function chamarGateway2(item, termo) {
   const resp = await invokeLLM({
     messages: [
       { role: "system", content: SYSTEM_PROMPT2 },
@@ -42753,13 +42899,13 @@ async function chamarOpenAI2(item, termo) {
   });
   const conteudo = resp.choices?.[0]?.message?.content;
   const texto4 = typeof conteudo === "string" ? conteudo : "";
-  if (!texto4) throw new Error("OpenAI n\xE3o retornou texto");
+  if (!texto4) throw new Error("A IA n\xE3o retornou texto");
   return extrairJson(texto4);
 }
 async function extrairSinalMercado(item, termo) {
   const provedores = provedoresDisponiveis();
   if (provedores.length === 0) {
-    throw new ErroIA("SEM_PROVEDOR", "Nenhuma chave de IA configurada no servidor (GEMINI_API_KEY, ANTHROPIC_API_KEY ou OPENAI_API_KEY).");
+    throw new ErroIA("SEM_PROVEDOR", "Nenhuma chave de IA configurada no servidor (GEMINI_API_KEY ou LLM_API_KEY).");
   }
   const falhas = [];
   for (const provedor of provedores) {
@@ -42777,7 +42923,6 @@ var init_radarMercadoLlm = __esm({
     "use strict";
     init_env();
     init_llm();
-    init_iaEconomia();
     init_consultorLlm();
     SYSTEM_PROMPT2 = `Voc\xEA extrai sinais comerciais de resultados de busca para uma f\xE1brica de letras/letreiros/fachadas que vende por terceiriza\xE7\xE3o para gr\xE1ficas e empresas de comunica\xE7\xE3o visual, nas regi\xF5es Centro-Oeste, Sudeste e Sul do Brasil. Analise o t\xEDtulo e trecho fornecidos. Marque relevante=false se n\xE3o tiver rela\xE7\xE3o plaus\xEDvel com esse contexto (ex: not\xEDcia gen\xE9rica sem rela\xE7\xE3o, empresa de outro ramo, fora das regi\xF5es-alvo quando identific\xE1vel). Nunca invente dados que n\xE3o estejam no texto \u2014 campos desconhecidos ficam null. nivelConfianca="confirmado" s\xF3 se o trecho afirma o fato diretamente (n\xE3o infer\xEAncia sua); sen\xE3o "inferencia".
 
@@ -42791,8 +42936,7 @@ Termo de busca que trouxe este resultado: ${termo}`;
     TIPOS_EVENTO = ["inauguracao", "reforma", "expansao", "edital", "concorrente", "outro"];
     CHAMADAS = {
       gemini: chamarGemini2,
-      anthropic: chamarClaude2,
-      openai: chamarOpenAI2
+      gateway: chamarGateway2
     };
   }
 });
@@ -42905,7 +43049,7 @@ var init_radarMercado = __esm({
           throw new Error("Radar sem busca configurada \u2014 falta SERPAPI_KEY no servidor (ver .env.example).");
         }
         if (provedoresDisponiveis().length === 0) {
-          throw new Error("Nenhuma chave de IA configurada no servidor (GEMINI_API_KEY, ANTHROPIC_API_KEY ou OPENAI_API_KEY) \u2014 a extra\xE7\xE3o de sinais depende de uma delas.");
+          throw new Error("Nenhuma chave de IA configurada no servidor (GEMINI_API_KEY ou LLM_API_KEY) \u2014 a extra\xE7\xE3o de sinais depende de uma delas.");
         }
         const config = parseConfig(await carregarConfig(db5));
         const existentes = new Set((await db5.select({ urlHash: sinaisMercado.urlHash }).from(sinaisMercado)).map((r) => r.urlHash));
@@ -49745,8 +49889,6 @@ async function redesenharLetreiro(params) {
     })),
     prompt,
     background,
-    model: "gpt-image-2.5-sunburst",
-    quality: "xhigh",
     size: "auto"
   });
   return { imageBuffer: buffer, mimeType };
@@ -49991,8 +50133,6 @@ async function analisarArte(params) {
   const imagem = buildImageContent(params.imageBuffer.toString("base64"), params.mimeType);
   imagem.image_url.detail = "high";
   const resposta = await invokeLLM({
-    model: "gpt-5-mini",
-    reasoningEffort: "low",
     maxCompletionTokens: 2500,
     messages: [
       { role: "system", content: montarInstrucoes(params.regrasAdministrador) },
@@ -50152,9 +50292,6 @@ async function vetorizarComGpt(params) {
   imagem.image_url.detail = "high";
   const limite = params.maxCores ? ` Use no m\xE1ximo ${Math.round(params.maxCores)} cores.` : "";
   const resposta = await invokeLLM({
-    // Teste real (05/10/2026, logo de 2 cores): gpt-5 → 21% de coincidência em 160 s; gpt-5.5 → 95% em 45 s.
-    model: process.env.CPQ_GPT_SVG_MODEL?.trim() || "gpt-5.5",
-    reasoningEffort: "medium",
     maxCompletionTokens: 4e4,
     messages: [
       { role: "system", content: INSTRUCOES_SVG },
@@ -50172,8 +50309,6 @@ async function limparFundoComGpt(params) {
     prompt: PROMPT_LIMPAR_FUNDO,
     background: "opaque",
     // Sem inputFidelity: o gpt-image-2.5-sunburst recusa o parâmetro (verificado com a API real em 05/10/2026).
-    model: "gpt-image-2.5-sunburst",
-    quality: "high",
     size: "auto"
   });
   return buffer;
@@ -50287,8 +50422,6 @@ async function conversarSobreVetor(entrada, regrasAdministrador) {
   };
   const regras = regrasAdministrador.trim();
   const resposta = await invokeLLM({
-    model: "gpt-5-mini",
-    reasoningEffort: "medium",
     maxCompletionTokens: 4e3,
     messages: [
       { role: "system", content: regras ? `${INSTRUCOES}
@@ -50738,8 +50871,8 @@ async function executarRedesenho(req, res) {
     });
     return;
   }
-  if (!process.env.OPENAI_API_KEY?.trim()) {
-    res.status(503).json({ error: "A chave da OpenAI n\xE3o est\xE1 configurada no servidor." });
+  if (!ENV.llmApiKey.trim()) {
+    res.status(503).json({ error: "A chave de IA (LLM_API_KEY) n\xE3o est\xE1 configurada no servidor." });
     return;
   }
   const params = inputSchema.safeParse({
@@ -50787,12 +50920,12 @@ function responderErroRedesenho(res, error) {
     detalhe
   )) {
     res.status(429).json({
-      error: "A OpenAI recusou a gera\xE7\xE3o por limite de uso ou falta de cr\xE9dito. Verifique o faturamento da API e tente novamente."
+      error: "O gateway de IA recusou a gera\xE7\xE3o por limite de uso ou falta de cr\xE9dito. Verifique o faturamento e tente novamente."
     });
     return;
   }
-  if (/OPENAI_API_KEY|invalid_api_key|incorrect api key|\b401\b/i.test(detalhe)) {
-    res.status(503).json({ error: "A chave da OpenAI n\xE3o est\xE1 configurada ou n\xE3o \xE9 aceita pela API." });
+  if (/LLM_API_KEY|invalid_api_key|incorrect api key|\b401\b/i.test(detalhe)) {
+    res.status(503).json({ error: "A chave de IA (LLM_API_KEY) n\xE3o est\xE1 configurada ou n\xE3o \xE9 aceita pelo gateway." });
     return;
   }
   if (/organization_verification_required|organization.{0,40}verif|verif.{0,40}organization/i.test(
@@ -50850,15 +50983,15 @@ async function autenticarImagemAprovada(req, res, mensagemSessao) {
     res.status(409).json({ error: "Use o PNG exato retornado pela reconstru\xE7\xE3o por IA nesta sess\xE3o." });
     return null;
   }
-  if (!process.env.OPENAI_API_KEY?.trim()) {
-    res.status(503).json({ error: "A chave da OpenAI n\xE3o est\xE1 configurada no servidor." });
+  if (!ENV.llmApiKey.trim()) {
+    res.status(503).json({ error: "A chave de IA (LLM_API_KEY) n\xE3o est\xE1 configurada no servidor." });
     return null;
   }
   return { userId: session2.user.id, mimeType, imagem: req.body };
 }
 function erroOpenAi(detalhe, res, padrao) {
   if (/insufficient_quota|billing_hard_limit_reached|billing_not_active|rate_limit_exceeded|\b429\b/i.test(detalhe))
-    res.status(429).json({ error: "A OpenAI recusou a chamada por limite de uso ou falta de cr\xE9dito. Verifique o faturamento da API." });
+    res.status(429).json({ error: "O gateway de IA recusou a chamada por limite de uso ou falta de cr\xE9dito. Verifique o faturamento." });
   else if (/AbortError|TimeoutError|timed out/i.test(detalhe))
     res.status(504).json({ error: "O GPT demorou demais para responder. Tente novamente." });
   else res.status(502).json({ error: padrao });
@@ -50930,8 +51063,8 @@ async function executarRedesenhoComReferencias(req, res) {
     res.status(503).json({ error: "Configure JWT_SECRET com pelo menos 32 caracteres para aprovar e vetorizar a reconstru\xE7\xE3o." });
     return;
   }
-  if (!process.env.OPENAI_API_KEY?.trim()) {
-    res.status(503).json({ error: "A chave da OpenAI n\xE3o est\xE1 configurada no servidor." });
+  if (!ENV.llmApiKey.trim()) {
+    res.status(503).json({ error: "A chave de IA (LLM_API_KEY) n\xE3o est\xE1 configurada no servidor." });
     return;
   }
   let entrada;
@@ -50968,6 +51101,7 @@ var init_letra_caixa_redesenho = __esm({
   "server/routes/letra-caixa-redesenho.ts"() {
     "use strict";
     init_auth();
+    init_env();
     init_storage();
     init_letraCaixaRedesign();
     init_redesenhoTicket();
@@ -60685,9 +60819,7 @@ async function createApp() {
       legacyHeaders: false,
       message: {
         error: "Muitas requisi\xE7\xF5es. Tente novamente em alguns instantes."
-      },
-      skip: (req) => req.path.startsWith("/__manus__")
-      // Não limitar ferramentas internas
+      }
     });
     app.use("/api", generalLimiter);
     const loginLimiter = rateLimit({

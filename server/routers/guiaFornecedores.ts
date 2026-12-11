@@ -481,15 +481,25 @@ type QuestionarioPerfilPublico = Partial<Pick<
   | "descricao"
 >>;
 
+type SupplierWhatsappContact = {
+  whatsapp?: string | null;
+  telefoneContato?: string | null;
+};
+
+function getSupplierWhatsappPhone(
+  historicalPhone: string | null,
+  contact?: SupplierWhatsappContact | null,
+): string | null {
+  return contact?.whatsapp?.trim() || contact?.telefoneContato?.trim() || historicalPhone;
+}
+
 /** Projeta para a ficha pública todos os dados que o parceiro preenche no questionário. */
 export function dadosPerfilFornecedorPublico(
   questionario: QuestionarioPerfilPublico | null | undefined,
   telefoneHistorico: string | null,
   mensagemWhatsapp: string,
 ) {
-  const telefoneWhatsapp = questionario?.whatsapp?.trim()
-    || questionario?.telefoneContato?.trim()
-    || telefoneHistorico;
+  const telefoneWhatsapp = getSupplierWhatsappPhone(telefoneHistorico, questionario);
   const linkWhatsapp = telefoneWhatsapp ? formatarLinkWhatsApp(telefoneWhatsapp) : "";
 
   return {
@@ -1022,7 +1032,11 @@ export const guiaFornecedoresRouter = router({
    * já saíram da lista automática, útil para o Daniel decidir se cria um "incluir" manual. */
   getEstatisticas: protectedProcedure.query(async () => {
     const db = await getDb();
-    if (!db) return { visitasTotais: 0, visitantesUnicos: 0, cliques: [] as Array<{ empresaNome: string; cliques: number; ultimoCliqueEm: Date | null; ativoNoGuia: boolean }> };
+    if (!db) return { visitasTotais: 0, visitantesUnicos: 0, cliques: [] as Array<{
+      empresaChave: string; empresaNome: string; cliques: number; ultimoCliqueEm: Date | null; ativoNoGuia: boolean;
+      whatsappPhone: string | null; whatsappUrl: string | null; whatsappReviewed: boolean;
+      whatsappReviewedAt: Date | null; whatsappReviewDetail: string | null;
+    }> };
 
     const desde30d = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const [{ total, unicos }] = await db.select({
@@ -1030,18 +1044,141 @@ export const guiaFornecedoresRouter = router({
       unicos: sql<number>`count(distinct ${guiaFornecedoresVisitas.visitanteId})::int`,
     }).from(guiaFornecedoresVisitas).where(sql`${guiaFornecedoresVisitas.createdAt} >= ${desde30d}`);
 
-    const cliquesRows = await db.select().from(guiaFornecedoresCliques).orderBy(desc(guiaFornecedoresCliques.cliques));
-    const guiaAtual = await montarGuia();
+    const [cliquesRows, guiaAtual, questionarios, overrides, revisoesManuais] = await Promise.all([
+      db.select().from(guiaFornecedoresCliques).orderBy(desc(guiaFornecedoresCliques.cliques)),
+      montarGuia(),
+      carregarQuestionariosMap(db),
+      db.select({ empresaChave: guiaFornecedoresOverrides.empresaChave, telefone: guiaFornecedoresOverrides.telefone })
+        .from(guiaFornecedoresOverrides),
+      db.select({
+        empresaChave: guiaFornecedoresRelatorioStatus.empresaChave,
+        telefoneValidado: guiaFornecedoresRelatorioStatus.telefoneValidado,
+        whatsappVerificadoEm: guiaFornecedoresRelatorioStatus.whatsappVerificadoEm,
+        whatsappDetalhe: guiaFornecedoresRelatorioStatus.whatsappDetalhe,
+      }).from(guiaFornecedoresRelatorioStatus)
+        .where(eq(guiaFornecedoresRelatorioStatus.whatsappFonte, "manual"))
+        .orderBy(desc(guiaFornecedoresRelatorioStatus.whatsappVerificadoEm)),
+    ]);
     const chavesNoGuia = new Set(guiaAtual.estados.flatMap(e => e.cidades.flatMap(c => c.fornecedores.map(f => normalizeEmpresaKey(f.nome)))));
+    const telefonePorChave = new Map<string, string>();
+    for (const estado of guiaAtual.estados) {
+      for (const cidade of estado.cidades) {
+        for (const fornecedor of cidade.fornecedores) {
+          const telefone = getSupplierWhatsappPhone(fornecedor.telefone, {
+            whatsapp: fornecedor.whatsappContato,
+            telefoneContato: fornecedor.telefoneContato,
+          });
+          if (telefone) telefonePorChave.set(normalizeEmpresaKey(fornecedor.nome), telefone);
+        }
+      }
+    }
+    for (const [chave, questionario] of questionarios) {
+      const telefone = getSupplierWhatsappPhone(null, questionario);
+      if (telefone && !telefonePorChave.has(chave)) telefonePorChave.set(chave, telefone);
+    }
+    for (const override of overrides) {
+      if (override.telefone && !telefonePorChave.has(override.empresaChave)) {
+        telefonePorChave.set(override.empresaChave, override.telefone);
+      }
+    }
+    const revisaoManualPorChave = new Map<string, (typeof revisoesManuais)[number]>();
+    for (const revisao of revisoesManuais) {
+      if (!revisaoManualPorChave.has(revisao.empresaChave)) {
+        revisaoManualPorChave.set(revisao.empresaChave, revisao);
+      }
+    }
 
     return {
       visitasTotais: total, visitantesUnicos: unicos,
-      cliques: cliquesRows.map(c => ({
-        empresaNome: c.empresaNome, cliques: c.cliques, ultimoCliqueEm: c.ultimoCliqueEm,
-        ativoNoGuia: chavesNoGuia.has(c.empresaChave),
-      })),
+      cliques: cliquesRows.map(c => {
+        const whatsappPhone = telefonePorChave.get(c.empresaChave) ?? null;
+        const numero = whatsappPhone ? normalizarTelefone(whatsappPhone) : null;
+        const revisao = revisaoManualPorChave.get(c.empresaChave);
+        const whatsappReviewed = !!numero && revisao?.telefoneValidado === numero;
+        return {
+          empresaChave: c.empresaChave,
+          empresaNome: c.empresaNome,
+          cliques: c.cliques,
+          ultimoCliqueEm: c.ultimoCliqueEm,
+          ativoNoGuia: chavesNoGuia.has(c.empresaChave),
+          whatsappPhone,
+          whatsappUrl: numero ? `https://wa.me/${numero}` : null,
+          whatsappReviewed,
+          whatsappReviewedAt: whatsappReviewed ? revisao?.whatsappVerificadoEm ?? null : null,
+          whatsappReviewDetail: whatsappReviewed ? revisao?.whatsappDetalhe ?? null : null,
+        };
+      }),
     };
   }),
+
+  /** Registra a conferência manual do número exibido. A conferência pertence ao telefone atual;
+   * quando o cadastro muda, o número deixa de corresponder e volta a aparecer como pendente. */
+  markWhatsappReviewed: protectedProcedure
+    .input(z.object({
+      supplierKey: z.string().trim().min(1).max(256),
+      phone: z.string().trim().min(1).max(40),
+      month: z.number().int().min(1).max(12),
+      year: z.number().int().min(2020).max(2100),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "DB indisponível." });
+
+      const [clique] = await db.select({ empresaChave: guiaFornecedoresCliques.empresaChave })
+        .from(guiaFornecedoresCliques)
+        .where(eq(guiaFornecedoresCliques.empresaChave, input.supplierKey))
+        .limit(1);
+      if (!clique) throw new TRPCError({ code: "NOT_FOUND", message: "Fornecedor não encontrado no relatório." });
+
+      const [fornecedores, questionarios, overrides] = await Promise.all([
+        carregarFornecedoresCalculados(db),
+        carregarQuestionariosMap(db),
+        db.select({ empresaChave: guiaFornecedoresOverrides.empresaChave, telefone: guiaFornecedoresOverrides.telefone })
+          .from(guiaFornecedoresOverrides)
+          .where(eq(guiaFornecedoresOverrides.empresaChave, input.supplierKey))
+          .limit(1),
+      ]);
+      const fornecedor = fornecedores.find(item => item.chave === input.supplierKey);
+      const telefoneAtual = getSupplierWhatsappPhone(
+        fornecedor?.telefone ?? overrides[0]?.telefone ?? null,
+        questionarios.get(input.supplierKey),
+      );
+      const numeroAtual = telefoneAtual ? normalizarTelefone(telefoneAtual) : null;
+      const numeroInformado = normalizarTelefone(input.phone);
+      if (!numeroAtual || numeroAtual !== numeroInformado) {
+        throw new TRPCError({ code: "CONFLICT", message: "O telefone do cadastro mudou. Atualize a lista antes de conferir." });
+      }
+
+      const agora = new Date();
+      const usuario = ctx.user?.name?.trim() || ctx.user?.email || "usuário autenticado";
+      const detalhe = `Conferido manualmente por ${usuario}.`.slice(0, 200);
+      await db.insert(guiaFornecedoresRelatorioStatus).values({
+        empresaChave: input.supplierKey,
+        mes: input.month,
+        ano: input.year,
+        telefoneValidado: numeroAtual,
+        whatsappTelefoneValido: true,
+        whatsappTemConta: true,
+        whatsappNumero: numeroAtual,
+        whatsappFonte: "manual",
+        whatsappDetalhe: detalhe,
+        whatsappVerificadoEm: agora,
+        updatedAt: agora,
+      }).onConflictDoUpdate({
+        target: [guiaFornecedoresRelatorioStatus.ano, guiaFornecedoresRelatorioStatus.mes, guiaFornecedoresRelatorioStatus.empresaChave],
+        set: {
+          telefoneValidado: numeroAtual,
+          whatsappTelefoneValido: true,
+          whatsappTemConta: true,
+          whatsappNumero: numeroAtual,
+          whatsappFonte: "manual",
+          whatsappDetalhe: detalhe,
+          whatsappVerificadoEm: agora,
+          updatedAt: agora,
+        },
+      });
+      return { ok: true, reviewedAt: agora };
+    }),
 
   /** Config atual (mensagem do WhatsApp + template do relatório mensal). Sempre devolve algo,
    * mesmo sem linha salva ainda. */
