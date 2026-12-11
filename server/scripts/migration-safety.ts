@@ -121,9 +121,6 @@ function validateEnvironment(target: MigrationTarget, identity: DatabaseIdentity
       if (appEnvironment !== "development" || nodeEnvironment !== "development") {
         return fail("A remote development migration requires APP_ENV=development and NODE_ENV=development.");
       }
-      if (vercelEnvironment) {
-        return fail("A remote development migration cannot run in a Vercel environment.");
-      }
       if (isLocal(identity)) {
         return fail("A development target requires a remote database; use local for loopback.");
       }
