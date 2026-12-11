@@ -290,9 +290,9 @@ export default function GuiaFornecedores() {
 
   // ─── Questionários de Fornecedores Parceiros ──────────────────────────
   const { data: qData, isLoading: carregandoQ } = trpc.guiaFornecedores.listarQuestionarios.useQuery();
-  const atualizarTelefonesCadastroMutation = trpc.guiaFornecedores.atualizarTelefonesCadastroMubisys.useMutation();
-  const [atualizandoTelefonesMubisys, setAtualizandoTelefonesMubisys] = useState(false);
-  const [progressoTelefonesMubisys, setProgressoTelefonesMubisys] = useState<string | null>(null);
+  const atualizarDadosCadastroMutation = trpc.guiaFornecedores.atualizarDadosCadastroMubisys.useMutation();
+  const [atualizandoDadosMubisys, setAtualizandoDadosMubisys] = useState(false);
+  const [progressoDadosMubisys, setProgressoDadosMubisys] = useState<string | null>(null);
   const [filtroStatusQ, setFiltroStatusQ] = useState<"todos" | "nao-preenchido" | "pendente" | "enviado" | "preenchido">("todos");
   const [buscaQ, setBuscaQ] = useState("");
   const [editandoQ, setEditandoQ] = useState<any | null>(null);
@@ -388,17 +388,17 @@ export default function GuiaFornecedores() {
     marcarEnviadoMutation.mutate({ empresaChave: parceiro.empresaChave });
   }
 
-  async function atualizarTelefonesPeloMubiSys() {
-    if (atualizandoTelefonesMubisys) return;
-    setAtualizandoTelefonesMubisys(true);
-    setProgressoTelefonesMubisys("Conectando ao cadastro do MubiSys…");
+  async function atualizarDadosPeloMubiSys() {
+    if (atualizandoDadosMubisys) return;
+    setAtualizandoDadosMubisys(true);
+    setProgressoDadosMubisys("Conectando ao cadastro do MubiSys…");
     let pagina = 1;
     let paginasSincronizadas = 0;
     let concluido = false;
 
     try {
       for (let chamadas = 0; chamadas < 100; chamadas++) {
-        const lote = await atualizarTelefonesCadastroMutation.mutateAsync({ pagina });
+        const lote = await atualizarDadosCadastroMutation.mutateAsync({ pagina });
         paginasSincronizadas += lote.paginasProcessadas;
         if (lote.proximaPagina === null) {
           concluido = true;
@@ -409,23 +409,27 @@ export default function GuiaFornecedores() {
             utils.guiaFornecedores.getRelatorioMensal.invalidate({ mes: relMes, ano: relAno }),
           ]);
           const atualizados = lote.telefonesAtualizados ?? 0;
+          const cadastrosComDados = lote.fornecedoresComDadosCadastrais ?? 0;
+          const semCorrespondencia = lote.fornecedoresSemCorrespondencia ?? 0;
           const semTelefoneValido = lote.fornecedoresSemTelefoneValido ?? 0;
-          toast.success(
-            semTelefoneValido > 0
-              ? `${atualizados} telefone(s) atualizado(s); ${semTelefoneValido} parceiro(s) sem telefone válido no MubiSys, com o número anterior preservado.`
-              : `${atualizados} telefone(s) atualizado(s) pelo cadastro do MubiSys.`,
-          );
+          const resumo = [
+            `${cadastrosComDados} parceiro(s) com dados cadastrais sincronizados`,
+            `${atualizados} telefone(s) atualizado(s)`,
+          ];
+          if (semTelefoneValido > 0) resumo.push(`${semTelefoneValido} sem telefone válido; o número anterior foi preservado`);
+          if (semCorrespondencia > 0) resumo.push(`${semCorrespondencia} sem correspondência por nome no MubiSys`);
+          toast.success(`${resumo.join(". ")}.`);
           break;
         }
         pagina = lote.proximaPagina;
-        setProgressoTelefonesMubisys(`Cadastro sincronizado: ${paginasSincronizadas} de ${lote.ultimaPagina} páginas.`);
+        setProgressoDadosMubisys(`Cadastro sincronizado: ${paginasSincronizadas} de ${lote.ultimaPagina} páginas.`);
       }
       if (!concluido) throw new Error("A atualização excedeu o limite de lotes. Tente novamente.");
     } catch (erro) {
-      toast.error(erro instanceof Error ? erro.message : "Não foi possível atualizar os telefones do MubiSys.");
+      toast.error(erro instanceof Error ? erro.message : "Não foi possível atualizar os dados do MubiSys.");
     } finally {
-      setAtualizandoTelefonesMubisys(false);
-      setProgressoTelefonesMubisys(null);
+      setAtualizandoDadosMubisys(false);
+      setProgressoDadosMubisys(null);
     }
   }
 
@@ -545,17 +549,18 @@ export default function GuiaFornecedores() {
                   size="sm"
                   variant="outline"
                   className="h-8 gap-1.5 text-xs"
-                  disabled={atualizandoTelefonesMubisys}
-                  onClick={atualizarTelefonesPeloMubiSys}
-                  title="Sincroniza o cadastro do MubiSys e atualiza os telefones usados nos perfis e convites do Guia."
+                  disabled={atualizandoDadosMubisys}
+                  aria-busy={atualizandoDadosMubisys}
+                  onClick={atualizarDadosPeloMubiSys}
+                  title="Sincroniza telefone, razão social, CNPJ, e-mail e endereço do cadastro do MubiSys."
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${atualizandoTelefonesMubisys ? "animate-spin" : ""}`} />
-                  {atualizandoTelefonesMubisys ? "Atualizando telefones…" : "Atualizar telefones do MubiSys"}
+                  <RefreshCw className={`h-3.5 w-3.5 ${atualizandoDadosMubisys ? "animate-spin" : ""}`} />
+                  {atualizandoDadosMubisys ? "Sincronizando cadastro…" : "Atualizar cadastro MubiSys"}
                 </Button>
               </div>
             </div>
-            {progressoTelefonesMubisys && (
-              <p className="-mt-2 mb-3 text-xs text-blue-700" role="status">{progressoTelefonesMubisys}</p>
+            {progressoDadosMubisys && (
+              <p className="-mt-2 mb-3 text-xs text-blue-700" role="status">{progressoDadosMubisys}</p>
             )}
 
             {carregandoQ ? (
@@ -1114,16 +1119,17 @@ export default function GuiaFornecedores() {
                 </Button>
                 <Button
                   size="sm" variant="outline" className="h-7 gap-1.5 px-2 text-[11px]"
-                  disabled={atualizandoTelefonesMubisys || validarWhatsappMutation.isPending}
-                  onClick={atualizarTelefonesPeloMubiSys}
-                  title="Busca no cadastro do MubiSys e atualiza os telefones e links de WhatsApp do Guia."
+                  disabled={atualizandoDadosMubisys || validarWhatsappMutation.isPending}
+                  aria-busy={atualizandoDadosMubisys}
+                  onClick={atualizarDadosPeloMubiSys}
+                  title="Sincroniza telefone, razão social, CNPJ, e-mail e endereço do cadastro do MubiSys."
                 >
-                  <RefreshCw className={`h-3 w-3 ${atualizandoTelefonesMubisys ? "animate-spin" : ""}`} />
-                  {atualizandoTelefonesMubisys ? "Atualizando telefones..." : "Atualizar telefones MubiSys"}
+                  <RefreshCw className={`h-3 w-3 ${atualizandoDadosMubisys ? "animate-spin" : ""}`} />
+                  {atualizandoDadosMubisys ? "Sincronizando..." : "Atualizar cadastro MubiSys"}
                 </Button>
                 <Button
                   size="sm" variant="outline" className="h-7 gap-1.5 px-2 text-[11px]"
-                  disabled={atualizandoTelefonesMubisys || validarWhatsappMutation.isPending || relatorio.itens.every(item => !item.telefone)}
+                  disabled={atualizandoDadosMubisys || validarWhatsappMutation.isPending || relatorio.itens.every(item => !item.telefone)}
                   onClick={validarTelefonesDoRelatorio}
                   title="Confere o WhatsApp pela API ou pelo historico de Campanhas"
                 >
@@ -1132,8 +1138,8 @@ export default function GuiaFornecedores() {
                 </Button>
               </div>
             </div>
-            {atualizandoTelefonesMubisys && progressoTelefonesMubisys && (
-              <p className="mb-1 text-[11px] text-blue-700" role="status">{progressoTelefonesMubisys}</p>
+            {atualizandoDadosMubisys && progressoDadosMubisys && (
+              <p className="mb-1 text-[11px] text-blue-700" role="status">{progressoDadosMubisys}</p>
             )}
             {relatorio.itens.some(item => item.whatsappTemConta === false) && (
               <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-red-700">
@@ -1368,6 +1374,31 @@ export default function GuiaFornecedores() {
               {editandoQ.cidade ? `${editandoQ.cidade} / ${editandoQ.estado}` : "Localização não informada"}
               {" · "}{editandoQ.status === "preenchido" ? "Perfil preenchido" : "Perfil ainda não preenchido"}
             </div>
+          </div>
+
+          <div className="space-y-2 rounded-lg border border-slate-200 p-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-800">Dados cadastrais do MubiSys</h3>
+              <p className="text-xs text-slate-500">Consulta somente leitura. Atualize esses dados no MubiSys e use “Atualizar cadastro MubiSys” para sincronizar.</p>
+            </div>
+            {editandoQ.cadastroMubisys ? (
+              <dl className="grid gap-2 text-xs sm:grid-cols-2">
+                {[
+                  { label: "Nome fantasia", value: editandoQ.cadastroMubisys.nomeFantasia },
+                  { label: "Razão social", value: editandoQ.cadastroMubisys.razaoSocial },
+                  { label: "CNPJ / CPF", value: editandoQ.cadastroMubisys.cnpjCpf },
+                  { label: "E-mail", value: editandoQ.cadastroMubisys.email },
+                  { label: "Endereço", value: editandoQ.cadastroMubisys.endereco, wide: true },
+                ].map(campo => (
+                  <div key={campo.label} className={campo.wide ? "sm:col-span-2" : "min-w-0"}>
+                    <dt className="font-medium text-slate-500">{campo.label}</dt>
+                    <dd className="break-words text-slate-800">{campo.value || "Não informado no MubiSys"}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="text-xs text-slate-500">Nenhum cadastro foi associado pelo nome da empresa. Sincronize o MubiSys para conferir.</p>
+            )}
           </div>
 
           <div className="space-y-2">

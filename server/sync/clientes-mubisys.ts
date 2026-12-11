@@ -3,11 +3,12 @@
  *
  * Por que existe: `historico_os.telefone` só foi gravado a partir de 21/09/2026 e `historico_orcamentos` nunca teve
  * telefone, mas o cadastro de clientes tem o número de quase todos. A listagem paginada da API (100 por página, ~1s)
- * traz a base inteira em ~1 minuto — bem mais barato que uma consulta por cliente. As campanhas completam o telefone
- * em memória a partir deste espelho (ver `carregarContextoErp`), sem alterar o histórico.
+ * traz a base inteira em ~1 minuto — bem mais barato que uma consulta por cliente. O espelho guarda telefone e dados
+ * cadastrais usados pelo Guia; as campanhas completam o telefone em memória a partir daqui (ver `carregarContextoErp`),
+ * sem alterar o histórico.
  *
  * A sincronização é retomável e idempotente: cada chamada processa até `maxPaginas` páginas e devolve a próxima, para
- * caber nos 60s da Vercel. Falha de API numa página lança erro (não grava página parcial como se fosse completa).
+ * caber no limite de tempo do servidor. Falha de API numa página lança erro (não grava página parcial como completa).
  */
 import { count, isNotNull, min, sql } from "drizzle-orm";
 import { getDb } from "../db/db";
@@ -41,6 +42,70 @@ export function escolherTelefoneCliente(cliente: any): string | null {
   return null;
 }
 
+function textoCadastro(valor: unknown, limite: number): string | null {
+  if (typeof valor !== "string" && typeof valor !== "number") return null;
+  const texto = String(valor).trim();
+  return texto ? texto.slice(0, limite) : null;
+}
+
+function primeiroTextoCadastro(limite: number, ...valores: unknown[]): string | null {
+  for (const valor of valores) {
+    const texto = textoCadastro(valor, limite);
+    if (texto) return texto;
+  }
+  return null;
+}
+
+function contatosCliente(cliente: any): any[] {
+  if (Array.isArray(cliente?.contatos)) return cliente.contatos;
+  if (Array.isArray(cliente?.cliente_contato)) return cliente.cliente_contato;
+  return [];
+}
+
+function primeiroEnderecoCliente(cliente: any): any {
+  const bruto = cliente?.cliente_endereco
+    ?? cliente?.enderecos
+    ?? cliente?.endereco_principal
+    ?? cliente?.endereco;
+  const enderecos = Array.isArray(bruto) ? bruto : bruto == null ? [] : [bruto];
+  return enderecos.find(endereco => endereco && typeof endereco === "object" && [
+    endereco.logradouro, endereco.endereco, endereco.rua, endereco.cep, endereco.cidade, endereco.estado, endereco.uf,
+  ].some(valor => textoCadastro(valor, 256))) ?? enderecos[0] ?? null;
+}
+
+/** Campos cadastrais disponibilizados pelo registro do cliente no MubiSys. */
+export function extrairDadosCadastraisCliente(cliente: any): {
+  cnpjCpf: string | null;
+  email: string | null;
+  logradouro: string | null;
+  numero: string | null;
+  complemento: string | null;
+  bairro: string | null;
+  cep: string | null;
+  cidade: string | null;
+  estado: string | null;
+} {
+  const contatos = contatosCliente(cliente);
+  const contatoAtivo = contatos.find(contato => String(contato?.status ?? "").toLowerCase() !== "inativo" && contato?.email);
+  const endereco = primeiroEnderecoCliente(cliente);
+  const logradouro = typeof endereco === "string"
+    ? endereco
+    : primeiroTextoCadastro(256, endereco?.logradouro, endereco?.endereco, endereco?.rua, cliente?.logradouro, cliente?.endereco);
+  const estado = primeiroTextoCadastro(2, endereco?.estado, endereco?.uf, cliente?.estado, cliente?.uf)?.toUpperCase() ?? null;
+
+  return {
+    cnpjCpf: primeiroTextoCadastro(32, cliente?.cnpj_cpf, cliente?.cliente_cnpj_cpf, cliente?.cnpj, cliente?.cpf_cnpj),
+    email: primeiroTextoCadastro(320, cliente?.email, cliente?.email_pri, contatoAtivo?.email, contatos.find(contato => contato?.email)?.email),
+    logradouro: textoCadastro(logradouro, 256),
+    numero: primeiroTextoCadastro(64, endereco?.numero, endereco?.numero_endereco, cliente?.numero_endereco, cliente?.endereco_numero),
+    complemento: primeiroTextoCadastro(256, endereco?.complemento, cliente?.complemento),
+    bairro: primeiroTextoCadastro(128, endereco?.bairro, cliente?.bairro),
+    cep: primeiroTextoCadastro(16, endereco?.cep, cliente?.cep),
+    cidade: primeiroTextoCadastro(128, endereco?.cidade, cliente?.cidade),
+    estado,
+  };
+}
+
 export interface LoteClientes {
   paginaInicial: number; paginasProcessadas: number; ultimaPagina: number;
   /** `null` quando a base inteira foi lida. */
@@ -68,16 +133,27 @@ export async function sincronizarClientesLote(paginaInicial = 1, maxPaginas = MA
       .filter(c => Number.isInteger(c?.id) && c.id > 0)
       .map(c => ({
         id: c.id as number,
-        nomeFantasia: c.nome_fantasia ? String(c.nome_fantasia).slice(0, 256) : null,
-        razaoSocial: c.razao_social ? String(c.razao_social).slice(0, 256) : null,
+        nomeFantasia: textoCadastro(c.nome_fantasia, 256),
+        razaoSocial: textoCadastro(c.razao_social, 256),
         telefone: escolherTelefoneCliente(c),
+        ...extrairDadosCadastraisCliente(c),
       }));
     if (linhas.length > 0) {
       await db.insert(mubisysClientesCache).values(linhas).onConflictDoUpdate({
         target: mubisysClientesCache.id,
         set: {
-          nomeFantasia: sql`excluded.nome_fantasia`, razaoSocial: sql`excluded.razao_social`,
+          nomeFantasia: sql`coalesce(excluded.nome_fantasia, ${mubisysClientesCache.nomeFantasia})`,
+          razaoSocial: sql`coalesce(excluded.razao_social, ${mubisysClientesCache.razaoSocial})`,
           telefone: sql`excluded.telefone`, atualizadoEm: sql`now()`,
+          cnpjCpf: sql`coalesce(excluded.cnpj_cpf, ${mubisysClientesCache.cnpjCpf})`,
+          email: sql`coalesce(excluded.email, ${mubisysClientesCache.email})`,
+          logradouro: sql`coalesce(excluded.logradouro, ${mubisysClientesCache.logradouro})`,
+          numero: sql`coalesce(excluded.numero, ${mubisysClientesCache.numero})`,
+          complemento: sql`coalesce(excluded.complemento, ${mubisysClientesCache.complemento})`,
+          bairro: sql`coalesce(excluded.bairro, ${mubisysClientesCache.bairro})`,
+          cep: sql`coalesce(excluded.cep, ${mubisysClientesCache.cep})`,
+          cidade: sql`coalesce(excluded.cidade, ${mubisysClientesCache.cidade})`,
+          estado: sql`coalesce(excluded.estado, ${mubisysClientesCache.estado})`,
         },
       });
     }

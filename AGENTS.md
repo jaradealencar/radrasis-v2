@@ -394,9 +394,10 @@ server/
                        reconciliação de status e pausa/retomada por QStash)
                        treinamentoPop.ts (leitura de PDFs, DOCX e TXT e OCR de PDFs escaneados sob demanda para criar rascunhos de treinamento)
                        nfCalculo.ts, nfXmlParser.ts, nfSugestaoVinculo.ts e nfCotacaoPdf.ts apoiam a auditoria de custos por NF-e (rateio de frete/ICMS, conversão de unidade, memória do vínculo e análise de cotação); a extração de cotação preserva as posições do texto do PDF para identificar impostos e pesos por coluna. nfSugestaoVinculo.ts deixa conversões UN → UN descritas como caixa/pacote pendentes de conteúdo, e ModalCalculadoraFator.tsx oferece menus editáveis KG/UN/ML/M²/LT, cálculos de pacote, bobina e líquidos, e fator com até 8 casas. A unidade original uCom continua preservada; a origem escolhida para o fator é persistida separadamente, com colunas nullable para compatibilidade com memórias e importações antigas. Na comparação de cotação PDF, a mesma calculadora converte o preço cotado por item para a unidade do MubiSys (ex.: R$/M² por chapa), e o fator e a fórmula ficam visíveis junto da diferença para o custo cadastrado.
-                       (telefones das campanhas: `server/sync/clientes-mubisys.ts` espelha o cadastro
-                       de clientes do MubiSys em `mubisys_clientes_cache`, atualizado sozinho ao abrir
-                       o painel de Campanhas; 429 da API tem retentativa e o lote tem orçamento de 40s),
+                       (cadastro de clientes do MubiSys: `server/sync/clientes-mubisys.ts` espelha nomes,
+                       telefones, CNPJ/CPF, e-mail e endereço em `mubisys_clientes_cache`; Campanhas
+                       completa telefones automaticamente ao abrir o painel e o Guia sincroniza dados
+                       cadastrais sob demanda; 429 da API tem retentativa e cada lote tem orçamento de 40s),
                        cpqPrecoAssistente.ts (sugestões GPT e recibos assinados
                        de aprovação humana de preço),
                        cpqFactibilidadeFabricacao.ts (fit-to-sheet, emendas e áreas SVG)
@@ -412,7 +413,7 @@ server/
                        baixa idempotente pelas O.S. e BOM espelhada)
   routes/              rotas REST fora do tRPC: site-guia-fornecedores.ts (entrega a página do guia quando o host é acheigrafica.com), publico-guia-fornecedores.ts (API pública do guia, site
                        espelho: listagem pública, busca por CEP em raio de 300km com cálculo Haversine e fallback dos 2 mais próximos,
-                       questionário público de enriquecimento de parceiros por token com logo, cidade, raio, estado ou Brasil, modalidade de instalação para coberturas ampliadas; o painel administrativo sincroniza sob demanda os telefones do cadastro MubiSys para corrigir perfis e links de WhatsApp; tabela municipios_brasil guarda 5.571 municipios com codigo IBGE, UF e coordenadas para buscas por CEP; produtos fabricados;
+                       questionário público de enriquecimento de parceiros por token com logo, cidade, raio, estado ou Brasil, modalidade de instalação para coberturas ampliadas; o painel administrativo sincroniza sob demanda telefone, razão social, CNPJ/CPF, e-mail e endereço do MubiSys; os dados cadastrais ficam restritos à ficha interna e não são expostos pela API pública do Guia; tabela municipios_brasil guarda 5.571 municipios com codigo IBGE, UF e coordenadas para buscas por CEP; produtos fabricados;
                        tabela `guia_fornecedores_questionarios` na migration 0116), campanhas-whatsapp-api.ts (webhooks e worker da fila com chave CAMPANHAS_API_KEY)
                        e price-table-api.ts (export somente-leitura da Tabela de Preços com chave
                        PRICE_TABLE_API_KEY, para o precificador automatizado externo),

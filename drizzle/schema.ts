@@ -2346,13 +2346,23 @@ export const historicoOrcamentos = pgTable("historico_orcamentos", {
   orcNumeroIdx: uniqueIndex("historico_orcamentos_orc_numero_idx").on(t.orcNumero),
   estadoIdx: index("historico_orcamentos_estado_idx").on(t.estado),
 }));
-// Espelho do cadastro de clientes do MubiSys (id, nomes e o melhor telefone de WhatsApp), mantido pela sync
-// server/sync/clientes-mubisys.ts. As campanhas usam para completar o telefone de OS/orçamentos antigos.
+// Espelho do cadastro de clientes do MubiSys (nomes, telefone e dados cadastrais), mantido pela sync
+// server/sync/clientes-mubisys.ts. As campanhas usam para completar telefones de OS/orçamentos antigos;
+// o Guia usa CNPJ, e-mail e endereço na ficha administrativa do parceiro.
 export const mubisysClientesCache = pgTable("mubisys_clientes_cache", {
   id: integer("id").primaryKey(),
   nomeFantasia: varchar("nome_fantasia", { length: 256 }),
   razaoSocial: varchar("razao_social", { length: 256 }),
+  cnpjCpf: varchar("cnpj_cpf", { length: 32 }),
   telefone: varchar("telefone", { length: 32 }),
+  email: varchar("email", { length: 320 }),
+  logradouro: varchar("logradouro", { length: 256 }),
+  numero: varchar("numero", { length: 64 }),
+  complemento: varchar("complemento", { length: 256 }),
+  bairro: varchar("bairro", { length: 128 }),
+  cep: varchar("cep", { length: 16 }),
+  cidade: varchar("cidade", { length: 128 }),
+  estado: varchar("estado", { length: 2 }),
   atualizadoEm: timestamp("atualizado_em").defaultNow().notNull(),
 });
 export type MubisysClienteCache = typeof mubisysClientesCache.$inferSelect;

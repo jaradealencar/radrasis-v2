@@ -876,6 +876,44 @@ async function carregarFornecedoresCalculados(db: NonNullable<Awaited<ReturnType
   return [...primario, ...fallback];
 }
 
+type CadastroClienteMubisys = {
+  nomeFantasia: string | null;
+  razaoSocial: string | null;
+  cnpjCpf: string | null;
+  telefone: string | null;
+  email: string | null;
+  logradouro: string | null;
+  numero: string | null;
+  complemento: string | null;
+  bairro: string | null;
+  cep: string | null;
+  cidade: string | null;
+  estado: string | null;
+};
+
+function indexarCadastroMubisys(clientes: CadastroClienteMubisys[]) {
+  const porNome = new Map<string, CadastroClienteMubisys>();
+  const telefonePorNome = new Map<string, string>();
+  for (const cliente of clientes) {
+    for (const nome of [cliente.nomeFantasia, cliente.razaoSocial]) {
+      const chave = normalizeEmpresaKey(nome ?? "");
+      if (!chave) continue;
+      if (!porNome.has(chave)) porNome.set(chave, cliente);
+      if (cliente.telefone && !telefonePorNome.has(chave)) telefonePorNome.set(chave, cliente.telefone);
+    }
+  }
+  return { porNome, telefonePorNome };
+}
+
+function formatarEnderecoMubisys(cliente: CadastroClienteMubisys | null | undefined): string | null {
+  if (!cliente) return null;
+  const linha = [cliente.logradouro, cliente.numero].filter(Boolean).join(", ");
+  const local = [cliente.bairro, cliente.cep ? `CEP ${cliente.cep}` : null].filter(Boolean).join(" · ");
+  const cidadeEstado = [cliente.cidade, cliente.estado].filter(Boolean).join("/");
+  const endereco = [linha, cliente.complemento, local, cidadeEstado].filter(Boolean).join(", ");
+  return endereco || null;
+}
+
 function instanteDataOs(dataAprovacao: string | null, mes: number, ano: number): number {
   const texto = dataAprovacao?.trim() ?? "";
   const iso = texto.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -1573,9 +1611,8 @@ export const guiaFornecedoresRouter = router({
   // ─── Questionários de Fornecedores Parceiros ────────────────────────────────
 
   /** Atualiza o espelho de clientes do MubiSys e, ao concluir todas as páginas, troca os telefones
-   * dos perfis do Guia pelos números atuais do cadastro. A paginação mantém cada chamada dentro
-   * do limite da Vercel; a tela continua até receber `proximaPagina: null`. */
-  atualizarTelefonesCadastroMubisys: protectedProcedure
+   * dos perfis e disponibiliza os dados cadastrais atuais na ficha interna de cada parceiro. */
+  atualizarDadosCadastroMubisys: protectedProcedure
     .input(z.object({ pagina: z.number().int().min(1).default(1) }))
     .mutation(async ({ input }) => {
       let lote: Awaited<ReturnType<typeof sincronizarClientesLote>>;
@@ -1589,7 +1626,13 @@ export const guiaFornecedoresRouter = router({
       }
 
       if (lote.proximaPagina !== null) {
-        return { ...lote, telefonesAtualizados: null, fornecedoresSemTelefoneValido: null };
+        return {
+          ...lote,
+          telefonesAtualizados: null,
+          fornecedoresComDadosCadastrais: null,
+          fornecedoresSemCorrespondencia: null,
+          fornecedoresSemTelefoneValido: null,
+        };
       }
 
       const db = await getDb();
@@ -1600,21 +1643,23 @@ export const guiaFornecedoresRouter = router({
         db.select({
           nomeFantasia: mubisysClientesCache.nomeFantasia,
           razaoSocial: mubisysClientesCache.razaoSocial,
+          cnpjCpf: mubisysClientesCache.cnpjCpf,
           telefone: mubisysClientesCache.telefone,
+          email: mubisysClientesCache.email,
+          logradouro: mubisysClientesCache.logradouro,
+          numero: mubisysClientesCache.numero,
+          complemento: mubisysClientesCache.complemento,
+          bairro: mubisysClientesCache.bairro,
+          cep: mubisysClientesCache.cep,
+          cidade: mubisysClientesCache.cidade,
+          estado: mubisysClientesCache.estado,
         }).from(mubisysClientesCache).orderBy(mubisysClientesCache.id),
       ]);
 
-      const telefonePorNome = new Map<string, string>();
-      for (const cliente of clientes) {
-        if (!cliente.telefone) continue;
-        for (const nome of [cliente.nomeFantasia, cliente.razaoSocial]) {
-          const chave = normalizeEmpresaKey(nome ?? "");
-          if (chave && !telefonePorNome.has(chave)) telefonePorNome.set(chave, cliente.telefone);
-        }
-      }
+      const cadastroPorNome = indexarCadastroMubisys(clientes);
 
       const valores = fornecedores.flatMap(f => {
-        const telefone = telefonePorNome.get(f.chave);
+        const telefone = cadastroPorNome.telefonePorNome.get(f.chave);
         if (!telefone) return [];
         return [{
           empresaChave: f.chave,
@@ -1636,10 +1681,24 @@ export const guiaFornecedoresRouter = router({
         });
       }
 
+      const fornecedoresComDadosCadastrais = fornecedores.filter(f => {
+        const cliente = cadastroPorNome.porNome.get(f.chave);
+        return !!cliente && !!(
+          cliente.nomeFantasia || cliente.razaoSocial || cliente.cnpjCpf || cliente.email || cliente.logradouro || cliente.numero || cliente.bairro
+          || cliente.cep || cliente.cidade || cliente.estado
+        );
+      }).length;
+      const fornecedoresSemCorrespondencia = fornecedores.filter(f => !cadastroPorNome.porNome.has(f.chave)).length;
+      const fornecedoresSemTelefoneValido = fornecedores.filter(f =>
+        cadastroPorNome.porNome.has(f.chave) && !cadastroPorNome.telefonePorNome.has(f.chave)
+      ).length;
+
       return {
         ...lote,
         telefonesAtualizados: valores.length,
-        fornecedoresSemTelefoneValido: fornecedores.length - valores.length,
+        fornecedoresComDadosCadastrais,
+        fornecedoresSemCorrespondencia,
+        fornecedoresSemTelefoneValido,
       };
     }),
 
@@ -1654,7 +1713,7 @@ export const guiaFornecedoresRouter = router({
       };
     }
 
-    const [fornecedores, questionariosExistentes, historicoVendedores] = await Promise.all([
+    const [fornecedores, questionariosExistentes, historicoVendedores, cadastrosMubisys] = await Promise.all([
       carregarFornecedoresCalculados(db),
       db.select().from(guiaFornecedoresQuestionarios),
       db.select({
@@ -1667,9 +1726,24 @@ export const guiaFornecedoresRouter = router({
         tipoOs: historicoOs.tipoOs,
         status: historicoOs.status,
       }).from(historicoOs),
+      db.select({
+        nomeFantasia: mubisysClientesCache.nomeFantasia,
+        razaoSocial: mubisysClientesCache.razaoSocial,
+        cnpjCpf: mubisysClientesCache.cnpjCpf,
+        telefone: mubisysClientesCache.telefone,
+        email: mubisysClientesCache.email,
+        logradouro: mubisysClientesCache.logradouro,
+        numero: mubisysClientesCache.numero,
+        complemento: mubisysClientesCache.complemento,
+        bairro: mubisysClientesCache.bairro,
+        cep: mubisysClientesCache.cep,
+        cidade: mubisysClientesCache.cidade,
+        estado: mubisysClientesCache.estado,
+      }).from(mubisysClientesCache).orderBy(mubisysClientesCache.id),
     ]);
 
     const ultimoVendedorPorChave = obterUltimoVendedorPorCliente(historicoVendedores);
+    const cadastroMubisysPorNome = indexarCadastroMubisys(cadastrosMubisys).porNome;
     const mapaQ = new Map(questionariosExistentes.map(q => [q.empresaChave, q]));
     const novosParaInserir: Array<typeof guiaFornecedoresQuestionarios.$inferInsert> = [];
 
@@ -1699,11 +1773,19 @@ export const guiaFornecedoresRouter = router({
 
     const lista = fornecedores.map(f => {
       const q = mapaQ.get(f.chave);
+      const cadastroMubisys = cadastroMubisysPorNome.get(f.chave);
       const produtos = parseJsonArraySafe(q?.produtos);
       const outrosProdutos = parseJsonArraySafe(q?.outrosProdutos);
       return {
         empresaChave: f.chave,
         empresaNome: f.nome,
+        cadastroMubisys: cadastroMubisys ? {
+          nomeFantasia: cadastroMubisys.nomeFantasia,
+          razaoSocial: cadastroMubisys.razaoSocial,
+          cnpjCpf: cadastroMubisys.cnpjCpf,
+          email: cadastroMubisys.email,
+          endereco: formatarEnderecoMubisys(cadastroMubisys),
+        } : null,
         cidade: f.cidade,
         estado: f.estado,
         ultimoVendedor: ultimoVendedorPorChave.get(f.chave) ?? null,
