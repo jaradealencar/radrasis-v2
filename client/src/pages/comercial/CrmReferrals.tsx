@@ -585,7 +585,7 @@ function ReferralScripts() {
   return (
     <section className="space-y-3" aria-labelledby="crm-referral-scripts-title">
       <h3 id="crm-referral-scripts-title" className="font-semibold">
-        Roteiros para pedir indicação
+        Roteiros de indicação
       </h3>
       {query.isPending && (
         <p role="status" className="text-sm text-muted-foreground">

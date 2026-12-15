@@ -18,7 +18,7 @@ const monthInput = z.object({
   month: z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/, "Selecione um mês válido."),
 });
 const customerInput = monthInput.extend({ customerKey: z.string().min(1).max(540) });
-const scriptKinds = ["purchase", "quote", "followUp"] as const;
+const scriptKinds = Object.keys(referralScriptDefaults) as (keyof typeof referralScriptDefaults)[];
 
 const referralsProcedure = protectedProcedure.use(async ({ ctx, next }) => {
   if (!(await canRoleAccessPage(ctx.user.role, "comercial-crm"))) {
