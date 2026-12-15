@@ -271,9 +271,68 @@ export default function GuiaFornecedores() {
 
   // ─── Questionários de Fornecedores Parceiros ──────────────────────────
   const { data: qData, isLoading: carregandoQ } = trpc.guiaFornecedores.listarQuestionarios.useQuery();
-  const atualizarTelefonesCadastroMutation = trpc.guiaFornecedores.atualizarTelefonesCadastroMubisys.useMutation();
-  const [atualizandoTelefonesMubisys, setAtualizandoTelefonesMubisys] = useState(false);
-  const [progressoTelefonesMubisys, setProgressoTelefonesMubisys] = useState<string | null>(null);
+  const statusTelefones = trpc.guiaFornecedores.statusAtualizacaoTelefonesMubisys.useQuery(undefined, {
+    staleTime: 0,
+    refetchInterval: query => query.state.data?.status === "running" ? 2_000 : false,
+  });
+  const iniciarTelefones = trpc.guiaFornecedores.iniciarAtualizacaoTelefonesMubisys.useMutation({
+    onMutate: () => utils.guiaFornecedores.statusAtualizacaoTelefonesMubisys.cancel(),
+    onSuccess: job => {
+      setAtualizacaoSolicitada(job.id);
+      utils.guiaFornecedores.statusAtualizacaoTelefonesMubisys.setData(undefined, job);
+    },
+    onError: () => {
+      void statusTelefones.refetch();
+      toast.error("Não foi possível confirmar o início da atualização. Se ela não aparecer, clique novamente.");
+    },
+  });
+  const [atualizacaoSolicitada, setAtualizacaoSolicitada] = useState<string | null>(null);
+  const ultimaAtualizacaoConcluida = useRef<string | null>(null);
+  const atualizacaoTelefones = statusTelefones.data;
+  const atualizandoTelefonesMubisys = iniciarTelefones.isPending || atualizacaoTelefones?.status === "running";
+  const resultadoTelefones = atualizacaoTelefones?.resultado;
+  let progressoTelefonesMubisys: string | null = null;
+  let erroTelefonesMubisys = false;
+  if (iniciarTelefones.isPending) {
+    progressoTelefonesMubisys = "Iniciando atualização…";
+  } else if (atualizacaoTelefones?.status === "running") {
+    progressoTelefonesMubisys = statusTelefones.isError
+      ? "Conexão interrompida. Tentando consultar o progresso novamente…"
+      : atualizacaoTelefones.ultimaPagina === null
+        ? "Conectando ao cadastro do MubiSys…"
+        : atualizacaoTelefones.paginasProcessadas < atualizacaoTelefones.ultimaPagina
+          ? `Páginas consultadas: ${atualizacaoTelefones.paginasProcessadas} de ${atualizacaoTelefones.ultimaPagina}.`
+          : "Conferindo e gravando os telefones dos parceiros…";
+  } else if (resultadoTelefones) {
+    const { telefonesAlterados, telefonesPreenchidos, fornecedoresSemTelefoneValido } = resultadoTelefones;
+    const alterados = telefonesAlterados === 1 ? "1 número alterado" : `${telefonesAlterados} números alterados`;
+    const preenchidos = telefonesPreenchidos === 1 ? "1 telefone preenchido" : `${telefonesPreenchidos} telefones preenchidos`;
+    progressoTelefonesMubisys = `Atualização concluída. ${alterados} e ${preenchidos}.`;
+    if (fornecedoresSemTelefoneValido > 0) {
+      progressoTelefonesMubisys += fornecedoresSemTelefoneValido === 1
+        ? " 1 parceiro sem telefone válido no MubiSys ficou com o cadastro anterior."
+        : ` ${fornecedoresSemTelefoneValido} parceiros sem telefone válido no MubiSys ficaram com o cadastro anterior.`;
+    }
+  } else if (atualizacaoTelefones?.status === "failed") {
+    progressoTelefonesMubisys = atualizacaoTelefones.erro;
+    erroTelefonesMubisys = true;
+  } else if (atualizacaoTelefones === null && atualizacaoSolicitada) {
+    progressoTelefonesMubisys = "A atualização foi interrompida. Clique em Atualizar telefones para tentar novamente.";
+    erroTelefonesMubisys = true;
+  }
+  const statusTelefonesInline = progressoTelefonesMubisys && (
+    <p className={`mb-3 text-sm ${erroTelefonesMubisys ? "text-destructive" : "text-foreground"}`} role="status">
+      {progressoTelefonesMubisys}
+    </p>
+  );
+  useEffect(() => {
+    if (atualizacaoTelefones?.status !== "completed" || ultimaAtualizacaoConcluida.current === atualizacaoTelefones.id) return;
+    ultimaAtualizacaoConcluida.current = atualizacaoTelefones.id;
+    void utils.guiaFornecedores.listarQuestionarios.invalidate();
+    void utils.guiaFornecedores.listarPublico.invalidate();
+    void utils.guiaFornecedores.buscarPorCep.invalidate();
+    void utils.guiaFornecedores.getRelatorioMensal.invalidate();
+  }, [atualizacaoTelefones, utils]);
   const [filtroStatusQ, setFiltroStatusQ] = useState<"todos" | "nao-preenchido" | "pendente" | "enviado" | "preenchido">("todos");
   const [buscaQ, setBuscaQ] = useState("");
   const [editandoQ, setEditandoQ] = useState<any | null>(null);
@@ -367,47 +426,6 @@ export default function GuiaFornecedores() {
       window.open(urlWhats, "_blank", "noopener,noreferrer");
     }
     marcarEnviadoMutation.mutate({ empresaChave: parceiro.empresaChave });
-  }
-
-  async function atualizarTelefonesPeloMubiSys() {
-    if (atualizandoTelefonesMubisys) return;
-    setAtualizandoTelefonesMubisys(true);
-    setProgressoTelefonesMubisys("Conectando ao cadastro do MubiSys…");
-    let pagina = 1;
-    let paginasSincronizadas = 0;
-    let concluido = false;
-
-    try {
-      for (let chamadas = 0; chamadas < 100; chamadas++) {
-        const lote = await atualizarTelefonesCadastroMutation.mutateAsync({ pagina });
-        paginasSincronizadas += lote.paginasProcessadas;
-        if (lote.proximaPagina === null) {
-          concluido = true;
-          await Promise.all([
-            utils.guiaFornecedores.listarQuestionarios.invalidate(),
-            utils.guiaFornecedores.listarPublico.invalidate(),
-            utils.guiaFornecedores.buscarPorCep.invalidate(),
-            utils.guiaFornecedores.getRelatorioMensal.invalidate({ mes: relMes, ano: relAno }),
-          ]);
-          const atualizados = lote.telefonesAtualizados ?? 0;
-          const semTelefoneValido = lote.fornecedoresSemTelefoneValido ?? 0;
-          toast.success(
-            semTelefoneValido > 0
-              ? `${atualizados} telefone(s) atualizado(s); ${semTelefoneValido} parceiro(s) sem telefone válido no MubiSys, com o número anterior preservado.`
-              : `${atualizados} telefone(s) atualizado(s) pelo cadastro do MubiSys.`,
-          );
-          break;
-        }
-        pagina = lote.proximaPagina;
-        setProgressoTelefonesMubisys(`Cadastro sincronizado: ${paginasSincronizadas} de ${lote.ultimaPagina} páginas.`);
-      }
-      if (!concluido) throw new Error("A atualização excedeu o limite de lotes. Tente novamente.");
-    } catch (erro) {
-      toast.error(erro instanceof Error ? erro.message : "Não foi possível atualizar os telefones do MubiSys.");
-    } finally {
-      setAtualizandoTelefonesMubisys(false);
-      setProgressoTelefonesMubisys(null);
-    }
   }
 
   // Filtragem da tabela de questionários
@@ -527,7 +545,8 @@ export default function GuiaFornecedores() {
                   variant="outline"
                   className="h-8 gap-1.5 text-xs"
                   disabled={atualizandoTelefonesMubisys}
-                  onClick={atualizarTelefonesPeloMubiSys}
+                  aria-busy={atualizandoTelefonesMubisys}
+                  onClick={() => iniciarTelefones.mutate()}
                   title="Sincroniza o cadastro do MubiSys e atualiza os telefones usados nos perfis e convites do Guia."
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${atualizandoTelefonesMubisys ? "animate-spin" : ""}`} />
@@ -535,9 +554,7 @@ export default function GuiaFornecedores() {
                 </Button>
               </div>
             </div>
-            {progressoTelefonesMubisys && (
-              <p className="-mt-2 mb-3 text-xs text-blue-700" role="status">{progressoTelefonesMubisys}</p>
-            )}
+            {statusTelefonesInline}
 
             {carregandoQ ? (
               <div className="flex items-center justify-center py-12 text-slate-400">
@@ -1034,7 +1051,8 @@ export default function GuiaFornecedores() {
                 <Button
                   size="sm" variant="outline" className="h-7 gap-1.5 px-2 text-[11px]"
                   disabled={atualizandoTelefonesMubisys || validarWhatsappMutation.isPending}
-                  onClick={atualizarTelefonesPeloMubiSys}
+                  aria-busy={atualizandoTelefonesMubisys}
+                  onClick={() => iniciarTelefones.mutate()}
                   title="Busca no cadastro do MubiSys e atualiza os telefones e links de WhatsApp do Guia."
                 >
                   <RefreshCw className={`h-3 w-3 ${atualizandoTelefonesMubisys ? "animate-spin" : ""}`} />
@@ -1051,9 +1069,7 @@ export default function GuiaFornecedores() {
                 </Button>
               </div>
             </div>
-            {atualizandoTelefonesMubisys && progressoTelefonesMubisys && (
-              <p className="mb-1 text-[11px] text-blue-700" role="status">{progressoTelefonesMubisys}</p>
-            )}
+            {statusTelefonesInline}
             {relatorio.itens.some(item => item.whatsappTemConta === false) && (
               <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-red-700">
                 <XCircle className="h-3.5 w-3.5" />

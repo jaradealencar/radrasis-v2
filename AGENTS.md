@@ -151,6 +151,12 @@ você"): página estática em `client/public/guia/` (`index.html` +
 agora é editar esses dois arquivos. O domínio precisa estar nos Domains do app
 no Coolify e com o DNS apontando para o servidor.
 
+No Guia interno, **Atualizar telefones do MubiSys** percorre o cadastro em
+segundo plano no processo Node. A tela consulta o progresso e mostra os números
+trocados e os telefones preenchidos separadamente. A comparação usa o número
+normalizado do perfil. Uma falha permite retomar da página pendente por até
+15 minutos no mesmo processo.
+
 **Hospedagem (Coolify):** domínios `radrasis.com` (canônico, `BETTER_AUTH_URL`)
 e `www.radrasis.com`; DNS na Cloudflare em modo Proxied, então a requisição
 passa por dois proxies (Cloudflare + Traefik) e `trust proxy` usa 2 saltos

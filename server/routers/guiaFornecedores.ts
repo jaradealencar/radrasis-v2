@@ -1,14 +1,16 @@
 import crypto from "crypto";
+import { setTimeout as esperar } from "node:timers/promises";
 import { proxyboxWhatsappConfigurado, validarNumerosWhatsapp as consultarNumerosWhatsapp } from "../integrations/whatsapp-number-check";
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { getDb } from "../db/db";
+import { safeErrorType } from "../db/db-connection";
 import {
   historicoOs, guiaFornecedoresCliques, guiaFornecedoresCliqueEventos, guiaFornecedoresVisitas,
   guiaFornecedoresOverrides, guiaFornecedoresConfig, guiaFornecedoresQuestionarios, guiaFornecedoresRelatorioStatus, municipiosBrasil,
-  campanhasWhatsappDisparoItens, mubisysClientesCache,
+  campanhasWhatsappDisparoItens,
 } from "../../drizzle/schema";
 import { isOsNormalDb, normalizeEmpresaKey, isClienteNovoPorRecencia, formatarLinkWhatsApp } from "./performanceComercial";
 import { planoBackfillTelefone, completarTelefonesJanela, janelaValida } from "../sync/telefone-historico";
@@ -22,7 +24,7 @@ import {
 import { storagePut } from "../db/storage";
 import { uploadThingToken } from "../_core/uploadthing-token";
 import { normalizarTelefone } from "../../shared/campanhas-whatsapp";
-import { sincronizarClientesLote } from "../sync/clientes-mubisys";
+import { carregarTelefonesClientes, sincronizarClientesLote } from "../sync/clientes-mubisys";
 import {
   ABRANGENCIAS_ATENDIMENTO,
   MODALIDADES_ATENDIMENTO,
@@ -866,6 +868,140 @@ async function carregarFornecedoresCalculados(db: NonNullable<Awaited<ReturnType
   return [...primario, ...fallback];
 }
 
+async function aplicarTelefonesDoCadastro() {
+  const db = await getDb();
+  if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
+  const [fornecedores, cadastro] = await Promise.all([
+    carregarFornecedoresCalculados(db),
+    carregarTelefonesClientes(),
+  ]);
+  const encontrados = fornecedores.flatMap(fornecedor => {
+    const telefone = normalizarTelefone(cadastro.porNome.get(fornecedor.chave));
+    return telefone ? [{ fornecedor, telefone }] : [];
+  });
+  const fornecedoresSemTelefoneValido = fornecedores.length - encontrados.length;
+  if (encontrados.length === 0) {
+    return { telefonesAlterados: 0, telefonesPreenchidos: 0, fornecedoresSemTelefoneValido };
+  }
+
+  const questionarios = guiaFornecedoresQuestionarios;
+  return db.transaction(async tx => {
+    const atuais = await tx.select({
+      chave: questionarios.empresaChave,
+      telefoneContato: questionarios.telefoneContato,
+      whatsapp: questionarios.whatsapp,
+    }).from(questionarios)
+      .where(inArray(questionarios.empresaChave, encontrados.map(({ fornecedor }) => fornecedor.chave)))
+      .orderBy(questionarios.empresaChave)
+      .for("update");
+    const atuaisPorChave = new Map(atuais.map(atual => [atual.chave, atual]));
+    const chavesComNumeroAnterior = new Set<string>();
+    const mudancas = encontrados.flatMap(({ fornecedor, telefone }) => {
+      const atual = atuaisPorChave.get(fornecedor.chave);
+      const anterior = normalizarTelefone(atual?.whatsapp?.trim() || atual?.telefoneContato?.trim() || fornecedor.telefone);
+      if (anterior === telefone) return [];
+      if (anterior) chavesComNumeroAnterior.add(fornecedor.chave);
+      return [{
+        empresaChave: fornecedor.chave,
+        empresaNome: fornecedor.nome,
+        token: crypto.randomBytes(16).toString("hex"),
+        telefoneContato: telefone,
+        whatsapp: telefone,
+      }];
+    });
+    if (mudancas.length === 0) {
+      return { telefonesAlterados: 0, telefonesPreenchidos: 0, fornecedoresSemTelefoneValido };
+    }
+
+    const gravados = await tx.insert(questionarios).values(mudancas).onConflictDoUpdate({
+      target: questionarios.empresaChave,
+      set: {
+        telefoneContato: sql`excluded.telefone_contato`,
+        whatsapp: sql`excluded.whatsapp`,
+        updatedAt: sql`now()`,
+      },
+      setWhere: sql`coalesce(${questionarios.whatsapp}, ${questionarios.telefoneContato}) is distinct from excluded.whatsapp`,
+    }).returning({ chave: questionarios.empresaChave });
+    const telefonesAlterados = gravados.filter(({ chave }) => chavesComNumeroAnterior.has(chave)).length;
+    return {
+      telefonesAlterados,
+      telefonesPreenchidos: gravados.length - telefonesAlterados,
+      fornecedoresSemTelefoneValido,
+    };
+  });
+}
+
+interface AtualizacaoTelefonesGuia {
+  id: string;
+  status: "running" | "completed" | "failed";
+  paginasProcessadas: number;
+  ultimaPagina: number | null;
+  resultado: Awaited<ReturnType<typeof aplicarTelefonesDoCadastro>> | null;
+  erro: string | null;
+}
+
+// Um único processo Node atende o Guia no Coolify. A atualização continua
+// enquanto a tela consulta o progresso em chamadas curtas.
+let atualizacaoTelefonesGuia: AtualizacaoTelefonesGuia | null = null;
+let proximaPaginaTelefonesGuia: number | null = 1;
+let falhaTelefonesGuiaEm = 0;
+
+async function lerPaginaTelefonesGuia(pagina: number) {
+  return sincronizarClientesLote(pagina, 1, resposta => {
+    const atual = Number(resposta.pagination?.current_page);
+    const ultima = Number(resposta.pagination?.last_page);
+    if (atual !== pagina || !Number.isInteger(ultima) || ultima < pagina || !resposta.data?.length) {
+      throw new Error("O MubiSys devolveu uma página incompleta.");
+    }
+  });
+}
+
+async function executarAtualizacaoTelefonesGuia(job: AtualizacaoTelefonesGuia) {
+  try {
+    while (proximaPaginaTelefonesGuia !== null) {
+      const pagina: number = proximaPaginaTelefonesGuia;
+      const lote = await lerPaginaTelefonesGuia(pagina).catch(async () => {
+        await esperar(3_000);
+        return lerPaginaTelefonesGuia(pagina);
+      });
+      if (lote.paginasProcessadas !== 1 || lote.proximaPagina === pagina) {
+        throw new Error("A consulta não avançou para a próxima página do MubiSys.");
+      }
+      job.paginasProcessadas += lote.paginasProcessadas;
+      job.ultimaPagina = Number(lote.ultimaPagina);
+      proximaPaginaTelefonesGuia = lote.proximaPagina;
+    }
+    job.resultado = await aplicarTelefonesDoCadastro();
+    job.status = "completed";
+  } catch (erro) {
+    console.error("[GUIA-TELEFONES]", safeErrorType(erro));
+    falhaTelefonesGuiaEm = Date.now();
+    job.erro = proximaPaginaTelefonesGuia === null
+      ? "Não foi possível gravar os telefones no Guia. Clique em Atualizar telefones para tentar novamente."
+      : `O MubiSys não concluiu a página ${proximaPaginaTelefonesGuia}. Clique em Atualizar telefones para continuar.`;
+    job.status = "failed";
+  }
+}
+
+function iniciarAtualizacaoTelefonesGuia(): AtualizacaoTelefonesGuia {
+  if (atualizacaoTelefonesGuia?.status === "running") return { ...atualizacaoTelefonesGuia };
+
+  const anterior = atualizacaoTelefonesGuia;
+  const retomar = anterior?.status === "failed" && Date.now() - falhaTelefonesGuiaEm < 15 * 60_000;
+  if (!retomar) proximaPaginaTelefonesGuia = 1;
+  const job: AtualizacaoTelefonesGuia = {
+    id: crypto.randomUUID(),
+    status: "running",
+    paginasProcessadas: retomar ? anterior.paginasProcessadas : 0,
+    ultimaPagina: retomar ? anterior.ultimaPagina : null,
+    resultado: null,
+    erro: null,
+  };
+  atualizacaoTelefonesGuia = job;
+  void executarAtualizacaoTelefonesGuia(job);
+  return { ...job };
+}
+
 function instanteDataOs(dataAprovacao: string | null, mes: number, ano: number): number {
   const texto = dataAprovacao?.trim() ?? "";
   const iso = texto.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
@@ -1435,9 +1571,13 @@ export const guiaFornecedoresRouter = router({
 
   // ─── Questionários de Fornecedores Parceiros ────────────────────────────────
 
-  /** Atualiza o espelho de clientes do MubiSys e, ao concluir todas as páginas, troca os telefones
-   * dos perfis do Guia pelos números atuais do cadastro. A paginação mantém cada chamada dentro
-   * do limite da Vercel; a tela continua até receber `proximaPagina: null`. */
+  iniciarAtualizacaoTelefonesMubisys: protectedProcedure.mutation(() => iniciarAtualizacaoTelefonesGuia()),
+
+  statusAtualizacaoTelefonesMubisys: protectedProcedure.query(() =>
+    atualizacaoTelefonesGuia ? { ...atualizacaoTelefonesGuia } : null,
+  ),
+
+  /** Compatibilidade com telas abertas antes da publicação da atualização em segundo plano. */
   atualizarTelefonesCadastroMubisys: protectedProcedure
     .input(z.object({ pagina: z.number().int().min(1).default(1) }))
     .mutation(async ({ input }) => {
@@ -1455,54 +1595,11 @@ export const guiaFornecedoresRouter = router({
         return { ...lote, telefonesAtualizados: null, fornecedoresSemTelefoneValido: null };
       }
 
-      const db = await getDb();
-      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
-
-      const [fornecedores, clientes] = await Promise.all([
-        carregarFornecedoresCalculados(db),
-        db.select({
-          nomeFantasia: mubisysClientesCache.nomeFantasia,
-          razaoSocial: mubisysClientesCache.razaoSocial,
-          telefone: mubisysClientesCache.telefone,
-        }).from(mubisysClientesCache).orderBy(mubisysClientesCache.id),
-      ]);
-
-      const telefonePorNome = new Map<string, string>();
-      for (const cliente of clientes) {
-        if (!cliente.telefone) continue;
-        for (const nome of [cliente.nomeFantasia, cliente.razaoSocial]) {
-          const chave = normalizeEmpresaKey(nome ?? "");
-          if (chave && !telefonePorNome.has(chave)) telefonePorNome.set(chave, cliente.telefone);
-        }
-      }
-
-      const valores = fornecedores.flatMap(f => {
-        const telefone = telefonePorNome.get(f.chave);
-        if (!telefone) return [];
-        return [{
-          empresaChave: f.chave,
-          empresaNome: f.nome,
-          token: crypto.randomBytes(16).toString("hex"),
-          telefoneContato: telefone,
-          whatsapp: telefone,
-        }];
-      });
-
-      if (valores.length > 0) {
-        await db.insert(guiaFornecedoresQuestionarios).values(valores).onConflictDoUpdate({
-          target: guiaFornecedoresQuestionarios.empresaChave,
-          set: {
-            telefoneContato: sql`excluded.telefone_contato`,
-            whatsapp: sql`excluded.whatsapp`,
-            updatedAt: sql`now()`,
-          },
-        });
-      }
-
+      const resultado = await aplicarTelefonesDoCadastro();
       return {
         ...lote,
-        telefonesAtualizados: valores.length,
-        fornecedoresSemTelefoneValido: fornecedores.length - valores.length,
+        ...resultado,
+        telefonesAtualizados: resultado.telefonesAlterados + resultado.telefonesPreenchidos,
       };
     }),
 
