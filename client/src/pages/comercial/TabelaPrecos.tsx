@@ -132,8 +132,8 @@ const ADICIONAIS_PINTURA_POR_MATERIAL = {
     nomeProduto: "Adicional Pintura - Por Objeto - PVC Menor que 15cm",
   },
 } as const;
-const DESCONTO_PRECO_PINTURA_FRONTLIGHT_PCT = 20;
-const TAMANHO_MINIMO_PINTURA_FRONTLIGHT_CM = 60;
+const DESCONTO_PRECO_PINTURA_FRONTLIGHT_PCT = 40;
+const TAMANHO_MINIMO_PINTURA_FRONTLIGHT_CM = 70;
 
 type MaterialPintura = keyof typeof ADICIONAIS_PINTURA_POR_MATERIAL;
 
@@ -1226,6 +1226,120 @@ function ListContent({ items }: { items: string[] }) {
   );
 }
 
+function DesenhoMedidaPintura({
+  tipo,
+  cor,
+}: {
+  tipo: "frontlight" | "objeto";
+  cor: string;
+}) {
+  return (
+    <svg
+      viewBox="0 0 88 92"
+      className="h-[5.75rem] w-14 shrink-0"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <line x1="10" y1="12" x2="10" y2="78" stroke="#64748b" strokeWidth="1.5" />
+      <path d="M6 17 10 11l4 6M6 73l4 6 4-6" fill="none" stroke="#64748b" strokeWidth="1.5" />
+      {tipo === "frontlight" ? (
+        <text
+          x="52"
+          y="72"
+          textAnchor="middle"
+          fontFamily="Arial, sans-serif"
+          fontSize="70"
+          fontWeight="400"
+          fill="none"
+          stroke={cor}
+          strokeWidth="1.25"
+        >
+          A
+        </text>
+      ) : (
+        <text
+          x="52"
+          y="72"
+          textAnchor="middle"
+          fontFamily="Arial, sans-serif"
+          fontSize="70"
+          fontWeight="600"
+          fill={cor}
+        >
+          b
+        </text>
+      )}
+    </svg>
+  );
+}
+
+function IndicacoesVisuaisPintura({
+  material,
+  adicional,
+}: {
+  material: MaterialPintura;
+  adicional: (typeof ADICIONAIS_PINTURA_POR_MATERIAL)[MaterialPintura];
+}) {
+  const corObjeto = material === "galvanizado" ? "#0284c7" : "#db2777";
+  const tomObjeto = material === "galvanizado" ? "bg-sky-50" : "bg-pink-50";
+  const nomeMaterial = rotuloMaterialPintura(material);
+
+  return (
+    <section className="space-y-2" aria-label="Regras visuais de pintura">
+      <h3 className="text-sm font-semibold text-slate-800">Regras de pintura por tamanho</h3>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <div className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 bg-white p-3">
+          <div className="flex shrink-0 flex-col items-center">
+            <DesenhoMedidaPintura tipo="frontlight" cor="#334155" />
+            <span className="-mt-1 text-xs font-semibold tabular-nums text-slate-700">
+              {TAMANHO_MINIMO_PINTURA_FRONTLIGHT_CM} cm
+            </span>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <Badge variant="outline" className="border-slate-300 text-slate-700">
+              Frontlight
+            </Badge>
+            <p className="text-sm font-semibold text-slate-800">
+              Maior que {TAMANHO_MINIMO_PINTURA_FRONTLIGHT_CM} cm
+            </p>
+            <p className="text-xs leading-relaxed text-slate-600">
+              {DESCONTO_PRECO_PINTURA_FRONTLIGHT_PCT}% de desconto no valor da pintura.
+            </p>
+          </div>
+        </div>
+
+        <div className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 bg-white p-3">
+          <div className={`flex shrink-0 flex-col items-center rounded-md ${tomObjeto} px-1`}>
+            <DesenhoMedidaPintura tipo="objeto" cor={corObjeto} />
+            <span className="-mt-1 text-xs font-semibold tabular-nums text-slate-700">
+              {adicional.limiteCm} cm
+            </span>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <Badge
+              variant="outline"
+              className={material === "galvanizado"
+                ? "border-sky-300 bg-sky-50 text-sky-800"
+                : "border-pink-300 bg-pink-50 text-pink-800"}
+            >
+              {nomeMaterial}
+            </Badge>
+            <p className="text-sm font-semibold text-slate-800">
+              Menor que {adicional.limiteCm} cm
+            </p>
+            <p className="text-xs leading-relaxed text-slate-600">
+              Cobrar adicional por objeto no MubiSys:
+            </p>
+            <p className="break-words text-xs font-semibold leading-relaxed text-slate-800">
+              {adicional.nomeProduto}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function SectionContent({
   contentJson,
   sectionTitle,
@@ -1242,6 +1356,12 @@ function SectionContent({
       const adicionalPintura = adicionalPinturaDaSecao(sectionTitle);
       return (
         <div className="space-y-5">
+          {materialPintura && adicionalPintura && (
+            <IndicacoesVisuaisPintura
+              material={materialPintura}
+              adicional={adicionalPintura}
+            />
+          )}
           <MarginTable columns={data.columns ?? []} rows={data.rows ?? []} />
           {materialPintura && adicionalPintura && (
             <div className="space-y-2 border-t border-slate-200 pt-4">
@@ -2020,7 +2140,7 @@ function EditableSection({
             )}
           </div>
         </div>
-        {adicionalPintura && (
+        {adicionalPintura && editing && (
           <div className="mt-3 flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-950">
             <Info
               className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
