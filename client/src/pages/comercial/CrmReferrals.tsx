@@ -53,7 +53,10 @@ import {
   normalizarTelefone,
 } from "@shared/campanhas-whatsapp";
 import { REFERRAL_SCRIPT_MAX_LENGTH } from "@shared/crm-referral-scripts";
-import { normalizeReferralPhone } from "@shared/crm-referrals";
+import {
+  normalizeReferralPhone,
+  REFERRAL_NAME_MAX_LENGTH,
+} from "@shared/crm-referrals";
 
 type Customer = RouterOutputs["crmReferrals"]["list"]["customers"][number];
 type Outcome = NonNullable<Customer["request"]>["outcome"];
@@ -135,14 +138,13 @@ function CustomerRow({
     referralHistory,
   } = customer;
   const utils = trpc.useUtils();
-  const [referralPhone, setReferralPhone] = useState("");
-  const [phoneError, setPhoneError] = useState("");
-  const phoneId = useId();
+  const [referralOpen, setReferralOpen] = useState(false);
+  const [referralError, setReferralError] = useState("");
   const cooldownId = useId();
   const blockedUntil = referralHistory?.blockedUntil;
   const record = trpc.crmReferrals.record.useMutation({
     onSuccess: async (_, input) => {
-      if (input.outcome === "received") setReferralPhone("");
+      if (input.outcome === "received") setReferralOpen(false);
       await utils.crmReferrals.list.invalidate();
       const confirmation = {
         pending: "Pedido de indicação registrado.",
@@ -163,21 +165,35 @@ function CustomerRow({
 
   const customerPhone = normalizarTelefone(phone);
 
-  function recordOutcome(outcome: Outcome, number?: string) {
-    setPhoneError("");
-    record.mutate({ month, customerKey: key, outcome, phone: number });
-  }
-
-  function validatePhone() {
-    const number = normalizeReferralPhone(referralPhone);
-    setPhoneError(number ? "" : "Informe um telefone válido com DDD.");
-    return number;
+  function changeReferralOpen(open: boolean) {
+    if (record.isPending) return;
+    setReferralError("");
+    record.reset();
+    setReferralOpen(open);
   }
 
   function submitReferral(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const number = validatePhone();
-    if (number) recordOutcome("received", number);
+    if (record.isPending) return;
+    const fields = new FormData(event.currentTarget);
+    const customerName = String(fields.get("customerName") ?? "").trim();
+    const phone = normalizeReferralPhone(String(fields.get("phone") ?? ""));
+    if (!customerName || !phone) {
+      setReferralError(
+        !customerName
+          ? "Informe o nome do indicado."
+          : "Informe um telefone válido com DDD."
+      );
+      return;
+    }
+    setReferralError("");
+    record.mutate({
+      month,
+      customerKey: key,
+      outcome: "received",
+      customerName,
+      phone,
+    });
   }
 
   return (
@@ -286,120 +302,139 @@ function CustomerRow({
               className={primaryActionClass}
               disabled={record.isPending || !!blockedUntil}
               aria-describedby={blockedUntil ? cooldownId : undefined}
-              onClick={() => recordOutcome("pending")}
+              onClick={() =>
+                record.mutate({ month, customerKey: key, outcome: "pending" })
+              }
             >
               <Check className="size-4" aria-hidden="true" /> Registrar pedido
             </button>
           )}
+          <Dialog open={referralOpen} onOpenChange={changeReferralOpen}>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                className={actionClass}
+                disabled={record.isPending}
+              >
+                <UserRoundPlus className="size-4" aria-hidden="true" />{" "}
+                Registrar indicação
+              </button>
+            </DialogTrigger>
+            <DialogContent
+              className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
+              showCloseButton={false}
+            >
+              <DialogHeader>
+                <DialogTitle>Registrar indicação</DialogTitle>
+                <DialogDescription>
+                  Indicação de {contactName || company}. O telefone será usado
+                  para buscar cotações e compras no MubiSys.
+                </DialogDescription>
+              </DialogHeader>
+              <form className="space-y-4" onSubmit={submitReferral} noValidate>
+                <label className="block space-y-1 text-sm font-medium">
+                  Nome do indicado
+                  <Input
+                    name="customerName"
+                    required
+                    maxLength={REFERRAL_NAME_MAX_LENGTH}
+                    disabled={record.isPending}
+                  />
+                </label>
+                <label className="block space-y-1 text-sm font-medium">
+                  Telefone do indicado
+                  <Input
+                    name="phone"
+                    type="tel"
+                    placeholder="DDD e número"
+                    required
+                    maxLength={32}
+                    disabled={record.isPending}
+                  />
+                </label>
+                {(referralError || record.isError) && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {referralError || record.error?.message}
+                  </p>
+                )}
+                <DialogFooter>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => changeReferralOpen(false)}
+                    disabled={record.isPending}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button type="submit" disabled={record.isPending}>
+                    {record.isPending ? "Salvando…" : "Salvar indicação"}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 
-      {request && (
-        <details className="group mt-3">
-          <summary
-            className={cn(
-              actionClass,
-              "w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden"
-            )}
-          >
-            {request.referrals.length > 0
-              ? "Ver ou adicionar indicação"
-              : "Registrar retorno"}
-            <ChevronDown
-              className="size-4 group-open:rotate-180"
-              aria-hidden="true"
-            />
-          </summary>
-          <div className="mt-3 space-y-4 rounded-lg border bg-background p-3 sm:p-4">
-            {request.referrals.length > 0 && (
-              <ul className="divide-y" aria-label="Indicações recebidas">
-                {request.referrals.map(referral => (
-                  <li
-                    key={referral.id}
-                    className="grid gap-1 py-2 first:pt-0 last:pb-0 md:grid-cols-3 md:gap-3"
-                  >
-                    <span className="break-words text-sm font-medium">
-                      {referral.customerName && `${referral.customerName} · `}
-                      {formatarTelefone(referral.phone)}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      {referral.quoteAt
-                        ? `Cotou em ${fmtDate(referral.quoteAt)}`
-                        : "Sem cotação localizada"}
-                    </span>
-                    <span className="text-sm text-muted-foreground">
-                      {referral.purchaseAt
-                        ? `Comprou em ${fmtDate(referral.purchaseAt)}`
-                        : "Sem compra localizada"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <form
-              className="flex flex-wrap items-end gap-2"
-              onSubmit={submitReferral}
-              noValidate
+      {request &&
+        (request.referrals.length > 0 || request.outcome === "pending") && (
+          <details className="group mt-3">
+            <summary
+              className={cn(
+                actionClass,
+                "w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden"
+              )}
             >
-              <div className="w-full max-w-56">
-                <label
-                  className="mb-1 block text-sm font-medium"
-                  htmlFor={phoneId}
-                >
-                  Telefone do indicado
-                </label>
-                <input
-                  id={phoneId}
-                  className={inputClass}
-                  type="tel"
-                  autoComplete="off"
-                  value={referralPhone}
-                  placeholder="DDD e número"
-                  required
-                  maxLength={32}
-                  aria-invalid={!!phoneError}
-                  aria-describedby={phoneError ? `${phoneId}-error` : undefined}
-                  onBlur={() => {
-                    if (referralPhone.trim()) validatePhone();
-                  }}
-                  onChange={event => {
-                    setReferralPhone(event.target.value);
-                    setPhoneError("");
-                  }}
-                />
-              </div>
-              <button
-                type="submit"
-                className={primaryActionClass}
-                disabled={record.isPending}
-              >
-                <UserRoundPlus className="size-4" aria-hidden="true" /> Salvar
-                indicação
-              </button>
+              {request.referrals.length > 0
+                ? "Ver indicações"
+                : "Registrar retorno"}
+              <ChevronDown
+                className="size-4 group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </summary>
+            <div className="mt-3 space-y-4 rounded-lg border bg-background p-3 sm:p-4">
+              {request.referrals.length > 0 && (
+                <ul className="divide-y" aria-label="Indicações recebidas">
+                  {request.referrals.map(referral => (
+                    <li
+                      key={referral.id}
+                      className="grid gap-1 py-2 first:pt-0 last:pb-0 md:grid-cols-3 md:gap-3"
+                    >
+                      <span className="break-words text-sm font-medium">
+                        {referral.customerName && `${referral.customerName} · `}
+                        {formatarTelefone(referral.phone)}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        {referral.quoteAt
+                          ? `Cotou em ${fmtDate(referral.quoteAt)}`
+                          : "Sem cotação localizada"}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        {referral.purchaseAt
+                          ? `Comprou em ${fmtDate(referral.purchaseAt)}`
+                          : "Sem compra localizada"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {request.outcome === "pending" && (
                 <button
                   type="button"
                   className={actionClass}
                   disabled={record.isPending}
-                  onClick={() => recordOutcome("none")}
+                  onClick={() =>
+                    record.mutate({ month, customerKey: key, outcome: "none" })
+                  }
                 >
                   Não recebeu indicação
                 </button>
               )}
-              {phoneError && (
-                <p
-                  id={`${phoneId}-error`}
-                  role="alert"
-                  className="basis-full text-sm text-destructive"
-                >
-                  {phoneError}
-                </p>
-              )}
-            </form>
-          </div>
-        </details>
-      )}
-      {record.isError && (
+            </div>
+          </details>
+        )}
+      {!referralOpen && record.isError && (
         <p role="alert" className="mt-2 text-sm text-destructive">
           {record.error.message}
         </p>

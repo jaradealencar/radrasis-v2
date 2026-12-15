@@ -229,14 +229,14 @@ async function reconcilePending(db: Database, pending: PendingReferral[]) {
   const now = new Date();
   for (const match of matches) {
     const { referral, customer } = match;
-    const customerName = customer.name ?? referral.customerName;
+    const customerName = referral.customerName ?? customer.name;
     const quoteAt = referral.quoteAt ?? firstEvent(activity.quotes, match, now);
     const purchaseAt = referral.purchaseAt ?? firstEvent(activity.purchases, match, now);
     if (referral.mubiCustomerId === customer.id && referral.customerName === customerName
       && referral.quoteAt === quoteAt && referral.purchaseAt === purchaseAt) continue;
     await db.update(crmReferrals).set({
       mubiCustomerId: customer.id,
-      customerName,
+      customerName: sql`coalesce(${crmReferrals.customerName}, ${customerName}::text)`,
       quoteAt: sql`coalesce(${crmReferrals.quoteAt}, ${quoteAt?.toISOString() ?? null}::timestamptz)`,
       purchaseAt: sql`coalesce(${crmReferrals.purchaseAt}, ${purchaseAt?.toISOString() ?? null}::timestamptz)`,
     }).where(and(eq(crmReferrals.id, referral.id), or(

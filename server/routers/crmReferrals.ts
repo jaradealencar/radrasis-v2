@@ -1,9 +1,9 @@
 import { TRPCError } from "@trpc/server";
-import { and, count, eq, inArray, max, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import { crmReferralRequests, crmReferrals, crmReferralSync, crmScripts } from "../../drizzle/schema";
 import { REFERRAL_SCRIPT_MAX_LENGTH, referralScriptDefaults } from "../../shared/crm-referral-scripts";
-import { normalizeReferralPhone } from "../../shared/crm-referrals";
+import { normalizeReferralPhone, REFERRAL_NAME_MAX_LENGTH } from "../../shared/crm-referrals";
 import { protectedProcedure, requireRole, router } from "../_core/trpc";
 import { canRoleAccessPage, getDb } from "../db/db";
 import { safeErrorType } from "../db/db-connection";
@@ -20,6 +20,18 @@ const monthInput = z.object({
   month: z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/, "Selecione um mês válido."),
 });
 const customerInput = monthInput.extend({ customerKey: z.string().min(1).max(540) });
+const recordInput = z.discriminatedUnion("outcome", [
+  customerInput.extend({
+    outcome: z.enum(["pending", "none"]),
+    phone: z.never().optional(),
+    customerName: z.never().optional(),
+  }),
+  customerInput.extend({
+    outcome: z.literal("received"),
+    phone: z.string().trim().max(40),
+    customerName: z.string().trim().min(1, "Informe o nome do indicado.").max(REFERRAL_NAME_MAX_LENGTH),
+  }),
+]);
 const scriptKinds = Object.keys(referralScriptDefaults) as (keyof typeof referralScriptDefaults)[];
 
 const referralsProcedure = protectedProcedure.use(async ({ ctx, next }) => {
@@ -220,16 +232,10 @@ export const crmReferralsRouter = router({
     };
   }),
 
-  record: referralsProcedure.input(customerInput.extend({
-    outcome: z.enum(["pending", "none", "received"]),
-    phone: z.string().trim().min(1).max(40).optional(),
-  })).mutation(async ({ ctx, input }) => {
-    const phone = input.phone ? normalizeReferralPhone(input.phone) : null;
+  record: referralsProcedure.input(recordInput).mutation(async ({ ctx, input }) => {
+    const phone = input.outcome === "received" ? normalizeReferralPhone(input.phone) : null;
     if (input.outcome === "received" && !phone) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "Informe um telefone válido do indicado, com DDD." });
-    }
-    if (input.outcome !== "received" && input.phone) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione Recebeu indicação para cadastrar um telefone." });
     }
     const { db, customer, request, customerRequests } = await findCustomer(input.month, input.customerKey);
     if (phone && customer.phone && phone === normalizeReferralPhone(customer.phone)) {
@@ -270,17 +276,20 @@ export const crmReferralsRouter = router({
       if (stored.outcome === "received" && input.outcome !== "received") {
         throw new TRPCError({ code: "CONFLICT", message: "Este pedido já tem uma indicação registrada." });
       }
-      if (phone) {
+      if (input.outcome === "received" && phone) {
         const [inserted] = await tx.insert(crmReferrals).values({
           requestId: stored.id,
           phone,
+          customerName: input.customerName,
         }).onConflictDoNothing({ target: crmReferrals.phone }).returning({ id: crmReferrals.id });
         if (!inserted) {
-          const [existing] = await tx.select({ requestId: crmReferrals.requestId }).from(crmReferrals)
+          const [existing] = await tx.select({ id: crmReferrals.id, requestId: crmReferrals.requestId }).from(crmReferrals)
             .where(eq(crmReferrals.phone, phone));
-          if (existing?.requestId !== stored.id && !customerRequests.some(item => item.id === existing?.requestId)) {
+          if (!existing || (existing.requestId !== stored.id && !customerRequests.some(item => item.id === existing.requestId))) {
             throw new TRPCError({ code: "CONFLICT", message: "Esse telefone já foi registrado em outro pedido de indicação." });
           }
+          await tx.update(crmReferrals).set({ customerName: input.customerName })
+            .where(and(eq(crmReferrals.id, existing.id), isNull(crmReferrals.customerName)));
         }
       }
       if (stored.outcome !== input.outcome) {
