@@ -9,7 +9,7 @@ import {
   CheckSquare, Square, Clock, ThumbsUp, AlertCircle, AlertTriangle,
   ChevronDown, ChevronUp, Star,
   Activity, BarChart3, CheckCircle2, Target, Trash2, TrendingUp, Zap, Info,
-  ChevronLeft, ChevronRight, Search, SlidersHorizontal, ListTodo
+  ChevronLeft, ChevronRight, Search, SlidersHorizontal, ListTodo, UserRoundPlus
 } from "lucide-react";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue
@@ -36,6 +36,7 @@ import { faixaSugerida } from "@/lib/faixasCrm";
 import { urlOrcamentoMubiSys } from "@/lib/mubisys";
 import { primeiroNome } from "@/lib/mensagensCrm";
 import { CrmProbabilityPerformance } from "./CrmProbabilityPerformance";
+import { CrmReferrals } from "./CrmReferrals";
 import type { FaixaConfig } from "@/components/FaixaDiasConfigForm";
 import { gerarDatasUteis } from "@shared/dias-uteis";
 import {
@@ -1346,6 +1347,7 @@ export default function CRM() {
   }, [propostasAtivas, faixasConfig, faixasOrdenadas]);
 
   const vendedorAtual = vendedor || "Todos os vendedores";
+  const isReferralsTab = abaAtiva === "indicacoes";
 
   return (
     <div className="p-4 md:p-6 space-y-5 max-w-[1600px] mx-auto">
@@ -1353,7 +1355,7 @@ export default function CRM() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold">CRM de Propostas</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground" hidden={isReferralsTab}>
             Propostas em aberto · {vendedorAtual}
             <span className="ml-2 text-xs text-gray-400" title="Somente propostas que ainda não viraram vendas no MubiSys">
               · sincronizado {fmtTempoRelativo(abertosSyncStatus?.ultimaSincronizacaoEm) ?? abertosAtualizadoEm ?? "aguardando"}
@@ -1365,7 +1367,7 @@ export default function CRM() {
             )}
           </p>
         </div>
-        {isAdmin ? (
+        {!isReferralsTab && (isAdmin ? (
           <Button
             variant="outline"
             size="sm"
@@ -1381,10 +1383,10 @@ export default function CRM() {
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isLoading} className="gap-2 self-start sm:self-auto">
             <RefreshCw className="w-4 h-4" /> Atualizar
           </Button>
-        )}
+        ))}
       </div>
 
-      {historicoProbabilidadeDesatualizado && propostasHistoricoAteDate && (
+      {!isReferralsTab && historicoProbabilidadeDesatualizado && propostasHistoricoAteDate && (
         <div className="flex items-start gap-3 bg-amber-50 border border-amber-300 rounded-xl p-3 shadow-sm">
           <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
           <p className="text-xs text-amber-800">
@@ -1394,12 +1396,12 @@ export default function CRM() {
       )}
 
       {/* Biblioteca de mídias: arsenal de imagens para copiar e colar nas conversas */}
-      <BibliotecaMidias />
+      {!isReferralsTab && <BibliotecaMidias />}
 
       {/* Alerta de cache desatualizado — a lista de abertos não é ao vivo (ver nota
           acima de abertosAtualizadoEmIso); se o cron parar, isso é o único sinal visível
           de que propostas recentes podem estar faltando na tela. */}
-      {abertosCacheDesatualizado && (
+      {!isReferralsTab && abertosCacheDesatualizado && (
         <div className="flex items-start gap-3 bg-red-50 border border-red-300 rounded-xl p-4 shadow-sm">
           <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
@@ -1419,7 +1421,7 @@ export default function CRM() {
       )}
 
       {/* Alerta de atraso */}
-      {propostasAtrasadas.length > 0 && (
+      {!isReferralsTab && propostasAtrasadas.length > 0 && (
         <div className="flex items-start gap-3 bg-red-50 border border-red-300 rounded-xl p-4 shadow-sm">
           <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
@@ -1446,7 +1448,7 @@ export default function CRM() {
       )}
 
       {/* Sub-abas do CRM */}
-      {modeloProbabilidade?.status === "amostra_insuficiente" && (
+      {!isReferralsTab && modeloProbabilidade?.status === "amostra_insuficiente" && (
         <div className="mb-4 flex items-start gap-3 bg-amber-50 border border-amber-300 rounded-xl p-3 shadow-sm" role="status">
           <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
           <p className="text-xs text-amber-800">
@@ -1454,7 +1456,7 @@ export default function CRM() {
           </p>
         </div>
       )}
-      {modeloProbabilidade?.status === "indisponivel" && (
+      {!isReferralsTab && modeloProbabilidade?.status === "indisponivel" && (
         <div className="mb-4 flex items-start gap-3 bg-amber-50 border border-amber-300 rounded-xl p-3 shadow-sm" role="status">
           <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
           <p className="text-xs text-amber-800">
@@ -1462,7 +1464,7 @@ export default function CRM() {
           </p>
         </div>
       )}
-      {modeloProbabilidade?.status === "calibracao_indisponivel" && (
+      {!isReferralsTab && modeloProbabilidade?.status === "calibracao_indisponivel" && (
         <div className="mb-4 flex items-start gap-3 bg-amber-50 border border-amber-300 rounded-xl p-3 shadow-sm" role="status">
           <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
           <p className="text-xs text-amber-800">
@@ -1471,7 +1473,7 @@ export default function CRM() {
         </div>
       )}
       <Tabs value={abaAtiva} onValueChange={setAbaAtiva} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 xl:grid-cols-7 mb-4 h-auto">
+        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 2xl:grid-cols-8 mb-4 h-auto">
           <TabsTrigger value="fila" className="gap-1.5">
             <ListTodo className="w-3.5 h-3.5" /> Fila de trabalho
             <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{filaCounts.todas}</Badge>
@@ -1494,6 +1496,10 @@ export default function CRM() {
               <Badge variant="secondary" className="text-[10px] px-1.5 py-0 bg-indigo-100 text-indigo-700">{sugestoesData.sugestoes.length}</Badge>
             )}
           </TabsTrigger>
+          <TabsTrigger value="indicacoes" className="gap-1.5">
+            <UserRoundPlus className="size-3.5" aria-hidden="true" />
+            Indicações
+          </TabsTrigger>
           <TabsTrigger value="historico" className="gap-1.5">
             Histórico
             <Badge variant="outline" className="text-[10px] px-1.5 py-0">{propostasHistorico.length}</Badge>
@@ -1503,6 +1509,10 @@ export default function CRM() {
             Auditoria
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="indicacoes" className="mt-0">
+          <CrmReferrals />
+        </TabsContent>
 
         <TabsContent value="desempenho" className="mt-0">
           <CrmProbabilityPerformance active={abaAtiva === "desempenho"} />

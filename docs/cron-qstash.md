@@ -1,7 +1,7 @@
 # CRON: sincronização de OS via Upstash QStash
 
-Existem **oito** jobs agendados pelo **Upstash QStash** (não pelo Vercel
-Cron); nenhum agendador vive dentro do repositório:
+O **Upstash QStash** dispara os jobs abaixo. O servidor do Coolify agenda
+separadamente a atualização de indicações do CRM.
 
 | Job | Alimenta | Propósito |
 |---|---|---|
@@ -19,6 +19,24 @@ Este documento cobre o primeiro em detalhe; os outros estão descritos nas
 seções "Sincronização de histórico", "Sincronização de abertos do CRM",
 "Sincronização do Perfil de Clientes por CNPJ" e "Relatórios de monitoramento
 do CRM" mais abaixo.
+
+## Atualização das indicações do CRM
+
+O processo Node de produção verifica indicações pendentes no início e repete
+a atualização 72 horas depois da última leitura concluída registrada no
+Postgres. Se não houver pendências ou uma leitura falhar, volta a verificar em
+15 minutos. O job usa as credenciais existentes do MubiSys e pagina todos os
+cadastros, pois a listagem não tem filtro por data. Enquanto lê as páginas,
+atualiza o espelho cadastral usado na aba.
+
+Um telefone passa a acompanhar um cadastro quando coincide com um único cliente
+do MubiSys. Quando dois números indicados pertencem ao mesmo cadastro, só a
+primeira indicação recebe a atribuição das cotações e compras desse cliente.
+O job usa o histórico sincronizado de orçamentos e O.S. e reconhece apenas
+atividades posteriores ao registro da indicação. Eventos antigos sem hora
+precisam ter ocorrido em um dia posterior. A compra exige uma O.S. válida
+com data de aprovação. O acompanhamento depende da chegada do orçamento ou da
+O.S. ao espelho pelo job de sincronização do histórico.
 
 ## Agendamento planejado: 4 lotes escalonados
 

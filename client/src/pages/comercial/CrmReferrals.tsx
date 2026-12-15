@@ -1,0 +1,532 @@
+import { useDeferredValue, useId, useState, type FormEvent } from "react";
+import {
+  Check,
+  ChevronDown,
+  ClipboardList,
+  MessageCircle,
+  RefreshCw,
+  ShoppingBag,
+  UserRoundPlus,
+} from "lucide-react";
+import { toast } from "sonner";
+import KpiCard from "@/components/KpiCard";
+import { linkWhatsAppComTexto } from "@/lib/faixasCrm";
+import { competenciaIso, fmtDate, fmtDateTime, fmtNum } from "@/lib/format";
+import { primeiroNome } from "@/lib/mensagensCrm";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { cn } from "@/lib/utils";
+import {
+  formatarTelefone,
+  normalizarTelefone,
+} from "@shared/campanhas-whatsapp";
+import { normalizeReferralPhone } from "@shared/crm-referrals";
+
+type Customer = RouterOutputs["crmReferrals"]["list"]["customers"][number];
+type Outcome = NonNullable<Customer["request"]>["outcome"];
+
+const actionClass =
+  "inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:cursor-not-allowed";
+const primaryActionClass = cn(
+  actionClass,
+  "border-primary bg-primary text-primary-foreground hover:bg-primary/90"
+);
+const inputClass =
+  "min-h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
+const pageSize = 20;
+
+function currentMonth() {
+  const now = new Date();
+  return competenciaIso(now.getFullYear(), now.getMonth() + 1);
+}
+
+function formatEventDate(value: string) {
+  return fmtDate(
+    /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value
+  );
+}
+
+function customerStatus(request: Customer["request"]) {
+  if (!request) return "A solicitar";
+  if (request.outcome === "pending") return "Aguardando resposta";
+  if (request.outcome === "none") return "Sem indicação";
+  const count = request.referrals.length;
+  return count === 1
+    ? "1 indicação recebida"
+    : `${fmtNum(count)} indicações recebidas`;
+}
+
+function CustomerRow({
+  customer,
+  month,
+}: {
+  customer: Customer;
+  month: string;
+}) {
+  const { key, company, contactName, phone, kind, eventDate, request } =
+    customer;
+  const utils = trpc.useUtils();
+  const [referralPhone, setReferralPhone] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+  const phoneId = useId();
+  const record = trpc.crmReferrals.record.useMutation({
+    onSuccess: async (_, input) => {
+      if (input.outcome === "received") setReferralPhone("");
+      await utils.crmReferrals.list.invalidate();
+      const confirmation = {
+        pending: "Pedido de indicação registrado.",
+        none: "Retorno registrado.",
+        received: "Indicação registrada.",
+      };
+      toast.success(confirmation[input.outcome]);
+    },
+    onError: error => toast.error(error.message),
+  });
+  const refresh = trpc.crmReferrals.refreshCustomer.useMutation({
+    onSuccess: async () => {
+      await utils.crmReferrals.list.invalidate();
+      toast.success("Cadastro consultado no MubiSys.");
+    },
+    onError: error => toast.error(error.message),
+  });
+
+  const customerPhone = normalizarTelefone(phone);
+  const name = primeiroNome(contactName);
+  const greeting = name ? `Olá, ${name}! Tudo bem?` : "Olá! Tudo bem?";
+  const whatsAppUrl = customerPhone
+    ? linkWhatsAppComTexto(
+        `https://wa.me/${customerPhone}`,
+        `${greeting} Você conhece alguém que esteja precisando de letreiros ou comunicação visual? Se lembrar de alguém, pode nos apresentar por aqui?`
+      )
+    : null;
+
+  function recordOutcome(outcome: Outcome, number?: string) {
+    setPhoneError("");
+    record.mutate({ month, customerKey: key, outcome, phone: number });
+  }
+
+  function validatePhone() {
+    const number = normalizeReferralPhone(referralPhone);
+    setPhoneError(number ? "" : "Informe um telefone válido com DDD.");
+    return number;
+  }
+
+  function submitReferral(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const number = validatePhone();
+    if (number) recordOutcome("received", number);
+  }
+
+  return (
+    <li
+      className="px-4 py-4 sm:px-5"
+      aria-busy={record.isPending || refresh.isPending}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0 flex-1 basis-52 space-y-1">
+          <h4 className="break-words font-semibold">{company}</h4>
+          <p className="break-words text-sm text-muted-foreground">
+            {contactName || "Contato sem nome"} ·{" "}
+            {customerPhone
+              ? formatarTelefone(customerPhone)
+              : "Sem telefone válido"}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {kind === "purchase" ? "Compra" : "Cotação"} em{" "}
+            {formatEventDate(eventDate)}
+            {request && ` · Pedido em ${fmtDate(request.requestedAt)}`}
+          </p>
+          <p
+            className="inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium"
+            role="status"
+          >
+            {request && <Check className="size-3.5" aria-hidden="true" />}
+            {record.isPending ? "Salvando…" : customerStatus(request)}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {whatsAppUrl && (
+            <a
+              className={actionClass}
+              href={whatsAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Abrir WhatsApp de ${company} em nova aba`}
+            >
+              <MessageCircle className="size-4" aria-hidden="true" /> WhatsApp
+            </a>
+          )}
+          <button
+            type="button"
+            className={actionClass}
+            disabled={refresh.isPending}
+            onClick={() => refresh.mutate({ month, customerKey: key })}
+            aria-label={`Atualizar cadastro de ${company} no MubiSys`}
+          >
+            <RefreshCw
+              className={cn(
+                "size-4",
+                refresh.isPending && "motion-safe:animate-spin"
+              )}
+              aria-hidden="true"
+            />
+            {refresh.isPending ? "Consultando…" : "Atualizar cadastro"}
+          </button>
+          {!request && (
+            <button
+              type="button"
+              className={primaryActionClass}
+              disabled={record.isPending}
+              onClick={() => recordOutcome("pending")}
+            >
+              <Check className="size-4" aria-hidden="true" /> Registrar pedido
+            </button>
+          )}
+        </div>
+      </div>
+
+      {request && (
+        <details className="group mt-3">
+          <summary
+            className={cn(
+              actionClass,
+              "w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden"
+            )}
+          >
+            {request.referrals.length > 0
+              ? "Ver ou adicionar indicação"
+              : "Registrar retorno"}
+            <ChevronDown
+              className="size-4 group-open:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="mt-3 space-y-4 rounded-lg border bg-background p-3 sm:p-4">
+            {request.referrals.length > 0 && (
+              <ul className="divide-y" aria-label="Indicações recebidas">
+                {request.referrals.map(referral => (
+                  <li
+                    key={referral.id}
+                    className="grid gap-1 py-2 first:pt-0 last:pb-0 md:grid-cols-3 md:gap-3"
+                  >
+                    <span className="break-words text-sm font-medium">
+                      {referral.customerName && `${referral.customerName} · `}
+                      {formatarTelefone(referral.phone)}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {referral.quoteAt
+                        ? `Cotou em ${fmtDate(referral.quoteAt)}`
+                        : "Sem cotação localizada"}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {referral.purchaseAt
+                        ? `Comprou em ${fmtDate(referral.purchaseAt)}`
+                        : "Sem compra localizada"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form
+              className="flex flex-wrap items-end gap-2"
+              onSubmit={submitReferral}
+              noValidate
+            >
+              <div className="w-full max-w-56">
+                <label
+                  className="mb-1 block text-sm font-medium"
+                  htmlFor={phoneId}
+                >
+                  Telefone do indicado
+                </label>
+                <input
+                  id={phoneId}
+                  className={inputClass}
+                  type="tel"
+                  autoComplete="off"
+                  value={referralPhone}
+                  placeholder="DDD e número"
+                  required
+                  maxLength={32}
+                  aria-invalid={!!phoneError}
+                  aria-describedby={phoneError ? `${phoneId}-error` : undefined}
+                  onBlur={() => {
+                    if (referralPhone.trim()) validatePhone();
+                  }}
+                  onChange={event => {
+                    setReferralPhone(event.target.value);
+                    setPhoneError("");
+                  }}
+                />
+              </div>
+              <button
+                type="submit"
+                className={primaryActionClass}
+                disabled={record.isPending}
+              >
+                <UserRoundPlus className="size-4" aria-hidden="true" /> Salvar
+                indicação
+              </button>
+              {request.outcome === "pending" && (
+                <button
+                  type="button"
+                  className={actionClass}
+                  disabled={record.isPending}
+                  onClick={() => recordOutcome("none")}
+                >
+                  Não recebeu indicação
+                </button>
+              )}
+              {phoneError && (
+                <p
+                  id={`${phoneId}-error`}
+                  role="alert"
+                  className="basis-full text-sm text-destructive"
+                >
+                  {phoneError}
+                </p>
+              )}
+            </form>
+          </div>
+        </details>
+      )}
+      {record.isError && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {record.error.message}
+        </p>
+      )}
+      {refresh.isError && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {refresh.error.message}
+        </p>
+      )}
+    </li>
+  );
+}
+
+function CustomerList({
+  month,
+  title,
+  customers,
+}: {
+  month: string;
+  title: string;
+  customers: Customer[];
+}) {
+  const [limit, setLimit] = useState(pageSize);
+  const titleId = useId();
+  return (
+    <section
+      className="rounded-xl border bg-card text-card-foreground"
+      aria-labelledby={titleId}
+    >
+      <div className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5">
+        <h3 id={titleId} className="font-semibold">
+          {title}
+        </h3>
+        <span
+          className="rounded-full bg-muted px-2.5 py-1 text-sm tabular-nums"
+          aria-label={`${customers.length} clientes`}
+        >
+          {fmtNum(customers.length)}
+        </span>
+      </div>
+      {customers.length === 0 ? (
+        <p className="px-4 py-5 text-sm text-muted-foreground sm:px-5">
+          Nenhum cliente nesta lista com os filtros atuais.
+        </p>
+      ) : (
+        <ul className="divide-y">
+          {customers.slice(0, limit).map(customer => (
+            <CustomerRow key={customer.key} customer={customer} month={month} />
+          ))}
+        </ul>
+      )}
+      {limit < customers.length && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3 sm:px-5">
+          <span className="text-sm text-muted-foreground">
+            Mostrando {fmtNum(limit)} de {fmtNum(customers.length)}
+          </span>
+          <button
+            type="button"
+            className={actionClass}
+            onClick={() => setLimit(limit + pageSize)}
+          >
+            Mostrar mais clientes
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function normalizeSearch(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLocaleLowerCase("pt-BR")
+    .trim();
+}
+
+function matchesSearch(customer: Customer, search: string) {
+  if (!search) return true;
+  if (
+    [customer.company, customer.contactName].some(
+      value => value && normalizeSearch(value).includes(search)
+    )
+  ) {
+    return true;
+  }
+  const digits = search.replace(/\D/g, "");
+  if (!digits || !/^[+\d()\s.-]+$/.test(search)) return false;
+  const referralPhones =
+    customer.request?.referrals.map(item => item.phone) ?? [];
+  return [customer.phone, ...referralPhones].some(phone =>
+    phone?.replace(/\D/g, "").includes(digits)
+  );
+}
+
+export function CrmReferrals() {
+  const [month, setMonth] = useState(currentMonth);
+  const [search, setSearch] = useState("");
+  const searchQuery = normalizeSearch(useDeferredValue(search));
+  const query = trpc.crmReferrals.list.useQuery({ month }, { retry: false });
+  const data = query.data;
+  const customers = (data?.customers ?? []).filter(customer =>
+    matchesSearch(customer, searchQuery)
+  );
+  const metrics = [
+    {
+      label: "Pedidos de indicação",
+      value: data?.metrics.requests,
+      icon: MessageCircle,
+    },
+    {
+      label: "Indicações recebidas",
+      value: data?.metrics.referrals,
+      icon: UserRoundPlus,
+    },
+    {
+      label: "Indicados que cotaram",
+      value: data?.metrics.quoted,
+      icon: ClipboardList,
+    },
+    {
+      label: "Indicados que compraram",
+      value: data?.metrics.purchased,
+      icon: ShoppingBag,
+    },
+  ];
+
+  return (
+    <section className="space-y-4" aria-labelledby="crm-referrals-title">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h2 id="crm-referrals-title" className="text-xl font-semibold">
+            Indicações
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground" role="status">
+            {data?.lastSyncAt
+              ? `Última conferência de cotações e compras no MubiSys em ${fmtDateTime(data.lastSyncAt)}. O rastreio é feito a cada três dias.`
+              : "Cotações e compras dos indicados são conferidas no MubiSys a cada três dias."}
+          </p>
+        </div>
+        <label className="w-full text-sm font-medium sm:w-auto">
+          Mês da compra ou cotação
+          <input
+            type="month"
+            className={cn(inputClass, "mt-1 block")}
+            value={month}
+            min="2000-01"
+            max={currentMonth()}
+            onChange={event => {
+              const value = event.target.value;
+              if (
+                /^20\d{2}-(0[1-9]|1[0-2])$/.test(value) &&
+                value <= currentMonth()
+              )
+                setMonth(value);
+            }}
+          />
+        </label>
+      </div>
+      {data && (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {metrics.map(({ label, value, icon: Icon }) => (
+              <KpiCard
+                key={label}
+                label={label}
+                value={fmtNum(value)}
+                variant="border"
+                color="var(--primary)"
+                icon={<Icon className="size-5" aria-hidden="true" />}
+              />
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Os totais acompanham os pedidos da lista deste mês e incluem as
+            cotações e compras confirmadas depois da indicação.
+          </p>
+          <label className="block max-w-sm text-sm font-medium">
+            Buscar empresa, contato ou telefone
+            <input
+              className={cn(inputClass, "mt-1 block")}
+              type="search"
+              value={search}
+              onChange={event => setSearch(event.target.value)}
+            />
+          </label>
+          <CustomerList
+            key={`purchase:${month}:${searchQuery}`}
+            title="Compraram no mês"
+            month={month}
+            customers={customers.filter(
+              customer => customer.kind === "purchase"
+            )}
+          />
+          <CustomerList
+            key={`quote:${month}:${searchQuery}`}
+            title="Só cotaram no mês"
+            month={month}
+            customers={customers.filter(customer => customer.kind === "quote")}
+          />
+        </>
+      )}
+      {!data && query.isPending && (
+        <div role="status" className="space-y-4" aria-busy="true">
+          <span className="sr-only">Carregando indicações</span>
+          <div
+            className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+            aria-hidden="true"
+          >
+            {metrics.map(({ label }) => (
+              <div
+                key={label}
+                className="h-24 rounded-xl bg-muted motion-safe:animate-pulse"
+              />
+            ))}
+          </div>
+          <div
+            className="h-44 rounded-xl bg-muted motion-safe:animate-pulse"
+            aria-hidden="true"
+          />
+        </div>
+      )}
+      {query.isError && (
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border p-4">
+          <p className="text-sm text-destructive" role="alert">
+            {query.error.message}
+          </p>
+          <button
+            type="button"
+            className={actionClass}
+            disabled={query.isFetching}
+            onClick={() => void query.refetch()}
+          >
+            {query.isFetching ? "Carregando…" : "Tentar novamente"}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

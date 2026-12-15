@@ -91,7 +91,7 @@ const HISTORICO_OS_COLS = [
   'osNumero', 'tipoOs', 'empresa', 'trabalho', 'logistica', 'dataAprovacao', 'dataEntrega', 'dataFaturamento',
   'status', 'vendedor', 'valorTotal', 'descontos', 'valorOs', 'materiaPrima', 'custoFixo', 'maoDeObra',
   'tarifasFinanceiras', 'comissoesInternas', 'comissoesExternas', 'terceirizados', 'tributos', 'custosTotal',
-  'resultadoReais', 'resultadoPct', 'contribuicaoReais', 'contribuicaoPct', 'cidade', 'estado', 'telefone', 'mes', 'ano',
+  'resultadoReais', 'resultadoPct', 'contribuicaoReais', 'contribuicaoPct', 'cidade', 'estado', 'telefone', 'clienteId', 'mes', 'ano',
 ];
 
 export const HISTORICO_ORC_COLS = [
@@ -138,6 +138,7 @@ function osParaLinha(os: MubiSysOS, mes: number, ano: number): Record<string, un
     cidade,
     estado: estado ? String(estado).slice(0, 2) : null,
     telefone: telefone || null,
+    clienteId: Number.isInteger(os.cliente_id) && os.cliente_id > 0 ? os.cliente_id : null,
     mes,
     ano,
   };
@@ -169,8 +170,10 @@ export function orcParaLinha(orc: MubiSysOrcamento, mes: number, ano: number): R
 export async function upsertEmLotes(table: string, cols: string[], linhas: Record<string, unknown>[], conflictCol: string, batchSize = 150) {
   if (linhas.length === 0) return 0;
   const colList = cols.map(c => `"${c}"`).join(', ');
-  const preservarEndereco = table === 'historico_orcamentos' ? new Set(['cidade', 'estado']) : new Set<string>();
-  const updateSet = cols.filter(c => c !== conflictCol).map(c => preservarEndereco.has(c)
+  const preservarQuandoAusente = new Set(table === 'historico_orcamentos'
+    ? ['cidade', 'estado', 'clienteId']
+    : ['clienteId']);
+  const updateSet = cols.filter(c => c !== conflictCol).map(c => preservarQuandoAusente.has(c)
     ? `"${c}" = COALESCE(EXCLUDED."${c}", "${table}"."${c}")`
     : `"${c}" = EXCLUDED."${c}"`).join(', ');
 

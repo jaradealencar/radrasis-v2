@@ -11,6 +11,7 @@
  */
 import { count, isNotNull, min, sql } from "drizzle-orm";
 import { getDb } from "../db/db";
+import { safeErrorType } from "../db/db-connection";
 import { mubisysClientesCache } from "../../drizzle/schema";
 import { listarClientesPagina } from "../integrations/mubisys-client";
 import { normalizarTelefone } from "../../shared/campanhas-whatsapp";
@@ -25,20 +26,35 @@ export const CACHE_CLIENTES_VALIDADE_HORAS = 24;
 /** Melhor número de WhatsApp do cadastro: celular de contato ativo, depois os telefones do cliente e, por último,
  * qualquer contato. Só vale número que `normalizarTelefone` aceita; devolve já normalizado (ou null). */
 export function escolherTelefoneCliente(cliente: any): string | null {
-  const contatos: any[] = Array.isArray(cliente?.contatos) ? cliente.contatos : [];
-  const ativo = (c: any) => String(c?.status ?? "").toLowerCase() !== "inativo";
+  return selectReferralContact(cliente ?? {}).phone;
+}
+
+/** Mantém o nome associado ao número selecionado para o cadastro. */
+export function selectReferralContact(client: Record<string, unknown>) {
+  const contacts: Record<string, unknown>[] = Array.isArray(client.contatos)
+    ? client.contatos.filter(contact => contact && typeof contact === "object")
+    : [];
+  const isActive = (contact: Record<string, unknown>) => String(contact.status ?? "").trim().toLowerCase() !== "inativo";
+  const active = contacts.filter(isActive);
+  const inactive = contacts.filter(contact => !isActive(contact));
+  const nameOf = (contact: Record<string, unknown>) => {
+    for (const name of [contact.nome_contato, contact.nome]) {
+      if (typeof name === "string" && name.trim()) return name.trim().slice(0, 256);
+    }
+    return null;
+  };
   const candidatos = [
-    ...contatos.filter(ativo).map(c => c?.celular),
-    cliente?.telefone_pri,
-    cliente?.telefone_sec,
-    ...contatos.filter(ativo).map(c => c?.telefone),
-    ...contatos.filter(c => !ativo(c)).map(c => c?.celular),
+    ...active.map(contact => ({ phone: contact.celular, name: nameOf(contact) })),
+    { phone: client.telefone_pri, name: null },
+    { phone: client.telefone_sec, name: null },
+    ...active.map(contact => ({ phone: contact.telefone, name: nameOf(contact) })),
+    ...inactive.map(contact => ({ phone: contact.celular, name: nameOf(contact) })),
   ];
-  for (const bruto of candidatos) {
-    const n = normalizarTelefone(bruto);
-    if (n) return n;
+  for (const candidate of candidatos) {
+    const phone = normalizarTelefone(candidate.phone);
+    if (phone) return { phone, name: candidate.name };
   }
-  return null;
+  return { phone: null, name: active.map(nameOf).find(Boolean) ?? null };
 }
 
 export interface LoteClientes {
@@ -47,7 +63,11 @@ export interface LoteClientes {
   proximaPagina: number | null; clientes: number; comTelefone: number;
 }
 
-export async function sincronizarClientesLote(paginaInicial = 1, maxPaginas = MAX_PAGINAS_POR_LOTE): Promise<LoteClientes> {
+export async function sincronizarClientesLote(
+  paginaInicial = 1,
+  maxPaginas = MAX_PAGINAS_POR_LOTE,
+  onPage?: (response: Awaited<ReturnType<typeof listarClientesPagina>>) => void,
+): Promise<LoteClientes> {
   if (!Number.isInteger(paginaInicial) || paginaInicial < 1) throw new Error("A página inicial deve ser um inteiro positivo.");
   const db = await getDb();
   if (!db) throw new Error("Banco de dados indisponível para sincronizar clientes.");
@@ -59,25 +79,32 @@ export async function sincronizarClientesLote(paginaInicial = 1, maxPaginas = MA
     try {
       resposta = await listarClientesPagina(pagina);
     } catch (erro) {
-      const detalhe = erro instanceof Error ? erro.message : String(erro);
-      console.error(`[CLIENTES-MUBISYS] página ${pagina}:`, erro);
-      throw new Error(`Falha ao ler a página ${pagina} do cadastro de clientes do MubiSys: ${detalhe}`);
+      console.error(`[CLIENTES-MUBISYS] página ${pagina}:`, safeErrorType(erro));
+      throw new Error(`Falha ao ler a página ${pagina} do cadastro de clientes do MubiSys.`);
     }
+    onPage?.(resposta);
     ultimaPagina = resposta.pagination?.last_page ?? pagina;
     const linhas = resposta.data
       .filter(c => Number.isInteger(c?.id) && c.id > 0)
-      .map(c => ({
-        id: c.id as number,
-        nomeFantasia: c.nome_fantasia ? String(c.nome_fantasia).slice(0, 256) : null,
-        razaoSocial: c.razao_social ? String(c.razao_social).slice(0, 256) : null,
-        telefone: escolherTelefoneCliente(c),
-      }));
+      .map(c => {
+        const contact = selectReferralContact(c);
+        return {
+          id: c.id as number,
+          nomeFantasia: c.nome_fantasia ? String(c.nome_fantasia).slice(0, 256) : null,
+          razaoSocial: c.razao_social ? String(c.razao_social).slice(0, 256) : null,
+          telefone: contact.phone,
+          referralContactName: contact.name,
+          referralContactPhone: contact.phone,
+        };
+      });
     if (linhas.length > 0) {
       await db.insert(mubisysClientesCache).values(linhas).onConflictDoUpdate({
         target: mubisysClientesCache.id,
         set: {
           nomeFantasia: sql`excluded.nome_fantasia`, razaoSocial: sql`excluded.razao_social`,
           telefone: sql`excluded.telefone`, atualizadoEm: sql`now()`,
+          referralContactName: sql`excluded.referral_contact_name`,
+          referralContactPhone: sql`excluded.referral_contact_phone`,
         },
       });
     }

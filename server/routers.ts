@@ -27,6 +27,7 @@ import { insightsComerciaisRouter } from "./routers/insightsComerciais";
 import { analiseGeograficaRouter } from "./routers/analiseGeografica";
 import { metricasRouter } from "./routers/metricas";
 import { crmRouter } from "./routers/crm";
+import { crmReferralsRouter } from "./routers/crmReferrals";
 import { leadsCnpjRouter } from "./routers/leadsCnpj";
 import { perfilClientesCnpjRouter } from "./routers/perfilClientesCnpj";
 import { planosAcaoComercialRouter } from "./routers/planosAcaoComercial";
@@ -1792,6 +1793,7 @@ O POP deve:
   analiseGeografica: analiseGeograficaRouter,
   metricas: metricasRouter,
   crm: crmRouter,
+  crmReferrals: crmReferralsRouter,
   leadsCnpj: leadsCnpjRouter,
   perfilClientesCnpj: perfilClientesCnpjRouter,
   planosAcaoComercial: planosAcaoComercialRouter,

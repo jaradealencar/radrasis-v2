@@ -293,6 +293,7 @@ usuário à meta, exclusão de vendedor da meta.
 - **Pipeline de propostas** (`crm_propostas`, `getPropostas`) com
   marcar **ganha** / **perdida** e desfazer contato.
 - **Registro de contato** por proposta (`crm_contatos`, `registrarContato`).
+- **Indicações** — lista de clientes por mês em duas filas, quem comprou e quem só cotou. O operador pode abrir o WhatsApp, atualizar o cadastro no MubiSys e registrar o pedido e o retorno, com um telefone por indicado. O painel acompanha solicitações, indicados recebidos, indicados que cotaram e indicados que compraram, pelo mês da carteira de origem. A conferência automática no MubiSys ocorre a cada 72 horas com indicações pendentes.
 - **Scripts de abordagem** (`crm_scripts`) — CRUD, reordenação, contador de
   cópias e popover por faixa (`ScriptsFaixaPopover.tsx`).
 - **Faixas e etiquetas** (`crm_faixa_etiquetas`) configuráveis.

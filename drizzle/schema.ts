@@ -2306,6 +2306,7 @@ export const historicoOs = pgTable("historico_os", {
   // Fornecedores (server/routers/guiaFornecedores.ts). Populado por scheduled-sync-historico.ts
   // dali pra frente; OS mais antigas ficam NULL até o backfill (server/scripts/backfill-telefone-historico.ts).
   telefone: varchar("telefone", { length: 32 }),
+  clienteId: integer("clienteId"),
   mes: integer("mes").notNull(),
   ano: integer("ano").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -2353,6 +2354,8 @@ export const mubisysClientesCache = pgTable("mubisys_clientes_cache", {
   nomeFantasia: varchar("nome_fantasia", { length: 256 }),
   razaoSocial: varchar("razao_social", { length: 256 }),
   telefone: varchar("telefone", { length: 32 }),
+  referralContactName: varchar("referral_contact_name", { length: 256 }),
+  referralContactPhone: varchar("referral_contact_phone", { length: 32 }),
   atualizadoEm: timestamp("atualizado_em").defaultNow().notNull(),
 });
 export type MubisysClienteCache = typeof mubisysClientesCache.$inferSelect;
@@ -2361,6 +2364,47 @@ export type HistoricoOrcamento = typeof historicoOrcamentos.$inferSelect;
 export type InsertHistoricoOrcamento = typeof historicoOrcamentos.$inferInsert;
 
 // ─── CRM Comercial ────────────────────────────────────────────────────────────
+
+export const crmReferralRequests = pgTable("crm_referral_requests", {
+  id: serial("id").primaryKey(),
+  month: varchar("month", { length: 7 }).notNull(),
+  customerKey: text("customer_key").notNull(),
+  company: varchar("company", { length: 256 }).notNull(),
+  contactName: varchar("contact_name", { length: 256 }),
+  phone: varchar("phone", { length: 32 }),
+  kind: varchar("kind", { length: 8 }).$type<"purchase" | "quote">().notNull(),
+  eventDate: date("event_date").notNull(),
+  mubiCustomerId: integer("mubi_customer_id"),
+  requestedBy: text("requested_by").references(() => user.id, { onDelete: "set null" }),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).defaultNow().notNull(),
+  outcome: varchar("outcome", { length: 8 }).$type<"pending" | "none" | "received">().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, t => ({
+  monthCustomer: uniqueIndex("crm_referral_requests_month_customer_idx").on(t.month, t.customerKey),
+  kindCheck: check("crm_referral_request_kind_check", sql`${t.kind} in ('purchase', 'quote')`),
+  outcomeCheck: check("crm_referral_request_outcome_check", sql`${t.outcome} in ('pending', 'none', 'received')`),
+}));
+
+export const crmReferrals = pgTable("crm_referrals", {
+  id: serial("id").primaryKey(),
+  requestId: integer("request_id").notNull().references(() => crmReferralRequests.id),
+  phone: varchar("phone", { length: 13 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  mubiCustomerId: integer("mubi_customer_id"),
+  customerName: varchar("customer_name", { length: 256 }),
+  quoteAt: timestamp("quote_at", { withTimezone: true }),
+  purchaseAt: timestamp("purchase_at", { withTimezone: true }),
+}, t => ({
+  requestIdx: index("crm_referrals_request_idx").on(t.requestId),
+  phoneIdx: uniqueIndex("crm_referrals_phone_idx").on(t.phone),
+  customerIdx: uniqueIndex("crm_referrals_mubi_customer_idx").on(t.mubiCustomerId),
+  phoneCheck: check("crm_referrals_phone_check", sql`${t.phone} ~ '^55[0-9]{10,11}$'`),
+}));
+
+export const crmReferralSync = pgTable("crm_referral_sync", {
+  id: integer("id").primaryKey(),
+  lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
+});
 
 export const crmMetas = pgTable("crm_metas", {
   id: serial("id").primaryKey(),
