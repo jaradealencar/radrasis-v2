@@ -34,6 +34,25 @@ const inputClass =
   "min-h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
 const pageSize = 20;
 
+const referralScripts = [
+  {
+    title: "Cenário 1 — Quem já é cliente",
+    paragraphs: [
+      "Fala [Nome], aqui é o Daniel da Letreiros Express. Primeiro, obrigado pela parceria que a gente vem construindo aqui.",
+      "Tô selecionando alguns contatos de confiança para atender com o mesmo padrão de qualidade que a gente entrega pra vocês.",
+      "Se vier alguém na sua cabeça agora que esteja precisando de letreiro ou comunicação visual bem feita, quem você me apresentaria?",
+    ],
+  },
+  {
+    title: "Cenário 2 — Quem só cotou",
+    paragraphs: [
+      "Oi [Nome], aqui é o Daniel da Letreiros Express. Vi que você cotou com a gente recentemente — mesmo sem termos fechado naquele momento, agradeço o espaço e o papo.",
+      "Tô montando uma lista de contatos que estejam montando espaço, reformando ou precisando de letreiro.",
+      "Lembra de alguém que esteja nessa fase agora e que valesse eu trocar uma ideia?",
+    ],
+  },
+];
+
 function currentMonth() {
   const now = new Date();
   return competenciaIso(now.getFullYear(), now.getMonth() + 1);
@@ -449,6 +468,24 @@ export function CrmReferrals() {
           />
         </label>
       </div>
+      <section className="space-y-3" aria-labelledby="crm-referral-scripts-title">
+        <h3 id="crm-referral-scripts-title" className="font-semibold">
+          Roteiros para pedir indicação
+        </h3>
+        <div className="grid gap-3 lg:grid-cols-2">
+          {referralScripts.map(({ title, paragraphs }) => (
+            <article
+              key={title}
+              className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground sm:p-5"
+            >
+              <h4 className="font-semibold">{title}</h4>
+              <div className="max-w-prose space-y-2 text-sm leading-relaxed">
+                {paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
       {data && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
