@@ -1,4 +1,10 @@
-import { useDeferredValue, useId, useState, type FormEvent } from "react";
+import {
+  useDeferredValue,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import {
   Check,
   ChevronDown,
@@ -21,6 +27,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { linkWhatsAppComTexto } from "@/lib/faixasCrm";
@@ -39,6 +52,11 @@ type Customer = RouterOutputs["crmReferrals"]["list"]["customers"][number];
 type Outcome = NonNullable<Customer["request"]>["outcome"];
 type ReferralScript =
   RouterOutputs["crmReferrals"]["listScripts"]["scripts"][number];
+type OpenWhatsApp = (
+  phone: string,
+  contactName: Customer["contactName"],
+  sender: string
+) => void;
 
 const actionClass =
   "inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:cursor-not-allowed";
@@ -49,6 +67,24 @@ const primaryActionClass = cn(
 const inputClass =
   "min-h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
 const pageSize = 20;
+
+const whatsappSenders = [
+  { name: "Júlia", article: "a" },
+  { name: "Álvaro", article: "o" },
+];
+
+const whatsappOpeners = [
+  "Gravei um áudio rápido e direto. Queria conversar com você sobre um assunto importante.",
+  "Tenho um assunto pra conversar com você e expliquei tudo num áudio curtinho.",
+  "Queria te falar de um assunto rapidinho. Gravei um áudio pra explicar melhor.",
+  "Separei um minutinho pra gravar um áudio sobre um assunto que queria te contar.",
+  "Posso te mandar um áudio curto? Queria conversar com você sobre um assunto importante.",
+  "Queria compartilhar uma ideia com você. Contei um pouco mais num áudio rápido.",
+  "Gravei um áudio pra te explicar o motivo do meu contato. É bem rapidinho.",
+  "Queria trocar uma ideia com você e deixei o contexto num áudio curto.",
+  "Queria te fazer um pedido rápido e gravei um áudio pra explicar do que se trata.",
+  "Tem um assunto que eu queria tratar com você. Expliquei o motivo num áudio curtinho.",
+];
 
 function currentMonth() {
   const now = new Date();
@@ -74,12 +110,22 @@ function customerStatus(request: Customer["request"]) {
 function CustomerRow({
   customer,
   month,
+  openWhatsApp,
 }: {
   customer: Customer;
   month: string;
+  openWhatsApp: OpenWhatsApp;
 }) {
-  const { key, company, contactName, lastSeller, phone, kind, eventDate, request } =
-    customer;
+  const {
+    key,
+    company,
+    contactName,
+    lastSeller,
+    phone,
+    kind,
+    eventDate,
+    request,
+  } = customer;
   const utils = trpc.useUtils();
   const [referralPhone, setReferralPhone] = useState("");
   const [phoneError, setPhoneError] = useState("");
@@ -106,14 +152,6 @@ function CustomerRow({
   });
 
   const customerPhone = normalizarTelefone(phone);
-  const name = primeiroNome(contactName);
-  const greeting = name ? `Oi ${name}` : "Oi";
-  const whatsAppUrl = customerPhone
-    ? linkWhatsAppComTexto(
-        `https://wa.me/${customerPhone}`,
-        `${greeting}, gravei um áudio rápido e direto sobre um assunto importante com você.`
-      )
-    : null;
 
   function recordOutcome(outcome: Outcome, number?: string) {
     setPhoneError("");
@@ -163,16 +201,33 @@ function CustomerRow({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {whatsAppUrl && (
-            <a
-              className={actionClass}
-              href={whatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`Abrir WhatsApp de ${company} em nova aba`}
-            >
-              <MessageCircle className="size-4" aria-hidden="true" /> WhatsApp
-            </a>
+          {customerPhone && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={actionClass}
+                aria-label={`WhatsApp de ${company}`}
+              >
+                <MessageCircle className="size-4" aria-hidden="true" /> WhatsApp
+                <ChevronDown className="size-4" aria-hidden="true" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                <DropdownMenuLabel>Apresentar-se como</DropdownMenuLabel>
+                {whatsappSenders.map(({ name, article }) => (
+                  <DropdownMenuItem
+                    key={name}
+                    onSelect={() =>
+                      openWhatsApp(
+                        customerPhone,
+                        contactName,
+                        `${article} ${name}`
+                      )
+                    }
+                  >
+                    {name}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
           <button
             type="button"
@@ -326,10 +381,12 @@ function CustomerList({
   month,
   title,
   customers,
+  openWhatsApp,
 }: {
   month: string;
   title: string;
   customers: Customer[];
+  openWhatsApp: OpenWhatsApp;
 }) {
   const [limit, setLimit] = useState(pageSize);
   const titleId = useId();
@@ -356,7 +413,12 @@ function CustomerList({
       ) : (
         <ul className="divide-y">
           {customers.slice(0, limit).map(customer => (
-            <CustomerRow key={customer.key} customer={customer} month={month} />
+            <CustomerRow
+              key={customer.key}
+              customer={customer}
+              month={month}
+              openWhatsApp={openWhatsApp}
+            />
           ))}
         </ul>
       )}
@@ -571,6 +633,7 @@ function ReferralScripts() {
 export function CrmReferrals() {
   const [month, setMonth] = useState(currentMonth);
   const [search, setSearch] = useState("");
+  const previousOpener = useRef("");
   const searchQuery = normalizeSearch(useDeferredValue(search));
   const query = trpc.crmReferrals.list.useQuery({ month }, { retry: false });
   const data = query.data;
@@ -599,6 +662,22 @@ export function CrmReferrals() {
       icon: ShoppingBag,
     },
   ];
+
+  const openWhatsApp: OpenWhatsApp = (phone, contactName, sender) => {
+    const name = primeiroNome(contactName);
+    const greeting = name ? `Oi, ${name}! Aqui` : "Oi, aqui";
+    const openers = whatsappOpeners.filter(
+      opener => opener !== previousOpener.current
+    );
+    const opener = openers[Math.floor(Math.random() * openers.length)];
+    previousOpener.current = opener;
+    const text = `${greeting} é ${sender} da Letreiros Express. ${opener}`;
+    window.open(
+      linkWhatsAppComTexto(`https://wa.me/${phone}`, text),
+      "_blank",
+      "noopener,noreferrer"
+    );
+  };
 
   return (
     <section className="space-y-4" aria-labelledby="crm-referrals-title">
@@ -664,6 +743,7 @@ export function CrmReferrals() {
             key={`purchase:${month}:${searchQuery}`}
             title="Compraram no mês"
             month={month}
+            openWhatsApp={openWhatsApp}
             customers={customers.filter(
               customer => customer.kind === "purchase"
             )}
@@ -672,6 +752,7 @@ export function CrmReferrals() {
             key={`quote:${month}:${searchQuery}`}
             title="Só cotaram no mês"
             month={month}
+            openWhatsApp={openWhatsApp}
             customers={customers.filter(customer => customer.kind === "quote")}
           />
         </>
