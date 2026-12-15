@@ -56,6 +56,26 @@ export const CACHE_KEY_ABERTOS_PADRAO = "crm_abertos_15d";
 export const JANELA_FECHADOS_DIAS = 45;
 export const CACHE_KEY_FECHADOS = "crm_fechados_45d";
 
+// Serializa atualizações da janela aberta no processo único do Coolify. O
+// agendador interno, QStash e o botão administrativo podem coincidir; o
+// MubiSys degrada quando recebe consultas simultâneas e as mesclagens do cache
+// precisam ler a gravação anterior já concluída.
+let filaAtualizacaoAbertos: Promise<void> = Promise.resolve();
+
+async function comAtualizacaoAbertosSerializada<T>(operacao: () => Promise<T>): Promise<T> {
+  const anterior = filaAtualizacaoAbertos;
+  let liberar!: () => void;
+  filaAtualizacaoAbertos = new Promise<void>((resolve) => {
+    liberar = resolve;
+  });
+  await anterior;
+  try {
+    return await operacao();
+  } finally {
+    liberar();
+  }
+}
+
 const CRM_SYNC_STATUS_SUFFIX = "_sync_status";
 const CRM_SYNC_STATUS_MAX_AGE_MS = 5 * 60 * 60 * 1000;
 
@@ -231,14 +251,16 @@ const fmtDate = (d: Date) => {
  * pelo fallback de cache-miss em crm.ts quanto pelo job agendado.
  */
 export async function refreshCrmAbertosCache(cacheKey: string, janelaDias: number): Promise<any[]> {
-  const now = new Date();
-  const diAberto = fmtDate(new Date(now.getTime() - janelaDias * 24 * 60 * 60 * 1000));
-  const dfAberto = fmtDate(now);
-  const { itens } = await listarOrcamentosMubiSys({
-    status: "ABERTO", datainicial: diAberto, datafinal: dfAberto, perPage: 50,
+  return comAtualizacaoAbertosSerializada(async () => {
+    const now = new Date();
+    const diAberto = fmtDate(new Date(now.getTime() - janelaDias * 24 * 60 * 60 * 1000));
+    const dfAberto = fmtDate(now);
+    const { itens } = await listarOrcamentosMubiSys({
+      status: "ABERTO", datainicial: diAberto, datafinal: dfAberto, perPage: 50,
+    });
+    await setCrmAbertosCache(cacheKey, itens);
+    return itens;
   });
-  await setCrmAbertosCache(cacheKey, itens);
-  return itens;
 }
 
 // ─── Atualização por fatias ───────────────────────────────────────────────────
@@ -311,19 +333,21 @@ export function mesclarFatia<T extends { data_cadastro?: string | null }>(
 export async function refreshCrmAbertosFatia(
   cacheKey: string, janelaDias: number, fatia: number,
 ): Promise<{ di: string; df: string; naFatia: number; totalEmCache: number }> {
-  const { di, df } = intervaloDaFatia(janelaDias, fatia);
-  const { itens, completo } = await listarOrcamentosMubiSys({
-    status: "ABERTO", datainicial: di, datafinal: df, perPage: 50,
+  return comAtualizacaoAbertosSerializada(async () => {
+    const { di, df } = intervaloDaFatia(janelaDias, fatia);
+    const { itens, completo } = await listarOrcamentosMubiSys({
+      status: "ABERTO", datainicial: di, datafinal: df, perPage: 50,
+    });
+    if (!completo) throw new Error(`Fatia ${fatia} (${di} a ${df}) veio incompleta do MubiSys — cache mantido`);
+    // Lê o cache só depois da busca e dentro da fila para não perder a gravação
+    // concluída por outro gatilho enquanto a consulta ao MubiSys estava ativa.
+    const existente = await getCrmAbertosCache(cacheKey);
+    const inicioJanela = intervaloDaFatia(janelaDias, numFatias(janelaDias) - 1).di;
+    const mesclado = mesclarFatia(existente?.itens ?? [], itens, di, df, inicioJanela);
+    await setCrmAbertosCache(cacheKey, mesclado);
+    await gravarStatusFatias(cacheKey, diasEntre(di, df));
+    return { di, df, naFatia: itens.length, totalEmCache: mesclado.length };
   });
-  if (!completo) throw new Error(`Fatia ${fatia} (${di} a ${df}) veio incompleta do MubiSys — cache mantido`);
-  // Lê o cache só depois da busca (que é a parte lenta) para encolher a janela de corrida
-  // com outra execução do job.
-  const existente = await getCrmAbertosCache(cacheKey);
-  const inicioJanela = intervaloDaFatia(janelaDias, numFatias(janelaDias) - 1).di;
-  const mesclado = mesclarFatia(existente?.itens ?? [], itens, di, df, inicioJanela);
-  await setCrmAbertosCache(cacheKey, mesclado);
-  await gravarStatusFatias(cacheKey, diasEntre(di, df));
-  return { di, df, naFatia: itens.length, totalEmCache: mesclado.length };
 }
 
 /**
