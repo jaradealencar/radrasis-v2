@@ -108,10 +108,7 @@ import { enviarArquivo } from "@/lib/upload";
 import RichTextEditor from "../../components/RichTextEditor";
 import type { ConfigItem, MarginRow, ContentJson } from "@shared/price-table";
 import { formatarValorParaColar } from "@shared/price-table-clipboard";
-import {
-  ajustarTabelaDePintura,
-  margemEquivalenteParaReducaoDePreco,
-} from "@shared/price-table-pintura";
+import { ajustarTabelaDePintura } from "@shared/price-table-pintura";
 import { PriceTableHistoryDashboard } from "@/components/PriceTableHistoryDashboard";
 import PriceRevenueDashboard from "@/components/PriceRevenueDashboard";
 import { PriceAdjustmentCalculator } from "@/components/PriceAdjustmentCalculator";
@@ -164,18 +161,6 @@ function adicionalPinturaDaSecao(sectionTitle: string) {
 
 function rotuloMaterialPintura(material: MaterialPintura): string {
   return material === "pvc" ? "PVC" : "Galvanizado";
-}
-
-function linhasMargemFrontlight(rows: MarginRow[]): MarginRow[] {
-  return rows.map(row => ({
-    ...row,
-    values: row.values.map(value =>
-      margemEquivalenteParaReducaoDePreco(
-        value,
-        DESCONTO_PRECO_PINTURA_FRONTLIGHT_PCT
-      )
-    ),
-  }));
 }
 
 function adicionarQuinzePontosPercentuaisDesdeFaixa2(contentJson: string): string {
@@ -1280,33 +1265,35 @@ function IndicacoesVisuaisPintura({
   material: MaterialPintura;
   adicional: (typeof ADICIONAIS_PINTURA_POR_MATERIAL)[MaterialPintura];
 }) {
+  const temFrontlight = material === "galvanizado";
   const corObjeto = material === "galvanizado" ? "#0284c7" : "#db2777";
   const tomObjeto = material === "galvanizado" ? "bg-sky-50" : "bg-pink-50";
   const nomeMaterial = rotuloMaterialPintura(material);
 
   return (
     <section className="space-y-2" aria-label="Regras visuais de pintura">
-      <h3 className="text-sm font-semibold text-slate-800">Regras de pintura por tamanho</h3>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 bg-white p-3">
-          <div className="flex shrink-0 flex-col items-center">
-            <DesenhoMedidaPintura tipo="frontlight" cor="#334155" />
-            <span className="-mt-1 text-xs font-semibold tabular-nums text-slate-700">
-              {TAMANHO_MINIMO_PINTURA_FRONTLIGHT_CM} cm
-            </span>
+      <div className={`grid gap-2 ${temFrontlight ? "sm:grid-cols-2" : "grid-cols-1"}`}>
+        {temFrontlight && (
+          <div className="flex min-w-0 items-center gap-3 rounded-lg border border-sky-200 bg-sky-50 p-3">
+            <div className="flex shrink-0 flex-col items-center">
+              <DesenhoMedidaPintura tipo="frontlight" cor="#334155" />
+              <span className="-mt-1 text-xs font-semibold tabular-nums text-slate-700">
+                {TAMANHO_MINIMO_PINTURA_FRONTLIGHT_CM} cm
+              </span>
+            </div>
+            <div className="min-w-0 space-y-1">
+              <Badge variant="outline" className="border-sky-300 bg-white text-sky-800">
+                Frontlight galvanizado
+              </Badge>
+              <p className="text-sm font-semibold text-slate-800">
+                Acima de {TAMANHO_MINIMO_PINTURA_FRONTLIGHT_CM} cm
+              </p>
+              <p className="text-xs leading-relaxed text-slate-600">
+                Aplicar manualmente {DESCONTO_PRECO_PINTURA_FRONTLIGHT_PCT}% de desconto no valor da pintura.
+              </p>
+            </div>
           </div>
-          <div className="min-w-0 space-y-1">
-            <Badge variant="outline" className="border-slate-300 text-slate-700">
-              Frontlight
-            </Badge>
-            <p className="text-sm font-semibold text-slate-800">
-              Maior que {TAMANHO_MINIMO_PINTURA_FRONTLIGHT_CM} cm
-            </p>
-            <p className="text-xs leading-relaxed text-slate-600">
-              {DESCONTO_PRECO_PINTURA_FRONTLIGHT_PCT}% de desconto no valor da pintura.
-            </p>
-          </div>
-        </div>
+        )}
 
         <div className="flex min-w-0 items-center gap-3 rounded-lg border border-slate-200 bg-white p-3">
           <div className={`flex shrink-0 flex-col items-center rounded-md ${tomObjeto} px-1`}>
@@ -1328,7 +1315,7 @@ function IndicacoesVisuaisPintura({
               Menor que {adicional.limiteCm} cm
             </p>
             <p className="text-xs leading-relaxed text-slate-600">
-              Cobrar adicional por objeto no MubiSys:
+              Aplicar adicional de pintura por objeto:
             </p>
             <p className="break-words text-xs font-semibold leading-relaxed text-slate-800">
               {adicional.nomeProduto}
@@ -1336,6 +1323,9 @@ function IndicacoesVisuaisPintura({
           </div>
         </div>
       </div>
+      {material === "pvc" && (
+        <p className="text-xs text-slate-500">Frontlight não disponível para pintura PVC.</p>
+      )}
     </section>
   );
 }
@@ -1363,29 +1353,6 @@ function SectionContent({
             />
           )}
           <MarginTable columns={data.columns ?? []} rows={data.rows ?? []} />
-          {materialPintura && adicionalPintura && (
-            <div className="space-y-2 border-t border-slate-200 pt-4">
-              <h3 className="text-sm font-semibold text-slate-800">
-                Frontlight — pintura {rotuloMaterialPintura(materialPintura)}
-                para peças maiores que {TAMANHO_MINIMO_PINTURA_FRONTLIGHT_CM} cm
-                ({DESCONTO_PRECO_PINTURA_FRONTLIGHT_PCT}% menor no preço)
-              </h3>
-              <p className="text-xs text-slate-600">
-                Margens equivalentes para chegar a um preço de pintura{" "}
-                {DESCONTO_PRECO_PINTURA_FRONTLIGHT_PCT}% menor que o padrão. Em
-                vermelho, a redução deixa a margem abaixo de zero; revise custo e
-                preço antes de cotar. Para letras menores que{" "}
-                {adicionalPintura.limiteCm} cm, cobrar também o adicional MubiSys:{" "}
-                <strong>{adicionalPintura.nomeProduto}</strong>.
-              </p>
-              <MarginTable
-                columns={data.columns ?? []}
-                rows={linhasMargemFrontlight(data.rows ?? [])}
-                showIds={false}
-                alertNegativeMargins
-              />
-            </div>
-          )}
         </div>
       );
     }
@@ -2509,7 +2476,13 @@ function gerarPdfTabela(
       html += `<div class="section-block"><div class="section-title">${lbl.base}${badgeHtml}</div>`;
       const adicionalPintura = adicionalPinturaDaSecao(sec.sectionTitle);
       if (adicionalPintura) {
-        html += `<div class="note-box"><span class="note-icon">⚠️</span><span><strong>Atenção:</strong> letras menores que ${adicionalPintura.limiteCm} cm têm acréscimo no valor. Cobrar no MubiSys o produto: <strong>${escapeHtml(adicionalPintura.nomeProduto)}</strong>.</span></div>`;
+        html += `<div class="note-box"><span class="note-icon">⚠️</span><span><strong>Atenção:</strong> aplicar adicional de pintura por objeto em letras menores que ${adicionalPintura.limiteCm} cm. Item MubiSys: <strong>${escapeHtml(adicionalPintura.nomeProduto)}</strong>.</span></div>`;
+      }
+      const materialAvisoPintura = materialSecaoPintura(sec.sectionTitle);
+      if (materialAvisoPintura === "galvanizado") {
+        html += `<div class="note-box"><span class="note-icon">ℹ️</span><span><strong>Frontlight galvanizado:</strong> para letras maiores que ${TAMANHO_MINIMO_PINTURA_FRONTLIGHT_CM} cm, o vendedor aplica manualmente ${DESCONTO_PRECO_PINTURA_FRONTLIGHT_PCT}% de desconto no valor da pintura.</span></div>`;
+      } else if (materialAvisoPintura === "pvc") {
+        html += `<div class="note-box"><span class="note-icon">ℹ️</span><span>Frontlight não disponível para pintura PVC.</span></div>`;
       }
       try {
         const c = JSON.parse(sec.contentJson) as ContentJson;
@@ -2536,39 +2509,6 @@ function gerarPdfTabela(
             html += `</tr>`;
           });
           html += `</tbody></table>`;
-          const materialPintura = materialSecaoPintura(sec.sectionTitle);
-          if (materialPintura && adicionalPintura) {
-            const rowsFrontlight = linhasMargemFrontlight(c.rows ?? []);
-            html += `<div class="section-title" style="margin-top:8px">Frontlight — pintura ${rotuloMaterialPintura(materialPintura)} para peças maiores que ${TAMANHO_MINIMO_PINTURA_FRONTLIGHT_CM} cm (${DESCONTO_PRECO_PINTURA_FRONTLIGHT_PCT}% menor no preço)</div>`;
-            html += `<div class="note-box"><span class="note-icon">⚠️</span><span>Margens equivalentes para chegar a um preço de pintura ${DESCONTO_PRECO_PINTURA_FRONTLIGHT_PCT}% menor que o padrão. Valores em vermelho indicam margem abaixo de zero; revisar custo e preço antes de cotar. Para letras menores que ${adicionalPintura.limiteCm} cm, cobrar também o adicional MubiSys: <strong>${escapeHtml(adicionalPintura.nomeProduto)}</strong>.</span></div>`;
-            html += `<table><thead><tr style="background:${color}">`;
-            if (hasMultiRows) {
-              html += `<th style="text-align:left">${escapeHtml((c.columns ?? [])[0] ?? "")}</th>`;
-            }
-            (hasMultiRows
-              ? (c.columns ?? []).slice(1)
-              : (c.columns ?? [])
-            ).forEach(col => {
-              html += `<th>${renderCabecalhoMargemHtml(col)}</th>`;
-            });
-            html += `</tr></thead><tbody>`;
-            rowsFrontlight.forEach((row, ri) => {
-              const rowBg = ri % 2 === 0 ? "" : ' style="background:#f8fafc"';
-              html += `<tr${rowBg}>`;
-              if (hasMultiRows) {
-                html += `<td style="text-align:left;font-weight:600;color:#1e3a5f">${escapeHtml(row.label)}</td>`;
-              }
-              row.values.forEach(value => {
-                const match = value.trim().match(/^(-?\d+(?:[.,]\d+)?)\s*%$/);
-                const negativeStyle = match && Number(match[1].replace(",", ".")) < 0
-                  ? "color:#b91c1c"
-                  : "";
-                html += `<td><span class="val" style="${negativeStyle}">${escapeHtml(value)}</span></td>`;
-              });
-              html += `</tr>`;
-            });
-            html += `</tbody></table>`;
-          }
         } else if (c.type === "config") {
           html += `<div class="config-grid">`;
           ((c.items as ConfigItem[]) ?? []).forEach(item => {
