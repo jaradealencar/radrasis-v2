@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, count, eq, inArray, max, sql } from "drizzle-orm";
 import { z } from "zod";
 import { crmReferralRequests, crmReferrals, crmReferralSync, crmScripts } from "../../drizzle/schema";
 import { REFERRAL_SCRIPT_MAX_LENGTH, referralScriptDefaults } from "../../shared/crm-referral-scripts";
@@ -10,7 +10,9 @@ import { safeErrorType } from "../db/db-connection";
 import {
   ReferralCustomerUnavailableError,
   listReferralCustomers,
+  referralRequestBlockedUntil,
   refreshReferralCustomer,
+  summarizeReferralHistory,
   type ReferralCustomer,
 } from "../services/crmReferralCustomers";
 
@@ -93,6 +95,27 @@ async function findCustomer(month: string, key: string) {
   return { db, ...row };
 }
 
+async function loadReferralHistory(
+  db: Pick<Awaited<ReturnType<typeof database>>, "select">,
+  customers: ReferralCustomer[],
+) {
+  if (!customers.length) return summarizeReferralHistory([], []);
+  const history = await db.select({
+    key: crmReferralRequests.customerKey,
+    mubiCustomerId: crmReferralRequests.mubiCustomerId,
+    company: crmReferralRequests.company,
+    phone: crmReferralRequests.phone,
+    count: count(),
+    lastReferralAt: max(crmReferrals.createdAt),
+  }).from(crmReferrals)
+    .innerJoin(crmReferralRequests, eq(crmReferrals.requestId, crmReferralRequests.id))
+    .groupBy(crmReferralRequests.customerKey, crmReferralRequests.mubiCustomerId,
+      crmReferralRequests.company, crmReferralRequests.phone);
+  return summarizeReferralHistory(customers, history.flatMap(entry =>
+    entry.lastReferralAt ? [{ ...entry, lastReferralAt: entry.lastReferralAt }] : [],
+  ));
+}
+
 export const crmReferralsRouter = router({
   listScripts: referralsProcedure.query(async ({ ctx }) => {
     const db = await database();
@@ -138,7 +161,7 @@ export const crmReferralsRouter = router({
 
   list: referralsProcedure.input(monthInput).query(async ({ input }) => {
     const { db, rows, requests } = await loadMonth(input.month, true);
-    const [referrals, sync] = await Promise.all([
+    const [referrals, sync, historyByCustomer] = await Promise.all([
       requests.length === 0 ? [] : db.select({
         id: crmReferrals.id,
         requestId: crmReferrals.requestId,
@@ -152,6 +175,7 @@ export const crmReferralsRouter = router({
         .orderBy(crmReferrals.id),
       db.select({ lastSyncAt: crmReferralSync.lastSyncAt })
         .from(crmReferralSync).where(eq(crmReferralSync.id, 1)),
+      loadReferralHistory(db, rows.map(row => row.customer)),
     ]);
     const referralsByRequest = new Map<number, Omit<(typeof referrals)[number], "requestId">[]>();
     for (const { requestId, ...referral } of referrals) {
@@ -159,8 +183,10 @@ export const crmReferralsRouter = router({
       entries.push(referral);
       referralsByRequest.set(requestId, entries);
     }
-    return {
-      customers: rows.map(({ customer, request, customerRequests }) => ({
+    const now = new Date();
+    const customers = rows.map(({ customer, request, customerRequests }) => {
+      const history = historyByCustomer.get(customer.key);
+      return {
         key: customer.key,
         company: customer.company,
         contactName: customer.contactName,
@@ -168,6 +194,10 @@ export const crmReferralsRouter = router({
         phone: customer.phone,
         kind: customer.kind,
         eventDate: customer.eventDate,
+        referralHistory: history ? {
+          ...history,
+          blockedUntil: referralRequestBlockedUntil(history, now),
+        } : null,
         request: request ? {
           id: request.id,
           requestedAt: request.requestedAt,
@@ -175,9 +205,13 @@ export const crmReferralsRouter = router({
           referrals: customerRequests.flatMap(item => referralsByRequest.get(item.id) ?? [])
             .sort((a, b) => a.id - b.id),
         } : null,
-      })),
+      };
+    });
+    return {
+      customers,
       metrics: {
-        requests: rows.filter(row => row.request != null).length,
+        requests: customers.filter(customer => customer.request != null).length,
+        requestsWithReferrals: customers.filter(customer => customer.request?.referrals.length).length,
         referrals: referrals.length,
         quoted: referrals.filter(referral => referral.quoteAt != null).length,
         purchased: referrals.filter(referral => referral.purchaseAt != null).length,
@@ -203,6 +237,15 @@ export const crmReferralsRouter = router({
     }
 
     await db.transaction(async tx => {
+      if (input.outcome === "pending" && request?.outcome !== "pending") {
+        const history = await loadReferralHistory(tx, [customer]);
+        if (referralRequestBlockedUntil(history.get(customer.key), new Date())) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "Este cliente fez uma indicação nos últimos 30 dias. Aguarde a data indicada no cadastro para pedir novamente.",
+          });
+        }
+      }
       const customerKey = request?.customerKey ?? customer.key;
       await tx.insert(crmReferralRequests).values({
         month: input.month,

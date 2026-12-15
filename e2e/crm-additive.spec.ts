@@ -267,7 +267,7 @@ async function instalarMocks(route: Route) {
   await responderTrpc(route, respostaProcedimento);
 }
 
-async function responderTrpc(route: Route, responder: typeof respostaProcedimento) {
+async function responderTrpc(route: Route, responder: (...args: Parameters<typeof respostaProcedimento>) => unknown) {
   const request = route.request();
   const url = new URL(request.url());
   const paths = decodeURIComponent(url.pathname.split("/").pop() ?? "").split(",");
@@ -321,7 +321,7 @@ test("edita o terceiro roteiro de indicações e mantém o texto após recarrega
       return input;
     }
     if (path === "crmReferrals.list") {
-      return { customers: [], metrics: { requests: 0, referrals: 0, quoted: 0, purchased: 0 }, lastSyncAt: null };
+      return { customers: [], metrics: { requests: 0, requestsWithReferrals: 0, referrals: 0, quoted: 0, purchased: 0 }, lastSyncAt: null };
     }
     return respostaProcedimento(path, input);
   }));
@@ -352,6 +352,77 @@ test("edita o terceiro roteiro de indicações e mantém o texto após recarrega
   await page.getByRole("tab", { name: "Indicações" }).click();
   await expect(page.getByText("Um novo texto para o retorno.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Cenário 1 — Quem já é cliente" })).toBeVisible();
+});
+
+test("mostra taxas no painel e sinaliza no CRM quem indicou no mês anterior", async ({ page }) => {
+  await instalarSessaoAdmin(page);
+  await page.clock.setFixedTime(new Date("2026-12-05T15:00:00Z"));
+  const customer = {
+    key: "mubisys:100",
+    company: "Gráfica Exemplo",
+    contactName: "Contato de teste",
+    phone: "5567991234567",
+    kind: "purchase",
+    eventDate: "2026-12-04",
+    lastSeller: null,
+    request: null,
+  };
+  await page.route("**/api/trpc/**", route => responderTrpc(route, (path, input) => {
+    if (path === "crmReferrals.listScripts") return { scripts: [], canEdit: false };
+    if (path !== "crmReferrals.list") return respostaProcedimento(path, input);
+    return {
+      customers: [
+        { ...customer, referralHistory: { count: 1, lastReferralAt: "2026-11-30T15:00:00Z", blockedUntil: "2026-12-30T15:00:00Z" } },
+        {
+          ...customer, key: "mubisys:101", company: "Gráfica Parceira",
+          referralHistory: { count: 2, lastReferralAt: "2026-10-21T15:00:00Z", blockedUntil: null },
+        },
+        {
+          ...customer, key: "mubisys:102", company: "Gráfica com retorno",
+          referralHistory: { count: 4, lastReferralAt: "2026-12-04T15:00:00Z", blockedUntil: "2027-01-03T15:00:00Z" },
+          request: {
+            id: 1, requestedAt: "2026-12-04T15:00:00Z", outcome: "received",
+            referrals: Array.from({ length: 4 }, (_, id) => ({
+              id, phone: `556799123450${id}`, customerName: null,
+              quoteAt: id < 3 ? "2026-12-05T15:00:00Z" : null,
+              purchaseAt: id === 0 ? "2026-12-05T15:00:00Z" : null,
+            })),
+          },
+        },
+        {
+          ...customer, key: "mubisys:103", company: "Gráfica aguardando retorno",
+          request: { id: 2, requestedAt: "2026-12-04T15:00:00Z", outcome: "pending", referrals: [] },
+        },
+      ],
+      metrics: { requests: 2, requestsWithReferrals: 1, referrals: 4, quoted: 3, purchased: 1 },
+      lastSyncAt: null,
+    };
+  }));
+
+  await page.goto("/comercial/crm");
+  await page.getByRole("tab", { name: "Indicações" }).click();
+  const summary = page.getByRole("region", { name: "Painel geral" });
+  for (const [label, count, rate] of [
+    ["Pedidos de indicação", "2", "50,0% dos clientes da carteira receberam pedido"],
+    ["Indicações recebidas", "4", "50,0% dos pedidos geraram indicação"],
+    ["Indicados que cotaram", "3", "75,0% dos indicados cotaram"],
+    ["Indicados que compraram", "1", "25,0% dos indicados compraram"],
+  ]) {
+    const card = summary.getByText(rate, { exact: true }).locator("..");
+    await expect(card.getByText(label, { exact: true })).toBeVisible();
+    await expect(card.getByText(count, { exact: true })).toBeVisible();
+  }
+
+  const recent = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Gráfica Exemplo", exact: true }) });
+  await expect(recent.getByText("Já fez 1 indicação · Última indicação em 30/11/2026")).toBeVisible();
+  await expect(recent.getByText(/Novo pedido liberado em 30\/12\/2026/)).toBeVisible();
+  await expect(recent.getByRole("button", { name: "Registrar pedido" })).toBeDisabled();
+  await expect(recent.getByRole("button", { name: "WhatsApp de Gráfica Exemplo" })).toBeDisabled();
+
+  const past = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Gráfica Parceira", exact: true }) });
+  await expect(past.getByText("Já fez 2 indicações · Última indicação em 21/10/2026")).toBeVisible();
+  await expect(past.getByRole("button", { name: "Registrar pedido" })).toBeEnabled();
+  await expect(past.getByRole("button", { name: "WhatsApp de Gráfica Parceira" })).toBeEnabled();
 });
 
 test("mantém propostas abertas e não inventa score para cliente novo sem calibração própria", async ({ page }) => {

@@ -37,7 +37,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { linkWhatsAppComTexto } from "@/lib/faixasCrm";
-import { competenciaIso, fmtDate, fmtDateTime, fmtNum } from "@/lib/format";
+import {
+  competenciaIso,
+  fmtDate,
+  fmtDateTime,
+  fmtNum,
+  fmtPct,
+  pct,
+} from "@/lib/format";
 import { primeiroNome } from "@/lib/mensagensCrm";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
@@ -125,11 +132,14 @@ function CustomerRow({
     kind,
     eventDate,
     request,
+    referralHistory,
   } = customer;
   const utils = trpc.useUtils();
   const [referralPhone, setReferralPhone] = useState("");
   const [phoneError, setPhoneError] = useState("");
   const phoneId = useId();
+  const cooldownId = useId();
+  const blockedUntil = referralHistory?.blockedUntil;
   const record = trpc.crmReferrals.record.useMutation({
     onSuccess: async (_, input) => {
       if (input.outcome === "received") setReferralPhone("");
@@ -197,8 +207,30 @@ function CustomerRow({
             role="status"
           >
             {request && <Check className="size-3.5" aria-hidden="true" />}
-            {record.isPending ? "Salvando…" : customerStatus(request)}
+            {record.isPending
+              ? "Salvando…"
+              : blockedUntil && !request
+                ? "Em espera"
+                : customerStatus(request)}
           </p>
+          {referralHistory && (
+            <div className="pt-1 text-sm">
+              <p className="font-medium">
+                {referralHistory.count === 1
+                  ? "Já fez 1 indicação"
+                  : `Já fez ${fmtNum(referralHistory.count)} indicações`}
+                {` · Última indicação em ${fmtDate(referralHistory.lastReferralAt)}`}
+              </p>
+              {blockedUntil && (
+                <p
+                  id={cooldownId}
+                  className="text-amber-800 dark:text-amber-300"
+                >
+                  Novo pedido liberado em {fmtDateTime(blockedUntil)}.
+                </p>
+              )}
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {customerPhone && (
@@ -206,6 +238,8 @@ function CustomerRow({
               <DropdownMenuTrigger
                 className={actionClass}
                 aria-label={`WhatsApp de ${company}`}
+                aria-describedby={blockedUntil ? cooldownId : undefined}
+                disabled={!!blockedUntil}
               >
                 <MessageCircle className="size-4" aria-hidden="true" /> WhatsApp
                 <ChevronDown className="size-4" aria-hidden="true" />
@@ -215,6 +249,7 @@ function CustomerRow({
                 {whatsappSenders.map(({ name, article }) => (
                   <DropdownMenuItem
                     key={name}
+                    disabled={!!blockedUntil}
                     onSelect={() =>
                       openWhatsApp(
                         customerPhone,
@@ -249,7 +284,8 @@ function CustomerRow({
             <button
               type="button"
               className={primaryActionClass}
-              disabled={record.isPending}
+              disabled={record.isPending || !!blockedUntil}
+              aria-describedby={blockedUntil ? cooldownId : undefined}
               onClick={() => recordOutcome("pending")}
             >
               <Check className="size-4" aria-hidden="true" /> Registrar pedido
@@ -635,7 +671,10 @@ export function CrmReferrals() {
   const [search, setSearch] = useState("");
   const previousOpener = useRef("");
   const searchQuery = normalizeSearch(useDeferredValue(search));
-  const query = trpc.crmReferrals.list.useQuery({ month }, { retry: false });
+  const query = trpc.crmReferrals.list.useQuery(
+    { month },
+    { retry: false, refetchOnWindowFocus: true, staleTime: 30_000 }
+  );
   const data = query.data;
   const customers = (data?.customers ?? []).filter(customer =>
     matchesSearch(customer, searchQuery)
@@ -644,21 +683,37 @@ export function CrmReferrals() {
     {
       label: "Pedidos de indicação",
       value: data?.metrics.requests,
+      rateNumerator: data?.metrics.requests,
+      rateDenominator: data?.customers.length,
+      rateLabel: "dos clientes da carteira receberam pedido",
+      emptyLabel: "Sem clientes na carteira",
       icon: MessageCircle,
     },
     {
       label: "Indicações recebidas",
       value: data?.metrics.referrals,
+      rateNumerator: data?.metrics.requestsWithReferrals,
+      rateDenominator: data?.metrics.requests,
+      rateLabel: "dos pedidos geraram indicação",
+      emptyLabel: "Sem pedidos registrados",
       icon: UserRoundPlus,
     },
     {
       label: "Indicados que cotaram",
       value: data?.metrics.quoted,
+      rateNumerator: data?.metrics.quoted,
+      rateDenominator: data?.metrics.referrals,
+      rateLabel: "dos indicados cotaram",
+      emptyLabel: "Sem indicações recebidas",
       icon: ClipboardList,
     },
     {
       label: "Indicados que compraram",
       value: data?.metrics.purchased,
+      rateNumerator: data?.metrics.purchased,
+      rateDenominator: data?.metrics.referrals,
+      rateLabel: "dos indicados compraram",
+      emptyLabel: "Sem indicações recebidas",
       icon: ShoppingBag,
     },
   ];
@@ -711,25 +766,50 @@ export function CrmReferrals() {
           />
         </label>
       </div>
+      {data && (
+        <section
+          className="space-y-3"
+          aria-labelledby="crm-referrals-summary-title"
+        >
+          <h3 id="crm-referrals-summary-title" className="font-semibold">
+            Painel geral
+          </h3>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {metrics.map(
+              ({
+                label,
+                value,
+                rateNumerator,
+                rateDenominator,
+                rateLabel,
+                emptyLabel,
+                icon: Icon,
+              }) => (
+                <KpiCard
+                  key={label}
+                  label={label}
+                  value={fmtNum(value)}
+                  sub={
+                    rateDenominator
+                      ? `${fmtPct(pct(rateNumerator, rateDenominator))} ${rateLabel}`
+                      : emptyLabel
+                  }
+                  variant="border"
+                  color="var(--primary)"
+                  icon={<Icon className="size-5" aria-hidden="true" />}
+                />
+              )
+            )}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Os indicadores acompanham os pedidos da carteira selecionada e
+            incluem as cotações e compras confirmadas depois da indicação.
+          </p>
+        </section>
+      )}
       <ReferralScripts />
       {data && (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {metrics.map(({ label, value, icon: Icon }) => (
-              <KpiCard
-                key={label}
-                label={label}
-                value={fmtNum(value)}
-                variant="border"
-                color="var(--primary)"
-                icon={<Icon className="size-5" aria-hidden="true" />}
-              />
-            ))}
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Os totais acompanham os pedidos da lista deste mês e incluem as
-            cotações e compras confirmadas depois da indicação.
-          </p>
           <label className="block max-w-sm text-sm font-medium">
             Buscar empresa, contato ou telefone
             <input

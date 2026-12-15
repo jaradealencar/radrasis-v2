@@ -99,7 +99,9 @@ function onlyId(ids?: Set<number>): number | null {
   return ids?.size === 1 ? ids.values().next().value ?? null : null;
 }
 
-export function groupReferralCustomers(customers: ReferralCustomer[]) {
+type ReferralCustomerIdentity = Pick<ReferralCustomer, "key" | "aliases" | "company" | "phone" | "mubiCustomerId">;
+
+export function groupReferralCustomers<T extends ReferralCustomerIdentity>(customers: T[]) {
   const parents = new Map<string, string>();
   function findKey(key: string) {
     let parent = parents.get(key);
@@ -132,7 +134,7 @@ export function groupReferralCustomers(customers: ReferralCustomer[]) {
 
   // A primeira linha é a operação mais relevante do mês. As demais chaves
   // continuam válidas para localizar os pedidos registrados antes do agrupamento.
-  const groups = new Map<string, { customer: ReferralCustomer; keys: Set<string> }>();
+  const groups = new Map<string, { customer: T; keys: Set<string> }>();
   for (const customer of customers) {
     const root = findKey(customer.key);
     const group = groups.get(root) ?? { customer, keys: new Set<string>() };
@@ -143,6 +145,36 @@ export function groupReferralCustomers(customers: ReferralCustomer[]) {
     ...customer,
     aliases: [...keys].filter(key => key !== customer.key),
   }));
+}
+
+type ReferralHistory = { count: number; lastReferralAt: Date };
+
+export function summarizeReferralHistory(
+  customers: ReferralCustomerIdentity[],
+  history: (ReferralCustomerIdentity & ReferralHistory)[],
+) {
+  const groups = groupReferralCustomers([...customers, ...history]);
+  const groupByKey = new Map(groups.flatMap(group =>
+    [group.key, ...group.aliases].map(key => [key, group.key] as const),
+  ));
+  const totalsByGroup = new Map<string, ReferralHistory>();
+  for (const { key, count, lastReferralAt } of history) {
+    const group = groupByKey.get(key) ?? key;
+    const total = totalsByGroup.get(group);
+    totalsByGroup.set(group, {
+      count: (total?.count ?? 0) + count,
+      lastReferralAt: total && total.lastReferralAt > lastReferralAt ? total.lastReferralAt : lastReferralAt,
+    });
+  }
+  return new Map(customers.map(({ key }) => [key, totalsByGroup.get(groupByKey.get(key) ?? key)]));
+}
+
+const referralCooldownMs = 30 * 24 * 60 * 60 * 1000;
+
+export function referralRequestBlockedUntil(history: ReferralHistory | undefined, now: Date): Date | null {
+  if (!history) return null;
+  const availableAt = new Date(history.lastReferralAt.getTime() + referralCooldownMs);
+  return availableAt > now ? availableAt : null;
 }
 
 async function lastSellers(
