@@ -91,11 +91,11 @@ function CustomerRow({
 
   const customerPhone = normalizarTelefone(phone);
   const name = primeiroNome(contactName);
-  const greeting = name ? `Olá, ${name}! Tudo bem?` : "Olá! Tudo bem?";
+  const greeting = name ? `Oi ${name}` : "Oi";
   const whatsAppUrl = customerPhone
     ? linkWhatsAppComTexto(
         `https://wa.me/${customerPhone}`,
-        `${greeting} Você conhece alguém que esteja precisando de letreiros ou comunicação visual? Se lembrar de alguém, pode nos apresentar por aqui?`
+        `${greeting}, gravei um áudio rápido e direto sobre um assunto importante com você.`
       )
     : null;
 
