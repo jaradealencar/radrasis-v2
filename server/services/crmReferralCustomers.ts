@@ -99,16 +99,65 @@ function onlyId(ids?: Set<number>): number | null {
   return ids?.size === 1 ? ids.values().next().value ?? null : null;
 }
 
+export function groupReferralCustomers(customers: ReferralCustomer[]) {
+  const parents = new Map<string, string>();
+  function findKey(key: string) {
+    let parent = parents.get(key);
+    while (parent !== undefined) {
+      key = parent;
+      parent = parents.get(key);
+    }
+    return key;
+  }
+
+  const keysByContact = new Map<string, string>();
+  const keysForCustomer = new Map<string, Set<string>>();
+  for (const customer of customers) {
+    const keys = keysForCustomer.get(customer.key) ?? new Set([customer.key]);
+    for (const alias of customer.aliases ?? []) keys.add(alias);
+    if (customer.mubiCustomerId != null) keys.add(`mubisys:${customer.mubiCustomerId}`);
+    keysForCustomer.set(customer.key, keys);
+
+    const name = normalizeEmpresaKey(customer.company).replace(/ +/g, " ");
+    const phone = normalizarTelefone(customer.phone);
+    const contact = name && phone ? `${name}:${phone}` : null;
+    const matchingKey = contact ? keysByContact.get(contact) : undefined;
+    const root = findKey(customer.key);
+    for (const key of [...keys, ...(matchingKey ? [matchingKey] : [])]) {
+      const other = findKey(key);
+      if (other !== root) parents.set(other, root);
+    }
+    if (contact) keysByContact.set(contact, root);
+  }
+
+  // A primeira linha é a operação mais relevante do mês. As demais chaves
+  // continuam válidas para localizar os pedidos registrados antes do agrupamento.
+  const groups = new Map<string, { customer: ReferralCustomer; keys: Set<string> }>();
+  for (const customer of customers) {
+    const root = findKey(customer.key);
+    const group = groups.get(root) ?? { customer, keys: new Set<string>() };
+    for (const key of keysForCustomer.get(customer.key) ?? []) group.keys.add(key);
+    groups.set(root, group);
+  }
+  return [...groups.values()].map(({ customer, keys }) => ({
+    ...customer,
+    aliases: [...keys].filter(key => key !== customer.key),
+  }));
+}
+
 async function lastSellers(
   db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
-  customers: Map<string, ReferralCustomer>,
+  customers: ReferralCustomer[],
   keysByName: Map<string, string>,
   cachedQuotes: Iterable<SellerEvent>,
 ) {
-  if (!customers.size) return;
-  const keysById = new Map([...customers.values()].flatMap(customer =>
-    customer.mubiCustomerId == null ? [] : [[customer.mubiCustomerId, customer.key] as const],
-  ));
+  if (!customers.length) return;
+  const keysById = new Map<number, string>();
+  for (const customer of customers) {
+    for (const key of [customer.key, ...(customer.aliases ?? [])]) {
+      if (key.startsWith("mubisys:")) keysById.set(Number(key.slice("mubisys:".length)), customer.key);
+    }
+  }
   const matchesCustomer = (id: AnyPgColumn, company: AnyPgColumn) => or(
     inArray(id, [...keysById.keys()]),
     and(isNull(id), inArray(
@@ -157,10 +206,14 @@ async function lastSellers(
     if (quote.number) consider({ ...quote, number: quote.number, kind: "quote" });
   }
   for (const quote of cachedQuotes) consider(quote);
-  for (const [key, customer] of customers) customer.lastSeller = latest.get(key)?.seller ?? null;
+  for (const customer of customers) customer.lastSeller = latest.get(customer.key)?.seller ?? null;
 }
 
-export async function listReferralCustomers(month: string, includeLastSeller = false): Promise<ReferralCustomer[]> {
+export async function listReferralCustomers(
+  month: string,
+  savedCustomers: ReferralCustomer[],
+  includeLastSeller = false,
+): Promise<ReferralCustomer[]> {
   if (!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)) throw new Error("Mês inválido.");
   const [year, monthNumber] = month.split("-").map(Number);
   const db = await getDb();
@@ -310,16 +363,24 @@ export async function listReferralCustomers(month: string, includeLastSeller = f
     });
   }
 
+  const customers = groupReferralCustomers([...result.values(), ...savedCustomers]);
   if (includeLastSeller) {
+    const groupedKeys = new Map(customers.flatMap(customer =>
+      [customer.key, ...customer.aliases].map(key => [key, customer.key] as const),
+    ));
+    for (const [name, key] of sellerKeysByName) {
+      sellerKeysByName.set(name, groupedKeys.get(key) ?? key);
+    }
     // A razão social e o nome fantasia podem aparecer em documentos diferentes.
     // O histórico legado sem ID só entra quando o nome aponta para um cliente.
     for (const [name, ids] of idsByName) {
-      const id = onlyId(ids);
-      if (id != null && result.has(`mubisys:${id}`)) sellerKeysByName.set(name, `mubisys:${id}`);
+      const keys = new Set([...ids].map(id => groupedKeys.get(`mubisys:${id}`)));
+      const key = keys.size === 1 ? keys.values().next().value : undefined;
+      if (key) sellerKeysByName.set(name, key);
     }
-    await lastSellers(db, result, sellerKeysByName, recentSellerEvents.values());
+    await lastSellers(db, customers, sellerKeysByName, recentSellerEvents.values());
   }
-  return [...result.values()];
+  return customers;
 }
 
 export class ReferralCustomerUnavailableError extends Error {}

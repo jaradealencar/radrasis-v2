@@ -42,6 +42,11 @@ async function database() {
 }
 
 type ReferralRequest = typeof crmReferralRequests.$inferSelect;
+const outcomePriority: Record<ReferralRequest["outcome"], number> = {
+  received: 2,
+  none: 1,
+  pending: 0,
+};
 
 function savedCustomer(request: ReferralRequest): ReferralCustomer {
   return {
@@ -60,22 +65,19 @@ function savedCustomer(request: ReferralRequest): ReferralCustomer {
 
 async function loadMonth(month: string, includeLastSeller = false) {
   const db = await database();
-  const [customers, requests] = await Promise.all([
-    listReferralCustomers(month, includeLastSeller),
-    db.select().from(crmReferralRequests).where(eq(crmReferralRequests.month, month)),
-  ]);
+  const requests = await db.select().from(crmReferralRequests)
+    .where(eq(crmReferralRequests.month, month));
+  const savedCustomers = requests.map(savedCustomer).sort((a, b) =>
+    Number(b.kind === "purchase") - Number(a.kind === "purchase") || b.eventDate.localeCompare(a.eventDate),
+  );
+  const customers = await listReferralCustomers(month, savedCustomers, includeLastSeller);
   const requestsByKey = new Map(requests.map(request => [request.customerKey, request]));
-  const matched = new Set<number>();
   const rows = customers.map(customer => {
-    const request = [customer.key, ...(customer.aliases ?? [])]
-      .map(key => requestsByKey.get(key))
-      .find(entry => entry && !matched.has(entry.id)) ?? null;
-    if (request) matched.add(request.id);
-    return { customer, request };
+    const customerRequests = [customer.key, ...(customer.aliases ?? [])]
+      .flatMap(key => requestsByKey.get(key) ?? [])
+      .sort((a, b) => outcomePriority[b.outcome] - outcomePriority[a.outcome] || a.id - b.id);
+    return { customer, request: customerRequests[0] ?? null, customerRequests };
   });
-  for (const request of requests) {
-    if (!matched.has(request.id)) rows.push({ customer: savedCustomer(request), request });
-  }
   return { db, rows, requests };
 }
 
@@ -114,7 +116,7 @@ export const crmReferralsRouter = router({
       referralsByRequest.set(requestId, entries);
     }
     return {
-      customers: rows.map(({ customer, request }) => ({
+      customers: rows.map(({ customer, request, customerRequests }) => ({
         key: customer.key,
         company: customer.company,
         contactName: customer.contactName,
@@ -126,11 +128,12 @@ export const crmReferralsRouter = router({
           id: request.id,
           requestedAt: request.requestedAt,
           outcome: request.outcome,
-          referrals: referralsByRequest.get(request.id) ?? [],
+          referrals: customerRequests.flatMap(item => referralsByRequest.get(item.id) ?? [])
+            .sort((a, b) => a.id - b.id),
         } : null,
       })),
       metrics: {
-        requests: requests.length,
+        requests: rows.filter(row => row.request != null).length,
         referrals: referrals.length,
         quoted: referrals.filter(referral => referral.quoteAt != null).length,
         purchased: referrals.filter(referral => referral.purchaseAt != null).length,
@@ -150,7 +153,7 @@ export const crmReferralsRouter = router({
     if (input.outcome !== "received" && input.phone) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "Selecione Recebeu indicação para cadastrar um telefone." });
     }
-    const { db, customer, request } = await findCustomer(input.month, input.customerKey);
+    const { db, customer, request, customerRequests } = await findCustomer(input.month, input.customerKey);
     if (phone && customer.phone && phone === normalizeReferralPhone(customer.phone)) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "Informe o telefone do indicado, diferente do telefone de quem indicou." });
     }
@@ -188,7 +191,7 @@ export const crmReferralsRouter = router({
         if (!inserted) {
           const [existing] = await tx.select({ requestId: crmReferrals.requestId }).from(crmReferrals)
             .where(eq(crmReferrals.phone, phone));
-          if (existing?.requestId !== stored.id) {
+          if (existing?.requestId !== stored.id && !customerRequests.some(item => item.id === existing?.requestId)) {
             throw new TRPCError({ code: "CONFLICT", message: "Esse telefone já foi registrado em outro pedido de indicação." });
           }
         }
@@ -202,9 +205,12 @@ export const crmReferralsRouter = router({
   }),
 
   refreshCustomer: referralsProcedure.input(customerInput).mutation(async ({ input }) => {
-    const { db, customer, request } = await findCustomer(input.month, input.customerKey);
+    const { db, customer, customerRequests } = await findCustomer(input.month, input.customerKey);
     try {
       const updated = await refreshReferralCustomer(customer);
+      const request = customerRequests.find(item => item.customerKey === customer.key)
+        ?? customerRequests.find(item => item.mubiCustomerId === updated.mubiCustomerId)
+        ?? customerRequests.find(item => item.mubiCustomerId == null);
       if (request) {
         await db.update(crmReferralRequests).set({
           company: updated.company,
