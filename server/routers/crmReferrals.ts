@@ -1,9 +1,10 @@
 import { TRPCError } from "@trpc/server";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import { crmReferralRequests, crmReferrals, crmReferralSync } from "../../drizzle/schema";
+import { crmReferralRequests, crmReferrals, crmReferralSync, crmScripts } from "../../drizzle/schema";
+import { REFERRAL_SCRIPT_MAX_LENGTH, referralScriptDefaults } from "../../shared/crm-referral-scripts";
 import { normalizeReferralPhone } from "../../shared/crm-referrals";
-import { protectedProcedure, router } from "../_core/trpc";
+import { protectedProcedure, requireRole, router } from "../_core/trpc";
 import { canRoleAccessPage, getDb } from "../db/db";
 import { safeErrorType } from "../db/db-connection";
 import {
@@ -17,6 +18,7 @@ const monthInput = z.object({
   month: z.string().regex(/^20\d{2}-(0[1-9]|1[0-2])$/, "Selecione um mês válido."),
 });
 const customerInput = monthInput.extend({ customerKey: z.string().min(1).max(540) });
+const scriptKinds = ["purchase", "quote", "followUp"] as const;
 
 const referralsProcedure = protectedProcedure.use(async ({ ctx, next }) => {
   if (!(await canRoleAccessPage(ctx.user.role, "comercial-crm"))) {
@@ -92,6 +94,48 @@ async function findCustomer(month: string, key: string) {
 }
 
 export const crmReferralsRouter = router({
+  listScripts: referralsProcedure.query(async ({ ctx }) => {
+    const db = await database();
+    const stored = await db.select({
+      faixa: crmScripts.faixa, title: crmScripts.titulo, content: crmScripts.conteudo,
+    }).from(crmScripts).where(and(
+      inArray(crmScripts.faixa, scriptKinds.map(kind => referralScriptDefaults[kind].faixa)),
+      eq(crmScripts.ativo, true),
+    )).orderBy(crmScripts.id);
+    return {
+      canEdit: ctx.user.role === "admin" || ctx.user.role === "master",
+      scripts: scriptKinds.map(kind => {
+        const script = referralScriptDefaults[kind];
+        const saved = stored.find(row => row.faixa === script.faixa);
+        return { kind, title: saved?.title ?? script.title, content: saved?.content ?? script.content };
+      }),
+    };
+  }),
+
+  saveScript: referralsProcedure.use(requireRole("admin", "master")).input(z.object({
+    kind: z.enum(scriptKinds),
+    title: z.string().trim().min(1, "Informe o título do roteiro.").max(128),
+    content: z.string().trim().min(1, "Informe o texto do roteiro.").max(REFERRAL_SCRIPT_MAX_LENGTH),
+  })).mutation(async ({ input }) => {
+    const db = await database();
+    const { kind, title, content } = input;
+    const { faixa } = referralScriptDefaults[kind];
+    await db.transaction(async tx => {
+      // Evita criar dois roteiros para o mesmo cenário em primeiros salvamentos simultâneos.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`crm_referral_script:${kind}`}))`);
+      const [existing] = await tx.select({ id: crmScripts.id }).from(crmScripts)
+        .where(and(eq(crmScripts.faixa, faixa), eq(crmScripts.ativo, true)))
+        .orderBy(crmScripts.id).limit(1);
+      if (existing) {
+        await tx.update(crmScripts).set({ titulo: title, conteudo: content })
+          .where(eq(crmScripts.id, existing.id));
+      } else {
+        await tx.insert(crmScripts).values({ faixa, titulo: title, conteudo: content });
+      }
+    });
+    return { kind, title, content };
+  }),
+
   list: referralsProcedure.input(monthInput).query(async ({ input }) => {
     const { db, rows, requests } = await loadMonth(input.month, true);
     const [referrals, sync] = await Promise.all([

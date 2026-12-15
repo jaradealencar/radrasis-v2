@@ -82,7 +82,7 @@ async function logAtividade(ctx: TrpcContext, opts: {
   }
 }
 
-import { eq, and, desc, sql, inArray, gte } from "drizzle-orm";
+import { eq, and, desc, sql, inArray, gte, lte } from "drizzle-orm";
 import { listarOrcamentosMubiSys } from "../integrations/mubisys-client";
 // ─── Helpers Mubisys ──────────────────────────────────────────────────────────
 
@@ -1213,7 +1213,7 @@ export const crmRouter = router({
       const db = (await getDb())!;
       await db.update(crmScripts)
         .set({ titulo: input.titulo, conteudo: input.conteudo, conteudo_voz: input.conteudo_voz ?? null })
-        .where(eq(crmScripts.id, input.id));
+        .where(and(eq(crmScripts.id, input.id), lte(crmScripts.faixa, 20)));
       return { ok: true };
     }),
 
@@ -1249,7 +1249,7 @@ export const crmRouter = router({
       const db = (await getDb())!;
       await db.update(crmScripts)
         .set({ ativo: false })
-        .where(eq(crmScripts.id, input.id));
+        .where(and(eq(crmScripts.id, input.id), lte(crmScripts.faixa, 20)));
       return { ok: true };
     }),
 
@@ -1257,7 +1257,7 @@ export const crmRouter = router({
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input }) => {
       const db = (await getDb())!;
-      await db.execute(sql`UPDATE crm_scripts SET copia_count = copia_count + 1 WHERE id = ${input.id}`);
+      await db.execute(sql`UPDATE crm_scripts SET copia_count = copia_count + 1 WHERE id = ${input.id} AND faixa <= 20`);
       return { ok: true };
     }),
 
@@ -1272,7 +1272,7 @@ export const crmRouter = router({
         input.orderedIds.map((id, index) =>
           db.update(crmScripts)
             .set({ ordem: index })
-            .where(eq(crmScripts.id, id))
+            .where(and(eq(crmScripts.id, id), eq(crmScripts.faixa, input.faixa)))
         )
       );
       return { ok: true };

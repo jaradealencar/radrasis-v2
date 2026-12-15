@@ -4,12 +4,25 @@ import {
   ChevronDown,
   ClipboardList,
   MessageCircle,
+  Pencil,
   RefreshCw,
   ShoppingBag,
   UserRoundPlus,
 } from "lucide-react";
 import { toast } from "sonner";
 import KpiCard from "@/components/KpiCard";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { linkWhatsAppComTexto } from "@/lib/faixasCrm";
 import { competenciaIso, fmtDate, fmtDateTime, fmtNum } from "@/lib/format";
 import { primeiroNome } from "@/lib/mensagensCrm";
@@ -19,10 +32,13 @@ import {
   formatarTelefone,
   normalizarTelefone,
 } from "@shared/campanhas-whatsapp";
+import { REFERRAL_SCRIPT_MAX_LENGTH } from "@shared/crm-referral-scripts";
 import { normalizeReferralPhone } from "@shared/crm-referrals";
 
 type Customer = RouterOutputs["crmReferrals"]["list"]["customers"][number];
 type Outcome = NonNullable<Customer["request"]>["outcome"];
+type ReferralScript =
+  RouterOutputs["crmReferrals"]["listScripts"]["scripts"][number];
 
 const actionClass =
   "inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-input px-3 py-2 text-sm font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:cursor-not-allowed";
@@ -33,25 +49,6 @@ const primaryActionClass = cn(
 const inputClass =
   "min-h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:ring-2 focus-visible:ring-ring aria-invalid:border-destructive";
 const pageSize = 20;
-
-const referralScripts = [
-  {
-    title: "Cenário 1 — Quem já é cliente",
-    paragraphs: [
-      "Fala [Nome], aqui é o Daniel da Letreiros Express. Primeiro, obrigado pela parceria que a gente vem construindo aqui.",
-      "Tô selecionando alguns contatos de confiança para atender com o mesmo padrão de qualidade que a gente entrega pra vocês.",
-      "Se vier alguém na sua cabeça agora que esteja precisando de letreiro ou comunicação visual bem feita, quem você me apresentaria?",
-    ],
-  },
-  {
-    title: "Cenário 2 — Quem só cotou",
-    paragraphs: [
-      "Oi [Nome], aqui é o Daniel da Letreiros Express. Vi que você cotou com a gente recentemente — mesmo sem termos fechado naquele momento, agradeço o espaço e o papo.",
-      "Tô montando uma lista de contatos que estejam montando espaço, reformando ou precisando de letreiro.",
-      "Lembra de alguém que esteja nessa fase agora e que valesse eu trocar uma ideia?",
-    ],
-  },
-];
 
 function currentMonth() {
   const now = new Date();
@@ -407,6 +404,170 @@ function matchesSearch(customer: Customer, search: string) {
   );
 }
 
+function EditReferralScript({ script }: { script: ReferralScript }) {
+  const utils = trpc.useUtils();
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(script.title);
+  const [content, setContent] = useState(script.content);
+  const save = trpc.crmReferrals.saveScript.useMutation({
+    onSuccess: updated => {
+      utils.crmReferrals.listScripts.setData(
+        undefined,
+        data =>
+          data && {
+            ...data,
+            scripts: data.scripts.map(item =>
+              item.kind === updated.kind ? updated : item
+            ),
+          }
+      );
+      setOpen(false);
+      toast.success("Roteiro atualizado.");
+    },
+  });
+
+  function changeOpen(next: boolean) {
+    if (save.isPending) return;
+    if (next) {
+      setTitle(script.title);
+      setContent(script.content);
+      save.reset();
+    }
+    setOpen(next);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={changeOpen}>
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-label={`Editar roteiro ${script.title}`}
+        >
+          <Pencil aria-hidden="true" /> Editar roteiro
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl"
+        showCloseButton={false}
+      >
+        <DialogHeader>
+          <DialogTitle>Editar roteiro</DialogTitle>
+          <DialogDescription>
+            O roteiro atualizado ficará disponível para a equipe.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={event => {
+            event.preventDefault();
+            if (!save.isPending && title.trim() && content.trim()) {
+              save.mutate({ kind: script.kind, title, content });
+            }
+          }}
+        >
+          <label className="block space-y-1 text-sm font-medium">
+            Título do roteiro
+            <Input
+              required
+              maxLength={128}
+              value={title}
+              onChange={event => setTitle(event.target.value)}
+              disabled={save.isPending}
+            />
+          </label>
+          <label className="block space-y-1 text-sm font-medium">
+            Texto do roteiro
+            <Textarea
+              required
+              maxLength={REFERRAL_SCRIPT_MAX_LENGTH}
+              className="h-48 max-h-[40dvh] resize-y"
+              value={content}
+              onChange={event => setContent(event.target.value)}
+              disabled={save.isPending}
+            />
+          </label>
+          {save.isError && (
+            <p role="alert" className="text-sm text-destructive">
+              {save.error.message}
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => changeOpen(false)}
+              disabled={save.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="submit"
+              disabled={save.isPending || !title.trim() || !content.trim()}
+            >
+              {save.isPending ? "Salvando…" : "Salvar roteiro"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ReferralScripts() {
+  const query = trpc.crmReferrals.listScripts.useQuery(undefined, {
+    retry: false,
+  });
+  const data = query.data;
+  return (
+    <section className="space-y-3" aria-labelledby="crm-referral-scripts-title">
+      <h3 id="crm-referral-scripts-title" className="font-semibold">
+        Roteiros para pedir indicação
+      </h3>
+      {query.isPending && (
+        <p role="status" className="text-sm text-muted-foreground">
+          Carregando roteiros…
+        </p>
+      )}
+      {query.isError && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm text-destructive">
+            Não foi possível carregar os roteiros.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => query.refetch()}
+            disabled={query.isFetching}
+          >
+            Tentar novamente
+          </Button>
+        </div>
+      )}
+      {data && (
+        <div className="grid gap-3 lg:grid-cols-2 2xl:grid-cols-3">
+          {data.scripts.map(script => (
+            <article
+              key={script.kind}
+              className="flex flex-col items-start gap-3 rounded-xl border bg-card p-4 text-card-foreground sm:p-5"
+            >
+              <h4 className="w-full break-words font-semibold">
+                {script.title}
+              </h4>
+              <p className="w-full flex-1 whitespace-pre-wrap break-words text-sm leading-relaxed">
+                {script.content}
+              </p>
+              {data.canEdit && <EditReferralScript script={script} />}
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function CrmReferrals() {
   const [month, setMonth] = useState(currentMonth);
   const [search, setSearch] = useState("");
@@ -471,24 +632,7 @@ export function CrmReferrals() {
           />
         </label>
       </div>
-      <section className="space-y-3" aria-labelledby="crm-referral-scripts-title">
-        <h3 id="crm-referral-scripts-title" className="font-semibold">
-          Roteiros para pedir indicação
-        </h3>
-        <div className="grid gap-3 lg:grid-cols-2">
-          {referralScripts.map(({ title, paragraphs }) => (
-            <article
-              key={title}
-              className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground sm:p-5"
-            >
-              <h4 className="font-semibold">{title}</h4>
-              <div className="max-w-prose space-y-2 text-sm leading-relaxed">
-                {paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+      <ReferralScripts />
       {data && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

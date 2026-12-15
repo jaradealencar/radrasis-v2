@@ -1,4 +1,5 @@
-import { expect, test, type Route } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { referralScriptDefaults } from "../shared/crm-referral-scripts";
 
 const propostaBase = {
   nomeCliente: "Cliente aberto de teste",
@@ -263,21 +264,25 @@ function respostaProcedimento(path: string, input: any = {}) {
 }
 
 async function instalarMocks(route: Route) {
+  await responderTrpc(route, respostaProcedimento);
+}
+
+async function responderTrpc(route: Route, responder: typeof respostaProcedimento) {
   const request = route.request();
   const url = new URL(request.url());
   const paths = decodeURIComponent(url.pathname.split("/").pop() ?? "").split(",");
-  const rawInput = url.searchParams.get("input");
+  const rawInput = request.method() === "POST" ? request.postData() : url.searchParams.get("input");
   const inputs = rawInput ? JSON.parse(rawInput) : {};
   await route.fulfill({
     status: 200,
     contentType: "application/json",
     body: JSON.stringify(paths.map((path, index) => ({
-      result: { data: { json: respostaProcedimento(path, inputs[index]?.json ?? inputs[index] ?? {}) } },
+      result: { data: { json: responder(path, inputs[index]?.json ?? inputs[index] ?? {}) } },
     }))),
   });
 }
 
-test("mantém propostas abertas e não inventa score para cliente novo sem calibração própria", async ({ page }) => {
+async function instalarSessaoAdmin(page: Page) {
   await page.route("**/api/auth/get-session**", async (route) => {
     const agora = new Date().toISOString();
     await route.fulfill({
@@ -304,20 +309,68 @@ test("mantém propostas abertas e não inventa score para cliente novo sem calib
       }),
     });
   });
+}
+
+test("edita o terceiro roteiro de indicações e mantém o texto após recarregar", async ({ page }) => {
+  await instalarSessaoAdmin(page);
+  let scripts = Object.entries(referralScriptDefaults).map(([kind, { title, content }]) => ({ kind, title, content }));
+  await page.route("**/api/trpc/**", route => responderTrpc(route, (path, input) => {
+    if (path === "crmReferrals.listScripts") return { scripts, canEdit: true };
+    if (path === "crmReferrals.saveScript") {
+      scripts = scripts.map(script => script.kind === input.kind ? input : script);
+      return input;
+    }
+    if (path === "crmReferrals.list") {
+      return { customers: [], metrics: { requests: 0, referrals: 0, quoted: 0, purchased: 0 }, lastSyncAt: null };
+    }
+    return respostaProcedimento(path, input);
+  }));
+
+  await page.goto("/comercial/crm");
+  await page.getByRole("tab", { name: "Indicações" }).click();
+  const heading = page.getByRole("heading", { name: "Mensagem 3 — Retorno após o áudio" });
+  const thirdScript = page.getByRole("article").filter({ has: heading });
+  const message = "Oi, passando rapidinho só pra saber se você conseguiu ouvir o áudio que te mandei. Sem pressa nenhuma, só pra não passar batido mesmo.";
+  await expect(thirdScript).toContainText(message);
+
+  const edit = thirdScript.getByRole("button", { name: /Editar roteiro/ });
+  const dialog = page.getByRole("dialog", { name: "Editar roteiro" });
+  const content = dialog.getByLabel("Texto do roteiro");
+  await edit.click();
+  await expect(content).toHaveValue(message);
+  await content.fill("Alteração descartada");
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await edit.click();
+  await expect(content).toHaveValue(message);
+
+  await dialog.getByLabel("Título do roteiro").fill("Retorno editado");
+  await content.fill("Um novo texto para o retorno.");
+  await dialog.getByRole("button", { name: "Salvar roteiro" }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(page.getByRole("heading", { name: "Retorno editado" })).toBeVisible();
+  await page.reload();
+  await page.getByRole("tab", { name: "Indicações" }).click();
+  await expect(page.getByText("Um novo texto para o retorno.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cenário 1 — Quem já é cliente" })).toBeVisible();
+});
+
+test("mantém propostas abertas e não inventa score para cliente novo sem calibração própria", async ({ page }) => {
+  await instalarSessaoAdmin(page);
   await page.route("**/api/trpc/**", instalarMocks);
 
   await page.goto("/comercial/crm");
 
   await expect(page.getByRole("heading", { name: "CRM de Propostas" })).toBeVisible();
   const tabs = page.getByRole("tab");
-  await expect(tabs).toHaveCount(7);
+  await expect(tabs).toHaveCount(8);
   await expect(tabs.nth(0)).toContainText("Fila de trabalho");
   await expect(tabs.nth(1)).toContainText("Propostas");
   await expect(tabs.nth(2)).toContainText("Desempenho");
   await expect(tabs.nth(3)).toContainText("Agenda de Hoje");
   await expect(tabs.nth(4)).toContainText("Reativar clientes");
-  await expect(tabs.nth(5)).toContainText("Histórico");
-  await expect(tabs.nth(6)).toContainText("Auditoria");
+  await expect(tabs.nth(5)).toContainText("Indicações");
+  await expect(tabs.nth(6)).toContainText("Histórico");
+  await expect(tabs.nth(7)).toContainText("Auditoria");
   await expect(tabs.nth(0)).toHaveAttribute("data-state", "active");
 
   await tabs.nth(1).click();
