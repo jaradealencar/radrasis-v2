@@ -81,7 +81,7 @@ function CustomerRow({
   customer: Customer;
   month: string;
 }) {
-  const { key, company, contactName, phone, kind, eventDate, request } =
+  const { key, company, contactName, lastSeller, phone, kind, eventDate, request } =
     customer;
   const utils = trpc.useUtils();
   const [referralPhone, setReferralPhone] = useState("");
@@ -148,6 +148,9 @@ function CustomerRow({
             {customerPhone
               ? formatarTelefone(customerPhone)
               : "Sem telefone válido"}
+          </p>
+          <p className="break-words text-sm text-muted-foreground">
+            Último vendedor: {lastSeller ?? "Não identificado"}
           </p>
           <p className="text-sm text-muted-foreground">
             {kind === "purchase" ? "Compra" : "Cotação"} em{" "}

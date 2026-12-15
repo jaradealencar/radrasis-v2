@@ -49,6 +49,7 @@ function savedCustomer(request: ReferralRequest): ReferralCustomer {
     aliases: [],
     company: request.company,
     contactName: request.contactName,
+    lastSeller: null,
     phone: request.phone,
     kind: request.kind,
     eventDate: request.eventDate,
@@ -57,10 +58,10 @@ function savedCustomer(request: ReferralRequest): ReferralCustomer {
   };
 }
 
-async function loadMonth(month: string) {
+async function loadMonth(month: string, includeLastSeller = false) {
   const db = await database();
   const [customers, requests] = await Promise.all([
-    listReferralCustomers(month),
+    listReferralCustomers(month, includeLastSeller),
     db.select().from(crmReferralRequests).where(eq(crmReferralRequests.month, month)),
   ]);
   const requestsByKey = new Map(requests.map(request => [request.customerKey, request]));
@@ -90,7 +91,7 @@ async function findCustomer(month: string, key: string) {
 
 export const crmReferralsRouter = router({
   list: referralsProcedure.input(monthInput).query(async ({ input }) => {
-    const { db, rows, requests } = await loadMonth(input.month);
+    const { db, rows, requests } = await loadMonth(input.month, true);
     const [referrals, sync] = await Promise.all([
       requests.length === 0 ? [] : db.select({
         id: crmReferrals.id,
@@ -117,6 +118,7 @@ export const crmReferralsRouter = router({
         key: customer.key,
         company: customer.company,
         contactName: customer.contactName,
+        lastSeller: customer.lastSeller,
         phone: customer.phone,
         kind: customer.kind,
         eventDate: customer.eventDate,

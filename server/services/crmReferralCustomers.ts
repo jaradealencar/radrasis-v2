@@ -1,4 +1,5 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { historicoOrcamentos, historicoOs, mubisysClientesCache } from "../../drizzle/schema";
 import { normalizarTelefone } from "../../shared/campanhas-whatsapp";
 import { getDb } from "../db/db";
@@ -22,6 +23,7 @@ export interface ReferralCustomer {
   aliases?: string[];
   company: string;
   contactName: string | null;
+  lastSeller: string | null;
   phone: string | null;
   kind: ReferralKind;
   eventDate: string;
@@ -38,6 +40,12 @@ interface CommercialEvent {
   number: string;
   customerId: number | null;
 }
+
+type SellerEvent = Pick<CommercialEvent, "kind" | "customerId" | "company"> & {
+  seller: string | null;
+  date: string | null;
+  number: string;
+};
 
 function clean(value: unknown): string | null {
   return typeof value === "string" ? value.trim() || null : null;
@@ -63,6 +71,7 @@ type CachedQuote = {
   cliente_id?: unknown;
   cliente_contato?: unknown;
   data_cadastro?: string | null;
+  vendedor?: unknown;
 };
 
 function cachedQuoteEvent(raw: CachedQuote, month: string): CommercialEvent | null {
@@ -90,7 +99,68 @@ function onlyId(ids?: Set<number>): number | null {
   return ids?.size === 1 ? ids.values().next().value ?? null : null;
 }
 
-export async function listReferralCustomers(month: string): Promise<ReferralCustomer[]> {
+async function lastSellers(
+  db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
+  customers: Map<string, ReferralCustomer>,
+  keysByName: Map<string, string>,
+  cachedQuotes: Iterable<SellerEvent>,
+) {
+  if (!customers.size) return;
+  const keysById = new Map([...customers.values()].flatMap(customer =>
+    customer.mubiCustomerId == null ? [] : [[customer.mubiCustomerId, customer.key] as const],
+  ));
+  const matchesCustomer = (id: AnyPgColumn, company: AnyPgColumn) => or(
+    inArray(id, [...keysById.keys()]),
+    and(isNull(id), inArray(
+      sql<string>`btrim(regexp_replace(normalize(lower(${company}), NFD), '[^a-z0-9 ]', '', 'g'))`,
+      [...keysByName.keys()],
+    )),
+  );
+  const [orders, quotes] = await Promise.all([
+    db.select({
+      number: historicoOs.osNumero, company: historicoOs.empresa, date: historicoOs.dataAprovacao,
+      customerId: historicoOs.clienteId, seller: historicoOs.vendedor,
+      tipoOs: historicoOs.tipoOs, status: historicoOs.status,
+    }).from(historicoOs).where(and(
+      matchesCustomer(historicoOs.clienteId, historicoOs.empresa), isNotNull(historicoOs.vendedor),
+    )),
+    db.select({
+      number: historicoOrcamentos.orcNumero, company: historicoOrcamentos.empresa, date: historicoOrcamentos.dataCadastro,
+      customerId: historicoOrcamentos.clienteId, seller: historicoOrcamentos.vendedor,
+    }).from(historicoOrcamentos).where(and(
+      matchesCustomer(historicoOrcamentos.clienteId, historicoOrcamentos.empresa), isNotNull(historicoOrcamentos.vendedor),
+    )),
+  ]);
+
+  const latest = new Map<string, SellerEvent & { time: number; seller: string }>();
+  function consider(event: SellerEvent) {
+    const seller = clean(event.seller);
+    const time = parseDataFlexivel(event.date)?.getTime();
+    if (!seller || seller.toLowerCase() === "sem vendedor" || time == null) return;
+    const key = event.customerId != null
+      ? keysById.get(event.customerId)
+      : keysByName.get(normalizeEmpresaKey(event.company ?? ""));
+    if (!key) return;
+    const previous = latest.get(key);
+    // Os sequenciais de O.S. e cotação pertencem a séries diferentes.
+    const winsTie = previous && (event.kind === previous.kind
+      ? event.number.localeCompare(previous.number, undefined, { numeric: true }) >= 0
+      : event.kind === "quote");
+    if (!previous || time > previous.time || (time === previous.time && winsTie)) {
+      latest.set(key, { ...event, seller, time });
+    }
+  }
+  for (const order of orders) {
+    if (order.number && isOsNormalDb(order)) consider({ ...order, number: order.number, kind: "purchase" });
+  }
+  for (const quote of quotes) {
+    if (quote.number) consider({ ...quote, number: quote.number, kind: "quote" });
+  }
+  for (const quote of cachedQuotes) consider(quote);
+  for (const [key, customer] of customers) customer.lastSeller = latest.get(key)?.seller ?? null;
+}
+
+export async function listReferralCustomers(month: string, includeLastSeller = false): Promise<ReferralCustomer[]> {
   if (!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)) throw new Error("Mês inválido.");
   const [year, monthNumber] = month.split("-").map(Number);
   const db = await getDb();
@@ -120,6 +190,7 @@ export async function listReferralCustomers(month: string): Promise<ReferralCust
   // O histórico dá alcance mensal. O cache recente também traz cotações feitas
   // depois da última atualização do histórico e o contato da própria cotação.
   const cachedQuotes = new Map<string, CommercialEvent>();
+  const recentSellerEvents = new Map<string, SellerEvent>();
   const quoteCaches = [openQuotes, closedQuotes].sort((a, b) =>
     (a?.fetchedAt.getTime() ?? 0) - (b?.fetchedAt.getTime() ?? 0));
   for (const cache of quoteCaches) {
@@ -128,6 +199,16 @@ export async function listReferralCustomers(month: string): Promise<ReferralCust
       if (!raw || typeof raw !== "object") continue;
       const event = cachedQuoteEvent(raw, month);
       if (event) cachedQuotes.set(event.number, event);
+      if (includeLastSeller) {
+        const number = String(raw.sequencial_orcamento || raw.id || "").trim();
+        if (!number) continue;
+        recentSellerEvents.set(number, {
+          number, kind: "quote", customerId: validCustomerId(raw.cliente_id),
+          company: typeof raw.cliente === "string" ? clean(raw.cliente)
+            : clean(raw.cliente?.nome) ?? clean(raw.cliente?.razao_social),
+          date: clean(raw.data_cadastro), seller: clean(raw.vendedor),
+        });
+      }
     }
   }
 
@@ -182,6 +263,7 @@ export async function listReferralCustomers(month: string): Promise<ReferralCust
   events.sort((a, b) => Number(b.kind === "purchase") - Number(a.kind === "purchase")
     || b.eventDate.localeCompare(a.eventDate) || b.number.localeCompare(a.number, undefined, { numeric: true }));
   const result = new Map<string, ReferralCustomer>();
+  const sellerKeysByName = new Map<string, string>();
   for (const event of events) {
     const company = clean(event.company);
     const nameKey = normalizeEmpresaKey(company ?? "");
@@ -197,6 +279,7 @@ export async function listReferralCustomers(month: string): Promise<ReferralCust
     const fallback = `company:${nameKey}`;
     const distinctFallback = withPhone ? `company:${withPhone}` : `${event.kind}:${event.number}`;
     const key = matchedId ? `mubisys:${matchedId}` : ambiguous ? distinctFallback : fallback;
+    if (includeLastSeller && nameKey && !ambiguous) sellerKeysByName.set(nameKey, key);
     const aliases = new Set<string>();
     if (matchedId && nameKey && !ambiguous) aliases.add(fallback);
     if (matchedId && withPhone && onlyId(idsByNameAndPhone.get(withPhone)) === matchedId) aliases.add(distinctFallback);
@@ -222,11 +305,20 @@ export async function listReferralCustomers(month: string): Promise<ReferralCust
     }
     result.set(key, {
       key, aliases: [...aliases], company: displayName, contactName, phone, kind: event.kind, eventDate: event.eventDate,
-      mubiCustomerId: matchedId,
+      mubiCustomerId: matchedId, lastSeller: null,
       reference: { kind: event.kind, number: event.number, directCustomerId: event.customerId },
     });
   }
 
+  if (includeLastSeller) {
+    // A razão social e o nome fantasia podem aparecer em documentos diferentes.
+    // O histórico legado sem ID só entra quando o nome aponta para um cliente.
+    for (const [name, ids] of idsByName) {
+      const id = onlyId(ids);
+      if (id != null && result.has(`mubisys:${id}`)) sellerKeysByName.set(name, `mubisys:${id}`);
+    }
+    await lastSellers(db, result, sellerKeysByName, recentSellerEvents.values());
+  }
   return [...result.values()];
 }
 
