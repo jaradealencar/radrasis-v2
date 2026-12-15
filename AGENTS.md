@@ -313,6 +313,13 @@ Manus (achado durante a migração: só funcionava por acaso/nunca, escondido
 atrás de um cast `as any`). Se algo externo dispara esse endpoint
 periodicamente, precisa ser reconfigurado com o novo header/segredo.
 
+No Coolify, a sincronização das propostas abertas do CRM também tem um
+agendador interno de contingência (`server/sync/crm-abertos-scheduler.ts`):
+inicia após o servidor escutar e tenta novamente a cada 10 minutos em produção,
+mesmo se o schedule externo do QStash falhar. Se configurado, o QStash também
+pode atuar como gatilho. As atualizações dessas fatias são serializadas no processo porque a
+API do MubiSys degrada com chamadas simultâneas. Ver `docs/cron-qstash.md`.
+
 ## Commits ao final de sprint/tarefa/fix
 
 **Toda sprint, tarefa ou fix concluído termina com um commit** — não deixe

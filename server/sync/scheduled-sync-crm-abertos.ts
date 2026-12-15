@@ -38,7 +38,9 @@ export interface SincronizarCrmAbertosResultado {
   erro?: string;
 }
 
-export async function sincronizarCrmAbertos(fatiaPedida?: number): Promise<SincronizarCrmAbertosResultado> {
+let sincronizacaoPadraoEmAndamento: Promise<SincronizarCrmAbertosResultado> | null = null;
+
+async function executarSincronizacaoCrmAbertos(fatiaPedida?: number): Promise<SincronizarCrmAbertosResultado> {
   const inicio = Date.now();
   const ordem = fatiaPedida !== undefined ? [fatiaPedida] : ordemDasFatias(JANELA_ABERTOS_DIAS_PADRAO);
   const fatias: FatiaSincronizada[] = [];
@@ -69,4 +71,25 @@ export async function sincronizarCrmAbertos(fatiaPedida?: number): Promise<Sincr
     fatias,
     erro: erros.length > 0 ? erros.join("; ") : undefined,
   };
+}
+
+/**
+ * Compartilha a execução padrão entre o agendador interno e o QStash caso os
+ * dois disparem juntos. Assim a redundância do gatilho não duplica chamadas
+ * lentas ao MubiSys. Pedidos explícitos de uma fatia continuam independentes.
+ */
+export function sincronizarCrmAbertos(
+  fatiaPedida?: number,
+): Promise<SincronizarCrmAbertosResultado> {
+  if (fatiaPedida !== undefined) {
+    return executarSincronizacaoCrmAbertos(fatiaPedida);
+  }
+
+  if (sincronizacaoPadraoEmAndamento) return sincronizacaoPadraoEmAndamento;
+
+  const execucao = executarSincronizacaoCrmAbertos();
+  sincronizacaoPadraoEmAndamento = execucao.finally(() => {
+    sincronizacaoPadraoEmAndamento = null;
+  });
+  return sincronizacaoPadraoEmAndamento;
 }

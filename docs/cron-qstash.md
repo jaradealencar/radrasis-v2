@@ -8,7 +8,7 @@ separadamente a atualização de indicações do CRM.
 | `POST /api/scheduled/sincronizarOS` | `erp_os_cache` + estoque de perfis | janela rolante curta (~32 dias), dados quentes e baixas idempotentes de perfis calculadas pela BOM espelhada; O.S. sem BOM/medidas ficam como pendência no painel |
 | `POST /api/scheduled/sincronizarHistorico` | `historico_os` + `historico_orcamentos` | base histórica permanente, usada pela regra de cliente novo/reativado/recorrente e por todo relatório comercial mensal |
 | `POST /api/scheduled/completarTelefones?di=&df=` | `historico_os.telefone` | uso manual/pontual: preenche o telefone (só onde está NULL) das O.S. aprovadas numa janela de até 7 dias, dentro dos últimos 24 meses (ver `MESES_BACKFILL_PADRAO`, aumentado de 13 em 28/09/2026 para as fontes ERP de Campanhas WhatsApp). Completa o histórico antigo para o Guia de Fornecedores e para as Campanhas WhatsApp; o cron diário só cobre mês corrente + anterior |
-| `POST /api/scheduled/sincronizarCrmAbertos` | `mubisys_api_cache` (chave legada `crm_abertos_15d`) | propostas ainda abertas no MubiSys (janela móvel de 45 dias) — ver seção "Sincronização de abertos do CRM" mais abaixo |
+| `POST /api/scheduled/sincronizarCrmAbertos` + agendador interno | `mubisys_api_cache` (chave legada `crm_abertos_15d`) | propostas ainda abertas no MubiSys (janela móvel de 45 dias); o processo de produção também dispara a rotina a cada 10 minutos, sem depender do QStash |
 | `POST /api/scheduled/sincronizarCrmFechados` | `mubisys_api_cache` (chave `crm_fechados_45d`) | orçamentos "fechados" (45 dias) usados nas estatísticas do período selecionado no CRM — mesma seção |
 | `POST /api/scheduled/sincronizarPerfilCnpj` | `clientes_perfil_cnpj` | enriquece automaticamente o CNPJ de clientes novos que aparecem em `historico_os` (porte, idade, sócios) — ver seção "Sincronização do Perfil de Clientes por CNPJ" mais abaixo |
 | `POST /api/scheduled/sincronizarPerfisMubiSys` | espelho de matérias-primas + estoque de perfis | consulta o catálogo MubiSys, adiciona perfis novos e marca inativos/ausentes como descontinuados, preservando saldos e movimentos |
@@ -211,6 +211,7 @@ completo.
 
 - **Endpoint:** `POST /api/scheduled/sincronizarCrmAbertos`
 - **Autenticação:** nenhuma — ver "Sem autenticação por segredo" acima.
+- **Agendador interno:** em produção, `server/sync/crm-abertos-scheduler.ts` faz a primeira tentativa 15 segundos depois que o servidor começa a escutar e repete a cada 10 minutos após cada ciclo. Se o QStash estiver configurado, ele pode atuar como gatilho adicional; a atualização padrão compartilha a execução em andamento e as gravações de fatia são serializadas no processo para não duplicar consultas lentas ao MubiSys. O ciclo interno não depende do schedule externo.
 - **Somente propostas ainda abertas.** A consulta ao MubiSys usa `status=ABERTO`, e a rota
   do CRM mantém apenas os status locais "em aberto", "em andamento" e "pendente". Propostas
   aprovadas, faturadas ou concluídas não entram na lista de trabalho.
@@ -224,7 +225,7 @@ completo.
     uma volta completa pode levar até cerca de 4 horas se cada execução só conseguir gravar
     uma fatia; o CRM monitora a cobertura diária e sinaliza quando houver dias pendentes.
     O cache é gravado a cada fatia, então um 504 ou erro no meio não perde o que já foi feito.
-    **Um único schedule a cada 10 min continua sendo suficiente.**
+    O ciclo interno também tenta a sincronização a cada 10 min, mesmo sem QStash.
   - `?fatia=N` (0 a 22) atualiza só aquela fatia. Para repopular o cache na mão (ex.: cron
     parado por dias), chame as 23 em sequência — nunca em paralelo. No CRM, administradores
     podem sincronizar as fatias pendentes; a tela mostra o avanço e avisa quando a cobertura
@@ -246,7 +247,7 @@ Retries:    2
 > terminar — ela sempre serve o que já estiver em `mubisys_api_cache`, por
 > mais velho que esteja (a tela mostra "atualizado há X"), e só faz busca ao
 > vivo síncrona no bootstrap (cache nunca populado, ex.: logo após o primeiro
-> deploy). Se este cron falhar ou atrasar algumas vezes seguidas, o único
+> deploy). Se um ciclo falhar, o agendador interno tenta novamente após 10 min e o único
 > efeito é a tela ficar mais desatualizada — nunca lenta ou quebrada.
 >
 > A tela também verifica a cobertura recente dos 46 dias consultados. Se a sincronização
