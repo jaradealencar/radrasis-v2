@@ -132,6 +132,9 @@ export async function createApp(): Promise<Express> {
     })
   );
 
+  const { registrarRotaCalculadoraPrecificacao } = await import("../routes/precificacao");
+  registrarRotaCalculadoraPrecificacao(app);
+
   // ─── Guia de Fornecedores: rotas públicas (sem login) usadas pelo site do guia ─
   // (mesma origem, ver acima). Ver server/routes/publico-guia-fornecedores.ts.
   const { registrarRotasPublicoGuiaFornecedores } =

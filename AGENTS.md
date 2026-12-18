@@ -83,6 +83,17 @@ persistidos (`estudio_*`, `/api/letra-caixa/*`, `[ESTUDIO_COTACAO_V1]`) continua
 iguais para manter dados e integrações compatíveis. Use o nome novo em toda
 interface, proposta e documentação atual.
 
+As configurações globais do CPQ e o painel **Precificação** compartilham a linha
+`estudio_configuracoes.configuracaoJson`. Preserve campos desconhecidos ao
+salvar: o CPQ usa `__cpq_revision` e a Precificação usa `__precificacao_v1`, com
+versões independentes. Toda gravação do CPQ deve validar apenas seus campos,
+bloquear versões antigas com conflito e mesclar sobre o JSON lido dentro de
+transação com `SELECT FOR UPDATE`; nunca substituir o JSON inteiro. A
+Precificação só pode ler ou alterar sua chave reservada, exige sessão e acesso
+concedido a cada usuário, e não cria a linha global se ela estiver ausente.
+Essas regras permitem compartilhar o estado da página sem migration; mantenha-as
+se a persistência for reorganizada.
+
 ## Gerenciador de pacotes
 
 O build (`yarn build`) grava
@@ -363,6 +374,7 @@ client/src/          frontend (Vite root = client/)
   pages/              uma pasta por módulo (logistica/, admin/, comercial/, ...)
                        operacoes/Treinamento.tsx é a Escola Corporativa em /treinamento
                        comercial/NfCompraAuditoria.tsx confere NF-e de compra, vincula itens às matérias-primas, guarda a memória dos vínculos, permite atualizar o espelho do MubiSys e mostra o custo na unidade de destino somente quando o fator é válido
+                       comercial/Precificacao.tsx exibe a calculadora privada de tempos e custos do CPQ com estado compartilhado, salvamento versionado e compartilhamento por conta do Radrasis
   components/         componentes compartilhados entre páginas
   hooks/               hooks do app, incluindo useAuth.ts (identidade/permissões)
   lib/                 trpc.ts, auth-client.ts (client do Better Auth)
@@ -418,6 +430,7 @@ server/
                        e cpqCoresMateriais.ts (CIEDE2000 e custeio por região de cor),
                        cpqRender3d.ts (resolve o spec 3D assinado a partir do orçamento) e
                        cpqRender3dImagem.ts (valida imagens de textura/preview pelos bytes),
+                       estudioConfigCompartilhada.ts (preserva e versiona em separado as configurações JSONB do CPQ) e precificacaoCompartilhada.ts (valida o bloco compartilhado do painel Precificação),
                        nfeParser.ts (extração heurística dos campos da NF-e na primeira página do PDF, com validação do CNPJ e campos ausentes como nulos),
                        perfilEstoque.ts (ledger de estoque de perfis, sugestão em metros/kg,
                        horizonte de compra configurável por perfil, níveis mínimo/médio/ideal
@@ -437,6 +450,7 @@ server/
                        estudio-catalogo-mubisys.ts (catálogo local + sync da API oficial) e
                        estudio-mubisys-session.ts (sessão ERP opcional e sync de BOM autenticada) e
                        estudio-configuracoes.ts (configurações compartilhadas do CPQ),
+                       precificacao.ts (serve a calculadora privada de tempos e processos; estado e permissões passam pelo tRPC),
                        estudio-nesting.ts (CRUD de chapas e execução local do Deepnest),
                        estudio-factibilidade.ts (validação geométrica e decisões de fabricação),
                        estudio-cores.ts (catálogo local, análise e aprovação de cores antes do nesting),
