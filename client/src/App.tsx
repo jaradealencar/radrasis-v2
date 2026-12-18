@@ -51,6 +51,7 @@ import CrmAuditoria from "./pages/comercial/CrmAuditoria";
 import CrmMonitoramentoUso from "./pages/comercial/CrmMonitoramentoUso";
 import InsightsIA from "./pages/comercial/InsightsIA";
 import CotacoesExternas from "./pages/comercial/CotacoesExternas";
+import Precificacao from "./pages/comercial/Precificacao";
 import MarketingCampanhasWhatsapp from "./pages/financeiro/MarketingCampanhasWhatsapp";
 // Financeiro
 import Financeiro from "./pages/financeiro/Financeiro";
@@ -147,6 +148,7 @@ function Router() {
       {/* Comercial */}
       <Route path="/tabela-precos"><L><TabelaPrecos /></L></Route>
       <Route path="/comercial/produtos"><L><Produtos /></L></Route>
+      <Route path="/comercial/precificacao"><L><Precificacao /></L></Route>
       <Route path="/comercial/nf-compra"><L><NfCompraAuditoria /></L></Route>
       <Route path="/comercial/propostas"><L><Propostas /></L></Route>
       <Route path="/comercial/performance"><L><PerformanceComercial /></L></Route>

@@ -1,0 +1,2646 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Precificação | Radrasis</title>
+</head>
+<body style="margin:0">
+<div id="cpq-tempos-processos">
+  <style>
+    #cpq-tempos-processos {
+      --cpq-page: #f4f7fb;
+      --cpq-surface: #ffffff;
+      --cpq-tint: #eef4fa;
+      --cpq-border: #d6e0ea;
+      --cpq-ink: #24364b;
+      --cpq-muted: #5f7083;
+      --cpq-primary: #285f8f;
+      color: var(--cpq-ink);
+      background: var(--cpq-page);
+      display: grid;
+      gap: calc(var(--font-size-base) * 1);
+      padding: 1rem;
+      border-radius: .9rem;
+    }
+    #cpq-tempos-processos h1,
+    #cpq-tempos-processos h2,
+    #cpq-tempos-processos h3,
+    #cpq-tempos-processos p { margin: 0; }
+    #cpq-tempos-processos h1 { margin-bottom: calc(var(--font-size-base) * .5); }
+    #cpq-tempos-processos h2 { margin-bottom: calc(var(--font-size-base) * .5); }
+    #cpq-tempos-processos h3 { margin-bottom: calc(var(--font-size-base) * .25); }
+    #cpq-tempos-processos .intro { color: var(--cpq-muted); max-width: 72ch; }
+    #cpq-tempos-processos .text-muted { color: var(--cpq-muted) !important; }
+    #cpq-tempos-processos .form-label { color: var(--cpq-ink); }
+    #cpq-tempos-processos .form-control {
+      color: var(--cpq-ink) !important;
+      background: var(--cpq-surface) !important;
+      border-color: var(--cpq-border) !important;
+    }
+    #cpq-tempos-processos .btn-ghost {
+      color: var(--cpq-ink);
+      background: var(--cpq-surface);
+      border-color: var(--cpq-border);
+    }
+    #cpq-tempos-processos .table { color: var(--cpq-ink); }
+    #cpq-tempos-processos .disclosure,
+    #cpq-tempos-processos .center-overview,
+    #cpq-tempos-processos .calc-memory {
+      border: 1px solid var(--cpq-border);
+      border-radius: .75rem;
+      background: var(--cpq-surface);
+      color: var(--cpq-ink);
+    }
+    #cpq-tempos-processos .disclosure > summary,
+    #cpq-tempos-processos .center-overview > summary,
+    #cpq-tempos-processos .calc-memory > summary {
+      cursor: pointer;
+      padding: .85rem 1rem;
+      font-weight: 650;
+    }
+    #cpq-tempos-processos .disclosure-body,
+    #cpq-tempos-processos .overview-body,
+    #cpq-tempos-processos .memory-body { padding: 0 1rem 1rem; }
+    #cpq-tempos-processos .disclosure-body { display: grid; gap: .75rem; }
+    #cpq-tempos-processos .global-fields {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(var(--font-size-base) * .75);
+      align-items: end;
+    }
+    #cpq-tempos-processos .field { min-width: 0; }
+    #cpq-tempos-processos .center-header {
+      display: grid;
+      grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(120px, 1fr));
+      gap: calc(var(--font-size-base) * .75);
+      align-items: end;
+    }
+    #cpq-tempos-processos .workforce-group-controls { grid-column: 1 / -1; display: grid; gap: .35rem; }
+    #cpq-tempos-processos .workforce-group-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; }
+    #cpq-tempos-processos .team-control-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: .35rem;
+      align-items: center;
+    }
+    #cpq-tempos-processos .team-rate-toggle {
+      white-space: nowrap;
+      padding-inline: .55rem;
+      font-size: .86em;
+    }
+    #cpq-tempos-processos .team-rate-toggle[aria-pressed="true"] {
+      border-color: var(--cpq-primary);
+      color: var(--cpq-primary);
+      background: var(--cpq-tint);
+    }
+    #cpq-tempos-processos .center-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+      gap: calc(var(--font-size-base) * .75);
+    }
+    #cpq-tempos-processos .process-list {
+      display: grid;
+      gap: calc(var(--font-size-base) * .65);
+    }
+    #cpq-tempos-processos .process-item {
+      min-width: 0;
+      border: 1px solid var(--cpq-border);
+      border-radius: .85rem;
+      background: var(--cpq-surface);
+      overflow: clip;
+    }
+    #cpq-tempos-processos .process-item[open] {
+      border-color: var(--cpq-primary);
+    }
+    #cpq-tempos-processos .process-summary {
+      display: grid;
+      grid-template-columns: minmax(12rem, 1.3fr) minmax(8rem, .8fr) minmax(12rem, 1.2fr) auto;
+      gap: .75rem 1rem;
+      align-items: center;
+      cursor: pointer;
+      list-style-position: inside;
+      padding: 1rem 1.1rem;
+    }
+    #cpq-tempos-processos .process-summary::marker { color: var(--cpq-primary); }
+    #cpq-tempos-processos .process-summary:hover { background: var(--cpq-tint); }
+    #cpq-tempos-processos .process-summary-title { font-weight: 700; }
+    #cpq-tempos-processos .process-summary-meta,
+    #cpq-tempos-processos .process-lock-state { color: var(--cpq-muted); font-size: .92em; }
+    #cpq-tempos-processos .process-summary-estimate { display: grid; gap: .1rem; }
+    #cpq-tempos-processos .process-summary-estimate strong {
+      font-size: 1.45em;
+      line-height: 1.15;
+      color: var(--cpq-primary);
+      font-variant-numeric: tabular-nums;
+    }
+    #cpq-tempos-processos .process-summary-estimate span { color: var(--cpq-muted); font-size: .88em; }
+    #cpq-tempos-processos .process-summary-clock { color: var(--cpq-muted); font-size: .84em; }
+    #cpq-tempos-processos .process-summary-cost { color: var(--cpq-primary); font-size: .86em; font-weight: 650; }
+    #cpq-tempos-processos .process-body {
+      display: grid;
+      gap: 1rem;
+      padding: 0 1rem 1rem;
+    }
+    #cpq-tempos-processos .process-edit-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: calc(var(--font-size-base) * .5);
+      align-items: end;
+    }
+    #cpq-tempos-processos .process-description { grid-column: 1 / -1; }
+    #cpq-tempos-processos .process-description textarea { min-height: 7rem; resize: vertical; }
+    #cpq-tempos-processos .time-lock-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: .75rem;
+    }
+    #cpq-tempos-processos .time-field { width: min(100%, 20rem); }
+    #cpq-tempos-processos .lock-help { color: var(--cpq-muted); max-width: 68ch; }
+    #cpq-tempos-processos .worker-field { min-width: 0; }
+    #cpq-tempos-processos .worker-help { display: block; margin-top: .3rem; font-weight: 400; color: var(--cpq-muted); }
+    #cpq-tempos-processos .results {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+      gap: calc(var(--font-size-base) * .5);
+      min-width: 0;
+    }
+    #cpq-tempos-processos .process-remove { justify-self: start; }
+    #cpq-tempos-processos .result {
+      display: grid;
+      gap: .25rem;
+      padding-bottom: .35rem;
+      min-width: 0;
+    }
+    #cpq-tempos-processos .result strong { font-variant-numeric: tabular-nums; }
+    #cpq-tempos-processos .section-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(var(--font-size-base) * .5);
+      align-items: center;
+    }
+    #cpq-tempos-processos .center {
+      display: grid;
+      gap: calc(var(--font-size-base) * .75);
+    }
+    #cpq-tempos-processos .center-accordion {
+      --center-accent: #63758b;
+      --center-tint: #f1f4f7;
+      overflow: clip;
+      border: 1px solid var(--cpq-border);
+      border-left: 6px solid var(--center-accent);
+      border-radius: .9rem;
+      background: var(--cpq-surface);
+    }
+    #cpq-tempos-processos .center-tone-router { --center-accent: #087d83; --center-tint: #e8f6f6; }
+    #cpq-tempos-processos .center-tone-co2 { --center-accent: #356eaa; --center-tint: #edf4fb; }
+    #cpq-tempos-processos .center-tone-fibra { --center-accent: #7853a5; --center-tint: #f3eff9; }
+    #cpq-tempos-processos .center-tone-montagem { --center-accent: #a66118; --center-tint: #fff4e7; }
+    #cpq-tempos-processos .center-tone-pintura { --center-accent: #b04462; --center-tint: #fbf0f3; }
+    #cpq-tempos-processos .center-tone-vinco { --center-accent: #536d83; --center-tint: #eef3f6; }
+    #cpq-tempos-processos .center-tone-solda { --center-accent: #a85522; --center-tint: #fff2e9; }
+    #cpq-tempos-processos .center-tone-projetos { --center-accent: #286b57; --center-tint: #edf7f2; }
+    #cpq-tempos-processos .center-tone-expedicao { --center-accent: #275b78; --center-tint: #edf4f7; }
+    #cpq-tempos-processos .center-accordion > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      cursor: pointer;
+      padding: 1rem 1.15rem;
+      color: var(--cpq-ink);
+      background: var(--center-tint);
+      list-style-position: inside;
+    }
+    #cpq-tempos-processos .center-accordion > summary::marker { color: var(--center-accent); }
+    #cpq-tempos-processos .center-accordion > summary:hover { filter: brightness(.98); }
+    #cpq-tempos-processos .center-card-heading { display: grid; gap: .2rem; min-width: 0; }
+    #cpq-tempos-processos .center-card-title { color: var(--center-accent); font-size: 1.12em; font-weight: 750; }
+    #cpq-tempos-processos .center-card-meta { color: var(--cpq-muted); font-size: .9em; }
+    #cpq-tempos-processos .center-card-cost { color: var(--center-accent); font-size: .88em; font-weight: 650; }
+    #cpq-tempos-processos .center-card-count {
+      flex: 0 0 auto;
+      border: 1px solid var(--cpq-border);
+      border-radius: 999px;
+      padding: .25rem .65rem;
+      color: var(--center-accent);
+      background: var(--cpq-surface);
+      font-size: .82em;
+      font-weight: 650;
+    }
+    #cpq-tempos-processos .center-card-close { display: none; }
+    #cpq-tempos-processos .center-accordion[open] .center-card-open { display: none; }
+    #cpq-tempos-processos .center-accordion[open] .center-card-close { display: inline; }
+    #cpq-tempos-processos .center-panel { display: grid; gap: .75rem; padding: .75rem; }
+    #cpq-tempos-processos .center-accordion[open] > summary { border-bottom: 1px solid var(--cpq-border); }
+    #cpq-tempos-processos .order-fee-reference { display: flex; align-items: end; gap: 1rem; margin: .75rem 0; }
+    #cpq-tempos-processos .order-fee-reference label { width: min(24rem, 100%); margin: 0; }
+    #cpq-tempos-processos .order-fee-reference p { margin: 0 0 .45rem; }
+    #cpq-tempos-processos .center-tone-admin { --center-accent: #4e5d83; --center-tint: #eff2fa; }
+    #cpq-tempos-processos .center-tone-marketing { --center-accent: #8b4b79; --center-tint: #f8eff6; }
+    #cpq-tempos-processos .source-note { min-height: 1.5em; display: grid; gap: .9rem; }
+    #cpq-tempos-processos .source-note section {
+      display: grid;
+      gap: .5rem;
+      padding-bottom: .85rem;
+      border-bottom: 1px solid var(--cpq-border);
+    }
+    #cpq-tempos-processos .source-note code { background: var(--cpq-tint); padding: .05rem .2rem; border-radius: .2rem; }
+    #cpq-tempos-processos .source-table { min-width: 34rem; }
+    #cpq-tempos-processos .monthly-summary { display: grid; gap: calc(var(--font-size-base) * .5); }
+    #cpq-tempos-processos .monthly-table { width: 100%; }
+    #cpq-tempos-processos .monthly-table input { min-width: 5.5rem; }
+    #cpq-tempos-processos .allocation-warning {
+      border: 1px solid #f0b66c;
+      border-radius: .65rem;
+      padding: .75rem 1rem;
+      color: #873d12;
+      background: #fff4e6;
+    }
+    #cpq-tempos-processos .center-actions { margin-top: .25rem; }
+    #cpq-tempos-processos .memory-body { display: grid; gap: .75rem; }
+    #cpq-tempos-processos .memory-note { color: var(--cpq-muted); }
+    #cpq-tempos-processos .process-monthly-memory .monthly-volume-table { width: 100%; }
+    #cpq-tempos-processos .process-monthly-memory .monthly-volume-table th:last-child,
+    #cpq-tempos-processos .process-monthly-memory .monthly-volume-table td:last-child { text-align: right; }
+    @media (max-width: 720px) {
+      #cpq-tempos-processos .global-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .center-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .center-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .order-fee-reference { align-items: stretch; flex-direction: column; }
+      #cpq-tempos-processos .center-name { grid-column: 1 / -1; }
+      #cpq-tempos-processos .process-summary {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      }
+      #cpq-tempos-processos .process-summary-title,
+      #cpq-tempos-processos .process-summary-estimate { grid-column: 1 / -1; }
+      #cpq-tempos-processos .process-edit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 420px) {
+      #cpq-tempos-processos .global-fields { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .center-summary { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .process-edit-grid,
+      #cpq-tempos-processos .results { grid-template-columns: 1fr; }
+    }
+  </style>
+
+  <section aria-labelledby="cpq-tempos-title">
+    <h1 id="cpq-tempos-title">Tempos estimados por centro de custo</h1>
+    <p class="intro">O rateio de mão de obra parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas. Nos centros com compartilhamento de equipe, o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE; Solda usa custo por hora-pessoa com equipes exclusivas. ADM Geral e Marketing usam taxas percentuais sobre o pedido, sem rateio de horas.</p>
+  </section>
+
+  <details class="disclosure" aria-labelledby="cpq-jornada-title">
+    <summary id="cpq-jornada-title">Jornada e capacidade útil <span class="text-small text-muted">Parâmetros compartilhados pelos processos</span></summary>
+    <div class="disclosure-body">
+    <div class="global-fields">
+      <label class="form-label field">Horas semanais por pessoa
+        <input class="form-control" type="number" min="0" step="0.25" inputmode="decimal" data-global="hoursPerWeek" placeholder="Horas por semana">
+      </label>
+      <label class="form-label field">Dias trabalhados por semana
+        <input class="form-control" type="number" min="1" max="7" step="1" inputmode="numeric" data-global="workdaysPerWeek">
+      </label>
+      <label class="form-label field">Pausas (min/pessoa/dia)
+        <input class="form-control" type="number" min="0" step="1" inputmode="numeric" data-global="breakMinutes">
+      </label>
+      <label class="form-label field">Distância até o intervalo (m, um trecho)
+        <input class="form-control" type="number" min="0" step="1" inputmode="numeric" data-global="travelDistanceM">
+      </label>
+      <label class="form-label field">Trechos caminhados por dia
+        <input class="form-control" type="number" min="0" step="1" inputmode="numeric" data-global="travelLegsPerDay">
+      </label>
+      <label class="form-label field">Velocidade média de caminhada (km/h)
+        <input class="form-control" type="number" min="0.1" step="0.1" inputmode="decimal" data-global="walkingSpeedKmh">
+      </label>
+      <label class="form-label field">Outras interrupções (min/pessoa/dia)
+        <input class="form-control" type="number" min="0" step="1" inputmode="numeric" data-global="otherLossMinutes" placeholder="Ainda não informado">
+      </label>
+    </div>
+    <p class="text-small text-muted" data-schedule-note aria-live="polite"></p>
+    </div>
+  </details>
+
+  <details class="disclosure monthly-summary" aria-labelledby="cpq-monthly-title">
+    <summary id="cpq-monthly-title">Dados mensais usados na capacidade e no volume de LED</summary>
+    <div class="disclosure-body">
+    <p class="text-small text-muted">A tabela mostra dias úteis e módulos faturados por mês; os módulos são usados no volume do processo de fixação de LED.</p>
+    <div class="table-responsive">
+      <table class="table monthly-table">
+        <thead><tr><th>Mês</th><th>Dias úteis</th><th>Módulos LED faturados</th><th>Horas-pessoa úteis — <span data-month-center>Montagem de Letreiros</span></th><th>Min-pessoa/módulo se só houvesse fixação</th><th>Ação</th></tr></thead>
+        <tbody id="cpq-month-rows"></tbody>
+        <tfoot><tr><th>Total do período</th><th data-total-days>—</th><th data-total-modules>—</th><th data-total-hours>—</th><th data-total-ceiling>—</th><th></th></tr></tfoot>
+      </table>
+    </div>
+    <div class="section-actions">
+      <button type="button" class="btn" data-action="add-month">Adicionar mês ao período</button>
+    </div>
+    <details class="calc-memory">
+      <summary>Origem da base e critérios de apuração</summary>
+      <div class="memory-body"><div class="source-note" data-source-note aria-live="polite"></div></div>
+    </details>
+    </div>
+  </details>
+
+  <section aria-labelledby="cpq-centers-title">
+    <h2 id="cpq-centers-title">Centros de custo</h2>
+    <p class="text-small text-muted">Abra um centro para ver processos e tempos ou configurar uma taxa sobre cada pedido. Ao ajustar um tempo, os outros processos flexíveis daquele centro se compensam; trave os valores que deseja preservar.</p>
+    <div class="order-fee-reference">
+      <label class="form-label field">Valor do pedido usado como base (R$)
+        <input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-global="orderValue" placeholder="Valor para simulação">
+      </label>
+      <p class="text-small text-muted">Base compartilhada para visualizar quanto cada percentual representa em um pedido. Deixe em branco quando não estiver simulando um valor de pedido.</p>
+    </div>
+    <p class="allocation-warning" role="status" aria-live="polite" data-allocation-warning hidden></p>
+    <div id="cpq-centers"></div>
+  </section>
+
+  <details class="disclosure">
+    <summary>Observações gerais</summary>
+    <div class="disclosure-body"><p class="text-small text-muted">Banheiro, água e distrações ainda não têm desconto numérico; informe a média diária na jornada. O custo do período considera um custo mensal completo para cada mês cadastrado. Rateie o custo entre centros quando uma equipe atender mais de um.</p>
+      <button type="button" class="btn btn-ghost" data-action="add-center">Adicionar outro centro de custo</button>
+    </div>
+  </details>
+
+  <script>
+    (function () {
+      var root = document.getElementById("cpq-tempos-processos");
+      if (!root) return;
+      var consumptionUnits = ["m²", "metro linear", "unidade", "projeto", "perímetro", "Objetos"];
+
+      function defaultState() {
+        return {
+          modelVersion: 16,
+          orderValue: "",
+          hoursPerWeek: "42",
+          workdaysPerWeek: "5",
+          breakMinutes: "20",
+          travelDistanceM: "120",
+          travelLegsPerDay: "4",
+          walkingSpeedKmh: "4",
+          otherLossMinutes: "",
+          months: [
+            { label: "Setembro 2026", days: "21", quantity: "5548" },
+            { label: "Outubro 2026", days: "21", quantity: "8485" },
+            { label: "Novembro 2026", days: "19", quantity: "7262" }
+          ],
+          centers: [{
+            name: "Montagem de Letreiros",
+            employees: "2",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            processes: [{
+              name: "Fixação dos módulos de LED",
+              description: defaultProcessDescription("Fixação dos módulos de LED"),
+              driver: "unidade",
+              quantity: "21295",
+              share: 25,
+              simultaneousWorkers: "1",
+              monthlySource: true
+            }, {
+              name: "Colagem de Acrílico Frontlight",
+              description: defaultProcessDescription("Colagem de Acrílico Frontlight"),
+              driver: "metro linear",
+              quantity: "1779",
+              share: 25,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Fixação Fundo PVC",
+              description: defaultProcessDescription("Fixação Fundo PVC"),
+              driver: "Objetos",
+              quantity: "560",
+              share: 25,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Ponto energia",
+              description: defaultProcessDescription("Ponto energia"),
+              driver: "Objetos",
+              quantity: "560",
+              share: 25,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }]
+          }, {
+            name: "Corte Fibra",
+            employees: "2",
+            teamHourlyRate: true,
+            dedication: "100",
+            monthlyCost: "",
+            processes: [{
+              name: "Corte de chapa metálica fina",
+              description: defaultProcessDescription("Corte de chapa metálica fina"),
+              driver: "m²",
+              quantity: "874.12222",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "304.34186" },
+                { label: "Outubro 2026", quantity: "344.73620" },
+                { label: "Novembro 2026", quantity: "225.04416" }
+              ],
+              monthlyVolumeDigits: 5,
+              share: 100,
+              simultaneousWorkers: "2",
+              monthlySource: false
+            }]
+          }, {
+            name: "Corte CO2",
+            employees: "1",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            allocationPending: true,
+            processes: [{
+              name: "Corte Acrílico Geral",
+              description: defaultProcessDescription("Corte Acrílico Geral"),
+              driver: "m²",
+              quantity: "283.50034",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "94.93" },
+                { label: "Outubro 2026", quantity: "100.32" },
+                { label: "Novembro 2026", quantity: "88.24" }
+              ],
+              share: 0,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Corte de Gabarito — Laser CO₂",
+              description: defaultProcessDescription("Corte de Gabarito — Laser CO₂"),
+              driver: "m²",
+              quantity: "115.6649",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "37.7342" },
+                { label: "Outubro 2026", quantity: "35.6760" },
+                { label: "Novembro 2026", quantity: "42.2547" }
+              ],
+              monthlyVolumeDigits: 4,
+              share: 0,
+              locked: false,
+              lockedMinutes: null,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }]
+          }, {
+            name: "Corte Router",
+            employees: "1",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            processes: [{
+              name: "Corte Router Geral",
+              description: defaultProcessDescription("Corte Router Geral"),
+              driver: "m²",
+              quantity: "439.67474",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "108.42" },
+                { label: "Outubro 2026", quantity: "229.70" },
+                { label: "Novembro 2026", quantity: "101.56" }
+              ],
+              share: 100,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }]
+          }, {
+            name: "Pintura",
+            employees: "2",
+            teamHourlyRate: true,
+            dedication: "100",
+            monthlyCost: "",
+            allocationPending: true,
+            processes: [{
+              name: "Pintura PU Galvanizado",
+              description: defaultProcessDescription("Pintura PU Galvanizado"),
+              driver: "m²",
+              quantity: "93.356",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "33.498" },
+                { label: "Outubro 2026", quantity: "35.726" },
+                { label: "Novembro 2026", quantity: "24.132" }
+              ],
+              monthlyVolumeDigits: 3,
+              share: 0,
+              simultaneousWorkers: "2",
+              monthlySource: false
+            }, {
+              name: "Pintura PU PVC",
+              description: defaultProcessDescription("Pintura PU PVC"),
+              driver: "m²",
+              quantity: "3.888",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "2.838" },
+                { label: "Outubro 2026", quantity: "0.356" },
+                { label: "Novembro 2026", quantity: "0.694" }
+              ],
+              monthlyVolumeDigits: 3,
+              share: 0,
+              simultaneousWorkers: "2",
+              monthlySource: false
+            }, {
+              name: "Pintura Poliéster",
+              description: defaultProcessDescription("Pintura Poliéster"),
+              driver: "m²",
+              quantity: "4.392",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "1.035" },
+                { label: "Outubro 2026", quantity: "1.909" },
+                { label: "Novembro 2026", quantity: "1.448" }
+              ],
+              monthlyVolumeDigits: 3,
+              share: 0,
+              simultaneousWorkers: "2",
+              monthlySource: false
+            }, {
+              name: "Verniz Latão",
+              description: defaultProcessDescription("Verniz Latão"),
+              driver: "m²",
+              quantity: "5.628",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "0.852" },
+                { label: "Outubro 2026", quantity: "1.320" },
+                { label: "Novembro 2026", quantity: "3.456" }
+              ],
+              monthlyVolumeDigits: 3,
+              share: 0,
+              simultaneousWorkers: "2",
+              monthlySource: false
+            }]
+          }, {
+            name: "Dobra e Vinco de Perfil",
+            employees: "1",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            processes: [{
+              name: "Vinco e Dobra de Perfil",
+              description: defaultProcessDescription("Vinco e Dobra de Perfil"),
+              driver: "metro linear",
+              quantity: "10970.35",
+              share: 100,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }]
+          }, {
+            name: "Solda",
+            employees: "8",
+            workforceGroups: [
+              { key: "solda", name: "Solda", employees: "6", allocationPending: true },
+              { key: "polimento", name: "Polimento", employees: "2", allocationPending: true }
+            ],
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            allocationPending: true,
+            processes: [{
+              name: "Solda Inox",
+              description: defaultProcessDescription("Solda Inox"),
+              driver: "perímetro",
+              quantity: "2215",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "669" },
+                { label: "Outubro 2026", quantity: "974" },
+                { label: "Novembro 2026", quantity: "572" }
+              ],
+              monthlyVolumeDigits: 0,
+              share: 0,
+              teamGroup: "solda",
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Solda Galvanizado",
+              description: defaultProcessDescription("Solda Galvanizado"),
+              driver: "perímetro",
+              quantity: "7734",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "2665" },
+                { label: "Outubro 2026", quantity: "3023" },
+                { label: "Novembro 2026", quantity: "2046" }
+              ],
+              monthlyVolumeDigits: 0,
+              share: 0,
+              teamGroup: "solda",
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Solda ACM, Alumínio e Acrílico",
+              description: defaultProcessDescription("Solda ACM, Alumínio e Acrílico"),
+              driver: "perímetro",
+              quantity: "134",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "51" },
+                { label: "Outubro 2026", quantity: "47" },
+                { label: "Novembro 2026", quantity: "36" }
+              ],
+              monthlyVolumeDigits: 0,
+              share: 0,
+              teamGroup: "solda",
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Solda Latão",
+              description: defaultProcessDescription("Solda Latão"),
+              driver: "perímetro",
+              quantity: "143",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "6" },
+                { label: "Outubro 2026", quantity: "32" },
+                { label: "Novembro 2026", quantity: "105" }
+              ],
+              monthlyVolumeDigits: 0,
+              share: 0,
+              teamGroup: "solda",
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Polimento Inox",
+              description: defaultProcessDescription("Polimento Inox"),
+              driver: "m²",
+              quantity: "146.04030",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "41.60030" },
+                { label: "Outubro 2026", quantity: "65.30100" },
+                { label: "Novembro 2026", quantity: "39.13900" }
+              ],
+              monthlyVolumeDigits: 5,
+              share: 0,
+              teamGroup: "polimento",
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Polimento Latão",
+              description: defaultProcessDescription("Polimento Latão"),
+              driver: "m²",
+              quantity: "5.62800",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "0.85200" },
+                { label: "Outubro 2026", quantity: "1.32000" },
+                { label: "Novembro 2026", quantity: "3.45600" }
+              ],
+              monthlyVolumeDigits: 5,
+              share: 0,
+              teamGroup: "polimento",
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }]
+          }, {
+            name: "Projetos",
+            employees: "2",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            allocationPending: true,
+            processes: [{
+              name: "Projeto Executivo",
+              description: defaultProcessDescription("Projeto Executivo"),
+              driver: "projeto",
+              quantity: "497",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "185" },
+                { label: "Outubro 2026", quantity: "161" },
+                { label: "Novembro 2026", quantity: "151" }
+              ],
+              monthlyVolumeDigits: 0,
+              share: 17.09,
+              locked: true,
+              lockedMinutes: 20,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Alimentação PCP",
+              description: defaultProcessDescription("Alimentação PCP"),
+              driver: "projeto",
+              quantity: "497",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "185" },
+                { label: "Outubro 2026", quantity: "161" },
+                { label: "Novembro 2026", quantity: "151" }
+              ],
+              monthlyVolumeDigits: 0,
+              share: 17.09,
+              locked: true,
+              lockedMinutes: 20,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Impressão de Gabarito Kraft",
+              description: defaultProcessDescription("Impressão de Gabarito Kraft"),
+              driver: "m²",
+              quantity: "771.446",
+              monthlyVolumes: [
+                { label: "Setembro 2026", quantity: "222.086" },
+                { label: "Outubro 2026", quantity: "401.148" },
+                { label: "Novembro 2026", quantity: "148.212" }
+              ],
+              monthlyVolumeDigits: 3,
+              share: 0,
+              locked: false,
+              lockedMinutes: null,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }, {
+              name: "Impressão 3D",
+              description: defaultProcessDescription("Impressão 3D"),
+              driver: "perímetro",
+              quantity: "",
+              monthlyVolumeDigits: 2,
+              share: 0,
+              locked: false,
+              lockedMinutes: null,
+              simultaneousWorkers: "1",
+              monthlySource: false,
+              allocationBlocker: true
+            }]
+          }, {
+            name: "ADM Geral",
+            billingMode: "orderPercent",
+            orderPercent: "",
+            employees: "0",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            allocationPending: false,
+            processes: []
+          }, {
+            name: "Marketing",
+            billingMode: "orderPercent",
+            orderPercent: "",
+            employees: "0",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            allocationPending: false,
+            processes: []
+          }]
+        };
+      }
+
+      function textValue(value, fallback) {
+        return typeof value === "string" ? value : fallback;
+      }
+
+      function boundedNumber(value, min, max, fallback) {
+        var parsed = Number(value);
+        if (!Number.isFinite(parsed)) return fallback;
+        return Math.min(max, Math.max(min, parsed));
+      }
+
+      function defaultProcessDescription(name) {
+        var descriptions = {
+          "Fixação dos módulos de LED": "1. Cortar os módulos da sequência em que vêm presos na embalagem.\n2. Retirar a película da fita dupla-face de cada módulo.\n3. Colar cada módulo na letra.\n4. Aplicar selante em cada módulo para reforçar a fixação.",
+          "Colagem de Acrílico Frontlight": "1. Buscar a letra na cabine de pintura antes de iniciar.\n2. Retirar o plástico protetor do acrílico.\n3. Inserir o acrílico dentro da letra; se não encaixar, fazer o desbaste necessário.\n4. Prender as travas de reforço usando fita dupla-face e retirar o filme protetor.\n5. Colar cada trava com cola instantânea.\n6. Depois de prender o acrílico, aplicar selante para fixá-lo à estrutura.\n7. Colocar a letra no armário de armazenagem.",
+          "Fixação Fundo PVC": "Fixar o fundo de PVC no objeto/letra contemplado pelo processo. A quantidade usa a premissa média de 14 objetos por O.S. qualificada; a seleção da O.S. pelo serviço cobrado não confirma, por si só, a execução física da fixação.",
+          "Ponto energia": "Um ponto de energia por letra iluminada.\n1. Cortar o fio de energia.\n2. Desencapar as pontas do fio.\n3. Cortar o tubo termorretrátil.\n4. Soldar o fio no ponto de conexão.\n5. Aquecer o tubo para selar a solda.\n6. Colar o ponto de energia na peça.\n7. Testar a iluminação.",
+          "Corte de chapa metálica fina": "Corte de chapas finas de aço galvanizado, inox e latão atribuídas ao Corte Fibra, conforme as composições das O.S. faturadas. Volume de referência: 874,12222 m². O latão soma 5,628 m² em 10 linhas de 10 O.S., todas de Latão Mole 24\" — 1200 × 600 × 0,56 mm, cadastrado em m². Perfis de latão não entram aqui; permanecem em Vinco e Dobra. O volume representa consumo registrado, não área líquida cortada, e não confirma qual máquina executou cada corte.",
+          "Corte Acrílico Geral": "Corte de chapas com acrílico no nome, de todas as cores e espessuras atribuídas ao setor Corte CO₂. Volume aproximado: 283,50034 m². Inclui 2,10 m² de Acrílico Cristal 3mm em O.S. 7413 e 7457, com nome histórico não localizado no catálogo atual. Não inclui quatro O.S. de produtos personalizados sem composição ou medidas. Gabaritos MDF/Eucadur e Papelão Onda B são consolidados no processo Corte de Gabarito; Kraft é impresso em Projetos.",
+          "Corte Router Geral": "Corte de PVC Expandido, policarbonato e ACM atribuídos ao setor Corte Router. Total calculado provisoriamente: 439,67474 m², incluindo 93,03 m² de ACM. Na O.S. 7398, 60 lançados como ‘mt’ foram considerados provisoriamente como m²; confirme a unidade física. Sem esses 60, o total calculado é 379,67474 m². Não inclui perfis e não confirma qual máquina executou cada corte.",
+          "Pintura PU Galvanizado": "Pintura PU em peças de galvanizado, com m² líquidos informados nos serviços vendidos. Volume de referência: 93,356 m². Não multiplica por cores ou demãos.",
+          "Pintura PU PVC": "Pintura PU em peças de PVC, com m² líquidos informados nos serviços vendidos. Volume de referência: 3,888 m². Não multiplica por cores ou demãos.",
+          "Pintura Poliéster": "Pintura premium metalizada poliéster com metragem informada no serviço vendido. O volume de referência é 4,392 m². Não multiplica por cores ou demãos; o rateio de capacidade entre os quatro processos de Pintura permanece pendente de um tempo informado.",
+          "Verniz Latão": "Aplicação de verniz nas chapas de latão usadas no letreiro, como premissa operacional informada. Volume aproximado: 5,628 m² de chapa em 10 O.S.; não é serviço de verniz vendido no MubiSys nem medição independente da superfície envernizada. Não multiplica por faces ou demãos. As O.S. 7033 e 7386 não têm chapa de latão na composição e ficaram fora.",
+          "Vinco e Dobra de Perfil": "Vinco e dobra de perfis metálicos. Volume provisório de 10.970,35 metros lineares, incluindo 40 de perfis de alumínio. A equivalência em metros lineares de 853,60 do total depende de confirmação; o alumínio tem unidade genérica, apesar da composição por perímetro. Os 49 Perfil Flat sem material identificado também estão separados.",
+          "Projeto Executivo": "Um projeto executivo por O.S. faturada, independentemente da quantidade de itens. Base do trimestre: 497 O.S. distintas — 185 em setembro, 161 em outubro e 151 em novembro. Tempo informado: 20 min-pessoa por projeto; total de 9.940 min-pessoa no período.",
+          "Alimentação PCP": "Uma alimentação do PCP por O.S. faturada, usando a mesma base de 497 O.S. — 185 em setembro, 161 em outubro e 151 em novembro. Tempo informado: 20 min-pessoa por projeto; total de 9.940 min-pessoa no período.",
+          "Impressão de Gabarito Kraft": "Impressão de 125 gabaritos de papel Kraft no trimestre, com 771,446 m² de área vendida: 222,086 m² em setembro, 401,148 m² em outubro e 148,212 m² em novembro de 2026. Volume por mês de faturamento, não confirmação de produção no mesmo mês. A impressão compartilha a capacidade de Projetos com Projeto Executivo, Alimentação PCP e o novo processo Impressão 3D; o rateio do centro está pendente enquanto faltam os dados de perímetro da impressão 3D.",
+          "Corte de Gabarito — Laser CO₂": "Corte a laser CO₂ dos gabaritos MDF/Eucadur 3 mm e Papelão Onda B em um único processo. São 72 gabaritos na quantidade comercial (3 MDF/Eucadur e 69 de papelão), com 115,6649 m² vendidos: 37,7342 m² em setembro, 35,6760 m² em outubro e 42,2547 m² em novembro de 2026. Volume pelo mês de faturamento; não representa letras ou peças recortadas dentro do gabarito nem confirma produção no mesmo mês.",
+          "Solda Inox": "Perímetro dos itens de inox qualificados por produtividade de solda. Base da análise: 2.215 m, sendo 669 m em setembro, 974 m em outubro e 572 m em novembro. O perímetro do item é contado uma vez.",
+          "Solda Galvanizado": "Perímetro dos itens galvanizados qualificados por produtividade de solda. Base consolidada: 7.734 m, sendo 2.665 m em setembro, 3.023 m em outubro e 2.046 m em novembro. Os 211 m da O.S. 7398 estão mantidos provisoriamente em Galvanizado nesta apuração e precisam de confirmação; o lançamento original no MubiSys permanece preservado.",
+          "Solda ACM, Alumínio e Acrílico": "Processo único de solda de ACM, alumínio e acrílico: 134 m de perímetro, somando 51 m em setembro, 47 m em outubro e 36 m em novembro. A composição do volume é ACM: 0 m identificado; alumínio: 69 m (51/0/18); acrílico: 65 m (0/47/18). Zero identificado em ACM não confirma ausência de trabalho físico. O Perfil Flat foi atribuído a Alumínio; o acrílico inclui provisoriamente 17 m da O.S. 7337, em produto semiacabado.",
+          "Solda Latão": "Perímetro dos itens de latão qualificados por produtividade de solda. Base da análise: 143 m, sendo 6 m em setembro, 32 m em outubro e 105 m em novembro. A O.S. 7386 ficou somente em Latão para evitar duplicidade.",
+          "Polimento Inox": "Área de chapa de inox polido e escovado nas composições: 146,04030 m² — 41,60030 em setembro, 65,30100 em outubro e 39,13900 em novembro. A base não soma a superfície dos perfis e é uma referência operacional, não uma medição independente de toda a superfície polida. Inclui provisoriamente 2,96 registrados como un na O.S. 7392, interpretados como m²; confirme a unidade.",
+          "Polimento Latão": "Área de chapa de latão usada como referência operacional: 5,628 m² — 0,852 em setembro, 1,320 em outubro e 3,456 em novembro. As O.S. 7033 e 7386 não registram chapa de latão na composição; não estimei pelos perfis nem pelas dimensões externas.",
+          "Impressão 3D": "Novo processo do centro Projetos, acompanhado pelo perímetro consumido. O setor ainda não tem dados de volume; o campo permanece em branco, não zero. O rateio de Projetos fica pendente para não atribuir à impressão Kraft a capacidade que também poderá ser consumida pela impressão 3D."
+        };
+        return descriptions[name] || "";
+      }
+
+      function cleanState(saved) {
+        var initial = defaultState();
+        if (!saved || typeof saved !== "object") return initial;
+        var needsVersionTwoMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 2;
+        var needsVersionFourMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 4;
+        var needsVersionFiveMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 5;
+        var needsVersionSixMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 6;
+        var needsVersionSevenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 7;
+        var needsVersionEightMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 8;
+        var needsVersionTenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 10;
+        var needsVersionElevenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 11;
+        var needsVersionFourteenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 14;
+        var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
+        centers = centers.map(function (center, centerIndex) {
+          var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === center.name; });
+          var processes = Array.isArray(center.processes) ? center.processes : [];
+          if (!processes.length && center.billingMode !== "orderPercent" &&
+              !(defaultCenter && defaultCenter.billingMode === "orderPercent")) {
+            processes = initial.centers[0].processes;
+          }
+          var paintingSplitMigration = needsVersionFiveMigration && center.name === "Pintura" &&
+            processes.some(function (process) { return process.name === "Pintura PU"; });
+          var paintingVernizMigration = needsVersionEightMigration && center.name === "Pintura" &&
+            !processes.some(function (process) { return process.name === "Verniz Latão"; });
+          var result = {
+            name: centerIndex === 0 && center.name === "Colagem de módulos LED"
+              ? initial.centers[0].name
+              : textValue(center.name, "Centro de custo " + (centerIndex + 1)),
+            billingMode: center.billingMode === "orderPercent"
+              ? "orderPercent"
+              : center.billingMode === "process"
+                ? "process"
+                : defaultCenter && defaultCenter.billingMode === "orderPercent"
+                  ? "orderPercent"
+                  : "process",
+            orderPercent: textValue(center.orderPercent, defaultCenter ? textValue(defaultCenter.orderPercent, "") : ""),
+            employees: textValue(center.employees, "1"),
+            workforceGroups: Array.isArray(center.workforceGroups)
+              ? center.workforceGroups.map(function (group) {
+                  return {
+                    key: textValue(group.key, "equipe"),
+                    name: textValue(group.name, textValue(group.key, "Equipe")),
+                    employees: textValue(group.employees, "0"),
+                    allocationPending: group.allocationPending !== false
+                  };
+                })
+              : defaultCenter && Array.isArray(defaultCenter.workforceGroups)
+                ? defaultCenter.workforceGroups.map(function (group) {
+                    return { key: group.key, name: group.name, employees: group.employees, allocationPending: group.allocationPending === true };
+                  })
+                : null,
+            teamHourlyRate: typeof center.teamHourlyRate === "boolean"
+              ? center.teamHourlyRate
+              : center.name === "Corte Fibra" || center.name === "Pintura",
+            dedication: textValue(center.dedication, textValue(center.availability, "100")),
+            monthlyCost: textValue(center.monthlyCost, ""),
+            allocationPending: center.name === "Pintura" ? paintingSplitMigration || paintingVernizMigration || center.allocationPending !== false : center.allocationPending === true,
+            processes: processes.map(function (process, processIndex) {
+              var driver = textValue(process.driver, "unidade");
+              if (driver === "unidades" || driver === "módulos de LED") driver = "unidade";
+              if (process.name === "Colagem de Acrílico Frontlight" && driver === "perímetro") driver = "metro linear";
+              if (process.name === "Fixação Fundo PVC" && driver === "unidade") driver = "Objetos";
+              if (process.name === "Ponto energia" && driver === "unidade") driver = "Objetos";
+              var processName = textValue(process.name, "Processo " + (processIndex + 1));
+              var migratingCombinedPu = paintingSplitMigration && processName === "Pintura PU";
+              if (migratingCombinedPu) processName = "Pintura PU Galvanizado";
+              var processQuantityValue = migratingCombinedPu ? "93.356" : textValue(process.quantity, centerIndex === 0 && processIndex === 0 ? "21295" : "");
+              var simultaneousWorkersValue = String(Math.max(1, Math.floor(numberValue(process.simultaneousWorkers) || 1)));
+              if (needsVersionSixMigration && center.name === "Pintura") simultaneousWorkersValue = "2";
+              if (needsVersionTwoMigration && center.name === "Corte Fibra" &&
+                  processName === "Corte de chapa metálica fina" && simultaneousWorkersValue === "1") {
+                simultaneousWorkersValue = "2";
+              }
+              var defaultProcess = defaultCenter && defaultCenter.processes.find(function (candidate) { return candidate.name === processName; });
+              if (needsVersionFourMigration && center.name === "Dobra e Vinco de Perfil" &&
+                  processName === "Vinco e Dobra de Perfil" && processQuantityValue === "10116.75") {
+                processQuantityValue = "10970.35";
+              }
+              var monthlyVolumes = Array.isArray(process.monthlyVolumes)
+                ? process.monthlyVolumes.map(function (month, monthIndex) {
+                    return {
+                      label: textValue(month.label, "Mês " + (monthIndex + 1)),
+                      quantity: textValue(month.quantity, "0")
+                    };
+                  })
+                : defaultProcess && Array.isArray(defaultProcess.monthlyVolumes)
+                  ? defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; })
+                  : null;
+              if (migratingCombinedPu && defaultProcess && Array.isArray(defaultProcess.monthlyVolumes)) {
+                monthlyVolumes = defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; });
+              }
+              var monthlyVolumeDigits = process.monthlyVolumeDigits != null && Number.isFinite(Number(process.monthlyVolumeDigits))
+                ? boundedNumber(Number(process.monthlyVolumeDigits), 0, 6, 2)
+                : defaultProcess && defaultProcess.monthlyVolumeDigits != null && Number.isFinite(Number(defaultProcess.monthlyVolumeDigits))
+                  ? Number(defaultProcess.monthlyVolumeDigits)
+                  : null;
+              var oldFiberMonths = ["303.49", "343.42", "221.59"];
+              var savedFiberMonthsMatch = !Array.isArray(process.monthlyVolumes) ||
+                (process.monthlyVolumes.length === 3 && process.monthlyVolumes.every(function (month, monthIndex) {
+                  return month.label === ["Setembro 2026", "Outubro 2026", "Novembro 2026"][monthIndex] &&
+                    month.quantity === oldFiberMonths[monthIndex];
+                }));
+              if (needsVersionSevenMigration && center.name === "Corte Fibra" &&
+                  processName === "Corte de chapa metálica fina" && processQuantityValue === "868.49422" &&
+                  savedFiberMonthsMatch && defaultProcess) {
+                processQuantityValue = "874.12222";
+                monthlyVolumes = defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; });
+                monthlyVolumeDigits = defaultProcess.monthlyVolumeDigits;
+              }
+              var oldRouterMonths = ["102.72", "147.70", "96.23"];
+              var savedRouterMonthsMatch = !Array.isArray(process.monthlyVolumes) ||
+                (process.monthlyVolumes.length === 3 && process.monthlyVolumes.every(function (month, monthIndex) {
+                  return month.label === ["Setembro 2026", "Outubro 2026", "Novembro 2026"][monthIndex] &&
+                    month.quantity === oldRouterMonths[monthIndex];
+                }));
+              if (center.name === "Corte Router" && processName === "Corte Router Geral" &&
+                  processQuantityValue === "346.64474" && savedRouterMonthsMatch && defaultProcess) {
+                processQuantityValue = "439.67474";
+                monthlyVolumes = defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; });
+              }
+              var oldRouterDescription = "Corte de chapas com PVC Expandido ou policarbonato no nome, atribuídas ao setor Corte Router. Volume aproximado: 346,64474 m². Não inclui perfis e não confirma qual máquina executou cada corte.";
+              var oldFiberDescription = "Corte de chapas de aço galvanizado e inox atribuídas ao setor Corte Fibra, conforme as composições das O.S. faturadas. Volume de referência aproximado: 868,49422 m² no período. Não inclui perfis nem confirma qual máquina executou cada corte.";
+              var processDescription = migratingCombinedPu
+                ? defaultProcessDescription(processName)
+                : textValue(process.description, defaultProcessDescription(processName));
+              if (needsVersionSevenMigration && center.name === "Corte Fibra" &&
+                  processName === "Corte de chapa metálica fina" && processDescription === oldFiberDescription) {
+                processDescription = defaultProcessDescription(processName);
+              }
+              if (needsVersionFourMigration && center.name === "Dobra e Vinco de Perfil" &&
+        var needsVersionFifteenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 15;
+        var needsVersionSixteenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 16;
+                  processName === "Vinco e Dobra de Perfil" && processDescription.indexOf("10.116,75") >= 0) {
+                processDescription = defaultProcessDescription(processName);
+              }
+              if (center.name === "Corte Router" && processName === "Corte Router Geral" && processDescription === oldRouterDescription) {
+                processDescription = defaultProcessDescription(processName);
+              }
+              if (processName === "Colagem de Acrílico Frontlight" && processQuantityValue === "677") {
+                processQuantityValue = "1779";
+              }
+              return {
+                name: processName,
+                description: processDescription,
+                driver: consumptionUnits.indexOf(driver) >= 0 ? driver : "unidade",
+                quantity: processQuantityValue,
+                monthlyVolumes: monthlyVolumes,
+                monthlyVolumeDigits: monthlyVolumeDigits,
+                share: migratingCombinedPu ? 0 : boundedNumber(process.share, 0, 100, 0),
+                locked: migratingCombinedPu ? false : process.locked === true,
+                lockedMinutes: !migratingCombinedPu && process.lockedMinutes != null && Number.isFinite(Number(process.lockedMinutes))
+                  ? Number(process.lockedMinutes)
+                  : null,
+                simultaneousWorkers: simultaneousWorkersValue,
+                teamGroup: textValue(process.teamGroup, defaultProcess && defaultProcess.teamGroup || ""),
+                monthlySource: process.monthlySource === true || (centerIndex === 0 && processIndex === 0),
+                allocationBlocker: process.allocationBlocker === true || Boolean(defaultProcess && defaultProcess.allocationBlocker === true)
+              };
+            })
+          };
+          if (paintingSplitMigration) {
+            var paintingDefaults = initial.centers.find(function (candidate) { return candidate.name === "Pintura"; });
+            var pvcPaintingDefault = paintingDefaults && paintingDefaults.processes.find(function (process) { return process.name === "Pintura PU PVC"; });
+            if (pvcPaintingDefault && !result.processes.some(function (process) { return process.name === pvcPaintingDefault.name; })) {
+              result.processes.push({
+                name: pvcPaintingDefault.name,
+                description: pvcPaintingDefault.description,
+                driver: pvcPaintingDefault.driver,
+                quantity: pvcPaintingDefault.quantity,
+                monthlyVolumes: pvcPaintingDefault.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; }),
+                monthlyVolumeDigits: pvcPaintingDefault.monthlyVolumeDigits,
+                share: 0,
+                locked: false,
+                lockedMinutes: null,
+                simultaneousWorkers: pvcPaintingDefault.simultaneousWorkers,
+                monthlySource: false
+              });
+            }
+          }
+          if (paintingVernizMigration) {
+            var paintingVernizDefaults = initial.centers.find(function (candidate) { return candidate.name === "Pintura"; });
+            var vernizDefault = paintingVernizDefaults && paintingVernizDefaults.processes.find(function (process) { return process.name === "Verniz Latão"; });
+            if (vernizDefault) {
+              result.processes.push({
+                name: vernizDefault.name,
+                description: vernizDefault.description,
+                driver: vernizDefault.driver,
+                quantity: vernizDefault.quantity,
+                monthlyVolumes: vernizDefault.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; }),
+                monthlyVolumeDigits: vernizDefault.monthlyVolumeDigits,
+                share: 0,
+                locked: false,
+                lockedMinutes: null,
+                simultaneousWorkers: vernizDefault.simultaneousWorkers,
+                monthlySource: false
+              });
+            }
+          }
+          if (center.name === "Pintura" && needsVersionEightMigration) {
+            var paintingProcessOrder = initial.centers.find(function (candidate) { return candidate.name === "Pintura"; }).processes;
+            result.processes.sort(function (left, right) {
+              var leftIndex = paintingProcessOrder.findIndex(function (process) { return process.name === left.name; });
+              var rightIndex = paintingProcessOrder.findIndex(function (process) { return process.name === right.name; });
+              return (leftIndex < 0 ? paintingProcessOrder.length : leftIndex) - (rightIndex < 0 ? paintingProcessOrder.length : rightIndex);
+            });
+          }
+          if (result.allocationPending) {
+            result.processes.forEach(function (process) {
+              if (!process.locked) process.share = 0;
+            });
+          } else {
+            normalizeShares(result);
+          }
+          var previewLed = result.processes.find(function (process) { return process.name === "Fixação dos módulos de LED"; });
+          var previewAcrylic = result.processes.find(function (process) { return process.name === "Colagem de Acrílico Frontlight"; });
+          var previewPvc = result.processes.find(function (process) { return process.name === "Fixação Fundo PVC"; });
+          var previewEnergy = result.processes.find(function (process) { return process.name === "Ponto energia"; });
+          // Reset the exact temporary values used during the earlier browser preview.
+          if (centerIndex === 0 && result.name === initial.centers[0].name && result.processes.length === 4 &&
+              previewLed && previewLed.locked && Math.abs(Number(previewLed.lockedMinutes) - 2) < 0.000001 &&
+              previewAcrylic && !previewAcrylic.locked && Math.abs(previewAcrylic.share - 11.64) < 0.03 &&
+              previewPvc && Math.abs(previewPvc.share - 7.57) < 0.03 &&
+              previewEnergy && Math.abs(previewEnergy.share - 7.57) < 0.03) {
+            result.processes.forEach(function (process) {
+              process.share = 25;
+              process.locked = false;
+              process.lockedMinutes = null;
+              process.simultaneousWorkers = "1";
+            });
+          }
+          if (centerIndex === 0 && result.name === initial.centers[0].name &&
+              !result.processes.some(function (process) { return process.name === initial.centers[0].processes[1].name; })) {
+            var acrylicProcess = initial.centers[0].processes[1];
+            result.processes.push({
+              name: acrylicProcess.name,
+              description: acrylicProcess.description,
+              driver: acrylicProcess.driver,
+              quantity: acrylicProcess.quantity,
+              share: 50,
+              simultaneousWorkers: acrylicProcess.simultaneousWorkers,
+              monthlySource: false
+            });
+            setShare(result, result.processes.length - 1, 50);
+          }
+          if (centerIndex === 0 && result.name === initial.centers[0].name &&
+              !result.processes.some(function (process) { return process.name === initial.centers[0].processes[2].name; })) {
+            var pvcProcess = initial.centers[0].processes[2];
+            result.processes.push({
+              name: pvcProcess.name,
+              description: pvcProcess.description,
+              driver: pvcProcess.driver,
+              quantity: pvcProcess.quantity,
+              share: 33.34,
+              simultaneousWorkers: pvcProcess.simultaneousWorkers,
+              monthlySource: false
+            });
+            setShare(result, result.processes.length - 1, 33.34);
+          }
+          if (centerIndex === 0 && result.name === initial.centers[0].name &&
+              !result.processes.some(function (process) { return process.name === initial.centers[0].processes[3].name; })) {
+            var energyProcess = initial.centers[0].processes[3];
+            var energyIndex = result.processes.length;
+            result.processes.push({
+              name: energyProcess.name,
+              description: energyProcess.description,
+              driver: energyProcess.driver,
+              quantity: energyProcess.quantity,
+              share: 0,
+              simultaneousWorkers: energyProcess.simultaneousWorkers,
+              monthlySource: false
+            });
+            setShare(result, energyIndex, 25);
+          }
+          return result;
+        });
+        if (!centers.length) centers = initial.centers;
+        initial.centers.slice(1).forEach(function (defaultCenter) {
+          if (centers.some(function (center) { return center.name === defaultCenter.name; })) return;
+          centers.push({
+            name: defaultCenter.name,
+            billingMode: defaultCenter.billingMode === "orderPercent" ? "orderPercent" : "process",
+            orderPercent: defaultCenter.orderPercent == null ? "" : defaultCenter.orderPercent,
+            employees: defaultCenter.employees,
+            workforceGroups: Array.isArray(defaultCenter.workforceGroups)
+              ? defaultCenter.workforceGroups.map(function (group) {
+                  return { key: group.key, name: group.name, employees: group.employees, allocationPending: group.allocationPending === true };
+                })
+              : null,
+            teamHourlyRate: defaultCenter.teamHourlyRate === true,
+            dedication: defaultCenter.dedication,
+            monthlyCost: defaultCenter.monthlyCost,
+            allocationPending: defaultCenter.allocationPending === true,
+            processes: defaultCenter.processes.map(function (process) {
+              return {
+                name: process.name,
+                description: process.description,
+                driver: process.driver,
+                quantity: process.quantity,
+                monthlyVolumes: Array.isArray(process.monthlyVolumes)
+                  ? process.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; })
+                  : null,
+                monthlyVolumeDigits: process.monthlyVolumeDigits,
+                share: process.share,
+                simultaneousWorkers: process.simultaneousWorkers,
+                teamGroup: process.teamGroup || "",
+                locked: process.locked,
+                lockedMinutes: process.lockedMinutes,
+                monthlySource: process.monthlySource,
+                allocationBlocker: process.allocationBlocker === true
+              };
+            })
+          });
+        });
+        var co2Center = centers.find(function (center) { return center.name === "Corte CO2"; });
+        var defaultCo2Center = initial.centers.find(function (center) { return center.name === "Corte CO2"; });
+        if (co2Center && defaultCo2Center) {
+          defaultCo2Center.processes.filter(function (process) {
+            return process.name === "Corte de Gabarito — Laser CO₂";
+          }).forEach(function (defaultProcess) {
+            if (co2Center.processes.some(function (process) { return process.name === defaultProcess.name; })) return;
+            co2Center.processes.push({
+              name: defaultProcess.name,
+              description: defaultProcess.description,
+              driver: defaultProcess.driver,
+              quantity: defaultProcess.quantity,
+              monthlyVolumes: defaultProcess.monthlyVolumes.map(function (month) {
+                return { label: month.label, quantity: month.quantity };
+              }),
+              monthlyVolumeDigits: defaultProcess.monthlyVolumeDigits,
+              share: defaultProcess.share,
+              locked: defaultProcess.locked,
+              lockedMinutes: defaultProcess.lockedMinutes,
+              simultaneousWorkers: defaultProcess.simultaneousWorkers,
+              monthlySource: defaultProcess.monthlySource,
+              allocationBlocker: defaultProcess.allocationBlocker === true
+            });
+          });
+        }
+        var projectsCenter = centers.find(function (center) { return center.name === "Projetos"; });
+        var defaultProjectsCenter = initial.centers.find(function (center) { return center.name === "Projetos"; });
+        if (projectsCenter && defaultProjectsCenter) {
+          defaultProjectsCenter.processes.forEach(function (defaultProcess) {
+            if (projectsCenter.processes.some(function (process) { return process.name === defaultProcess.name; })) return;
+            projectsCenter.processes.push({
+              name: defaultProcess.name,
+              description: defaultProcess.description,
+              driver: defaultProcess.driver,
+              quantity: defaultProcess.quantity,
+              monthlyVolumes: Array.isArray(defaultProcess.monthlyVolumes)
+                ? defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; })
+                : null,
+              monthlyVolumeDigits: defaultProcess.monthlyVolumeDigits,
+              share: defaultProcess.share,
+              locked: defaultProcess.locked,
+              lockedMinutes: defaultProcess.lockedMinutes,
+              simultaneousWorkers: defaultProcess.simultaneousWorkers,
+              monthlySource: defaultProcess.monthlySource
+            });
+          });
+        }
+        if (needsVersionTenMigration) {
+          [
+            { centerName: "Corte CO2", processName: "Corte de Gabarito — Laser CO₂" },
+            { centerName: "Projetos", processName: "Impressão de Gabarito Kraft" }
+          ].forEach(function (entry) {
+            var center = centers.find(function (candidate) { return candidate.name === entry.centerName; });
+            var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === entry.centerName; });
+            var process = center && center.processes.find(function (candidate) { return candidate.name === entry.processName; });
+            var defaultProcess = defaultCenter && defaultCenter.processes.find(function (candidate) { return candidate.name === entry.processName; });
+            if (!process || !defaultProcess) return;
+            var hasVolume = String(process.quantity == null ? "" : process.quantity).trim() !== "" ||
+              (Array.isArray(process.monthlyVolumes) && process.monthlyVolumes.some(function (month) {
+                return String(month.quantity == null ? "" : month.quantity).trim() !== "";
+              }));
+            if (!hasVolume) {
+              process.quantity = defaultProcess.quantity;
+              process.monthlyVolumes = defaultProcess.monthlyVolumes.map(function (month) {
+                return { label: month.label, quantity: month.quantity };
+              });
+              process.monthlyVolumeDigits = defaultProcess.monthlyVolumeDigits;
+              if (!process.description || process.description.indexOf("ainda não informado") >= 0 ||
+                  process.description.indexOf("ainda não informados") >= 0) {
+                process.description = defaultProcess.description;
+              }
+            }
+          });
+          if (co2Center) {
+            var acrylicProcess = co2Center.processes.find(function (process) { return process.name === "Corte Acrílico Geral"; });
+            var gabaritoProcess = co2Center.processes.find(function (process) { return process.name === "Corte de Gabarito — Laser CO₂"; });
+            var originalAcrylicOnlyAllocation = acrylicProcess && gabaritoProcess &&
+              Math.abs(acrylicProcess.share - 100) < 0.01 &&
+              Math.abs(gabaritoProcess.share) < 0.01 &&
+              !acrylicProcess.locked && !gabaritoProcess.locked;
+            if (originalAcrylicOnlyAllocation) {
+              co2Center.allocationPending = true;
+              co2Center.processes.forEach(function (process) { process.share = 0; });
+            }
+          }
+        }
+        if (needsVersionElevenMigration && projectsCenter) {
+          projectsCenter.allocationPending = true;
+          projectsCenter.processes.forEach(function (process) {
+            if (!process.locked) process.share = 0;
+          });
+        }
+        if (needsVersionFourteenMigration) {
+          var legacySoldaCenter = centers.find(function (center) { return center.name === "Solda"; });
+          var legacyPolimentoCenter = centers.find(function (center) { return center.name === "Polimento"; });
+          var defaultSoldaCenter = initial.centers.find(function (center) { return center.name === "Solda"; });
+          if (defaultSoldaCenter && legacySoldaCenter) {
+            var previousProductionProcesses = legacySoldaCenter.processes.slice().map(function (process) {
+              return { process: process, groupKey: "solda" };
+            }).concat(legacyPolimentoCenter ? legacyPolimentoCenter.processes.map(function (process) {
+              return { process: process, groupKey: "polimento" };
+            }) : []);
+            var previousCost = numberValue(legacySoldaCenter.monthlyCost);
+            var polishingCost = legacyPolimentoCenter ? numberValue(legacyPolimentoCenter.monthlyCost) : NaN;
+            legacySoldaCenter.monthlyCost = Number.isFinite(previousCost) && previousCost >= 0 &&
+              Number.isFinite(polishingCost) && polishingCost >= 0
+              ? String(Math.round((previousCost + polishingCost) * 100) / 100)
+              : Number.isFinite(previousCost) && previousCost >= 0
+                ? String(previousCost)
+                : Number.isFinite(polishingCost) && polishingCost >= 0
+                  ? String(polishingCost)
+                  : "";
+            legacySoldaCenter.name = "Solda";
+            legacySoldaCenter.employees = "8";
+            legacySoldaCenter.workforceGroups = defaultSoldaCenter.workforceGroups.map(function (group) {
+              return { key: group.key, name: group.name, employees: group.employees, allocationPending: true };
+            });
+            legacySoldaCenter.teamHourlyRate = false;
+            legacySoldaCenter.allocationPending = true;
+            legacySoldaCenter.processes = defaultSoldaCenter.processes.map(function (defaultProcess) {
+              var previousEntry = previousProductionProcesses.find(function (entry) {
+                return entry.process.name === defaultProcess.name;
+              });
+              return {
+                name: defaultProcess.name,
+                description: defaultProcess.description,
+                driver: defaultProcess.driver,
+                quantity: defaultProcess.quantity,
+                monthlyVolumes: Array.isArray(defaultProcess.monthlyVolumes)
+                  ? defaultProcess.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; })
+                  : null,
+                monthlyVolumeDigits: defaultProcess.monthlyVolumeDigits,
+                share: 0,
+                locked: previousEntry ? previousEntry.process.locked === true : false,
+                lockedMinutes: previousEntry ? previousEntry.process.lockedMinutes : null,
+                simultaneousWorkers: previousEntry ? previousEntry.process.simultaneousWorkers : defaultProcess.simultaneousWorkers,
+                teamGroup: defaultProcess.teamGroup,
+                monthlySource: false,
+                allocationBlocker: defaultProcess.allocationBlocker === true
+              };
+            });
+            previousProductionProcesses.forEach(function (entry) {
+              if (entry.groupKey === "polimento" &&
+                  (entry.process.name === "Polimento Inox Polido" || entry.process.name === "Polimento Inox Escovado")) return;
+              if (entry.groupKey === "solda" && entry.process.name === "Solda Acrílico/ACM/Alumínio") return;
+              if (defaultSoldaCenter.processes.some(function (process) { return process.name === entry.process.name; })) return;
+              legacySoldaCenter.processes.push({
+                name: entry.process.name,
+                description: entry.process.description,
+                driver: entry.process.driver,
+                quantity: entry.process.quantity,
+                monthlyVolumes: Array.isArray(entry.process.monthlyVolumes)
+                  ? entry.process.monthlyVolumes.map(function (month) { return { label: month.label, quantity: month.quantity }; })
+                  : null,
+                monthlyVolumeDigits: entry.process.monthlyVolumeDigits,
+                share: 0,
+                locked: entry.process.locked === true,
+                lockedMinutes: entry.process.lockedMinutes,
+                simultaneousWorkers: entry.process.simultaneousWorkers,
+                teamGroup: entry.groupKey,
+                monthlySource: entry.process.monthlySource === true,
+                allocationBlocker: entry.process.allocationBlocker === true
+              });
+            });
+            if (legacyPolimentoCenter) centers.splice(centers.indexOf(legacyPolimentoCenter), 1);
+          }
+        }
+        var cuttingTeamDefaults = { "Corte Fibra": "2", "Corte CO2": "1", "Corte Router": "1", "Pintura": "2", "Dobra e Vinco de Perfil": "1", "Solda": "8" };
+        centers.forEach(function (center) {
+          if (!Object.prototype.hasOwnProperty.call(cuttingTeamDefaults, center.name)) return;
+          if (center.employees.trim() === "") center.employees = cuttingTeamDefaults[center.name];
+          if (center.dedication.trim() === "") center.dedication = "100";
+        });
+        var months = Array.isArray(saved.months) && saved.months.length ? saved.months.map(function (month, index) {
+          return {
+            label: textValue(month.label, initial.months[index] ? initial.months[index].label : "Mês " + (index + 1)),
+            days: textValue(month.days, initial.months[index] ? initial.months[index].days : "0"),
+            quantity: textValue(month.quantity, initial.months[index] ? initial.months[index].quantity : "0")
+          };
+        }) : initial.months;
+        if (months.length === 3 && months[0].label === "Setembro 2026" &&
+            months[0].quantity === "1185" && months[1].label === "Outubro 2026" &&
+            months[1].quantity === "1033" && months[2].label === "Novembro 2026" &&
+            months[2].quantity === "2366") {
+          months[0].quantity = "5548";
+          months[1].quantity = "8485";
+          months[2].quantity = "7262";
+          if (months[0].days === "20") months[0].days = "21";
+        }
+        var ledProcess = centers[0] && centers[0].processes.find(function (process) {
+          return process.name === "Fixação dos módulos de LED" && process.monthlySource;
+        });
+        if (ledProcess && ledProcess.quantity === "4584") {
+          ledProcess.quantity = "21295";
+        }
+        var pvcProcess = centers[0] && centers[0].processes.find(function (process) {
+          return process.name === "Fixação Fundo PVC";
+        });
+        if (pvcProcess && pvcProcess.quantity === "210") {
+          pvcProcess.quantity = "560";
+        }
+        return {
+          modelVersion: 16,
+          orderValue: textValue(saved.orderValue, initial.orderValue),
+        if (needsVersionFifteenMigration && co2Center && defaultCo2Center) {
+          var defaultGabaritoProcess = defaultCo2Center.processes.find(function (process) {
+            return process.name === "Corte de Gabarito — Laser CO₂";
+          });
+          if (defaultGabaritoProcess) {
+            var legacyGabaritoProcesses = co2Center.processes.filter(function (process) {
+              return process.name === "Corte de Gabarito Eucadur — Laser CO₂" ||
+                process.name === "Corte de Gabarito Papelão — Laser CO₂";
+            });
+            var existingGabaritoProcess = co2Center.processes.find(function (process) {
+              return process.name === defaultGabaritoProcess.name;
+            });
+            var mergedGabaritoProcess = {
+              name: defaultGabaritoProcess.name,
+              description: defaultGabaritoProcess.description,
+              driver: defaultGabaritoProcess.driver,
+              quantity: defaultGabaritoProcess.quantity,
+              monthlyVolumes: defaultGabaritoProcess.monthlyVolumes.map(function (month) {
+                return { label: month.label, quantity: month.quantity };
+              }),
+              monthlyVolumeDigits: defaultGabaritoProcess.monthlyVolumeDigits,
+              share: existingGabaritoProcess ? existingGabaritoProcess.share : defaultGabaritoProcess.share,
+              locked: existingGabaritoProcess ? existingGabaritoProcess.locked : false,
+              lockedMinutes: existingGabaritoProcess ? existingGabaritoProcess.lockedMinutes : null,
+              simultaneousWorkers: existingGabaritoProcess ? existingGabaritoProcess.simultaneousWorkers : defaultGabaritoProcess.simultaneousWorkers,
+              monthlySource: false,
+              allocationBlocker: defaultGabaritoProcess.allocationBlocker === true
+            };
+            if (legacyGabaritoProcesses.length) {
+              mergedGabaritoProcess.share = legacyGabaritoProcesses.reduce(function (sum, process) {
+                return sum + (Number.isFinite(Number(process.share)) ? Number(process.share) : 0);
+              }, existingGabaritoProcess ? Number(existingGabaritoProcess.share) || 0 : 0);
+              var bothLegacyProcessesLocked = legacyGabaritoProcesses.length === 2 && legacyGabaritoProcesses.every(function (process) {
+                return process.locked === true && Number.isFinite(Number(process.lockedMinutes));
+              });
+              mergedGabaritoProcess.locked = bothLegacyProcessesLocked;
+              if (bothLegacyProcessesLocked) {
+                var lockedAreaTotal = legacyGabaritoProcesses.reduce(function (sum, process) {
+                  return sum + Math.max(0, Number(process.quantity) || 0);
+                }, 0);
+                mergedGabaritoProcess.lockedMinutes = lockedAreaTotal > 0
+                  ? legacyGabaritoProcesses.reduce(function (sum, process) {
+                      return sum + Number(process.lockedMinutes) * Math.max(0, Number(process.quantity) || 0);
+                    }, 0) / lockedAreaTotal
+                  : null;
+              } else {
+                mergedGabaritoProcess.lockedMinutes = null;
+              }
+              mergedGabaritoProcess.simultaneousWorkers = legacyGabaritoProcesses[0].simultaneousWorkers || "1";
+            }
+            var firstLegacyGabaritoIndex = co2Center.processes.findIndex(function (process) {
+              return process.name === "Corte de Gabarito Eucadur — Laser CO₂" ||
+                process.name === "Corte de Gabarito Papelão — Laser CO₂" ||
+                process.name === defaultGabaritoProcess.name;
+            });
+            var keptCo2Processes = co2Center.processes.filter(function (process) {
+              return process.name !== "Corte de Gabarito Eucadur — Laser CO₂" &&
+                process.name !== "Corte de Gabarito Papelão — Laser CO₂" &&
+                process.name !== defaultGabaritoProcess.name;
+            });
+            var acrylicProcessIndex = keptCo2Processes.findIndex(function (process) { return process.name === "Corte Acrílico Geral"; });
+            var insertionIndex = firstLegacyGabaritoIndex >= 0
+              ? Math.min(firstLegacyGabaritoIndex, keptCo2Processes.length)
+              : acrylicProcessIndex >= 0 ? acrylicProcessIndex + 1 : keptCo2Processes.length;
+            keptCo2Processes.splice(insertionIndex, 0, mergedGabaritoProcess);
+            co2Center.processes = keptCo2Processes;
+          }
+        }
+          hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
+          workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
+          breakMinutes: textValue(saved.breakMinutes, "20"),
+          travelDistanceM: textValue(saved.travelDistanceM, "120"),
+          travelLegsPerDay: textValue(saved.travelLegsPerDay, "4"),
+          walkingSpeedKmh: textValue(saved.walkingSpeedKmh, "4"),
+          otherLossMinutes: textValue(saved.otherLossMinutes, ""),
+          months: months,
+          centers: centers
+        };
+      }
+
+      var savedState = null;
+      try {
+        if (window.openai && window.openai.widgetState) savedState = window.openai.widgetState.modelContent;
+      } catch (error) {}
+      var state = cleanState(savedState);
+
+      function escapeHtml(value) {
+        return String(value == null ? "" : value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function numberValue(value) {
+        if (value == null || String(value).trim() === "") return NaN;
+        return Number(String(value).replace(",", "."));
+      }
+
+      function formatNumber(value, digits) {
+        if (!Number.isFinite(value)) return "—";
+        return new Intl.NumberFormat("pt-BR", {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: digits == null ? 2 : digits
+        }).format(value);
+      }
+
+      function formatCurrency(value, digits) {
+        if (!Number.isFinite(value)) return "—";
+        var fractionDigits = digits == null ? 2 : digits;
+        return new Intl.NumberFormat("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+          minimumFractionDigits: fractionDigits,
+          maximumFractionDigits: fractionDigits
+        }).format(value);
+      }
+
+      function saveState() {
+        try {
+          if (window.openai && typeof window.openai.setWidgetState === "function") {
+            window.openai.setWidgetState({ modelContent: state, privateContent: null }).catch(function () {});
+          }
+        } catch (error) {}
+      }
+
+      function normalizeShares(center) {
+        var processes = center.processes;
+        if (!processes.length) return;
+        var total = processes.reduce(function (sum, process) { return sum + process.share; }, 0);
+        if (!(total > 0)) {
+          processes.forEach(function (process) { process.share = 100 / processes.length; });
+        } else {
+          processes.forEach(function (process) { process.share = process.share * 100 / total; });
+        }
+        var rounded = 0;
+        processes.forEach(function (process, index) {
+          process.share = index === processes.length - 1
+            ? Math.max(0, 100 - rounded)
+            : Math.round(process.share * 100) / 100;
+          rounded += process.share;
+        });
+      }
+
+      function setShare(center, processIndex, nextShare) {
+        var processes = center.processes;
+        if (processes.length === 1) {
+          processes[0].share = 100;
+        if (needsVersionSixteenMigration) {
+          var soldaCenter = centers.find(function (center) { return center.name === "Solda"; });
+          var defaultSoldaCenterForMigration = initial.centers.find(function (center) { return center.name === "Solda"; });
+          var defaultCombinedWeld = defaultSoldaCenterForMigration && defaultSoldaCenterForMigration.processes.find(function (process) {
+            return process.name === "Solda ACM, Alumínio e Acrílico";
+          });
+          if (soldaCenter && defaultCombinedWeld) {
+            var legacyCombinedWeldNames = ["Solda ACM", "Solda Alumínio", "Solda Acrílico", "Solda Acrílico/ACM/Alumínio"];
+            var legacyCombinedWelds = soldaCenter.processes.filter(function (process) {
+              return legacyCombinedWeldNames.indexOf(process.name) >= 0;
+            });
+            var existingCombinedWeld = soldaCenter.processes.find(function (process) {
+              return process.name === defaultCombinedWeld.name;
+            });
+            var existingWeldHasCustomState = existingCombinedWeld && (
+              String(existingCombinedWeld.quantity) !== String(defaultCombinedWeld.quantity) ||
+              Number(existingCombinedWeld.share) !== Number(defaultCombinedWeld.share) ||
+              (existingCombinedWeld.locked === true) !== (defaultCombinedWeld.locked === true) ||
+              String(existingCombinedWeld.lockedMinutes == null ? "" : existingCombinedWeld.lockedMinutes) !==
+                String(defaultCombinedWeld.lockedMinutes == null ? "" : defaultCombinedWeld.lockedMinutes) ||
+              defaultCombinedWeld.monthlyVolumes.some(function (defaultMonth) {
+                var savedMonth = Array.isArray(existingCombinedWeld.monthlyVolumes) && existingCombinedWeld.monthlyVolumes.find(function (month) {
+                  return month.label === defaultMonth.label;
+                });
+                return !savedMonth || String(savedMonth.quantity) !== String(defaultMonth.quantity);
+              })
+            );
+            var weldEntriesToMerge = legacyCombinedWelds.slice();
+            if (existingCombinedWeld && (!legacyCombinedWelds.length || existingWeldHasCustomState)) {
+              weldEntriesToMerge.push(existingCombinedWeld);
+            }
+            var weldVolumeEntries = weldEntriesToMerge.length ? weldEntriesToMerge : [defaultCombinedWeld];
+            var mergedWeld = {
+              name: defaultCombinedWeld.name,
+              description: defaultCombinedWeld.description,
+              driver: defaultCombinedWeld.driver,
+              quantity: String(weldVolumeEntries.reduce(function (sum, process) {
+                var quantity = numberValue(process.quantity);
+                return sum + (Number.isFinite(quantity) ? quantity : 0);
+              }, 0)),
+              monthlyVolumes: defaultCombinedWeld.monthlyVolumes.map(function (defaultMonth) {
+                return {
+                  label: defaultMonth.label,
+                  quantity: String(weldVolumeEntries.reduce(function (sum, process) {
+                    var month = Array.isArray(process.monthlyVolumes) && process.monthlyVolumes.find(function (entry) {
+                      return entry.label === defaultMonth.label;
+                    });
+                    var quantity = month ? numberValue(month.quantity) : 0;
+                    return sum + (Number.isFinite(quantity) ? quantity : 0);
+                  }, 0))
+                };
+              }),
+              monthlyVolumeDigits: defaultCombinedWeld.monthlyVolumeDigits,
+              share: weldEntriesToMerge.reduce(function (sum, process) {
+                return sum + (Number.isFinite(Number(process.share)) ? Number(process.share) : 0);
+              }, 0),
+              locked: weldEntriesToMerge.length > 0 && weldEntriesToMerge.every(function (process) {
+                return process.locked === true && Number.isFinite(Number(process.lockedMinutes));
+              }),
+              lockedMinutes: null,
+              simultaneousWorkers: weldEntriesToMerge[0] && weldEntriesToMerge[0].simultaneousWorkers || defaultCombinedWeld.simultaneousWorkers,
+              teamGroup: "solda",
+              monthlySource: false,
+              allocationBlocker: defaultCombinedWeld.allocationBlocker === true
+            };
+            if (mergedWeld.locked) {
+              var weldVolumeTotal = weldEntriesToMerge.reduce(function (sum, process) {
+                return sum + Math.max(0, numberValue(process.quantity) || 0);
+              }, 0);
+              mergedWeld.lockedMinutes = weldVolumeTotal > 0
+                ? weldEntriesToMerge.reduce(function (sum, process) {
+                    return sum + Number(process.lockedMinutes) * Math.max(0, numberValue(process.quantity) || 0);
+                  }, 0) / weldVolumeTotal
+                : Number(weldEntriesToMerge[0].lockedMinutes);
+            }
+            var firstWeldIndex = soldaCenter.processes.findIndex(function (process) {
+              return process.name === defaultCombinedWeld.name || legacyCombinedWeldNames.indexOf(process.name) >= 0;
+            });
+            var insertionIndex = firstWeldIndex < 0
+              ? soldaCenter.processes.length
+              : soldaCenter.processes.slice(0, firstWeldIndex).filter(function (process) {
+                  return process.name !== defaultCombinedWeld.name && legacyCombinedWeldNames.indexOf(process.name) < 0;
+                }).length;
+            soldaCenter.processes = soldaCenter.processes.filter(function (process) {
+              return process.name !== defaultCombinedWeld.name && legacyCombinedWeldNames.indexOf(process.name) < 0;
+            });
+            soldaCenter.processes.splice(Math.min(insertionIndex, soldaCenter.processes.length), 0, mergedWeld);
+          }
+        }
+          return;
+        }
+        var target = boundedNumber(nextShare, 0, 100, 0);
+        var others = processes.filter(function (_, index) { return index !== processIndex; });
+        var othersTotal = others.reduce(function (sum, process) { return sum + process.share; }, 0);
+        var remaining = 100 - target;
+        processes[processIndex].share = target;
+        var rounded = target;
+        others.forEach(function (process, index) {
+          var portion = othersTotal > 0
+            ? remaining * process.share / othersTotal
+            : remaining / others.length;
+          process.share = index === others.length - 1
+            ? Math.max(0, 100 - rounded)
+            : Math.round(portion * 100) / 100;
+          rounded += process.share;
+        });
+      }
+
+      function monthlyTotal(field) {
+        return state.months.reduce(function (sum, month) {
+          var value = numberValue(month[field]);
+          return sum + (Number.isFinite(value) ? value : 0);
+        }, 0);
+      }
+
+      function centerCostForPeriod(center) {
+        var monthlyCost = numberValue(center.monthlyCost);
+        return Number.isFinite(monthlyCost) && monthlyCost >= 0
+          ? monthlyCost * state.months.length
+          : NaN;
+      }
+
+      function travelMinutesPerPersonDay() {
+        var distance = numberValue(state.travelDistanceM);
+        var legs = numberValue(state.travelLegsPerDay);
+        var speed = numberValue(state.walkingSpeedKmh);
+        if (!Number.isFinite(distance) || !Number.isFinite(legs) || !Number.isFinite(speed) || speed <= 0) return NaN;
+        return Math.max(0, distance) * Math.max(0, legs) * 60 / (speed * 1000);
+      }
+
+      function netHoursPerPersonDay() {
+        var weeklyHours = numberValue(state.hoursPerWeek);
+        var workdays = numberValue(state.workdaysPerWeek);
+        var breakMinutes = numberValue(state.breakMinutes);
+        var travelMinutes = travelMinutesPerPersonDay();
+        var otherMinutes = state.otherLossMinutes.trim() === "" ? 0 : numberValue(state.otherLossMinutes);
+        if (!Number.isFinite(weeklyHours) || !Number.isFinite(workdays) || workdays <= 0 ||
+            !Number.isFinite(breakMinutes) || !Number.isFinite(travelMinutes) || !Number.isFinite(otherMinutes)) return NaN;
+        return Math.max(0, weeklyHours / workdays - (breakMinutes + travelMinutes + otherMinutes) / 60);
+      }
+
+      function processQuantity(process) {
+        return process.monthlySource ? monthlyTotal("quantity") : numberValue(process.quantity);
+      }
+
+      function hasConfiguredVolume(process) {
+        return process.monthlySource
+          ? Number.isFinite(processQuantity(process))
+          : String(process.quantity == null ? "" : process.quantity).trim() !== "";
+      }
+
+      function missingAllocationBlocker(center) {
+        return center.processes.find(function (process) {
+          return process.allocationBlocker === true && !hasConfiguredVolume(process);
+        }) || null;
+      }
+
+      function processAllocationPending(center, process) {
+        if (Array.isArray(center.workforceGroups) && center.workforceGroups.length && process.teamGroup) {
+          var group = center.workforceGroups.find(function (candidate) { return candidate.key === process.teamGroup; });
+          return group ? group.allocationPending !== false : center.allocationPending === true;
+        }
+        return center.allocationPending === true;
+      }
+
+      function centerEmployeeCount(center) {
+        if (Array.isArray(center.workforceGroups) && center.workforceGroups.length) {
+          return center.workforceGroups.reduce(function (sum, group) {
+            var employees = numberValue(group.employees);
+            return sum + (Number.isFinite(employees) ? Math.max(0, employees) : 0);
+          }, 0);
+        }
+        return numberValue(center.employees);
+      }
+
+      function centerCapacityMinutes(center, teamGroupKey) {
+        var days = monthlyTotal("days");
+        var netPerPersonDay = netHoursPerPersonDay();
+        var teamGroup = Array.isArray(center.workforceGroups) && teamGroupKey
+          ? center.workforceGroups.find(function (group) { return group.key === teamGroupKey; })
+          : null;
+        var employees = Array.isArray(center.workforceGroups) && teamGroupKey
+          ? teamGroup ? numberValue(teamGroup.employees) : NaN
+          : centerEmployeeCount(center);
+        var dedication = boundedNumber(numberValue(center.dedication), 0, 100, NaN);
+        if (!Number.isFinite(days) || !Number.isFinite(netPerPersonDay) ||
+            !Number.isFinite(employees) || !Number.isFinite(dedication)) return NaN;
+        return Math.max(0, days) * netPerPersonDay * 60 * Math.max(0, employees) * dedication / 100;
+      }
+
+      function setAllocationWarning(message) {
+        var warning = root.querySelector("[data-allocation-warning]");
+        if (!warning) return;
+        warning.hidden = !message;
+        warning.textContent = message || "";
+      }
+
+      function rebalanceCenter(center, keepProcessIndex) {
+        var capacity = centerCapacityMinutes(center);
+        if (!Number.isFinite(capacity) || capacity <= 0) return;
+        if (Array.isArray(center.workforceGroups) && center.workforceGroups.length) {
+          var warningMessage = "";
+          center.workforceGroups.forEach(function (group) {
+            var groupCapacity = centerCapacityMinutes(center, group.key);
+            var groupShare = Number.isFinite(groupCapacity) ? groupCapacity / capacity * 100 : 0;
+            var groupProcesses = center.processes.map(function (process, index) {
+              return { process: process, index: index };
+            }).filter(function (entry) { return entry.process.teamGroup === group.key; });
+            if (group.allocationPending !== false) {
+              groupProcesses.forEach(function (entry) {
+                var process = entry.process;
+                if (!process.locked) {
+                  process.share = 0;
+                  return;
+                }
+                var quantity = processQuantity(process);
+                var fixedMinutes = Number(process.lockedMinutes);
+                process.share = Number.isFinite(fixedMinutes) && Number.isFinite(quantity) && quantity > 0
+                  ? fixedMinutes * quantity / capacity * 100
+                  : 0;
+              });
+              return;
+            }
+            var lockedTotal = 0;
+            groupProcesses.forEach(function (entry) {
+              var process = entry.process;
+              if (!process.locked) return;
+              var quantity = processQuantity(process);
+              var fixedMinutes = Number(process.lockedMinutes);
+              if (!Number.isFinite(fixedMinutes) || !Number.isFinite(quantity) || quantity <= 0) {
+                process.share = 0;
+                return;
+              }
+              process.share = fixedMinutes * quantity / capacity * 100;
+              lockedTotal += process.share;
+            });
+            var keptEntry = keepProcessIndex == null ? null : groupProcesses.find(function (entry) { return entry.index === keepProcessIndex; });
+            var keptShare = keptEntry && !keptEntry.process.locked ? keptEntry.process.share : 0;
+            var protectedTotal = lockedTotal + keptShare;
+            var available = Math.max(0, groupShare - protectedTotal);
+            var flexible = groupProcesses.filter(function (entry) {
+              if (entry.process.locked || entry.index === keepProcessIndex) return false;
+              var quantity = processQuantity(entry.process);
+              if (!Number.isFinite(quantity) || quantity <= 0) {
+                entry.process.share = 0;
+                return false;
+              }
+              return true;
+            });
+            var weightTotal = flexible.reduce(function (sum, entry) {
+              return sum + Math.max(0, Number(entry.process.share) || 0);
+            }, 0);
+            flexible.forEach(function (entry) {
+              var weight = Math.max(0, Number(entry.process.share) || 0);
+              entry.process.share = weightTotal > 0
+                ? available * weight / weightTotal
+                : flexible.length ? available / flexible.length : 0;
+            });
+            if (lockedTotal > groupShare + 0.000001) {
+              warningMessage = "Os tempos travados da equipe " + group.name + " exigem " + formatNumber(lockedTotal, 1) +
+                "% da capacidade total do centro, acima dos " + formatNumber(groupShare, 1) + "% dedicados a essa equipe.";
+            } else if (keptEntry && protectedTotal > groupShare + 0.000001) {
+              warningMessage = "Esse ajuste ultrapassaria a capacidade da equipe dedicada " + group.name + ". Reduza o tempo informado ou destrave outro processo dessa equipe.";
+            }
+          });
+          center.allocationPending = center.workforceGroups.some(function (group) { return group.allocationPending !== false; });
+          setAllocationWarning(warningMessage);
+          return;
+        }
+        if (center.allocationPending) {
+          center.processes.forEach(function (process) {
+            if (!process.locked) {
+              process.share = 0;
+              return;
+            }
+            var quantity = processQuantity(process);
+            var fixedMinutes = Number(process.lockedMinutes);
+            process.share = Number.isFinite(fixedMinutes) && Number.isFinite(quantity) && quantity > 0
+              ? fixedMinutes * quantity / capacity * 100
+              : 0;
+          });
+          return;
+        }
+        var lockedTotal = 0;
+        center.processes.forEach(function (process) {
+          if (!process.locked) return;
+          var quantity = processQuantity(process);
+          var fixedMinutes = Number(process.lockedMinutes);
+          if (!Number.isFinite(fixedMinutes) || !Number.isFinite(quantity) || quantity <= 0) {
+            process.share = 0;
+            return;
+          }
+          process.share = fixedMinutes * quantity / capacity * 100;
+          lockedTotal += process.share;
+        });
+
+        var keptProcess = keepProcessIndex == null ? null : center.processes[keepProcessIndex];
+        var keptShare = keptProcess && !keptProcess.locked ? keptProcess.share : 0;
+        var protectedTotal = lockedTotal + keptShare;
+        var available = Math.max(0, 100 - protectedTotal);
+        var flexible = center.processes.filter(function (process, index) {
+          if (process.locked || index === keepProcessIndex) return false;
+          var quantity = processQuantity(process);
+          if (!Number.isFinite(quantity) || quantity <= 0) {
+            process.share = 0;
+            return false;
+          }
+          return true;
+        });
+        var weightTotal = flexible.reduce(function (sum, process) {
+          return sum + Math.max(0, Number(process.share) || 0);
+        }, 0);
+        flexible.forEach(function (process) {
+          var weight = Math.max(0, Number(process.share) || 0);
+          process.share = weightTotal > 0 ? available * weight / weightTotal : available / flexible.length;
+        });
+
+        if (lockedTotal > 100.000001) {
+          setAllocationWarning("Os tempos travados de " + center.name + " exigem " + formatNumber(lockedTotal, 1) + "% da capacidade disponível. Reduza algum tempo travado ou aumente a capacidade do período.");
+        } else if (keptProcess && protectedTotal > 100.000001) {
+          setAllocationWarning("Esse ajuste ultrapassaria a capacidade disponível depois de respeitar os tempos travados. Reduza o valor informado ou destrave outro processo.");
+        } else {
+          setAllocationWarning("");
+        }
+      }
+
+      function setProcessMinutes(center, processIndex, rawMinutes) {
+        var process = center.processes[processIndex];
+        var capacity = centerCapacityMinutes(center);
+        if (!process) return false;
+        var missingBlocker = missingAllocationBlocker(center);
+        if (missingBlocker) {
+          setAllocationWarning("Informe primeiro o volume de " + missingBlocker.name + " por perímetro; o rateio de " + center.name + " fica pendente enquanto esse processo estiver sem dados.");
+          return false;
+        }
+        var quantity = processQuantity(process);
+        var minutes = numberValue(rawMinutes);
+        if (process.locked || !Number.isFinite(minutes) || minutes < 0 ||
+            !Number.isFinite(capacity) || capacity <= 0 || !Number.isFinite(quantity) || quantity <= 0) {
+          setAllocationWarning("Informe um tempo e um volume válidos; confirme também que o centro tem capacidade útil no período.");
+          return false;
+        }
+        var groupManaged = Array.isArray(center.workforceGroups) && center.workforceGroups.length && process.teamGroup;
+        var poolCapacity = groupManaged ? centerCapacityMinutes(center, process.teamGroup) : capacity;
+        var poolShare = Number.isFinite(poolCapacity) && capacity > 0 ? poolCapacity / capacity * 100 : 100;
+        var lockedShare = center.processes.reduce(function (sum, item) {
+          if (!item.locked) return sum;
+          if (groupManaged && item.teamGroup !== process.teamGroup) return sum;
+          var itemQuantity = processQuantity(item);
+          var fixedMinutes = Number(item.lockedMinutes);
+          return sum + (Number.isFinite(itemQuantity) && itemQuantity > 0 && Number.isFinite(fixedMinutes)
+            ? fixedMinutes * itemQuantity / capacity * 100
+            : 0);
+        }, 0);
+        var targetShare = minutes * quantity / capacity * 100;
+        if (lockedShare + targetShare > poolShare + 0.000001) {
+          setAllocationWarning("Esse tempo consumiria " + formatNumber(targetShare, 1) + "% da capacidade total e ultrapassaria os " +
+            formatNumber(poolShare, 1) + "% reservados para essa equipe. Reduza o tempo ou destrave outro processo da mesma equipe.");
+          return false;
+        }
+        if (groupManaged) {
+          var targetGroup = center.workforceGroups.find(function (group) { return group.key === process.teamGroup; });
+          if (targetGroup) targetGroup.allocationPending = false;
+          center.allocationPending = center.workforceGroups.some(function (group) { return group.allocationPending !== false; });
+        } else {
+          center.allocationPending = false;
+        }
+        process.share = targetShare;
+        rebalanceCenter(center, processIndex);
+        return true;
+      }
+
+      function renderMonth(month, monthIndex) {
+        return '<tr data-month-row data-month-index="' + monthIndex + '">' +
+          '<th scope="row"><input class="form-control" type="text" data-month-field="label" data-month-index="' + monthIndex + '" aria-label="Mês da linha ' + (monthIndex + 1) + '" value="' + escapeHtml(month.label) + '"></th>' +
+          '<td><input class="form-control" type="number" min="0" step="1" inputmode="numeric" aria-label="Dias úteis em ' + escapeHtml(month.label) + '" data-month-field="days" data-month-index="' + monthIndex + '" value="' + escapeHtml(month.days) + '"></td>' +
+          '<td><input class="form-control" type="number" min="0" step="any" inputmode="decimal" aria-label="Módulos LED faturados em ' + escapeHtml(month.label) + '" data-month-field="quantity" data-month-index="' + monthIndex + '" value="' + escapeHtml(month.quantity) + '"></td>' +
+          '<td class="text-end text-nowrap" data-month-hours>—</td>' +
+          '<td class="text-end text-nowrap" data-month-ceiling>—</td>' +
+          '<td><button type="button" class="btn btn-ghost" data-action="remove-month" data-month-index="' + monthIndex + '" aria-label="Remover ' + escapeHtml(month.label) + '"' + (state.months.length <= 1 ? ' disabled' : '') + '>Remover</button></td>' +
+        '</tr>';
+      }
+
+      function renderUnitOptions(selectedUnit) {
+        return consumptionUnits.map(function (unit) {
+          return '<option value="' + escapeHtml(unit) + '"' + (unit === selectedUnit ? ' selected' : '') + '>' + escapeHtml(unit) + '</option>';
+        }).join("");
+      }
+
+      function centerToneClass(centerName) {
+        var tones = {
+          "Corte Router": "center-tone-router",
+          "Corte CO2": "center-tone-co2",
+          "Corte Fibra": "center-tone-fibra",
+          "Montagem de Letreiros": "center-tone-montagem",
+          "Pintura": "center-tone-pintura",
+          "Dobra e Vinco de Perfil": "center-tone-vinco",
+          "Solda": "center-tone-solda",
+          "Projetos": "center-tone-projetos",
+          "ADM Geral": "center-tone-admin",
+          "Marketing": "center-tone-marketing"
+        };
+        return tones[centerName] || "";
+      }
+
+      function centerOrder(centerName) {
+        var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil", "Solda", "Projetos", "ADM Geral", "Marketing"];
+        var index = order.indexOf(centerName);
+        return index < 0 ? order.length : index;
+      }
+
+      function renderOrderPercentCenter(center, centerIndex) {
+        var toneClass = centerToneClass(center.name);
+        var removeButton = state.centers.length > 1 && centerIndex > 0
+          ? '<button type="button" class="btn btn-ghost" data-action="remove-center" data-center-index="' + centerIndex + '">Remover centro</button>'
+          : '';
+        return '<details class="center center-accordion ' + toneClass + '" data-center data-center-index="' + centerIndex + '" aria-label="Centro de custo ' + escapeHtml(center.name) + '">' +
+          '<summary><span class="center-card-heading"><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span><span class="center-card-meta" data-center-card-meta>Cobrança percentual sobre cada pedido</span><span class="center-card-cost" data-center-card-cost>Informe o percentual</span></span><span class="center-card-count"><span class="center-card-open">Ver taxa</span><span class="center-card-close">Fechar centro</span></span></summary>' +
+          '<div class="center-panel">' +
+          '<details class="center-overview">' +
+            '<summary>Configuração da cobrança</summary>' +
+            '<div class="overview-body">' +
+              '<div class="center-header">' +
+                '<label class="form-label field center-name">Centro de custo' +
+                  '<input class="form-control" type="text" data-field="center-name" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.name) + '">' +
+                '</label>' +
+                '<label class="form-label field">Percentual sobre o pedido (%)' +
+                  '<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-field="order-percent" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.orderPercent) + '" placeholder="Informe a taxa" aria-label="Percentual cobrado em cada pedido pelo centro ' + escapeHtml(center.name) + '">' +
+                  '<span class="text-small worker-help">A taxa fica em branco até ser informada pela empresa.</span>' +
+                '</label>' +
+              '</div>' +
+              '<div class="section-actions center-actions">' + removeButton + '</div>' +
+            '</div>' +
+          '</details>' +
+          '<div class="center-summary">' +
+            '<div class="card viz-stat"><span class="text-muted">Taxa configurada</span><strong class="viz-stat-value tabular-nums" data-order-percent-rate>Pendente</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Base de cálculo informada</span><strong class="viz-stat-value tabular-nums" data-order-percent-base>Informe o valor do pedido</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Cobrança estimada por pedido</span><strong class="viz-stat-value tabular-nums" data-order-percent-charge>Pendente</strong></div>' +
+          '</div>' +
+          '<p class="text-small text-muted" data-order-percent-formula aria-live="polite">Informe o percentual e o valor do pedido para calcular a cobrança.</p>' +
+          '</div>' +
+        '</details>';
+      }
+
+      function renderCenter(center, centerIndex) {
+        if (center.billingMode === "orderPercent") return renderOrderPercentCenter(center, centerIndex);
+        var missingVolumeProcess = missingAllocationBlocker(center);
+        var workforceGroups = Array.isArray(center.workforceGroups) ? center.workforceGroups : [];
+        var groupManaged = workforceGroups.length > 0;
+        var workforceGroupControlsHtml = groupManaged
+          ? '<div class="workforce-group-controls"><span class="text-small">Equipes dedicadas (FTE)</span><div class="workforce-group-grid">' +
+            workforceGroups.map(function (group) {
+              return '<label class="form-label">' + escapeHtml(group.name) +
+                '<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-field="team-group-size" data-center-index="' + centerIndex + '" data-team-group-key="' + escapeHtml(group.key) + '" value="' + escapeHtml(group.employees) + '" aria-label="Colaboradores equivalentes dedicados à equipe ' + escapeHtml(group.name) + '"></label>';
+            }).join("") +
+            '</div><span class="text-small worker-help">Os processos de cada equipe consomem somente a capacidade dos colaboradores dedicados a ela. O custo mensal do centro cobre as duas equipes.</span></div>'
+          : '';
+        var teamRateToggleHtml = groupManaged ? ''
+          : '<button type="button" class="btn btn-ghost team-rate-toggle" data-action="toggle-team-hourly-rate" data-center-index="' + centerIndex + '" aria-pressed="' + String(center.teamHourlyRate === true) + '" title="Alterna entre custo por hora-pessoa e custo por hora da equipe simultânea">' + (center.teamHourlyRate ? 'Equipe × ' + escapeHtml(center.employees) : 'Por pessoa') + '</button>';
+        var processesHtml = center.processes.map(function (process, processIndex) {
+          var quantity = processQuantity(process);
+          var processPending = processAllocationPending(center, process) && !process.locked;
+          var teamGroupFieldHtml = groupManaged
+            ? '<label class="form-label">Equipe dedicada<select class="form-control" data-field="team-group" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' +
+              workforceGroups.map(function (group) {
+                return '<option value="' + escapeHtml(group.key) + '"' + (process.teamGroup === group.key ? ' selected' : '') + '>' + escapeHtml(group.name) + '</option>';
+              }).join("") +
+              '</select></label>'
+            : '';
+          var monthlyVolumesHtml = Array.isArray(process.monthlyVolumes) && process.monthlyVolumes.length
+            ? '<details class="calc-memory process-monthly-memory"><summary>Volumes mensais do histórico</summary><div class="memory-body">' +
+                '<p class="text-small memory-note">Volumes faturados por mês. Os valores mensais estão arredondados; o cálculo usa o total exato do período informado no campo de volume.</p>' +
+                '<table class="table monthly-volume-table"><thead><tr><th>Mês</th><th>Volume (' + escapeHtml(process.driver || "unidade") + ')</th></tr></thead><tbody>' +
+                  process.monthlyVolumes.map(function (month) {
+                    return '<tr><td>' + escapeHtml(month.label) + '</td><td>' + formatNumber(numberValue(month.quantity), process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + escapeHtml(process.driver || "unidade") + '</td></tr>';
+                  }).join("") +
+                '</tbody><tfoot><tr><th>Total exato usado no cálculo</th><td>' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 5 : process.monthlyVolumeDigits) + ' ' + escapeHtml(process.driver || "unidade") + '</td></tr></tfoot></table>' +
+              '</div></details>'
+            : "";
+          return '<details class="process-item" data-process-row data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' +
+            '<summary class="process-summary">' +
+              '<span class="process-summary-title" data-summary="name">' + escapeHtml(process.name) + '</span>' +
+              '<span class="process-summary-meta"><span data-summary="quantity">' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + '</span> <span data-summary="unit">' + escapeHtml(process.driver || "unidade") + '</span><br><span data-summary="share">' + (processPending ? 'Rateio pendente' : formatNumber(process.share, 1) + '% da capacidade') + '</span></span>' +
+              '<span class="process-summary-estimate"><strong data-out="minutes" aria-live="polite">—</strong><span>min-pessoa / <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span></span><span class="process-summary-clock"><span data-out="clock-minutes">—</span> min de relógio · <span data-out="clock-workers-label">1 pessoa na mesma unidade</span></span><span class="process-summary-cost" data-out="cost-per-unit-summary">Custo pendente</span></span>' +
+              '<span class="process-lock-state" data-lock-state>' + (process.locked ? '🔒 Travado' : '🔓 Flexível') + '</span>' +
+            '</summary>' +
+            '<div class="process-body">' +
+              '<div class="time-lock-row">' +
+                '<label class="form-label time-field">Tempo estimado (min-pessoa por unidade)' +
+                  '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="target-minutes" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value=""' + (process.locked ? ' disabled' : '') + '>' +
+                '</label>' +
+                '<button type="button" class="btn btn-ghost" data-action="toggle-lock" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' + (process.locked ? '🔒 Destravar este tempo' : '🔓 Travar este tempo') + '</button>' +
+                '<span class="text-small lock-help" data-lock-help>' + (process.locked ? 'Este valor permanece fixo enquanto os outros processos flexíveis se compensam.' : 'Ao travar, este valor fica protegido nos próximos ajustes.') + '</span>' +
+              '</div>' +
+              '<div class="process-edit-grid">' + teamGroupFieldHtml +
+                '<label class="form-label">Nome do processo' +
+                  '<input class="form-control" type="text" data-field="process-name" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + escapeHtml(process.name) + '">' +
+                '</label>' +
+                '<label class="form-label">Unidade de consumo' +
+                  '<select class="form-control" data-field="process-driver" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' + renderUnitOptions(process.driver) + '</select>' +
+                '</label>' +
+                '<label class="form-label">Volume no período' +
+                  '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="quantity" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + (Number.isFinite(quantity) ? String(quantity) : "") + '" placeholder="Quantidade"' + (process.monthlySource ? ' readonly aria-label="Volume do período somado da base mensal do MubiSys"' : '') + '>' +
+                '</label>' +
+                '<label class="form-label worker-field">Pessoas trabalhando juntas na mesma unidade' +
+                  '<input class="form-control" type="number" min="1" step="1" inputmode="numeric" data-field="simultaneous-workers" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + escapeHtml(process.simultaneousWorkers) + '">' +
+                  '<span class="text-small worker-help">Informe quantas pessoas atuam juntas na mesma peça. Ex.: 2 no Corte Fibra. Isso muda só o tempo de relógio, não o custo por unidade.</span>' +
+                '</label>' +
+                '<label class="form-label process-description">Etapas incluídas neste processo' +
+                  '<textarea class="form-control" rows="4" data-field="description" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" aria-label="Etapas de ' + escapeHtml(process.name) + '">' + escapeHtml(process.description || "") + '</textarea>' +
+                '</label>' +
+              '</div>' +
+              monthlyVolumesHtml +
+              '<div class="results">' +
+                '<div class="result"><span class="text-small text-muted">Horas-pessoa alocadas</span><strong data-out="hours" aria-live="polite">—</strong></div>' +
+                '<div class="result"><span class="text-small text-muted">Parcela da capacidade</span><strong data-out="share">—</strong></div>' +
+                '<div class="result"><span class="text-small text-muted">Limite se fosse o único processo</span><strong data-out="ceiling" aria-live="polite">—</strong></div>' +
+                '<div class="result"><span class="text-small text-muted">Custo total do processo no período</span><strong data-out="cost" aria-live="polite">Pendente</strong></div>' +
+                '<div class="result"><span class="text-small text-muted">Custo / unidade</span><strong data-out="cost-per-unit" aria-live="polite">Pendente</strong></div>' +
+              '</div>' +
+              '<details class="calc-memory">' +
+                '<summary>Memória de cálculo</summary>' +
+                '<div class="memory-body"><p class="text-small memory-note" data-memory-calculation></p><p class="text-small memory-note" data-memory-clock></p><p class="text-small memory-note" data-memory-cost></p>' +
+                  '<div class="results"><div class="result"><span class="text-small text-muted">Capacidade disponível para o processo no período</span><strong data-out="capacity">—</strong></div></div>' +
+                '</div>' +
+              '</details>' +
+              '<button type="button" class="btn btn-ghost process-remove" data-action="remove-process" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '"' + (center.processes.length <= 1 || process.monthlySource ? ' disabled' : '') + '>Remover processo</button>' +
+            '</div>' +
+          '</details>';
+        }).join("");
+
+        var toneClass = centerToneClass(center.name);
+        var employeeInputValue = groupManaged ? String(centerEmployeeCount(center)) : center.employees;
+        return '<details class="center center-accordion ' + toneClass + '" data-center data-center-index="' + centerIndex + '" aria-label="Centro de custo ' + escapeHtml(center.name) + '">' +
+          '<summary><span class="center-card-heading"><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span><span class="center-card-meta" data-center-card-meta></span><span class="center-card-cost" data-center-card-cost>Custo por hora-pessoa: pendente</span></span><span class="center-card-count"><span class="center-card-open">Ver processos</span><span class="center-card-close">Fechar centro</span></span></summary>' +
+          '<div class="center-panel">' +
+          '<details class="center-overview">' +
+            '<summary>Configuração, capacidade e custo do centro de custo</summary>' +
+            '<div class="overview-body">' +
+            '<div class="center-header">' +
+            '<label class="form-label field center-name">Centro de custo' +
+              '<input class="form-control" type="text" data-field="center-name" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.name) + '">' +
+            '</label>' +
+            '<div class="form-label field center-team-field">' +
+              '<label for="center-employees-' + centerIndex + '">Colaboradores equivalentes (FTE)</label>' +
+              '<div class="team-control-row">' +
+                '<input id="center-employees-' + centerIndex + '" class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-field="employees" data-center-index="' + centerIndex + '" value="' + escapeHtml(employeeInputValue) + '"' + (groupManaged ? ' readonly aria-label="Total de colaboradores equivalente das equipes dedicadas"' : '') + '>' +
+                teamRateToggleHtml +
+              '</div>' +
+              '<span class="text-small worker-help">' + (groupManaged ? 'Custo calculado por hora-pessoa para o conjunto dos colaboradores.' : 'Aceita frações: 1,5 equivale a 1,5 colaborador dedicado ao centro.') + '</span>' +
+            '</div>' +
+            '<label class="form-label field">Dedicação ao centro (%)' +
+              '<input class="form-control" type="number" min="0" max="100" step="1" inputmode="decimal" data-field="dedication" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.dedication) + '">' +
+            '</label>' +
+            '<label class="form-label field">Custo mensal da mão de obra alocada ao centro (R$)' +
+              '<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-field="monthly-cost" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.monthlyCost) + '" placeholder="Informe o custo mensal">' +
+              '<span class="text-small worker-help">Se alguém divide setores, informe neste campo apenas a parte do custo mensal alocada a este centro.</span>' +
+            '</label>' +
+          '</div>' +
+          workforceGroupControlsHtml +
+          '<div class="center-summary">' +
+            '<div class="card viz-stat"><span class="text-muted">Horas-pessoa úteis disponíveis no período</span><strong class="viz-stat-value tabular-nums" data-center-hours aria-live="polite">—</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Horas-pessoa distribuídas nos processos</span><strong class="viz-stat-value tabular-nums" data-center-assigned aria-live="polite">—</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted">Custo atribuído no período</span><strong class="viz-stat-value tabular-nums" data-center-period-cost aria-live="polite">Pendente</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted" data-center-cost-hour-label>Custo por hora-pessoa útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-hour aria-live="polite">Pendente</strong></div>' +
+            '<div class="card viz-stat"><span class="text-muted" data-center-cost-minute-label>Custo por minuto-pessoa útil</span><strong class="viz-stat-value tabular-nums" data-center-cost-minute aria-live="polite">Pendente</strong></div>' +
+          '</div>' +
+          '<p class="text-small text-muted" data-center-rate-memory aria-live="polite"></p>' +
+          '<div class="section-actions center-actions">' +
+            '<button type="button" class="btn" data-action="add-process" data-center-index="' + centerIndex + '">Adicionar processo</button>' +
+            (state.centers.length > 1 && centerIndex > 0 ? '<button type="button" class="btn btn-ghost" data-action="remove-center" data-center-index="' + centerIndex + '">Remover centro</button>' : '') +
+          '</div>' +
+          '</div>' +
+          '</details>' +
+          '<p class="allocation-warning center-allocation-warning" data-allocation-pending-banner' + (center.allocationPending ? '' : ' hidden') + '>Rateio pendente: ' + (missingVolumeProcess
+            ? 'informe primeiro o volume de ' + escapeHtml(missingVolumeProcess.name) + ' por perímetro; depois registre um tempo de referência para liberar a divisão da capacidade.'
+            : groupManaged
+              ? 'informe um tempo de referência em cada equipe; a capacidade restante será distribuída apenas entre os processos flexíveis da mesma equipe.'
+              : 'informe e confirme o tempo de um processo; a capacidade restante será distribuída entre os outros processos flexíveis. Depois, trave os valores que quiser preservar.') + '</p>' +
+          '<div class="process-list">' + processesHtml + '</div>' +
+          '</div>' +
+        '</details>';
+      }
+
+      function render() {
+        var centersRoot = root.querySelector("#cpq-centers");
+        var openCenterIndexes = Array.from(centersRoot.querySelectorAll("[data-center][open]")).map(function (centerNode) {
+          return Number(centerNode.getAttribute("data-center-index"));
+        });
+        root.querySelectorAll("[data-global]").forEach(function (input) {
+          input.value = state[input.getAttribute("data-global")];
+        });
+        root.querySelector("#cpq-month-rows").innerHTML = state.months.map(renderMonth).join("");
+        var orderedCenters = state.centers.map(function (center, index) { return { center: center, index: index }; });
+        orderedCenters.sort(function (left, right) {
+          return centerOrder(left.center.name) - centerOrder(right.center.name) || left.index - right.index;
+        });
+        centersRoot.innerHTML = orderedCenters.map(function (entry) {
+          return renderCenter(entry.center, entry.index);
+        }).join("");
+        openCenterIndexes.forEach(function (centerIndex) {
+          var centerNode = centersRoot.querySelector('[data-center-index="' + centerIndex + '"]');
+          if (centerNode) centerNode.open = true;
+        });
+        updateSourceNote();
+        updateScheduleNote();
+        state.centers.forEach(function (center) { rebalanceCenter(center); });
+        updateOutputs();
+      }
+
+      function updateSourceNote() {
+        root.querySelector("[data-source-note]").innerHTML = [
+          '<section><h3>Módulos de LED — mês de faturamento</h3><p>21.295 módulos: setembro 5.548, outubro 8.485 e novembro 7.262. A apuração expande os conjuntos comerciais até os itens-folha e confere as composições sem duplicar. Pelo mês de aprovação, o total é 25.195 (7.968, 7.365 e 9.862); não misture os critérios de faturamento e aprovação.</p></section>',
+          '<section><h3>Colagem de acrílico Frontlight — 1.779 m</h3><div class="table-responsive"><table class="table source-table"><thead><tr><th>Mês</th><th>Serviço A — sem LEDs</th><th>Serviço B — LED + colagem</th><th>Total</th></tr></thead><tbody>' +
+            '<tr><th>Setembro</th><td>1 linha / 7 m</td><td>12 linhas / 419 m</td><td>426 m</td></tr>' +
+            '<tr><th>Outubro</th><td>3 linhas / 121 m</td><td>14 linhas / 717 m</td><td>838 m</td></tr>' +
+            '<tr><th>Novembro</th><td>0 / 0 m</td><td>13 linhas / 515 m</td><td>515 m</td></tr>' +
+            '<tr><th>Total</th><td>4 linhas / 128 m</td><td>39 linhas / 1.651 m</td><td><strong>1.779 m</strong></td></tr></tbody></table></div>' +
+            '<p>O cálculo expande recursivamente <code>itens_agrupados</code>. Quando <code>perimetro &gt; 0</code>, usa o perímetro; nos demais itens, usa <code>quantidade</code> porque o modelo define “Preencher por quantidade = perímetro”. Fórmula: 1.497 de quantidade − 4 das quatro exceções + 286 de perímetro = 1.779 m. As exceções são O.S. 6688, 7104, 7413 e 7457 (perímetros 89, 89, 54 e 54 m). Serviço A: O.S. 7200, 7275, 7430 e 7440. Serviço B: 40 O.S. distintas, distribuídas em 13, 14 e 13 por mês.</p>' +
+            '<p><strong>Conferência pendente:</strong> o resumo informa 44 itens-folha, mas a tabela mensal soma 43 linhas (1 + 12 + 3 + 14 + 13). Além disso, o Serviço B é informado como 40 O.S. distintas (13 + 14 + 13), enquanto a tabela soma 39 linhas (12 + 14 + 13). Os metros mensais e o total seguem os valores apurados; reconcilie a contagem de O.S., linhas e itens-folha antes de tratar esses totais como equivalentes.</p></section>',
+          '<section><h3>Fundo PVC e ponto de energia — 560 objetos cada</h3><p>560 = 40 O.S. distintas com o serviço faturado “Serviço de instalação de LED e colagem de acrílico [Frontlight]” × média de 14 objetos por pedido. É uma estimativa, não uma contagem de execução. O serviço qualifica a O.S., mas não comprova que cada fundo PVC foi fixado ou que cada objeto recebeu ponto de energia.</p>' +
+            '<p>Para ponto de energia, o ERP não fornece contador de letras iluminadas ou conexões: <code>extra_modelo</code> e <code>extra_variacao</code> estão zerados; não há itens nem descrições com “ponto energia”. “Fio Bicolor Paralelo” aparece apenas como matéria-prima, não como registro de pontos montados.</p></section>',
+          '<section><h3>Volumes dos setores de corte — O.S. faturadas</h3><p>Volumes aproximados das matérias-primas nas composições faturadas entre 01/09/2026 e 30/11/2026, mais os gabaritos identificados pelas linhas comerciais do período. Os conjuntos foram expandidos sem duplicar itens; a quantidade comercial não foi multiplicada pelo número de letras ou peças contidas no gabarito; perfis foram excluídos.</p>' +
+            '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Setor</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total antes do arredondamento</th></tr></thead><tbody>' +
+              '<tr><th>Corte Fibra — galvanizado + inox + chapas de latão</th><td>304,34 m²</td><td>344,74 m²</td><td>225,04 m²</td><td>874,12222 m²</td></tr>' +
+              '<tr><th>Corte CO2 — acrílico</th><td>94,93 m²</td><td>100,32 m²</td><td>88,24 m²</td><td>283,50034 m²</td></tr>' +
+              '<tr><th>Corte CO2 — gabaritos MDF/Eucadur + Papelão Onda B</th><td>37,7342 m²</td><td>35,6760 m²</td><td>42,2547 m²</td><td>115,6649 m²</td></tr>' +
+              '<tr><th>Corte CO2 — acrílico + processo único de gabaritos</th><td>132,6642 m²*</td><td>135,9960 m²*</td><td>130,4947 m²*</td><td>399,16524 m²*</td></tr>' +
+              '<tr><th>Corte Router — PVC + policarbonato + ACM</th><td>108,42 m²</td><td>229,70 m²</td><td>101,56 m²</td><td>439,67474 m²*</td></tr>' +
+              '<tr><th>Total</th><td>545,42 m²</td><td>710,44 m²</td><td>457,10 m²</td><td><strong>1.712,96220 m²*</strong></td></tr></tbody></table></div>' +
+            '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Material</th><th>Setor</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
+              '<tr><th>Galvanizado</th><td>Corte Fibra</td><td>261,89 m²</td><td>278,12 m²</td><td>182,45 m²</td><td>722,45 m²</td></tr>' +
+              '<tr><th>Inox</th><td>Corte Fibra</td><td>41,60 m²</td><td>65,30 m²</td><td>39,14 m²</td><td>146,04 m²</td></tr>' +
+              '<tr><th>Latão Mole 24″</th><td>Corte Fibra</td><td>0,852 m²</td><td>1,320 m²</td><td>3,456 m²</td><td>5,628 m²</td></tr>' +
+              '<tr><th>Acrílico</th><td>Corte CO2</td><td>94,93 m²</td><td>100,32 m²</td><td>88,24 m²</td><td>283,50 m²</td></tr>' +
+              '<tr><th>Gabarito MDF/Eucadur 3 mm</th><td>Corte de Gabarito</td><td>2,130 m²</td><td>0 m²</td><td>1,120 m²</td><td>3,250 m²</td></tr>' +
+              '<tr><th>Gabarito Papelão Onda B</th><td>Corte de Gabarito</td><td>35,6042 m²</td><td>35,6760 m²</td><td>41,1347 m²</td><td>112,4149 m²</td></tr>' +
+              '<tr><th>PVC Expandido</th><td>Corte Router</td><td>102,72 m²</td><td>141,50 m²</td><td>88,03 m²</td><td>332,24 m²</td></tr>' +
+              '<tr><th>Policarbonato</th><td>Corte Router</td><td>0,00 m²</td><td>6,20 m²</td><td>8,20 m²</td><td>14,40 m²</td></tr>' +
+              '<tr><th>ACM</th><td>Corte Router</td><td>5,70 m²</td><td>82,00 m²*</td><td>5,33 m²</td><td>93,03 m²*</td></tr></tbody></table></div>' +
+            '<p><strong>ACM — inclusão provisória:</strong> 16 linhas de composição em 14 O.S., incluindo ACM espelhado prata, dourado, colorido sortido e azul. Na O.S. 7398, faturada em 22/10/2026, 22 m² estão em unidade m² e 60 estão registrados como <code>mt</code> para ACM Azul Brilho. Para estimar, esses 60 foram tratados como m²; confirme a unidade física. Sem essa parcela, o total do Corte Router pelo cálculo exato é 379,67474 m². A soma dos meses arredondados é 439,68 m², enquanto o campo de volume usa o total-base exato de 346,64474 + 93,03 de ACM = 439,67474 m²; a diferença de 0,00526 m² decorre dos arredondamentos mensais.</p>' +
+            '<p><strong>Latão em Corte Fibra:</strong> 10 linhas de composição em 10 O.S., todas de Latão Mole 24″ — 1200 × 600 × 0,56 mm. O cadastro informa m² como unidade de movimentação e custo. As chapas somam 5,628 m²; os produtos com “Latão” no nome nas O.S. 7033 e 7386 ficaram fora porque não têm chapa de latão na composição. Perfis de latão permanecem no centro Vinco e Dobra. O volume é consumo registrado, não área líquida cortada.</p>' +
+            '<p><strong>Materiais e regra de atribuição:</strong> Corte Fibra = chapas de galvanizado, inox e latão; Corte CO2 tem dois processos: corte de chapas com acrílico no nome e corte de gabaritos MDF/Eucadur + Papelão Onda B, em área calculada por material a partir das linhas vendidas; Corte Router = PVC Expandido, policarbonato e ACM. Não entram perfis, fitas, colas, fixadores, parafusos, prolongadores, produtividade nem adicionais de pintura.</p>' +
+            '<p><strong>Gabaritos no CO2:</strong> o único processo Corte de Gabarito soma MDF/Eucadur 3 mm = 3,250 m² e Papelão Onda B = 112,4149 m², total de 115,6649 m²: 37,7342 em setembro, 35,6760 em outubro e 42,2547 em novembro. São 72 gabaritos na quantidade comercial (3 MDF/Eucadur + 69 papelão). Juntos acrescentam 115,6649 m² aos 283,50034 m² de acrílico; o volume total do centro Corte CO2 é 399,16524 m². Os valores mensais do acrílico são exibidos arredondados a 0,01 m²; por isso podem diferir em 0,01034 m² da soma exata trimestral. As áreas dos gabaritos seguem quantidade × largura × altura da linha faturada e não comprovam produção no mesmo mês.</p>' +
+            '<p><strong>Ressalvas de unidade:</strong> parte das composições tem unidade histórica <code>un</code> embora a chapa esteja cadastrada em m²; foram incluídos como área 14,52 m² em Fibra, 58,29 m² em CO2 e 9,75 m² em Router. A inclusão é aproximada e requer revisão. Os 2,10 m² de “Acrílico Cristal 3mm” nas O.S. 7413 e 7457 foram mantidos como estimativa sem correspondência no catálogo atual. Acrílico espelhado prata lançado em metro linear foi convertido pela largura assumida de 1 m: 2,004 m².</p>' +
+            '<p><strong>Lacunas sem estimativa:</strong> O.S. 7190, 7243, 6996 e 7298 têm produto personalizado em acrílico sem composição nem medidas e ficaram fora. A classificação por material segue a regra do setor; não confirma qual máquina executou o corte. Faturamento não confirma o mês de produção. A consulta conferiu 12/12 páginas e 497 O.S. no período.</p>' +
+            '<p><strong>Comparação correta:</strong> os 874,12222 m² de Corte Fibra são por faturamento. Os 939,74 m² citados anteriormente são por aprovação da venda; são critérios de data distintos e esse volume por aprovação não foi recalculado nesta atualização.</p></section>',
+          '<section><h3>Projetos e gabaritos faturados</h3><p>As duas extrações locais das 497 O.S. do período foram expandidas e cruzadas sem duplicar itens. A área de cada linha comercial foi calculada por quantidade × largura × altura. O resultado registra 197 gabaritos na quantidade comercial e 887,1109 m² no total vendido, pelo mês de faturamento. Os gabaritos são contados como itens comerciais; a contagem não representa letras ou peças recortadas dentro deles.</p>' +
+            '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Gabarito</th><th>Qtd. comercial</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
+              '<tr><th>Papel kraft impresso</th><td>125</td><td>222,086 m²</td><td>401,148 m²</td><td>148,212 m²</td><td>771,446 m²</td></tr>' +
+              '<tr><th>MDF/Eucadur 3 mm</th><td>3</td><td>2,130 m²</td><td>0 m²</td><td>1,120 m²</td><td>3,250 m²</td></tr>' +
+              '<tr><th>Papelão Onda B</th><td>69</td><td>35,6042 m²</td><td>35,6760 m²</td><td>41,1347 m²</td><td>112,4149 m²</td></tr>' +
+              '<tr><th>Total</th><td>197</td><td>259,8202 m²</td><td>436,8240 m²</td><td>190,4667 m²</td><td><strong>887,1109 m²</strong></td></tr></tbody></table></div>' +
+            '<p>Projeto Executivo e Alimentação PCP usam uma unidade por O.S. e 20 min-pessoa por unidade: 497 O.S. (185 em setembro, 161 em outubro e 151 em novembro), ou 9.940 min-pessoa por processo no trimestre. Com 2 colaboradores e a capacidade trimestral configurada de 58.169,6 min-pessoa, esses dois tempos travados consomem 19.880 min-pessoa. Como Impressão 3D é um processo novo, medido por perímetro, e ainda não há volume informado, o rateio de Projetos permanece pendente. Os 38.289,6 min-pessoa restantes não são atribuídos ao Kraft até que exista volume de 3D e um tempo de referência para iniciar o rateio.</p>' +
+            '<p>O Kraft é impresso no centro Projetos. MDF/Eucadur e papelão são cortados no laser CO₂ no mesmo processo Corte de Gabarito, com áreas consolidadas em m². Todas as áreas são vendas por mês de faturamento; não comprovam que a produção ocorreu no mesmo mês.</p></section>',
+          '<section><h3>Centro de custo Solda — solda e polimento</h3><p>Um único centro de custo com 8 colaboradores e custo calculado por hora-pessoa. Seis colaboradores ficam dedicados exclusivamente aos quatro processos de solda; dois, exclusivamente aos dois processos de polimento. As capacidades dessas equipes ficam separadas dentro do centro: 174.508,8 min-pessoa para Solda e 58.169,6 min-pessoa para Polimento, total de 232.678,4 min-pessoa no trimestre. A apuração de solda encontrou 316 itens em 303 O.S. distintas e 25 produtividades. O item entra quando sua composição registra matéria-prima com produtividade de solda; conta-se o perímetro uma vez. É volume de trabalho, não medição do comprimento efetivamente soldado. Tempos e rateio permanecem pendentes.</p>' +
+            '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Processo</th><th>Unidade</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
+              '<tr><th>Solda Inox</th><td>m de perímetro</td><td>669</td><td>974</td><td>572</td><td>2.215</td></tr>' +
+              '<tr><th>Solda Galvanizado</th><td>m de perímetro</td><td>2.665</td><td>3.023</td><td>2.046</td><td>7.734</td></tr>' +
+              '<tr><th>Solda ACM, Alumínio e Acrílico</th><td>m de perímetro</td><td>51</td><td>47</td><td>36</td><td>134</td></tr>' +
+              '<tr><th>Solda Latão</th><td>m de perímetro</td><td>6</td><td>32</td><td>105</td><td>143</td></tr>' +
+              '<tr><th>Total dos processos de solda</th><td>m de perímetro</td><td>3.391</td><td>4.076</td><td>2.759</td><td>10.226</td></tr>' +
+              '<tr><th>Polimento Inox</th><td>m² de chapa</td><td>41,60030</td><td>65,30100</td><td>39,13900</td><td>146,04030</td></tr>' +
+              '<tr><th>Polimento Latão</th><td>m² de chapa</td><td>0,85200</td><td>1,32000</td><td>3,45600</td><td>5,62800</td></tr>' +
+              '<tr><th>Total dos processos de polimento</th><td>m² de chapa</td><td>42,45230</td><td>66,62100</td><td>42,59500</td><td>151,66830</td></tr></tbody></table></div>' +
+            '<p>O processo combinado soma ACM (0 m identificado), Alumínio (69 m: 51/0/18) e Acrílico (65 m: 0/47/18), totalizando 134 m: 51 em setembro, 47 em outubro e 36 em novembro. Zero identificado em ACM não comprova ausência de trabalho físico. Os 211 m da O.S. 7398 permanecem provisoriamente em Galvanizado e precisam de conferência. A O.S. 7386 ficou somente em Latão, evitando duplicidade de 5 m em Galvanizado; a O.S. 7337 inclui 17 m de Acrílico em produto semiacabado; Perfil Flat foi atribuído a Alumínio. Nos dois processos de polimento, a base considera área de chapas das composições e não soma a superfície de perfis; é referência operacional, não medição independente da superfície polida. Polimento Inox inclui provisoriamente 2,96 registrados como “un” na O.S. 7392, interpretados como m²; confirme a unidade. As O.S. 7033 e 7386 não registram chapa de latão e ficaram fora do Polimento Latão.</p></section>',
+          '<section><h3>Capacidade e limites da estimativa</h3><p>Montagem de Letreiros mantém 2 colaboradores × 42 h/semana, 5 dias/semana, 20 min de pausas e 7,2 min de caminhada por pessoa/dia (120 m × 4 trechos a 4 km/h). Outras perdas = 0 min é uma premissa. Em 61 dias úteis, são 29.084,8 min-pessoa por colaborador e 58.169,6 no centro; o rateio inicial de 25% por processo aplica-se somente a esse centro.</p>' +
+            '<p><strong>Centro Solda:</strong> capacidade calculada com jornada de 42 horas semanais em 5 dias, 61 dias úteis no trimestre, menos 20 min de pausa e 7,2 min de deslocamento por pessoa/dia, dedicação de 100% e nenhuma outra perda quantificada. São 29.084,8 min-pessoa por colaborador; 6 dedicados à solda = 174.508,8 min-pessoa e 2 dedicados ao polimento = 58.169,6 min-pessoa, total de 232.678,4. A capacidade está estimada, mas não determina o tempo de cada processo nem autoriza transferir capacidade entre as equipes exclusivas.</p>' +
+          '<p><strong>Estimativa dos setores de corte, com dedicação provisória de 100%:</strong> Fibra usa 2 colaboradores; CO2 e Router usam 1 cada, conforme informado. Cada pessoa dispõe de 29.084,8 min-pessoa nos 61 dias úteis. Logo, Corte Fibra = 58.169,6 ÷ 874,12222 = <strong>66,55 min-pessoa/m²</strong>; com a dupla trabalhando na mesma peça, o cenário ideal é <strong>33,27 min de relógio/m²</strong>. Corte CO2 soma 283,50034 m² de acrílico e 115,6649 m² no processo único de gabaritos. A referência agregada é 29.084,8 ÷ 399,16524 = <strong>72,86 min-pessoa/m²</strong> se toda a capacidade for dedicada às duas operações; o rateio entre acrílico e gabaritos permanece pendente porque os tempos por processo não foram medidos. Corte Router com ACM = 29.084,8 ÷ 439,67474 = <strong>66,15 min-pessoa/m²</strong>. O total do Router e o tempo por m² são provisórios enquanto não se confirmar se os 60 <code>mt</code> da O.S. 7398 equivalem a m². A dedicação está em 100% como hipótese inicial; reduza-a se houver setup, manuseio, manutenção ou outras tarefas fora do corte.</p>' +
+            '<p>O faturamento não garante execução no mesmo mês. O resultado é esforço em minutos-pessoa, não duração de relógio; duas pessoas trabalhando simultaneamente no mesmo objeto poderiam reduzir a duração ideal à metade, mas isso não foi medido. O rateio integral também não inclui ociosidade adicional.</p>' +
+            '<p>Os totais vieram de 12/12 páginas da consulta (522 registros com folga de um dia nas bordas; 497 O.S. distintas no período), com IDs das páginas iguais à extração anterior. A extração usou <code>status=TODOS</code>, filtrou a data de faturamento exata e não excluiu linhas dos dois serviços: todas tinham valor final e quantidade positivos e status não cancelado. Ajuste os dias úteis ao calendário da fábrica; os volumes podem ser editados e não sincronizam automaticamente.</p></section>',
+          '<section><h3>Pintura — quatro processos</h3><p>Volumes faturados com metragem informada nos serviços vendidos entre setembro e novembro de 2026; unidade interpretada como área líquida em m², sem remedição geométrica. O Verniz Latão usa uma premissa operacional separada.</p>' +
+            '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Processo</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
+              '<tr><th>Pintura PU Galvanizado</th><td>33,498 m²</td><td>35,726 m²</td><td>24,132 m²</td><td>93,356 m²</td></tr>' +
+              '<tr><th>Pintura PU PVC</th><td>2,838 m²</td><td>0,356 m²</td><td>0,694 m²</td><td>3,888 m²</td></tr>' +
+              '<tr><th>Pintura Poliéster</th><td>1,035 m²</td><td>1,909 m²</td><td>1,448 m²</td><td>4,392 m²</td></tr>' +
+              '<tr><th>Verniz Latão — premissa</th><td>0,852 m²</td><td>1,320 m²</td><td>3,456 m²</td><td>5,628 m²</td></tr>' +
+              '<tr><th>Total dos processos</th><td>38,223 m²</td><td>39,311 m²</td><td>29,730 m²</td><td>107,264 m²</td></tr></tbody></table></div>' +
+            '<p>PU: 79 linhas ao todo, separadas por material em 93,356 m² de galvanizado e 3,888 m² de PVC. Poliéster: 11 linhas, todas em serviço de pintura de galvanizado. Esses serviços aparecem em 82 O.S. distintas; algumas têm mais de uma linha. A metragem veio de quantidade × largura × altura, com cadastro histórico 1 × 1 × altura. Não multiplicamos por cores ou demãos e não usamos a quantidade de tinta como área.</p>' +
+            '<p><strong>Verniz Latão:</strong> a área de 5,628 m² vem das chapas nas composições de 10 O.S.; foi atribuída ao verniz como premissa operacional informada, não como serviço vendido no MubiSys. É uma aproximação da área envernizada; não multiplica faces nem demãos. As O.S. 7033 e 7386 continuam fora porque não registram chapa de latão na composição.</p>' +
+            '<p><strong>Rateio pendente:</strong> o centro mantém 2 colaboradores compartilhados e capacidade de 58.169,6 min-pessoa no trimestre, sob a jornada, perdas e dedicação integral configuradas. Os dois atuam em dupla no mesmo processo; não considerei produção simultânea em processos diferentes. O esforço continua em min-pessoa e o cenário de tempo de relógio divide esse valor por 2. O histórico não informa quanto tempo foi dedicado a cada processo. A capacidade não é dividida automaticamente em quatro partes iguais; informe um tempo inicial em um dos quatro processos para definir a parcela e distribuir o restante aos processos flexíveis. A O.S. 7159 tem cobrança mínima por objeto e tinta PU, mas não tem metragem nem outra linha de pintura; ficou fora dos 97,244 m² de PU. Portanto, os volumes não representam necessariamente todo o trabalho de pintura executado.</p></section>',
+          '<section><h3>Dobra e Vinco de Perfil</h3><p>Consolidado de perfis metálicos faturados no trimestre; a tabela está em metros lineares provisórios. A calculadora usa o total provisório de <strong>10.970,35 metros lineares</strong>, incluindo os 40 de alumínio. Com 1 colaborador e 100% de dedicação, isso equivale a aproximadamente <strong>2,65 min-pessoa por metro linear</strong>; o resultado depende da confirmação das unidades e é rateio por capacidade, não tempo cronometrado.</p>' +
+            '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Material</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total provisório</th></tr></thead><tbody>' +
+              '<tr><th>Galvanizado</th><td>3.076,00</td><td>3.239,00</td><td>2.235,75</td><td>8.550,75</td></tr>' +
+              '<tr><th>Inox</th><td>691,00</td><td>978,00</td><td>572,00</td><td>2.241,00</td></tr>' +
+              '<tr><th>Latão</th><td>6,00</td><td>27,60</td><td>105,00</td><td>138,60</td></tr>' +
+              '<tr><th>Alumínio</th><td>22,00</td><td>0,00</td><td>18,00</td><td>40,00</td></tr>' +
+              '<tr><th>Total no relatório</th><td>3.795,00</td><td>4.244,60</td><td>2.930,75</td><td>10.970,35</td></tr></tbody></table></div>' +
+            '<p><strong>Unidades pendentes:</strong> 853,60 do total dependem de confirmação por registros em <code>un</code>, cadastro genérico ou perfil histórico sem cadastro atual. Entre eles, os 40 de alumínio têm unidade genérica, embora a composição esteja por perímetro. Esses valores foram mantidos no volume provisório e, por isso, os 2,65 min-pessoa/m dependem de validar sua equivalência em metros lineares. Os 49 Perfis Flat sem material identificado também ficaram separados e fora do total. Não houve consumo de perfis de acrílico ou ACM no universo analisado.</p></section>'
+        ].join("");
+      }
+
+      function updateScheduleNote() {
+        var weeklyHours = numberValue(state.hoursPerWeek);
+        var workdays = numberValue(state.workdaysPerWeek);
+        var breaks = numberValue(state.breakMinutes);
+        var travel = travelMinutesPerPersonDay();
+        var other = state.otherLossMinutes.trim() === "" ? 0 : numberValue(state.otherLossMinutes);
+        var net = netHoursPerPersonDay();
+        var note = root.querySelector("[data-schedule-note]");
+        if (!Number.isFinite(weeklyHours) || !Number.isFinite(workdays) || workdays <= 0 ||
+            !Number.isFinite(breaks) || !Number.isFinite(travel) || !Number.isFinite(other) || !Number.isFinite(net)) {
+          note.textContent = "Complete os dados da jornada e do trajeto para calcular as horas úteis por pessoa.";
+          return;
+        }
+        var grossHours = weeklyHours / workdays;
+        var netMinutes = Math.round(net * 60);
+        note.textContent = formatNumber(grossHours, 2) + " h brutas por pessoa/dia − " +
+          formatNumber(breaks, 0) + " min de pausas − " + formatNumber(travel, 1) +
+          " min estimados caminhando − " + formatNumber(other, 0) +
+          " min de outras interrupções = " + Math.floor(netMinutes / 60) + " h " +
+          String(netMinutes % 60).padStart(2, "0") + " min úteis por pessoa/dia. Trajeto calculado com distância de ida, " +
+          formatNumber(numberValue(state.travelLegsPerDay), 0) + " trechos/dia e velocidade de " +
+          formatNumber(numberValue(state.walkingSpeedKmh), 1) + " km/h.";
+      }
+
+      function updateOutputs() {
+        var days = monthlyTotal("days");
+        var netPerPersonDay = netHoursPerPersonDay();
+        var firstCenter = state.centers[0];
+        root.querySelector("[data-month-center]").textContent = firstCenter ? firstCenter.name : "primeiro centro";
+        var monthlyEmployees = firstCenter ? centerEmployeeCount(firstCenter) : NaN;
+        var monthlyDedication = firstCenter ? boundedNumber(numberValue(firstCenter.dedication), 0, 100, NaN) : NaN;
+        var totalMonthlyHours = 0;
+        state.months.forEach(function (month, monthIndex) {
+          var row = root.querySelector('[data-month-row][data-month-index="' + monthIndex + '"]');
+          if (!row) return;
+          var monthDays = numberValue(month.days);
+          var monthQuantity = numberValue(month.quantity);
+          var hours = Number.isFinite(netPerPersonDay) && Number.isFinite(monthDays) &&
+            Number.isFinite(monthlyEmployees) && Number.isFinite(monthlyDedication)
+            ? Math.max(0, monthDays) * netPerPersonDay * Math.max(0, monthlyEmployees) * monthlyDedication / 100
+            : NaN;
+          var ceiling = Number.isFinite(hours) && monthQuantity > 0 ? hours * 60 / monthQuantity : NaN;
+          if (Number.isFinite(hours)) totalMonthlyHours += hours;
+          row.querySelector("[data-month-hours]").textContent = Number.isFinite(hours) ? formatNumber(hours, 2) + " h" : "—";
+          row.querySelector("[data-month-ceiling]").textContent = Number.isFinite(ceiling) ? formatNumber(ceiling, 2) + " min" : "—";
+        });
+        root.querySelector("[data-total-days]").textContent = formatNumber(days, 0);
+        root.querySelector("[data-total-modules]").textContent = formatNumber(monthlyTotal("quantity"), 0);
+        root.querySelector("[data-total-hours]").textContent = Number.isFinite(netPerPersonDay) ? formatNumber(totalMonthlyHours, 2) + " h" : "—";
+        var totalCeiling = monthlyTotal("quantity") > 0 && Number.isFinite(totalMonthlyHours)
+          ? totalMonthlyHours * 60 / monthlyTotal("quantity") : NaN;
+        root.querySelector("[data-total-ceiling]").textContent = Number.isFinite(totalCeiling) ? formatNumber(totalCeiling, 2) + " min" : "—";
+
+        var centerNodes = root.querySelectorAll("[data-center]");
+        centerNodes.forEach(function (centerNode) {
+          var centerIndex = Number(centerNode.getAttribute("data-center-index"));
+          var center = state.centers[centerIndex];
+          if (!center) return;
+          var employeesInput = centerNode.querySelector('[data-field="employees"]');
+          if (employeesInput) employeesInput.value = String(centerEmployeeCount(center));
+          if (center.billingMode === "orderPercent") {
+            var orderPercent = numberValue(center.orderPercent);
+            var orderBase = numberValue(state.orderValue);
+            var orderCharge = Number.isFinite(orderPercent) && orderPercent >= 0 &&
+              Number.isFinite(orderBase) && orderBase >= 0
+              ? orderBase * orderPercent / 100
+              : NaN;
+            var percentRate = centerNode.querySelector("[data-order-percent-rate]");
+            var percentBase = centerNode.querySelector("[data-order-percent-base]");
+            var percentCharge = centerNode.querySelector("[data-order-percent-charge]");
+            var percentFormula = centerNode.querySelector("[data-order-percent-formula]");
+            var centerCardName = centerNode.querySelector("[data-center-card-name]");
+            var centerCardMeta = centerNode.querySelector("[data-center-card-meta]");
+            var centerCardCost = centerNode.querySelector("[data-center-card-cost]");
+            if (centerCardName) centerCardName.textContent = center.name;
+            if (centerCardMeta) centerCardMeta.textContent = "Cobrança percentual sobre cada pedido";
+            if (centerCardCost) centerCardCost.textContent = Number.isFinite(orderPercent) && orderPercent >= 0
+              ? formatNumber(orderPercent, 2) + "% do pedido" + (Number.isFinite(orderCharge) ? " · " + formatCurrency(orderCharge) + " por pedido" : "")
+              : "Informe o percentual";
+            if (percentRate) percentRate.textContent = Number.isFinite(orderPercent) && orderPercent >= 0
+              ? formatNumber(orderPercent, 2) + "%"
+              : "Pendente";
+            if (percentBase) percentBase.textContent = Number.isFinite(orderBase) && orderBase >= 0
+              ? formatCurrency(orderBase)
+              : "Informe o valor do pedido";
+            if (percentCharge) percentCharge.textContent = Number.isFinite(orderCharge)
+              ? formatCurrency(orderCharge)
+              : "Pendente";
+            if (percentFormula) percentFormula.textContent = !Number.isFinite(orderPercent) || orderPercent < 0
+              ? "Informe um percentual válido para este centro."
+              : !Number.isFinite(orderBase) || orderBase < 0
+                ? "Informe o valor do pedido usado como base para calcular a cobrança."
+                : "Cobrança por pedido = " + formatCurrency(orderBase) + " × " + formatNumber(orderPercent, 2) + "% = " + formatCurrency(orderCharge) + ".";
+            return;
+          }
+          var employees = centerEmployeeCount(center);
+          var dedication = boundedNumber(numberValue(center.dedication), 0, 100, NaN);
+          var periodCost = centerCostForPeriod(center);
+          var capacityHours = Number.isFinite(days) && Number.isFinite(netPerPersonDay) &&
+            Number.isFinite(employees) && Number.isFinite(dedication)
+            ? Math.max(0, days) * netPerPersonDay * Math.max(0, employees) * dedication / 100
+            : NaN;
+          var costPerPersonHour = Number.isFinite(periodCost) && Number.isFinite(capacityHours) && capacityHours > 0
+            ? periodCost / capacityHours
+            : NaN;
+          var teamRateMultiplier = center.teamHourlyRate === true && Number.isFinite(employees)
+            ? Math.max(0, employees)
+            : 1;
+          var costPerHour = Number.isFinite(costPerPersonHour) ? costPerPersonHour * teamRateMultiplier : NaN;
+          var costPerMinute = Number.isFinite(costPerHour) ? costPerHour / 60 : NaN;
+          var centerCardName = centerNode.querySelector("[data-center-card-name]");
+          if (centerCardName) centerCardName.textContent = center.name;
+          var centerCardMeta = centerNode.querySelector("[data-center-card-meta]");
+          if (centerCardMeta) {
+            var employeeLabel = Number.isFinite(employees)
+              ? formatNumber(employees, 2) + (employees === 1 ? " colaborador equivalente" : " colaboradores equivalentes")
+              : "Colaboradores não informados";
+            var processCount = center.processes.length;
+            var groupSummary = Array.isArray(center.workforceGroups) && center.workforceGroups.length
+              ? " (" + center.workforceGroups.map(function (group) {
+                  return group.name + " " + formatNumber(numberValue(group.employees), 2);
+                }).join(" · ") + ")"
+              : "";
+            centerCardMeta.textContent = employeeLabel + groupSummary + " · " + processCount + (processCount === 1 ? " processo" : " processos") +
+              (center.allocationPending ? " · rateio pendente" : "");
+          }
+          var centerCardCost = centerNode.querySelector("[data-center-card-cost]");
+          if (centerCardCost) {
+            centerCardCost.textContent = Number.isFinite(costPerHour)
+              ? formatCurrency(costPerHour) + (center.teamHourlyRate === true
+                ? " / hora-equipe útil · " + formatCurrency(costPerMinute, 4) + " / minuto-equipe útil"
+                : " / hora-pessoa útil · " + formatCurrency(costPerMinute, 4) + " / minuto-pessoa útil")
+              : Number.isFinite(periodCost)
+                ? "Capacidade útil indisponível — confira colaboradores, dedicação e jornada"
+                : "Custo-hora pendente — informe o custo mensal";
+          }
+          var teamRateToggle = centerNode.querySelector('[data-action="toggle-team-hourly-rate"]');
+          if (teamRateToggle) {
+            teamRateToggle.setAttribute("aria-pressed", String(center.teamHourlyRate === true));
+            teamRateToggle.textContent = center.teamHourlyRate === true
+              ? "Equipe × " + formatNumber(employees, 2)
+              : "Por pessoa";
+            teamRateToggle.title = center.teamHourlyRate === true
+              ? "Custo por hora da equipe = custo por hora-pessoa × " + formatNumber(employees, 2) + " FTE"
+              : "Alterna entre custo por hora-pessoa e custo por hora da equipe simultânea";
+          }
+          var hourlyLabel = centerNode.querySelector("[data-center-cost-hour-label]");
+          if (hourlyLabel) hourlyLabel.textContent = center.teamHourlyRate === true
+            ? "Custo por hora-equipe útil"
+            : "Custo por hora-pessoa útil";
+          var minuteLabel = centerNode.querySelector("[data-center-cost-minute-label]");
+          if (minuteLabel) minuteLabel.textContent = center.teamHourlyRate === true
+            ? "Custo por minuto-equipe útil"
+            : "Custo por minuto-pessoa útil";
+          var totalAssigned = 0;
+          var allocationPending = center.allocationPending === true;
+          var missingVolumeProcess = missingAllocationBlocker(center);
+          centerNode.querySelectorAll("[data-process-row]").forEach(function (row) {
+            var processIndex = Number(row.getAttribute("data-process-index"));
+            var process = center.processes[processIndex];
+            if (!process) return;
+            var quantity = processQuantity(process);
+            var processPending = processAllocationPending(center, process) && !process.locked;
+            var capacityMinutes = Number.isFinite(capacityHours) ? capacityHours * 60 : NaN;
+            var poolCapacityMinutes = Array.isArray(center.workforceGroups) && center.workforceGroups.length && process.teamGroup
+              ? centerCapacityMinutes(center, process.teamGroup)
+              : capacityMinutes;
+            var hours = processPending ? NaN : process.locked && Number.isFinite(Number(process.lockedMinutes)) && Number.isFinite(quantity)
+              ? Number(process.lockedMinutes) * Math.max(0, quantity) / 60
+              : Number.isFinite(capacityHours) ? capacityHours * process.share / 100 : NaN;
+            var ceiling = Number.isFinite(poolCapacityMinutes) && quantity > 0 ? poolCapacityMinutes / quantity : NaN;
+            var minutes = processPending ? NaN : process.locked && Number.isFinite(Number(process.lockedMinutes))
+              ? Number(process.lockedMinutes)
+              : Number.isFinite(hours) && quantity > 0 ? hours * 60 / quantity : NaN;
+            var concurrentWorkers = Math.max(1, Math.floor(numberValue(process.simultaneousWorkers) || 1));
+            process.simultaneousWorkers = String(concurrentWorkers);
+            var clockMinutes = Number.isFinite(minutes) && concurrentWorkers > 0 ? minutes / concurrentWorkers : NaN;
+            var allocatedCost = !processPending && Number.isFinite(periodCost) ? periodCost * process.share / 100 : NaN;
+            var costPerUnit = Number.isFinite(allocatedCost) && Number.isFinite(quantity) && quantity > 0
+              ? allocatedCost / quantity
+              : NaN;
+            if (Number.isFinite(hours)) totalAssigned += hours;
+            if (process.monthlySource) {
+              var volumeInput = row.querySelector('[data-field="quantity"]');
+              if (volumeInput) volumeInput.value = String(quantity);
+            }
+            row.querySelector('[data-summary="name"]').textContent = process.name;
+            row.querySelector('[data-summary="quantity"]').textContent = Number.isFinite(quantity) ? formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) : "—";
+            row.querySelector('[data-summary="unit"]').textContent = process.driver || "unidade";
+            row.querySelector('[data-summary="share"]').textContent = processPending ? "Rateio pendente" : quantity > 0 ? formatNumber(process.share, 1) + "% da capacidade" : "Volume pendente";
+            row.querySelector('[data-out="unit"]').textContent = process.driver || "unidade";
+            row.querySelector('[data-out="minutes"]').textContent = Number.isFinite(minutes) ? formatNumber(minutes, 2) : "—";
+            row.querySelector('[data-out="clock-minutes"]').textContent = Number.isFinite(clockMinutes) ? formatNumber(clockMinutes, 2) : "—";
+            row.querySelector('[data-out="clock-workers-label"]').textContent = concurrentWorkers === 1
+              ? "1 pessoa na mesma unidade"
+              : concurrentWorkers + " pessoas juntas na mesma unidade";
+            row.querySelector('[data-out="hours"]').textContent = Number.isFinite(hours) ? formatNumber(hours, 2) + " h" : "—";
+            row.querySelector('[data-out="share"]').textContent = formatNumber(process.share, 2) + "%";
+            row.querySelector('[data-out="ceiling"]').textContent = Number.isFinite(ceiling) ? formatNumber(ceiling, 2) + " min" : "—";
+            row.querySelector('[data-out="cost"]').textContent = Number.isFinite(allocatedCost) ? formatCurrency(allocatedCost) : "Pendente";
+            row.querySelector('[data-out="cost-per-unit"]').textContent = Number.isFinite(costPerUnit)
+              ? formatCurrency(costPerUnit, 4)
+              : Number.isFinite(allocatedCost) ? "Informe volume" : "Pendente";
+            row.querySelector('[data-out="cost-per-unit-summary"]').textContent = Number.isFinite(costPerUnit)
+              ? formatCurrency(costPerUnit, 4) + " / " + process.driver
+              : "Custo por unidade pendente";
+            row.querySelector('[data-out="capacity"]').textContent = Number.isFinite(capacityMinutes)
+              ? formatNumber(poolCapacityMinutes, 2) + " min-pessoa"
+              : "—";
+            var minuteInput = row.querySelector('[data-field="target-minutes"]');
+            minuteInput.disabled = process.locked;
+            minuteInput.value = Number.isFinite(minutes) ? String(Math.round(minutes * 1000000) / 1000000) : "";
+            var lockButton = row.querySelector('[data-action="toggle-lock"]');
+            lockButton.textContent = process.locked ? "🔒 Destravar este tempo" : "🔓 Travar este tempo";
+            lockButton.setAttribute("aria-pressed", String(process.locked));
+            row.querySelector('[data-lock-state]').textContent = process.locked ? "🔒 Travado" : "🔓 Flexível";
+            row.querySelector('[data-lock-help]').textContent = process.locked
+              ? "Este valor permanece fixo enquanto os outros processos flexíveis se compensam."
+              : "Ao travar, este valor fica protegido nos próximos ajustes.";
+            row.querySelector('[data-memory-calculation]').textContent = process.locked
+              ? "Travado: " + formatNumber(minutes, 4) + " min-pessoa por " + process.driver + " × " + formatNumber(quantity, 2) + " " + process.driver + " = " + formatNumber(minutes * quantity, 2) + " min-pessoa alocados."
+              : processPending
+                ? "Rateio pendente. Informe um tempo inicial para este processo e confirme a alteração; a capacidade restante será distribuída entre os demais processos flexíveis."
+                : "Estimativa = (capacidade útil de " + formatNumber(capacityMinutes, 2) + " min-pessoa × " + formatNumber(process.share, 2) + "% da capacidade) ÷ " + formatNumber(quantity, 2) + " " + process.driver + " = " + formatNumber(minutes, 4) + " min-pessoa por " + process.driver + ".";
+            row.querySelector('[data-memory-clock]').textContent = processPending
+              ? "O cenário de relógio será exibido depois que o rateio de capacidade for iniciado."
+              : "Cenário de relógio: " + formatNumber(minutes, 4) + " min-pessoa ÷ " + concurrentWorkers +
+              " pessoa(s) simultânea(s) na mesma unidade = " + formatNumber(clockMinutes, 4) +
+              " min de relógio teóricos. Esse cenário não muda o custo nem a parcela de capacidade.";
+            row.querySelector('[data-memory-cost]').textContent = Number.isFinite(allocatedCost)
+              ? "Custo do processo = " + formatCurrency(periodCost) + " do centro no período × " + formatNumber(process.share, 2) + "% = " +
+                formatCurrency(allocatedCost) + "; custo por unidade = " + formatCurrency(allocatedCost) + " ÷ " +
+                formatNumber(quantity, 2) + " " + process.driver + " = " + formatCurrency(costPerUnit, 4) + "."
+              : processPending
+                ? "Custo pendente até definir a participação deste processo na capacidade do centro."
+                : "Informe o custo mensal alocado ao centro para calcular os custos deste processo.";
+            var concurrentInput = row.querySelector('[data-field="simultaneous-workers"]');
+            concurrentInput.value = process.simultaneousWorkers;
+            var teamGroupSelect = row.querySelector('[data-field="team-group"]');
+            if (teamGroupSelect) teamGroupSelect.value = process.teamGroup;
+          });
+          var allocationBanner = centerNode.querySelector("[data-allocation-pending-banner]");
+          if (allocationBanner) {
+            allocationBanner.hidden = !allocationPending;
+            if (allocationPending) allocationBanner.textContent = "Rateio pendente: " + (missingVolumeProcess
+              ? "informe primeiro o volume de " + missingVolumeProcess.name + " por perímetro; depois registre um tempo de referência para liberar a divisão da capacidade."
+              : Array.isArray(center.workforceGroups) && center.workforceGroups.length
+                ? "informe um tempo de referência em cada equipe; a capacidade restante será distribuída apenas entre os processos flexíveis da mesma equipe."
+                : "informe e confirme o tempo de um processo; a capacidade restante será distribuída entre os outros processos flexíveis. Depois, trave os valores que quiser preservar.");
+          }
+          centerNode.querySelector("[data-center-hours]").textContent = Number.isFinite(capacityHours)
+            ? formatNumber(capacityHours, 2) + " h"
+            : "—";
+          centerNode.querySelector("[data-center-assigned]").textContent = Number.isFinite(capacityHours)
+            ? allocationPending ? "Rateio pendente" : formatNumber(totalAssigned, 2) + " h"
+            : "—";
+          centerNode.querySelector("[data-center-period-cost]").textContent = Number.isFinite(periodCost)
+            ? formatCurrency(periodCost)
+            : "Informe o custo mensal";
+          centerNode.querySelector("[data-center-cost-hour]").textContent = Number.isFinite(costPerHour)
+            ? formatCurrency(costPerHour)
+            : Number.isFinite(periodCost) ? "—" : "Pendente";
+          centerNode.querySelector("[data-center-cost-minute]").textContent = Number.isFinite(costPerMinute)
+            ? formatCurrency(costPerMinute, 4)
+            : Number.isFinite(periodCost) ? "—" : "Pendente";
+          var rateMemory = centerNode.querySelector("[data-center-rate-memory]");
+          if (rateMemory) {
+            rateMemory.textContent = Number.isFinite(costPerPersonHour) && center.teamHourlyRate === true
+              ? "Custo por hora-equipe = " + formatCurrency(costPerPersonHour) + " por hora-pessoa × " +
+                formatNumber(employees, 2) + " FTE = " + formatCurrency(costPerHour) +
+                ". O custo total rateado dos processos já inclui a equipe e não é multiplicado novamente."
+              : Number.isFinite(costPerPersonHour)
+                ? "Custo por hora-pessoa = custo atribuído no período ÷ horas-pessoa úteis = " + formatCurrency(costPerHour) + "."
+                : "Informe custo mensal, colaboradores e capacidade útil para calcular o custo-hora.";
+          }
+        });
+      }
+
+      function fieldValue(input) {
+        if (input.type === "number") return input.value;
+        return input.value;
+      }
+
+      function updateFromInput(input) {
+        var field = input.getAttribute("data-global");
+        if (field) {
+          state[field] = fieldValue(input);
+          state.centers.forEach(function (center) { rebalanceCenter(center); });
+          saveState();
+          updateScheduleNote();
+          updateOutputs();
+          return;
+        }
+        field = input.getAttribute("data-field");
+        if (!field || field === "share" || field === "target-minutes") return;
+        var centerIndex = Number(input.getAttribute("data-center-index"));
+        var processIndex = Number(input.getAttribute("data-process-index"));
+        var center = state.centers[centerIndex];
+        if (!center) return;
+        if (field === "center-name") center.name = input.value;
+        else if (field === "employees") center.employees = input.value;
+        else if (field === "team-group-size" && Array.isArray(center.workforceGroups)) {
+          var groupKey = input.getAttribute("data-team-group-key");
+          var workforceGroup = center.workforceGroups.find(function (group) { return group.key === groupKey; });
+          if (workforceGroup) {
+            workforceGroup.employees = input.value;
+            center.employees = String(centerEmployeeCount(center));
+            rebalanceCenter(center);
+          }
+        }
+        else if (field === "dedication") center.dedication = input.value;
+        else if (field === "monthly-cost") center.monthlyCost = input.value;
+        else if (field === "order-percent") center.orderPercent = input.value;
+        else if (center.processes[processIndex]) {
+          if (field === "process-name") center.processes[processIndex].name = input.value;
+          if (field === "description") center.processes[processIndex].description = input.value;
+          if (field === "process-driver") center.processes[processIndex].driver = input.value;
+          if (field === "team-group") {
+            center.processes[processIndex].teamGroup = input.value;
+            rebalanceCenter(center);
+          }
+          if (field === "simultaneous-workers") center.processes[processIndex].simultaneousWorkers = input.value;
+          if (field === "quantity") {
+            center.processes[processIndex].quantity = input.value;
+            rebalanceCenter(center);
+          }
+        }
+        if (field === "employees" || field === "dedication") rebalanceCenter(center);
+        saveState();
+        updateOutputs();
+      }
+
+      root.addEventListener("input", function (event) {
+        var input = event.target;
+        if (input.matches("[data-month-field]")) {
+          var monthIndex = Number(input.getAttribute("data-month-index"));
+          var month = state.months[monthIndex];
+          if (month) {
+            month[input.getAttribute("data-month-field")] = input.value;
+            state.centers.forEach(function (center) { rebalanceCenter(center); });
+            saveState();
+            updateOutputs();
+          }
+          return;
+        }
+        if (!input.matches("[data-global], [data-field]")) return;
+        updateFromInput(input);
+      });
+
+      root.addEventListener("change", function (event) {
+        var input = event.target;
+        if (input.matches('[data-field="target-minutes"]')) {
+          var centerIndex = Number(input.getAttribute("data-center-index"));
+          var processIndex = Number(input.getAttribute("data-process-index"));
+          var center = state.centers[centerIndex];
+          if (!center || !center.processes[processIndex]) return;
+          if (setProcessMinutes(center, processIndex, input.value)) saveState();
+          updateOutputs();
+          return;
+        }
+        if (input.matches('[data-field="process-driver"], [data-field="team-group"]')) updateFromInput(input);
+      });
+
+      root.addEventListener("click", function (event) {
+        var button = event.target.closest("[data-action]");
+        if (!button) return;
+        var action = button.getAttribute("data-action");
+        var centerIndex = Number(button.getAttribute("data-center-index"));
+        var processIndex = Number(button.getAttribute("data-process-index"));
+        var monthIndex = Number(button.getAttribute("data-month-index"));
+
+        if (action === "toggle-team-hourly-rate") {
+          var rateCenter = state.centers[centerIndex];
+          if (!rateCenter) return;
+          rateCenter.teamHourlyRate = rateCenter.teamHourlyRate !== true;
+          saveState();
+          updateOutputs();
+          return;
+        }
+
+        if (action === "toggle-lock") {
+          var lockCenter = state.centers[centerIndex];
+          var lockProcess = lockCenter && lockCenter.processes[processIndex];
+          if (!lockProcess) return;
+          if (lockProcess.locked) {
+            lockProcess.locked = false;
+            lockProcess.lockedMinutes = null;
+          } else {
+            var currentMinutes = numberValue(button.closest("[data-process-row]").querySelector('[data-field="target-minutes"]').value);
+            if (!Number.isFinite(currentMinutes)) return;
+            lockProcess.locked = true;
+            lockProcess.lockedMinutes = currentMinutes;
+          }
+          rebalanceCenter(lockCenter);
+          saveState();
+          updateOutputs();
+          return;
+        }
+
+        if (action === "add-month") {
+          var monthNames = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+          var lastMonth = state.months[state.months.length - 1];
+          var parsedMonth = lastMonth && lastMonth.label.match(/^(.+) (\d{4})$/);
+          var monthNameIndex = parsedMonth ? monthNames.indexOf(parsedMonth[1]) : -1;
+          var nextLabel = monthNameIndex >= 0
+            ? monthNames[(monthNameIndex + 1) % 12] + " " + (Number(parsedMonth[2]) + (monthNameIndex === 11 ? 1 : 0))
+            : "Novo mês " + (state.months.length + 1);
+          state.months.push({ label: nextLabel, days: "0", quantity: "" });
+        } else if (action === "remove-month" && state.months.length > 1 && monthIndex >= 0) {
+          state.months.splice(monthIndex, 1);
+        } else if (action === "add-center") {
+          state.centers.push({
+            name: "Novo centro de custo",
+            billingMode: "process",
+            orderPercent: "",
+            employees: "1",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            processes: [{ name: "Processo 1", driver: "unidade", quantity: "", share: 100, locked: false, lockedMinutes: null, simultaneousWorkers: "1" }]
+          });
+        } else if (action === "remove-center" && centerIndex > 0 && state.centers.length > 1) {
+          state.centers.splice(centerIndex, 1);
+        } else if (action === "add-process" && state.centers[centerIndex]) {
+          var center = state.centers[centerIndex];
+          var newIndex = center.processes.length;
+          var unlockedProcesses = center.processes.filter(function (process) { return !process.locked; });
+          var unlockedShare = unlockedProcesses.reduce(function (sum, process) { return sum + process.share; }, 0);
+          center.processes.push({
+            name: "Processo " + (newIndex + 1),
+            description: "",
+            driver: "unidade",
+            quantity: "",
+            share: unlockedProcesses.length ? unlockedShare / unlockedProcesses.length : 0,
+            locked: false,
+            lockedMinutes: null,
+            teamGroup: Array.isArray(center.workforceGroups) && center.workforceGroups.length
+              ? center.workforceGroups[0].key
+              : "",
+            simultaneousWorkers: "1"
+          });
+        } else if (action === "remove-process" && state.centers[centerIndex] && state.centers[centerIndex].processes.length > 1) {
+          var selectedCenter = state.centers[centerIndex];
+          selectedCenter.processes.splice(processIndex, 1);
+          if (Array.isArray(selectedCenter.workforceGroups) && selectedCenter.workforceGroups.length) {
+            rebalanceCenter(selectedCenter);
+          } else {
+            normalizeShares(selectedCenter);
+          }
+        } else {
+          return;
+        }
+        saveState();
+        render();
+      });
+
+      document.addEventListener("openai:set_globals", function (event) {
+        var snapshot = event.detail && event.detail.globals && event.detail.globals.widgetState;
+        if (snapshot && snapshot.modelContent) {
+          state = cleanState(snapshot.modelContent);
+          render();
+        }
+      });
+
+      render();
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
+      }
+    })();
+  </script>
+</div>
+</body>
+</html>

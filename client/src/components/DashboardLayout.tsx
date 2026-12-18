@@ -73,6 +73,7 @@ const navSections: NavSection[] = [
     label: "Comercial",
     items: [
       { label: "Produtos", href: "/comercial/produtos", icon: <Package size={15} />, pageKey: "comercial-produtos" },
+      { label: "Precificação", href: "/comercial/precificacao", icon: <DollarSign size={15} /> },
       { label: "Auditoria NF de Compra", href: "/comercial/nf-compra", icon: <FileText size={15} />, pageKey: "comercial-produtos" },
       { label: "Propostas", href: "/comercial/propostas", icon: <FileText size={15} />, pageKey: "comercial-propostas" },
       { label: "Tabela de Preços", href: "/tabela-precos", icon: <Tag size={15} />, pageKey: "tabela-preco" },
@@ -188,6 +189,10 @@ const ROLE_LABELS: Record<string, string> = {
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, isLoading: loading, canAccess, logout } = useAuth();
+  const { data: precificacaoPermitida = false } = trpc.precificacao.hasAccess.useQuery(undefined, {
+    enabled: !!user,
+    staleTime: 30_000,
+  });
   const { data: alertasCounts } = trpc.alertas.countAtivos.useQuery(undefined, { refetchInterval: 60000 });
   const { data: rotinasPendentes } = trpc.routines.pending.useQuery(undefined, { refetchInterval: 120000 });
   const [location] = useLocation();
@@ -214,9 +219,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     if (user) logout().then(() => { window.location.href = "/"; });
   };
 
-  const itemVisivel = (item: NavItem) =>
-    (!item.allowedRoles || item.allowedRoles.includes(user?.role ?? "")) &&
-    (!item.pageKey || canAccess(item.pageKey));
+  const itemVisivel = (item: NavItem) => {
+    if (item.href === "/comercial/precificacao") return precificacaoPermitida;
+    return (!item.allowedRoles || item.allowedRoles.includes(user?.role ?? "")) &&
+      (!item.pageKey || canAccess(item.pageKey));
+  };
 
   // Filtrar itens por busca — DEVE estar antes do return condicional (regra dos hooks)
   const filteredSections = useMemo(() => {
@@ -233,7 +240,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       }
     }
     return results;
-  }, [searchQuery, canAccess, user?.role]);
+  }, [searchQuery, canAccess, user?.role, precificacaoPermitida]);
 
   if (loading && !user) return <DashboardLayoutSkeleton />;
 

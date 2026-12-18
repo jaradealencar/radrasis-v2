@@ -35,6 +35,7 @@ import { planosAcaoComercialRouter } from "./routers/planosAcaoComercial";
 import { campanhasWhatsappRouter } from "./routers/campanhasWhatsapp";
 import { cotacoesExternasRouter } from "./routers/cotacoesExternas";
 import { radarMercadoRouter } from "./routers/radarMercado";
+import { precificacaoRouter } from "./routers/precificacao";
 import { custoLedRouter } from "./routers/custoLed";
 import { perfilEstoqueRouter } from "./routers/perfilEstoque";
 import { adminRouter } from "./routers/admin";
@@ -1802,6 +1803,7 @@ O POP deve:
   campanhasWhatsapp: campanhasWhatsappRouter,
   cotacoesExternas: cotacoesExternasRouter,
   radarMercado: radarMercadoRouter,
+  precificacao: precificacaoRouter,
   custoLed: custoLedRouter,
   perfilEstoque: perfilEstoqueRouter,
   auditoria: auditoriaRouter,
