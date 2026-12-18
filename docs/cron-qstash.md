@@ -211,10 +211,14 @@ completo.
   - `?fatia=N` (0 a 22) atualiza só aquela fatia. Para repopular o cache na mão (ex.: cron
     parado por dias), chame as 23 em sequência — nunca em paralelo. No CRM, administradores
     podem sincronizar as fatias pendentes; a tela mostra o avanço e avisa quando a cobertura
-    recente estiver incompleta.
+    recente estiver incompleta. Se a fatia 0 (hoje e ontem) estiver desatualizada e o período
+    aberto na tela incluir uma dessas datas, o CRM também tenta atualizá-la automaticamente
+    ao carregar e refaz a consulta depois do sucesso. Chamadas simultâneas para a mesma fatia
+    compartilham a execução.
 - **Upsert idempotente:** troca só o trecho da janela buscado na linha de `mubisys_api_cache`
   (chave `crm_abertos_15d`) — chamadas repetidas ou fora de hora não corrompem nada. Se a
-  busca de uma fatia falhar ou vier incompleta, o cache dela fica como estava.
+  busca de uma fatia falhar, vier incompleta ou não puder ser persistida, o cache dela fica
+  como estava e a cobertura não é marcada como atualizada.
 
 ```
 POST https://SEU-DOMINIO.com/api/scheduled/sincronizarCrmAbertos
@@ -230,7 +234,10 @@ Retries:    2
 > mais velho que esteja (a tela mostra "atualizado há X"), e só faz busca ao
 > vivo síncrona no bootstrap (cache nunca populado, ex.: logo após o primeiro
 > deploy). Se um ciclo falhar, o agendador interno tenta novamente após 10 min e o único
-> efeito é a tela ficar mais desatualizada — nunca lenta ou quebrada.
+> efeito é a tela ficar mais desatualizada — nunca lenta ou quebrada. Ao abrir o CRM, a
+> própria tela tenta recuperar automaticamente a fatia recente se o status de cobertura
+> indicar que hoje/ontem estão pendentes; se o MubiSys falhar, os dados existentes continuam
+> visíveis e o alerta de cobertura permanece.
 >
 > A tela também verifica a cobertura recente dos 46 dias consultados. Se a sincronização
 > agendada deixar lacunas, mostra os dias cobertos e oferece a administradores uma sincronização

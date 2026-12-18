@@ -315,7 +315,10 @@ agendador interno de contingência (`server/sync/crm-abertos-scheduler.ts`):
 inicia após o servidor escutar e tenta novamente a cada 10 minutos em produção,
 mesmo se o schedule externo do QStash falhar. Se configurado, o QStash também
 pode atuar como gatilho. As atualizações dessas fatias são serializadas no processo porque a
-API do MubiSys degrada com chamadas simultâneas. Ver `docs/cron-qstash.md`.
+API do MubiSys degrada com chamadas simultâneas. Ao abrir o CRM com a fatia recente
+(hoje/ontem) pendente, a tela tenta sincronizá-la e recarrega os dados automaticamente;
+chamadas simultâneas da mesma fatia compartilham a execução. A cobertura só é registrada
+depois que os dados do cache forem persistidos. Ver `docs/cron-qstash.md`.
 
 ## Commits ao final de sprint/tarefa/fix
 

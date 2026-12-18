@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
 import { fmtDate } from "@/lib/format";
@@ -1083,6 +1083,7 @@ export default function CRM() {
   const [filtroFila, setFiltroFila] = useState<"todas" | TipoProximaAcao>("todas");
   const [filtroSugestoes, setFiltroSugestoes] = useState<"todas" | "reativar">("todas");
   const [sincronizacaoProgresso, setSincronizacaoProgresso] = useState<{ feito: number; total: number; totalFatias: number; fatiaAtual: number } | null>(null);
+  const sincronizacaoRecenteTentadaRef = useRef<string | null>(null);
 
   // ─── Estados da aba Auditoria ────────────────────────────────────────────────
   const [audVendedor, setAudVendedor] = useState<string>("__todos__");
@@ -1203,6 +1204,39 @@ export default function CRM() {
     ultimaSincronizacaoEm: string | null; completo: boolean;
   } | null | undefined;
   const abertosCacheDesatualizado = !!abertosSyncStatus && !abertosSyncStatus.completo;
+
+  // Se a sincronização em segundo plano deixar justamente a fatia de hoje/ontem
+  // para trás, corrige ao abrir o CRM e recarrega a lista sem exigir ação manual.
+  // O servidor compartilha chamadas simultâneas da mesma fatia para não pressionar
+  // o MubiSys quando vários vendedores entram juntos.
+  useEffect(() => {
+    if (!data || isLoading || sincronizacaoProgresso) return;
+    if (!abertosSyncStatus?.fatiasDesatualizadas?.includes(0)) return;
+
+    const hoje = new Date();
+    const hojeKey = `${hoje.getFullYear()}-${pad(hoje.getMonth() + 1)}-${pad(hoje.getDate())}`;
+    const ontem = new Date(hoje);
+    ontem.setDate(hoje.getDate() - 1);
+    const ontemKey = `${ontem.getFullYear()}-${pad(ontem.getMonth() + 1)}-${pad(ontem.getDate())}`;
+    if (dataInicio > hojeKey || dataFim < ontemKey) return;
+
+    const tentativaKey = `${ontemKey}:${hojeKey}`;
+    if (sincronizacaoRecenteTentadaRef.current === tentativaKey) return;
+    sincronizacaoRecenteTentadaRef.current = tentativaKey;
+
+    void sincronizarPropostasFatia.mutateAsync({ fatia: 0 })
+      .then(async () => {
+        await refetch();
+        toast.success("Propostas recentes atualizadas automaticamente.");
+      })
+      .catch(() => {
+        // O aviso de cobertura continua visível e o agendador tentará novamente.
+        toast.error("Não foi possível atualizar as propostas recentes agora.");
+      });
+  }, [
+    abertosSyncStatus, data, dataFim, dataInicio, isLoading, refetch,
+    sincronizacaoProgresso, sincronizarPropostasFatia.mutateAsync,
+  ]);
 
   // Filtros
   const propostasAtivas = useMemo(() => {
@@ -1407,7 +1441,7 @@ export default function CRM() {
               Sincronização incompleta — {abertosSyncStatus?.diasAtualizados ?? 0} de {abertosSyncStatus?.totalDias ?? 46} dias cobertos recentemente.
             </p>
             <p className="text-xs text-red-600 mt-0.5">
-              O CRM pode não mostrar todas as propostas em aberto do período. A atualização automática continua em segundo plano; administradores podem sincronizar a janela completa agora.
+              O CRM pode não mostrar todas as propostas em aberto do período. Estamos tentando atualizar automaticamente os dados de hoje e ontem; administradores podem sincronizar a janela completa agora.
             </p>
           </div>
           {isAdmin && (
