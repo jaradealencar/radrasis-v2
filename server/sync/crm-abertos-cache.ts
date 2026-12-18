@@ -61,6 +61,7 @@ export const CACHE_KEY_FECHADOS = "crm_fechados_45d";
 // MubiSys degrada quando recebe consultas simultâneas e as mesclagens do cache
 // precisam ler a gravação anterior já concluída.
 let filaAtualizacaoAbertos: Promise<void> = Promise.resolve();
+const fatiasEmAtualizacao = new Map<string, Promise<{ di: string; df: string; naFatia: number; totalEmCache: number }>>();
 
 async function comAtualizacaoAbertosSerializada<T>(operacao: () => Promise<T>): Promise<T> {
   const anterior = filaAtualizacaoAbertos;
@@ -216,7 +217,11 @@ export async function getCrmAbertosCache(cacheKey: string): Promise<CrmAbertosCa
   }
 }
 
-export async function setCrmAbertosCache(cacheKey: string, itens: any[]): Promise<void> {
+export async function setCrmAbertosCache(
+  cacheKey: string,
+  itens: any[],
+  opcoes: { exigirPersistencia?: boolean } = {},
+): Promise<void> {
   try {
     const db = (await getDb())!;
     const now = new Date();
@@ -235,8 +240,12 @@ export async function setCrmAbertosCache(cacheKey: string, itens: any[]): Promis
       });
     }
   } catch {
-    // não deixar falha de cache quebrar quem chamou (leitura em getPropostas
-    // continua com o resultado ao vivo; escrita do cron só perde o refresh)
+    // O fallback de leitura pode responder com os dados ao vivo mesmo se o cache
+    // falhar. Já uma sincronização agendada só pode registrar cobertura depois
+    // de confirmar que os dados foram persistidos.
+    if (opcoes.exigirPersistencia) {
+      throw new Error("Não foi possível persistir o cache de propostas do CRM.");
+    }
   }
 }
 
@@ -333,7 +342,11 @@ export function mesclarFatia<T extends { data_cadastro?: string | null }>(
 export async function refreshCrmAbertosFatia(
   cacheKey: string, janelaDias: number, fatia: number,
 ): Promise<{ di: string; df: string; naFatia: number; totalEmCache: number }> {
-  return comAtualizacaoAbertosSerializada(async () => {
+  const chaveFatia = `${cacheKey}:${janelaDias}:${fmtDate(new Date())}:${fatia}`;
+  const emAndamento = fatiasEmAtualizacao.get(chaveFatia);
+  if (emAndamento) return emAndamento;
+
+  const atualizacao = comAtualizacaoAbertosSerializada(async () => {
     const { di, df } = intervaloDaFatia(janelaDias, fatia);
     const { itens, completo } = await listarOrcamentosMubiSys({
       status: "ABERTO", datainicial: di, datafinal: df, perPage: 50,
@@ -344,10 +357,19 @@ export async function refreshCrmAbertosFatia(
     const existente = await getCrmAbertosCache(cacheKey);
     const inicioJanela = intervaloDaFatia(janelaDias, numFatias(janelaDias) - 1).di;
     const mesclado = mesclarFatia(existente?.itens ?? [], itens, di, df, inicioJanela);
-    await setCrmAbertosCache(cacheKey, mesclado);
+    await setCrmAbertosCache(cacheKey, mesclado, { exigirPersistencia: true });
     await gravarStatusFatias(cacheKey, diasEntre(di, df));
     return { di, df, naFatia: itens.length, totalEmCache: mesclado.length };
   });
+
+  fatiasEmAtualizacao.set(chaveFatia, atualizacao);
+  try {
+    return await atualizacao;
+  } finally {
+    if (fatiasEmAtualizacao.get(chaveFatia) === atualizacao) {
+      fatiasEmAtualizacao.delete(chaveFatia);
+    }
+  }
 }
 
 /**
