@@ -5,6 +5,13 @@ import { z } from "zod";
 import { estudioConfiguracoes } from "../../drizzle/schema";
 import { auth } from "../_core/auth";
 import { getDb } from "../db/db";
+import {
+  ESTUDIO_CONFIGURACAO_ID,
+  ehObjetoJson,
+  filtrarCamposCpq,
+  lerRevisaoCpq,
+  mesclarConfiguracaoCpq,
+} from "../services/estudioConfigCompartilhada";
 import { REGRAS_LEITURA_ARTE_PADRAO } from "../../shared/cpq-regras-leitura-padrao";
 import { LARGURA_FAIXA_ARO_MAX_MM, LARGURA_FAIXA_ARO_MIN_MM, LARGURA_FAIXA_ARO_PADRAO_MM } from "../../shared/faixa-aro";
 
@@ -46,6 +53,7 @@ const configuracaoSchema = z
     larguraFaixaAroMm: z.number().min(LARGURA_FAIXA_ARO_MIN_MM).max(LARGURA_FAIXA_ARO_MAX_MM).default(LARGURA_FAIXA_ARO_PADRAO_MM),
   })
   .strict();
+const camposConfiguracaoCpq = new Set(Object.keys(CONFIGURACAO_PADRAO));
 
 function mesmaOrigem(req: Request, res: Response): boolean {
   const origin = req.get("origin");
@@ -91,6 +99,10 @@ function registrarHandler(
 /** Configuração comum do CPQ Letreiros Express, armazenada no Postgres do Radrasys. */
 export function registrarRotasEstudioConfiguracoes(app: Express): void {
   app.get(
+    "/api/letra-caixa/configuracoes/status",
+    registrarHandler(verificarArmazenamentoConfiguracoes)
+  );
+  app.get(
     "/api/letra-caixa/configuracoes",
     registrarHandler(carregarConfiguracoes)
   );
@@ -98,6 +110,31 @@ export function registrarRotasEstudioConfiguracoes(app: Express): void {
     "/api/letra-caixa/configuracoes",
     registrarHandler(salvarConfiguracoes)
   );
+}
+
+/** Verificação somente leitura para confirmar a linha JSONB em produção. */
+async function verificarArmazenamentoConfiguracoes(
+  req: Request,
+  res: Response
+): Promise<void> {
+  if (!mesmaOrigem(req, res) || !(await exigirSessao(req, res))) return;
+  const db = await getDb();
+  if (!db) {
+    res.status(503).json({ ready: false });
+    return;
+  }
+
+  try {
+    const [linha] = await db
+      .select({ configuracao: estudioConfiguracoes.configuracaoJson })
+      .from(estudioConfiguracoes)
+      .where(eq(estudioConfiguracoes.id, ESTUDIO_CONFIGURACAO_ID))
+      .limit(1);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.json({ ready: Boolean(linha && ehObjetoJson(linha.configuracao)) });
+  } catch {
+    res.status(503).json({ ready: false });
+  }
 }
 
 async function carregarConfiguracoes(
@@ -114,33 +151,43 @@ async function carregarConfiguracoes(
   const [linha] = await db
     .select()
     .from(estudioConfiguracoes)
-    .where(eq(estudioConfiguracoes.id, 1))
+    .where(eq(estudioConfiguracoes.id, ESTUDIO_CONFIGURACAO_ID))
     .limit(1);
   const salvo = linha?.configuracaoJson;
+  const revisao = lerRevisaoCpq(salvo);
+  if (revisao === null) {
+    res.status(503).json({ error: "A configuração compartilhada precisa ser revisada antes de ser usada." });
+    return;
+  }
+  const configuracaoCpq = filtrarCamposCpq(salvo, camposConfiguracaoCpq);
   const combinado =
-    salvo && typeof salvo === "object" && !Array.isArray(salvo)
-      ? {
-          ...CONFIGURACAO_PADRAO,
-          ...salvo,
-          formasPagamento: {
-            ...CONFIGURACAO_PADRAO.formasPagamento,
-            ...(typeof salvo.formasPagamento === "object" &&
-            salvo.formasPagamento !== null
-              ? salvo.formasPagamento
-              : {}),
-          },
-        }
-      : CONFIGURACAO_PADRAO;
+    {
+      ...CONFIGURACAO_PADRAO,
+      ...configuracaoCpq,
+      formasPagamento: {
+        ...CONFIGURACAO_PADRAO.formasPagamento,
+        ...(typeof configuracaoCpq.formasPagamento === "object" &&
+        configuracaoCpq.formasPagamento !== null
+          ? configuracaoCpq.formasPagamento
+          : {}),
+      },
+    };
   const validado = configuracaoSchema.safeParse(combinado);
 
   res.setHeader("Cache-Control", "private, no-store");
-  res.json({ config: validado.success ? validado.data : CONFIGURACAO_PADRAO });
+  res.json({
+    config: validado.success ? validado.data : CONFIGURACAO_PADRAO,
+    revision: revisao,
+  });
 }
 
 async function salvarConfiguracoes(req: Request, res: Response): Promise<void> {
   if (!mesmaOrigem(req, res) || !(await exigirSessao(req, res))) return;
   const validado = z
-    .object({ config: configuracaoSchema })
+    .object({
+      config: configuracaoSchema,
+      expectedRevision: z.number().int().min(0).optional(),
+    })
     .strict()
     .safeParse(req.body);
   if (!validado.success) {
@@ -156,13 +203,61 @@ async function salvarConfiguracoes(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const config = validado.data.config;
-  await db
-    .insert(estudioConfiguracoes)
-    .values({ id: 1, configuracaoJson: config })
-    .onConflictDoUpdate({
-      target: estudioConfiguracoes.id,
-      set: { configuracaoJson: config, updatedAt: new Date() },
-    });
-  res.json({ success: true });
+  const { config, expectedRevision } = validado.data;
+  if (expectedRevision === undefined) {
+    res.status(409).json({ error: "Atualize o CPQ para carregar a revisão compartilhada antes de salvar." });
+    return;
+  }
+  let revisaoNova: number | null = null;
+  let conflito = false;
+  let configuracaoInvalida = false;
+
+  await db.transaction(async tx => {
+    const [linha] = await tx
+      .select()
+      .from(estudioConfiguracoes)
+      .where(eq(estudioConfiguracoes.id, ESTUDIO_CONFIGURACAO_ID))
+      .limit(1)
+      .for("update");
+    const revisaoAtual = lerRevisaoCpq(linha?.configuracaoJson);
+    if (revisaoAtual === null) {
+      configuracaoInvalida = true;
+      return;
+    }
+    if (revisaoAtual !== expectedRevision) {
+      conflito = true;
+      return;
+    }
+
+    revisaoNova = revisaoAtual + 1;
+    const configuracaoJson = mesclarConfiguracaoCpq(
+      linha?.configuracaoJson,
+      config,
+      revisaoNova
+    );
+    if (linha) {
+      await tx
+        .update(estudioConfiguracoes)
+        .set({ configuracaoJson, updatedAt: new Date() })
+        .where(eq(estudioConfiguracoes.id, ESTUDIO_CONFIGURACAO_ID));
+      return;
+    }
+
+    const [criada] = await tx
+      .insert(estudioConfiguracoes)
+      .values({ id: ESTUDIO_CONFIGURACAO_ID, configuracaoJson })
+      .onConflictDoNothing({ target: estudioConfiguracoes.id })
+      .returning({ id: estudioConfiguracoes.id });
+    if (!criada) conflito = true;
+  });
+
+  if (configuracaoInvalida) {
+    res.status(503).json({ error: "A configuração compartilhada precisa ser revisada antes de ser usada." });
+    return;
+  }
+  if (conflito || revisaoNova === null) {
+    res.status(409).json({ error: "Outra pessoa atualizou esta configuração. Recarregue o CPQ antes de salvar novamente." });
+    return;
+  }
+  res.json({ success: true, revision: revisaoNova });
 }
