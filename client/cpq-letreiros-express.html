@@ -6596,6 +6596,7 @@ function papelEhAro(papel){ return normalizeSearch(String(papel||'')).split(/[^a
 let configGeralCarregada = false;
 let configGeralEstado = 'carregando';
 let configGeralErro = '';
+let configGeralRevision = 0;
 let _configSaveChain = Promise.resolve();
 let _configSaveRevision = 0;
 
@@ -7249,6 +7250,7 @@ async function carregarConfigGeralServidor(){
     const response=await fetch('/api/letra-caixa/configuracoes',{credentials:'same-origin',cache:'no-store'});
     const body=await response.json().catch(()=>({}));
     if(!response.ok) throw new Error(body.error||'Não foi possível carregar as configurações compartilhadas.');
+    configGeralRevision=Number.isSafeInteger(body.revision)&&body.revision>=0?body.revision:0;
     const data=body.config||{};
     if(typeof data.custoFixoPct==='number') configGeral.custoFixoPct=data.custoFixoPct;
     if(Array.isArray(data.vendedores)) configGeral.vendedores=data.vendedores;
@@ -7286,10 +7288,12 @@ function salvarConfigGeral(){
     const config=JSON.parse(JSON.stringify(configGeral));
     _configSaveChain=_configSaveChain.catch(()=>{}).then(async()=>{
       const response=await fetch('/api/letra-caixa/configuracoes',{
-        method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({config}),
+        method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({config,expectedRevision:configGeralRevision}),
       });
       const body=await response.json().catch(()=>({}));
       if(!response.ok) throw new Error(body.error||'Não foi possível salvar as configurações.');
+      if(!Number.isSafeInteger(body.revision)||body.revision<1) throw new Error('O servidor não confirmou a nova revisão compartilhada. Recarregue o CPQ antes de salvar novamente.');
+      configGeralRevision=body.revision;
     });
     _configSaveChain.then(()=>{
       if(revisao!==_configSaveRevision) return;
