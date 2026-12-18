@@ -608,6 +608,10 @@ export default function Precificacao() {
           className="h-full min-h-[640px] w-full border-0"
           onLoad={() => {
             if (estadoQuery.isError) setStatusSalvamento("erro");
+            frameRef.current?.contentWindow?.postMessage(
+              { type: "radrasys:precificacao:request-state" },
+              window.location.origin
+            );
           }}
         />
       </div>

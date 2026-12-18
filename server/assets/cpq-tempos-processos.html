@@ -2635,6 +2635,19 @@
         }
       });
 
+      window.addEventListener("message", function (event) {
+        if (
+          event.source !== window.parent ||
+          event.origin !== window.location.origin ||
+          !event.data ||
+          event.data.type !== "radrasys:precificacao:request-state"
+        ) return;
+        window.parent.postMessage(
+          { type: "radrasys:precificacao:ready", state: state },
+          event.origin
+        );
+      });
+
       render();
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
