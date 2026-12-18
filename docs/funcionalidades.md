@@ -201,15 +201,14 @@ Cadastro de tipos de LED, lançamentos e resumo mensal (`custoLed.*`).
 
 ## 6. Produção
 
-**Rotas:** `/gestao-atrasos`, `/analise-atrasos`
+**Rotas:** `/pcp`, `/gestao-atrasos`, `/analise-atrasos`
+
+- **PCP - Controle de Produção** (`trpc.pcp`) — espelha O.S. do MubiSys, organiza etapas por setor, calcula prazo em dias úteis, sinaliza risco/atraso e mantém motivos e histórico. Usa as tabelas `producao_ordens`, `producao_setores`, `producao_alertas`, `producao_historico_alteracoes`, `feriados` e `motivos_atraso`. O acesso padrão é para Produção e Gestores; admin e master podem ajustar outras funções na matriz de permissões.
 
 - **Gestão de Atrasos** — tratativa operacional de OS atrasadas.
 - **Análise de Atrasos** — visão analítica/estatística dos atrasos.
 
-> O módulo PCP (Programa de Controle de Produção) foi removido do sistema
-> (ver `docs/sprints/complete/remocao-pcp.md`). Estas duas páginas não
-> dependiam dele — não chamam `trpc.pcp` nem tabela nenhuma do PCP — e
-> continuam no ar sob o grupo de menu "Produção".
+O módulo PCP foi restaurado no menu Produção. Gestão de Atrasos e Análise de Atrasos continuam sendo páginas independentes e não chamam `trpc.pcp`.
 
 ---
 

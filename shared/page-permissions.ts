@@ -1,6 +1,7 @@
 const DEFAULT_PAGE_ACCESS: Record<string, readonly string[]> = {
   // O custo de LED segue os perfis que já podem acessar o custo de solda.
   "operacoes-custo-led": ["producao", "financeiro"],
+  pcp: ["producao", "gestor"],
 };
 
 export function hasDefaultPagePermission(role: string, pageKey: string): boolean {

@@ -19,6 +19,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { toast } from "sonner";
 import { Plus, Pencil, Trash2, ShieldCheck, Users, Lock, KeyRound } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import { hasDefaultPagePermission } from "@shared/page-permissions";
 
 const ROLES = [
   { value: "master", label: "Master", color: "bg-purple-100 text-purple-800" },
@@ -45,6 +46,7 @@ const PAGES = [
   { key: "regulamentos", label: "Regulamentos" },
   { key: "pops", label: "POPs" },
   { key: "operacoes-custo-led", label: "Custo de LED" },
+  { key: "pcp", label: "PCP - Controle de Produção" },
   { key: "admin", label: "Administração" },
 ];
 
@@ -334,7 +336,7 @@ function PermissionsTab() {
                 <TableRow key={page.key}>
                   <TableCell className="font-medium text-sm">{page.label}</TableCell>
                   {editableRoles.map(r => {
-                    const hasAccess = matrix?.[r.value]?.[page.key] ?? false;
+                    const hasAccess = matrix?.[r.value]?.[page.key] ?? hasDefaultPagePermission(r.value, page.key);
                     return (
                       <TableCell key={r.value} className="text-center">
                         <Switch

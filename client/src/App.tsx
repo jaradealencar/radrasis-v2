@@ -57,6 +57,7 @@ import Financeiro from "./pages/financeiro/Financeiro";
 import Cargos from "./pages/financeiro/Cargos";
 import AnaliseAtrasos from "./pages/financeiro/AnaliseAtrasos";
 import GestaoAtrasos from "./pages/financeiro/GestaoAtrasos";
+import PCP from "./pages/financeiro/PCP";
 
 // Admin
 import Admin from "./pages/admin/Admin";
@@ -138,6 +139,11 @@ function Router() {
       <Route path="/cargos"><L><Cargos /></L></Route>
       <Route path="/analise-atrasos"><L><AnaliseAtrasos /></L></Route>
       <Route path="/gestao-atrasos"><L><GestaoAtrasos /></L></Route>
+      <Route path="/pcp">
+        <ProtectedRoute pageKey="pcp">
+          <L><PCP /></L>
+        </ProtectedRoute>
+      </Route>
       {/* Comercial */}
       <Route path="/tabela-precos"><L><TabelaPrecos /></L></Route>
       <Route path="/comercial/produtos"><L><Produtos /></L></Route>

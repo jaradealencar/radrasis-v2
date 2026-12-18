@@ -5,7 +5,7 @@ Guia para agentes de IA (e humanos) trabalhando neste repositório.
 ## O que é este projeto
 
 Radrasys — sistema interno de gestão (logística, qualidade, comercial,
-financeiro, RH) originado do template "Manus webdev fullstack", mas já sem
+financeiro, produção, RH) originado do template "Manus webdev fullstack", mas já sem
 nenhuma dependência do Forge (Manus) ou do Gemini — banco é Postgres, auth é
 Better Auth local-only, LLM é OpenAI, storage é UploadThing (ver
 `docs/webdev-template-guide.md` para as convenções originais do
@@ -368,10 +368,12 @@ client/src/          frontend (Vite root = client/)
   lib/                 trpc.ts, auth-client.ts (client do Better Auth)
   cpq3d/               ilha React + Three.js da Visualização 3D do CPQ (fora do tsconfig principal)
 client/cpq-letreiros-express.html  página do CPQ (HTML monolítico, entrada própria do Vite; mesma URL pública)
+client/src/pages/financeiro/PCP.tsx  PCP operacional em /pcp; O.S. MubiSys, etapas por setor e alertas de prazo
 server/
   routers.ts          appRouter raiz do tRPC — registra todos os sub-routers
                        `price.listModelCatalog`/`price.saveModelMapping` mantêm produtividade de solda e IDs de faixa por modelo nas tabelas antiga/nova (`price_table_model_mappings`).
   routers/             sub-routers por domínio (logistica.ts, admin.ts, ...)
+                       pcp.ts controla ordens de produção, sincronização de O.S. com MubiSys, etapas e alertas
                        nfCompra.ts atende a auditoria de custo de NF-e, memória de vínculos, comparação com cotações em PDF e sincronização do catálogo de matérias-primas do MubiSys;
                        compras.ts salva snapshots de cotações e PDFs de origem, compara propostas com ICMS estimado, emite ordens com comprador CNPJ/CPF, desconto total separado dos preços unitários, agrega descontos por responsável, permite aprovação opcional por limite, registra histórico comercial e recebimentos físicos, vincula NFs concluídas e apresenta indicadores de fornecedores, ranking de frete por kg, participação do frete no preço final da MP e cobertura de integração com o cadastro de fornecedores; ordens aceitam CIF sem tarifa/peso informados e registram o custo quando apurado na NF; cotações novas/localizadas sincronizam o cadastro sem contar compra até a NF; a leitura do PDF preserva o alinhamento das colunas para capturar IPI e pesos por produto; interface em comercial/ComprasGestao.tsx, editor em comercial/ComprasOrdemEdit.tsx, PDF em lib/ordemCompraPdf.ts, regras em shared/compras-cotacoes.ts e migrations 0147–0155; o rótulo genérico do MubiSys `Unidade/Gl/Lt/Kg` é normalizado como `UN` nesse fluxo; ver docs/compras-cotacoes-ordens.md. O painel compara preços de material na mesma unidade de consumo e só considera referências anteriores, válidas e com volume atendido; frete/impostos permanecem identificados e a conclusão exige revisão comercial.
                        na emissão de uma ordem com frete vazio, o editor assume CIF pendente; isso não equivale a frete grátis.
@@ -382,7 +384,7 @@ server/
                        o simulacro do painel de alunos é somente client-side e nunca grava tentativas fictícias
                        custoLed.ts controla cadastro de tipos de LED e consumo/custo previsto versus efetivo por O.S.; produção e financeiro têm acesso padrão, editável pela matriz administrativa de permissões
   db/                  acesso a dados (Drizzle + pg puro via getPool()): db.ts, db-connection.ts,
-                       db-helpers*.ts, storage.ts
+                       db-helpers*.ts, pcp-helpers.ts, storage.ts
   integrations/        clientes de APIs externas: mubisys-client.ts, mubisys-frete.ts,
                        opencnpj-client.ts (consulta de CNPJ, sem chave), wts-chat-client.ts (envio do template de marketing WTS.Chat para clientes de primeira compra) e whatsapp-number-check.ts (validação sem envio via ProxyBox opcional ou histórico de entregas/leitura das Campanhas); o relatório mensal persiste validação e controle SDR em `guia_fornecedores_relatorio_status`
   services/            lógica de domínio reutilizada por routers; manter funções

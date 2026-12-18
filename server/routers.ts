@@ -12,6 +12,7 @@ import { performanceAbcRouter } from "./routers/performanceAbc";
 import { auditoriaRouter } from "./routers/auditoria";
 import { cargosRouter } from "./routers/cargos";
 import { curriculosRouter } from "./routers/curriculos";
+import { pcpRouter } from "./routers/pcp";
 import { desempenhoColabMensalRouter } from "./routers/desempenhoColabMensal";
 import { treinamentoRouter } from "./routers/treinamento";
 import { empacotamentoRouter } from "./routers/empacotamento";
@@ -273,6 +274,7 @@ export const appRouter = router({
   system: systemRouter,
   // Painel "Status de Sincronização ERP" (cache de OS dos últimos 30 dias + logs)
   admin: adminRouter,
+  pcp: pcpRouter,
   // Auditoria do custo de matérias-primas por nota fiscal de compra.
   nfCompra: nfCompraRouter,
   compras: comprasRouter,

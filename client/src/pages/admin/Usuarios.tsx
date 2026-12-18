@@ -65,6 +65,12 @@ const PAGE_GROUPS = [
     ],
   },
   {
+    group: "Produção",
+    pages: [
+      { key: "pcp", label: "PCP - Controle de Produção" },
+    ],
+  },
+  {
     group: "Comercial",
     pages: [
       { key: "tabela-preco", label: "Tabela de Preços" },
@@ -98,12 +104,12 @@ const PAGE_GROUPS = [
 // Permissões padrão por role
 const DEFAULT_PERMISSIONS: Record<string, string[]> = {
   master: PAGE_GROUPS.flatMap(g => g.pages.map(p => p.key)),
-  admin: ["painel","retrabalhos","inserir","biblioteca","reincidencia","relatorio","insights","auditoria","conhecimento","fornecedores","rotinas","regulamentos","pops","pops-relatorio","cargos-funcoes","treinamento","operacoes-performance","operacoes-custo-solda","operacoes-custo-led","tabela-preco","crm-auditoria","crm-monitoramento","logistica-dashboard","logistica-solicitacoes","logistica-transportadoras","logistica-consulta","logistica-importar-cte","logistica-assertividade","logistica-empacotamento","admin","admin-usuarios"],
+  admin: ["painel","retrabalhos","inserir","biblioteca","reincidencia","relatorio","insights","auditoria","conhecimento","fornecedores","rotinas","regulamentos","pops","pops-relatorio","cargos-funcoes","treinamento","operacoes-performance","operacoes-custo-solda","operacoes-custo-led","pcp","tabela-preco","crm-auditoria","crm-monitoramento","logistica-dashboard","logistica-solicitacoes","logistica-transportadoras","logistica-consulta","logistica-importar-cte","logistica-assertividade","logistica-empacotamento","admin","admin-usuarios"],
   vendas: ["painel","conhecimento","treinamento","tabela-preco","logistica-minhas-cotacoes"],
   logistica: ["painel","treinamento","logistica-dashboard","logistica-solicitacoes","logistica-transportadoras","logistica-consulta","logistica-importar-cte","logistica-assertividade","logistica-empacotamento"],
-  producao: ["painel","treinamento","retrabalhos","inserir","biblioteca","reincidencia","rotinas","regulamentos","pops","cargos-funcoes","operacoes-performance","operacoes-custo-solda","operacoes-custo-led"],
+  producao: ["painel","treinamento","retrabalhos","inserir","biblioteca","reincidencia","rotinas","regulamentos","pops","cargos-funcoes","operacoes-performance","operacoes-custo-solda","operacoes-custo-led","pcp"],
   financeiro: ["painel","treinamento","retrabalhos","relatorio","insights","tabela-preco","operacoes-custo-solda","operacoes-custo-led"],
-  gestor: ["painel","treinamento","retrabalhos","inserir","biblioteca","reincidencia","relatorio","insights","auditoria","rotinas","regulamentos","pops","operacoes-performance"],
+  gestor: ["painel","treinamento","retrabalhos","inserir","biblioteca","reincidencia","relatorio","insights","auditoria","rotinas","regulamentos","pops","operacoes-performance","pcp"],
   empacotamento: ["treinamento","logistica-empacotamento"],
 };
 

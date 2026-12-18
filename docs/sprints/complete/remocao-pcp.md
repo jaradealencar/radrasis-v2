@@ -1,5 +1,10 @@
 # Sprint: remoção do módulo PCP
 
+> Atualização posterior: a remoção foi concluída em 12/08/2026. A pedido do
+> usuário, o PCP foi restaurado em dezembro de 2026 com as tabelas recriadas
+> pela migration 0161. As ordens antigas não foram recuperadas: a verificação
+> feita antes da remoção encontrou as tabelas vazias.
+
 Sprint curta — 4 tarefas, um commit por tarefa. Remove por completo o módulo
 PCP (Programa de Controle de Produção): página, router, helpers, schema e
 referências na documentação.
