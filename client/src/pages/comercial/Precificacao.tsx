@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import {
   ArrowLeft,
@@ -26,6 +26,7 @@ type JanelaCalculadora = Window &
         privateContent?: null;
       }) => Promise<void>;
     };
+  __radrasysPrecificacaoGetState?: () => unknown;
   };
 type AguardandoSalvamento = {
   resolve: () => void;
@@ -106,6 +107,20 @@ export default function Precificacao() {
   };
   aplicarEstadoRef.current = aplicarEstado;
 
+  const marcarCalculadoraPronta = (estado: unknown) => {
+    if (ehObjeto(estado)) estadoInicialFrameRef.current = estado;
+    const frameWindow = frameRef.current?.contentWindow as
+      JanelaCalculadora | undefined;
+    if (!frameWindow) return false;
+    frameWindow.openai = {
+      widgetState: null,
+      setWidgetState: ({ modelContent }) =>
+        agendarSalvamentoRef.current(modelContent),
+    };
+    setCalculadoraPronta(true);
+    return true;
+  };
+
   const gravarEstado = async (
     estado: EstadoModelo
   ): Promise<RespostaSalvamento> => {
@@ -183,7 +198,7 @@ export default function Precificacao() {
       timerRef.current = window.setTimeout(() => void flushRef.current(), 750);
     });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const receberEstadoInicial = (event: MessageEvent) => {
       if (
         event.origin !== window.location.origin ||
@@ -196,20 +211,35 @@ export default function Precificacao() {
         !ehObjeto(dados.state)
       )
         return;
-      estadoInicialFrameRef.current = dados.state;
-      const frameWindow = frameRef.current?.contentWindow as
-        JanelaCalculadora | undefined;
-      if (frameWindow) {
-        frameWindow.openai = {
-          widgetState: null,
-          setWidgetState: ({ modelContent }) =>
-            agendarSalvamentoRef.current(modelContent),
-        };
-      }
-      setCalculadoraPronta(true);
+      marcarCalculadoraPronta(dados.state);
     };
     window.addEventListener("message", receberEstadoInicial);
     return () => window.removeEventListener("message", receberEstadoInicial);
+  }, []);
+
+  useEffect(() => {
+    const verificarFrame = () => {
+      const frameWindow = frameRef.current?.contentWindow as
+        | JanelaCalculadora
+        | undefined;
+      if (!frameWindow) return false;
+      try {
+        const estado = frameWindow.__radrasysPrecificacaoGetState?.();
+        if (ehObjeto(estado)) return marcarCalculadoraPronta(estado);
+        if (frameWindow.document.readyState === "complete") {
+          return marcarCalculadoraPronta(null);
+        }
+      } catch {
+        return false;
+      }
+      return false;
+    };
+
+    if (verificarFrame()) return;
+    const intervalo = window.setInterval(() => {
+      if (verificarFrame()) window.clearInterval(intervalo);
+    }, 100);
+    return () => window.clearInterval(intervalo);
   }, []);
 
   useEffect(() => {
@@ -608,6 +638,14 @@ export default function Precificacao() {
           className="h-full min-h-[640px] w-full border-0"
           onLoad={() => {
             if (estadoQuery.isError) setStatusSalvamento("erro");
+            const frameWindow = frameRef.current?.contentWindow as
+              JanelaCalculadora | undefined;
+            const estado = frameWindow?.__radrasysPrecificacaoGetState?.();
+            if (marcarCalculadoraPronta(estado)) return;
+            frameWindow?.postMessage(
+              { type: "radrasys:precificacao:request-state" },
+              window.location.origin
+            );
           }}
         />
       </div>
