@@ -26,6 +26,7 @@ type JanelaCalculadora = Window &
         privateContent?: null;
       }) => Promise<void>;
     };
+  __radrasysPrecificacaoGetState?: () => unknown;
   };
 type AguardandoSalvamento = {
   resolve: () => void;
@@ -105,6 +106,22 @@ export default function Precificacao() {
     frameWindow.document.dispatchEvent(evento);
   };
   aplicarEstadoRef.current = aplicarEstado;
+
+  const marcarCalculadoraPronta = (estado: unknown) => {
+    if (!ehObjeto(estado)) return false;
+    estadoInicialFrameRef.current = estado;
+    const frameWindow = frameRef.current?.contentWindow as
+      JanelaCalculadora | undefined;
+    if (frameWindow) {
+      frameWindow.openai = {
+        widgetState: null,
+        setWidgetState: ({ modelContent }) =>
+          agendarSalvamentoRef.current(modelContent),
+      };
+    }
+    setCalculadoraPronta(true);
+    return true;
+  };
 
   const gravarEstado = async (
     estado: EstadoModelo
@@ -196,17 +213,7 @@ export default function Precificacao() {
         !ehObjeto(dados.state)
       )
         return;
-      estadoInicialFrameRef.current = dados.state;
-      const frameWindow = frameRef.current?.contentWindow as
-        JanelaCalculadora | undefined;
-      if (frameWindow) {
-        frameWindow.openai = {
-          widgetState: null,
-          setWidgetState: ({ modelContent }) =>
-            agendarSalvamentoRef.current(modelContent),
-        };
-      }
-      setCalculadoraPronta(true);
+      marcarCalculadoraPronta(dados.state);
     };
     window.addEventListener("message", receberEstadoInicial);
     return () => window.removeEventListener("message", receberEstadoInicial);
@@ -608,7 +615,11 @@ export default function Precificacao() {
           className="h-full min-h-[640px] w-full border-0"
           onLoad={() => {
             if (estadoQuery.isError) setStatusSalvamento("erro");
-            frameRef.current?.contentWindow?.postMessage(
+            const frameWindow = frameRef.current?.contentWindow as
+              JanelaCalculadora | undefined;
+            const estado = frameWindow?.__radrasysPrecificacaoGetState?.();
+            if (marcarCalculadoraPronta(estado)) return;
+            frameWindow?.postMessage(
               { type: "radrasys:precificacao:request-state" },
               window.location.origin
             );

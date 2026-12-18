@@ -1415,6 +1415,7 @@
         if (window.openai && window.openai.widgetState) savedState = window.openai.widgetState.modelContent;
       } catch (error) {}
       var state = cleanState(savedState);
+      window.__radrasysPrecificacaoGetState = function () { return state; };
 
       function escapeHtml(value) {
         return String(value == null ? "" : value)
