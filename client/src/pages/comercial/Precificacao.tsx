@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import {
   ArrowLeft,
@@ -183,7 +183,7 @@ export default function Precificacao() {
       timerRef.current = window.setTimeout(() => void flushRef.current(), 750);
     });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const receberEstadoInicial = (event: MessageEvent) => {
       if (
         event.origin !== window.location.origin ||
