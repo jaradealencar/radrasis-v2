@@ -108,17 +108,15 @@ export default function Precificacao() {
   aplicarEstadoRef.current = aplicarEstado;
 
   const marcarCalculadoraPronta = (estado: unknown) => {
-    if (!ehObjeto(estado)) return false;
-    estadoInicialFrameRef.current = estado;
+    if (ehObjeto(estado)) estadoInicialFrameRef.current = estado;
     const frameWindow = frameRef.current?.contentWindow as
       JanelaCalculadora | undefined;
-    if (frameWindow) {
-      frameWindow.openai = {
-        widgetState: null,
-        setWidgetState: ({ modelContent }) =>
-          agendarSalvamentoRef.current(modelContent),
-      };
-    }
+    if (!frameWindow) return false;
+    frameWindow.openai = {
+      widgetState: null,
+      setWidgetState: ({ modelContent }) =>
+        agendarSalvamentoRef.current(modelContent),
+    };
     setCalculadoraPronta(true);
     return true;
   };
@@ -217,6 +215,31 @@ export default function Precificacao() {
     };
     window.addEventListener("message", receberEstadoInicial);
     return () => window.removeEventListener("message", receberEstadoInicial);
+  }, []);
+
+  useEffect(() => {
+    const verificarFrame = () => {
+      const frameWindow = frameRef.current?.contentWindow as
+        | JanelaCalculadora
+        | undefined;
+      if (!frameWindow) return false;
+      try {
+        const estado = frameWindow.__radrasysPrecificacaoGetState?.();
+        if (ehObjeto(estado)) return marcarCalculadoraPronta(estado);
+        if (frameWindow.document.readyState === "complete") {
+          return marcarCalculadoraPronta(null);
+        }
+      } catch {
+        return false;
+      }
+      return false;
+    };
+
+    if (verificarFrame()) return;
+    const intervalo = window.setInterval(() => {
+      if (verificarFrame()) window.clearInterval(intervalo);
+    }, 100);
+    return () => window.clearInterval(intervalo);
   }, []);
 
   useEffect(() => {
