@@ -2315,6 +2315,7 @@
         if (window.openai && window.openai.widgetState) savedState = window.openai.widgetState.modelContent;
       } catch (error) {}
       var state = cleanState(savedState);
+      state.employees = sortEmployeesByName(state.employees);
       state.centers.forEach(function (center) {
         if (!Array.isArray(center.monthlyCosts)) center.monthlyCosts = [];
       });
@@ -5034,6 +5035,8 @@
       root.addEventListener("change", function (event) {
         var input = event.target;
         if (input.matches('[data-employee-field="name"]')) {
+          state.employees = sortEmployeesByName(state.employees);
+          saveState();
           renderEmployeePanel();
           return;
         }
@@ -5342,6 +5345,7 @@
             centerAllocations: [{ centerName: "ADM Geral", share: "100" }],
             assignments: []
           });
+          state.employees = sortEmployeesByName(state.employees);
           saveState();
           render();
           var newEmployeeEditor = root.querySelector('[data-employee-editor-row][data-employee-id="' + newEmployeeId + '"]');
