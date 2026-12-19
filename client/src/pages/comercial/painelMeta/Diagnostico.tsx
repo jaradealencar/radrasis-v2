@@ -1,5 +1,4 @@
 import { totaisCenario, faturamentoSegmento, type SegmentoId } from "@shared/meta-faturamento";
-import { Link } from "wouter";
 import type { PainelMetaDados } from "./tipos";
 import { Cartao, Selo, brlCurto, fmtNum } from "./comuns";
 import { canaisDeReceita, lucroEstimado, parceirosAtivos } from "./calculos";
@@ -220,14 +219,13 @@ export default function Diagnostico({ data, meta, meta2 }: { data: PainelMetaDad
         </p>
         {data.sinais ? (
           <p className="mt-2 text-xs text-slate-600">
-            O Radar de Mercado registrou <strong>{data.sinais.total90d}</strong> sinais ativos nos últimos 90 dias
+            Foram registrados <strong>{data.sinais.total90d}</strong> sinais de mercado ativos nos últimos 90 dias
             {data.sinais.porTipo.length > 0 && <> ({data.sinais.porTipo.map(t => t.quantidade + " " + t.tipo).join(", ")})</>}
             {data.sinais.porUf.length > 0 && <>; estados com mais sinais: {data.sinais.porUf.map(u => u.uf + " (" + u.quantidade + ")").join(", ")}</>}.
           </p>
         ) : (
-          <p className="mt-2 text-xs text-slate-500">O Radar de Mercado ainda não tem sinais ativos nos últimos 90 dias — quando tiver, eles aparecem aqui como sinal antecedente da demanda das gráficas.</p>
+          <p className="mt-2 text-xs text-slate-500">Ainda não há sinais de mercado ativos nos últimos 90 dias — quando houver, eles aparecem aqui como indicador antecedente da demanda das gráficas.</p>
         )}
-        <Link href="/comercial/radar-mercado" className="inline-flex mt-3 items-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-800 border border-blue-200 rounded-md px-2.5 py-1.5">Abrir o Radar de Mercado</Link>
       </Cartao>
 
       <Cartao titulo="O que os números dizem" subtitulo="Pontos fortes e pontos de atenção, com o número que sustenta cada um">

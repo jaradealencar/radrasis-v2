@@ -14,7 +14,6 @@ const ROTULO_DESTINO: Record<DestinoRecomendacao, string> = {
   funil: "Abrir o Funil",
   clientes: "Abrir Clientes",
   crescimento: "Abrir Crescimento e Resultado",
-  radar: "Abrir o Radar de Mercado",
 };
 
 const VISTA_DO_DESTINO: Partial<Record<DestinoRecomendacao, VistaDestino>> = {
@@ -25,7 +24,7 @@ const VISTA_DO_DESTINO: Partial<Record<DestinoRecomendacao, VistaDestino>> = {
   crescimento: "crescimento",
 };
 
-const ROTA_DO_DESTINO: Partial<Record<DestinoRecomendacao, string>> = { crm: "/comercial/crm", radar: "/comercial/radar-mercado" };
+const ROTA_DO_DESTINO: Partial<Record<DestinoRecomendacao, string>> = { crm: "/comercial/crm" };
 
 function BotaoDestino({ destino, onIrPara, disponiveis }: { destino: DestinoRecomendacao; onIrPara: (v: VistaDestino) => void; disponiveis: VistaDestino[] }) {
   const classe = "inline-flex items-center gap-1.5 text-xs font-medium text-blue-600 hover:text-blue-800 border border-blue-200 rounded-md px-2.5 py-1.5";

@@ -417,7 +417,7 @@ export interface Recomendacao {
   esforco: Esforco;
   confianca: "alta" | "media" | "baixa";
   /** Onde agir no sistema. */
-  destino: "crm" | "fila-acoes" | "retencao" | "funil" | "clientes" | "crescimento" | "radar" | null;
+  destino: "crm" | "fila-acoes" | "retencao" | "funil" | "clientes" | "crescimento" | null;
   /** Premissa usada, para o usuário poder discordar. */
   premissa: string;
 }
@@ -587,12 +587,12 @@ export function gerarRecomendacoes(e: EntradaRecomendacoes): Recomendacao[] {
       categoria: "expansao",
       titulo: "Prospectar mais parceiros nos estados de ticket alto",
       diagnostico: `Estados onde o pedido médio é pelo menos 1,5× o geral (${brl(ticketGeral)}) e ainda há poucos parceiros: ${lista}.`,
-      acao: "Direcionar a prospecção (Radar de Mercado e qualificação de leads por CNPJ) para esses estados e abordar gráficas de comunicação visual da região.",
+      acao: "Direcionar a prospecção e a qualificação de leads por CNPJ para esses estados e abordar gráficas de comunicação visual da região.",
       impactoMensal: null,
       impactoUnico: null,
       esforco: "medio",
       confianca: "baixa",
-      destino: "radar",
+      destino: null,
       premissa: "Baseado em poucos pedidos por estado; use como hipótese a validar, não como certeza.",
     });
   }
