@@ -430,6 +430,7 @@
       gap: 1rem;
       align-items: start;
     }
+    #cpq-tempos-processos .expedition-team-setup { display: grid; gap: .65rem; }
     #cpq-tempos-processos .expedition-layout > section,
     #cpq-tempos-processos .expedition-quote { display: grid; gap: .65rem; min-width: 0; }
     #cpq-tempos-processos .expedition-fields {
@@ -458,7 +459,7 @@
     #cpq-tempos-processos .center-team-manager { border: 1px solid var(--cpq-border); border-radius: .7rem; background: var(--cpq-surface); }
     #cpq-tempos-processos .center-team-manager > summary { padding: .8rem 1rem; color: var(--cpq-primary); font-weight: 700; cursor: pointer; }
     #cpq-tempos-processos .center-team-body { display: grid; gap: .65rem; padding: 0 1rem 1rem; }
-    #cpq-tempos-processos .center-team-add { display: grid; grid-template-columns: minmax(13rem, 1fr) minmax(9rem, .45fr) auto; gap: .65rem; align-items: end; }
+    #cpq-tempos-processos .center-team-add { display: grid; grid-template-columns: minmax(11rem, .9fr) minmax(13rem, 1fr) minmax(9rem, .45fr) auto; gap: .65rem; align-items: end; }
     #cpq-tempos-processos .center-team-table { width: 100%; min-width: 40rem; }
     #cpq-tempos-processos .center-team-table input { min-width: 6rem; }
     #cpq-tempos-processos .center-team-table [data-center-employee-cost] { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -570,6 +571,8 @@
     @media (max-width: 1000px) {
       #cpq-tempos-processos .center-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-name { grid-column: 1 / -1; }
+      #cpq-tempos-processos .center-team-add { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .center-team-add .btn { grid-column: 1 / -1; }
     }
     @media (max-width: 720px) {
       #cpq-tempos-processos .memory-capacity-step { grid-template-columns: 1fr; gap: .2rem; }
@@ -720,6 +723,12 @@
         <span class="center-card-count"><span class="center-card-open">Ver taxa</span><span class="center-card-close">Fechar centro</span></span>
       </summary>
       <div class="center-panel">
+        <section class="expedition-team-setup" aria-labelledby="cpq-expedition-team-title">
+          <h3 id="cpq-expedition-team-title">Equipe e colaboradores da Expedição</h3>
+          <p class="text-small text-muted">Adicione cada pessoa à equipe da Expedição e informe sua parcela. Depois, vincule quem participa da taxa por m²; somente os participantes vinculados entram no custo da mão de obra.</p>
+          <div data-expedition-employee-manager></div>
+          <div data-expedition-process-manager></div>
+        </section>
         <div class="expedition-layout">
           <section aria-labelledby="cpq-expedition-volume-title">
             <h3 id="cpq-expedition-volume-title">Área histórica de referência</h3>
@@ -756,8 +765,6 @@
               </label>
             </div>
             <p class="text-small text-muted" data-expedition-roster-note>O custo e o FTE da equipe são calculados pelo rateio individual no painel de colaboradores; as parcelas individuais já incluem a dedicação à Expedição. A estrutura deve ser informada já alocada à Expedição.</p>
-            <div data-expedition-employee-manager></div>
-            <div data-expedition-process-manager></div>
             <p class="text-small expedition-note" data-expedition-staff-note>A base anterior cita 3 colaboradores e uma anotação posterior cita 2. Cadastre na equipe acima apenas quem realmente atende o centro; o sistema calcula a parcela de custo e capacidade pela alocação informada.</p>
             <div class="center-summary">
               <div class="card viz-stat"><span class="text-muted">Capacidade estimada no trimestre</span><strong class="viz-stat-value tabular-nums" data-expedition-capacity aria-live="polite">—</strong></div>
@@ -3674,12 +3681,23 @@
         '</tr>';
       }
 
-      function renderCenterEmployeeOptions(centerName, selectedId) {
+      function normalizeCenterEmployeeSearch(value) {
+        return String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+      }
+
+      function renderCenterEmployeeOptions(centerName, selectedId, searchQuery) {
         var eligible = sortEmployeesByName(state.employees.filter(function (employee) {
           return employee.status !== "Inativo" && employeeCenterShare(employee, centerName) <= 0;
         }));
-        return '<option value="">' + (eligible.length ? 'Selecione um colaborador do cadastro' : 'Todos já estão na equipe') + '</option>' +
-          eligible.map(function (employee) {
+        var query = normalizeCenterEmployeeSearch(searchQuery);
+        var matches = query ? eligible.filter(function (employee) {
+          return normalizeCenterEmployeeSearch(employee.name).indexOf(query) >= 0 || normalizeCenterEmployeeSearch(employee.number).indexOf(query) >= 0;
+        }) : eligible;
+        var placeholder = matches.length
+          ? 'Selecione um colaborador do cadastro'
+          : eligible.length && query ? 'Nenhum colaborador encontrado' : 'Todos já estão na equipe';
+        return '<option value="">' + placeholder + '</option>' +
+          matches.map(function (employee) {
             var status = employee.status === "A confirmar" ? " · A confirmar" : "";
             return '<option value="' + escapeHtml(employee.id) + '"' + (employee.id === selectedId ? ' selected' : '') + '>' +
               escapeHtml("nº " + employee.number + " · " + employee.name + status) + '</option>';
@@ -3715,10 +3733,16 @@
         var activeCount = assigned.filter(function (employee) { return employee.status === "Ativo"; }).length;
         var roster = employeeCenterCost(centerName);
         var totalCost = roster.hasAssignments && roster.allocationValid && roster.costComplete ? formatCurrency(roster.monthlyCost) : "Custo pendente";
-        return '<details class="center-team-manager" data-center-employee-manager data-center-name="' + escapeHtml(centerName) + '">' +
-          '<summary data-center-team-summary>1. Equipe deste centro · ' + assigned.length + (assigned.length === 1 ? ' colaborador' : ' colaboradores') + ' · ' + activeCount + ' ativos · ' + escapeHtml(totalCost) + '/mês</summary>' +
-          '<div class="center-team-body"><p class="text-small text-muted">Defina aqui quem compõe o centro e quanto do custo mensal de cada pessoa fica alocado nele. Depois, em cada processo, escolha somente participantes desta equipe.</p>' +
-            '<div class="center-team-add"><label class="form-label">Adicionar pessoa do cadastro<select class="form-control" data-center-employee-picker data-center-name="' + escapeHtml(centerName) + '">' + renderCenterEmployeeOptions(centerName, "") + '</select></label>' +
+        var isExpedition = centerName === "Expedição";
+        var teamTitle = isExpedition ? "1. Equipe da Expedição" : "1. Equipe deste centro";
+        var teamDescription = isExpedition
+          ? "Defina quem compõe a equipe da Expedição e quanto do custo mensal de cada pessoa fica alocado nela. Depois, vincule os participantes da taxa por m² abaixo."
+          : "Defina aqui quem compõe o centro e quanto do custo mensal de cada pessoa fica alocado nele. Depois, em cada processo, escolha somente participantes desta equipe.";
+        return '<details class="center-team-manager" data-center-employee-manager data-center-name="' + escapeHtml(centerName) + '"' + (isExpedition ? ' open' : '') + '>' +
+          '<summary data-center-team-summary>' + teamTitle + ' · ' + assigned.length + (assigned.length === 1 ? ' colaborador' : ' colaboradores') + ' · ' + activeCount + ' ativos · ' + escapeHtml(totalCost) + '/mês</summary>' +
+          '<div class="center-team-body"><p class="text-small text-muted">' + teamDescription + '</p>' +
+            '<div class="center-team-add"><label class="form-label">Buscar colaborador<input class="form-control" type="search" autocomplete="off" placeholder="Digite nome ou número" data-center-employee-search data-center-name="' + escapeHtml(centerName) + '" aria-label="Buscar colaborador para ' + escapeHtml(centerName) + '"></label>' +
+              '<label class="form-label">Adicionar pessoa do cadastro<select class="form-control" data-center-employee-picker data-center-name="' + escapeHtml(centerName) + '">' + renderCenterEmployeeOptions(centerName, "") + '</select></label>' +
               '<label class="form-label">Alocação neste centro (%)<input class="form-control" type="number" min="0.1" max="100" step="0.1" inputmode="decimal" data-center-employee-add-share data-center-name="' + escapeHtml(centerName) + '" value="100"></label>' +
               '<button type="button" class="btn" data-action="add-center-employee" data-center-name="' + escapeHtml(centerName) + '">Adicionar à equipe</button></div>' +
             '<p class="text-small form-hint">A alocação pode ser dividida entre centros. Ao adicionar alguém que está no ADM Geral, a parcela necessária é transferida de lá automaticamente.</p>' +
@@ -3843,13 +3867,15 @@
       function renderProcessEmployeeManager(centerName, processName) {
         var target = processAllocationTarget(centerName, processName);
         var participants = employeeProcessParticipants(centerName, processName);
+        var isExpedition = centerName === "Expedição";
+        var processTitle = isExpedition ? "2. Participantes da taxa por m²" : "2. Participantes deste processo";
         return '<div class="process-employee-panel" data-process-employee-manager data-process-target="' + escapeHtml(target) + '">' +
           '<p class="text-small employee-process-list" data-process-participants>Equipe neste processo: ' + escapeHtml(participants) + '</p>' +
-          '<details class="process-employee-editor"><summary>2. Participantes deste processo</summary>' +
+          '<details class="process-employee-editor"' + (isExpedition ? ' open' : '') + '><summary>' + processTitle + '</summary>' +
             '<p class="text-small text-muted">Escolha apenas pessoas já alocadas à equipe deste centro. Use “pessoa específica” quando o processo tem um responsável definido. Crie um posto de alternativas quando qualquer uma de duas ou mais pessoas puder fazer o trabalho; o custo usa a pessoa com maior custo alocado neste centro.</p>' +
             '<div class="section-actions"><button type="button" class="btn" data-action="add-process-workforce-slot" data-process-target="' + escapeHtml(target) + '">Adicionar grupo de alternativas</button></div>' +
             '<div class="process-workforce-slots" data-workforce-slot-container data-process-target="' + escapeHtml(target) + '">' + renderWorkforceSlots(target) + '</div>' +
-            '<details class="process-employee-editor"><summary>Vincular uma pessoa específica, sem alternativas</summary>' +
+            '<details class="process-employee-editor"' + (isExpedition ? ' open' : '') + '><summary>Vincular uma pessoa específica, sem alternativas</summary>' +
               '<div class="process-employee-controls">' +
               '<label class="form-label">Escolher uma pessoa responsável<select class="form-control" data-process-employee-picker data-process-target="' + escapeHtml(target) + '">' + renderProcessEmployeeOptions(target, "") + '</select></label>' +
                 '<button type="button" class="btn" data-action="add-process-employee" data-process-target="' + escapeHtml(target) + '">Adicionar pessoa ao processo</button>' +
@@ -4519,6 +4545,10 @@
           return manager.getAttribute("data-center-name");
         });
         var expeditionTeamWasOpen = root.querySelector("[data-expedition-employee-manager] details") && root.querySelector("[data-expedition-employee-manager] details").open;
+        var expeditionProcessDetails = root.querySelector("[data-expedition-process-manager] details");
+        var expeditionProcessWasOpen = expeditionProcessDetails ? expeditionProcessDetails.open : null;
+        var expeditionSpecificEmployeeDetails = root.querySelector("[data-expedition-process-manager] details details");
+        var expeditionSpecificEmployeeWasOpen = expeditionSpecificEmployeeDetails ? expeditionSpecificEmployeeDetails.open : null;
         var openCenterIndexes = Array.from(centersRoot.querySelectorAll("[data-center][open]")).map(function (centerNode) {
           return Number(centerNode.getAttribute("data-center-index"));
         });
@@ -4560,7 +4590,11 @@
           if (openCenterTeams.indexOf(manager.getAttribute("data-center-name")) >= 0) manager.open = true;
         });
         var expeditionTeam = root.querySelector("[data-expedition-employee-manager] details");
-        if (expeditionTeam) expeditionTeam.open = expeditionTeamWasOpen;
+        if (expeditionTeam) expeditionTeam.open = expeditionTeamWasOpen === null ? true : expeditionTeamWasOpen;
+        var expeditionProcess = root.querySelector("[data-expedition-process-manager] details");
+        if (expeditionProcess) expeditionProcess.open = expeditionProcessWasOpen === null ? true : expeditionProcessWasOpen;
+        var expeditionSpecificEmployee = root.querySelector("[data-expedition-process-manager] details details");
+        if (expeditionSpecificEmployee) expeditionSpecificEmployee.open = expeditionSpecificEmployeeWasOpen === null ? true : expeditionSpecificEmployeeWasOpen;
         expeditionCenter.open = expeditionWasOpen;
         updateSourceNote();
         updateScheduleNote();
@@ -5357,6 +5391,18 @@
 
       root.addEventListener("input", function (event) {
         var input = event.target;
+        if (input.matches("[data-center-employee-search]")) {
+          var employeeManager = input.closest("[data-center-employee-manager]");
+          var employeePicker = employeeManager && employeeManager.querySelector("[data-center-employee-picker]");
+          if (!employeePicker) return;
+          var previousEmployeeId = employeePicker.value;
+          var employeeSearchCenter = input.getAttribute("data-center-name");
+          employeePicker.innerHTML = renderCenterEmployeeOptions(employeeSearchCenter, previousEmployeeId, input.value);
+          if (previousEmployeeId && !Array.prototype.some.call(employeePicker.options, function (option) { return option.value === previousEmployeeId; })) {
+            employeePicker.value = "";
+          }
+          return;
+        }
         if (input.matches("[data-center-cost-field]")) {
           var costType = input.getAttribute("data-cost-type");
           var costCenterIndex = Number(input.getAttribute("data-center-index"));
