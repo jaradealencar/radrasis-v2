@@ -524,6 +524,8 @@
     #cpq-tempos-processos .pricing-panel { display: grid; gap: 1rem; }
     #cpq-tempos-processos [data-pricing-panel][hidden] { display: none !important; }
     #cpq-tempos-processos .profit-reference-rates { display: grid; grid-template-columns: repeat(2, minmax(0, 18rem)); gap: 1rem; }
+    #cpq-tempos-processos .profit-reference-rates .form-label { display: grid; grid-template-rows: minmax(2.7em, auto) auto; gap: .4rem; align-content: start; }
+    #cpq-tempos-processos .profit-reference-rates .form-label > span { display: block; }
     #cpq-tempos-processos .profit-reference-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
     #cpq-tempos-processos .profit-reference-table th,
     #cpq-tempos-processos .profit-reference-table td { padding: .75rem; border-bottom: 1px solid var(--cpq-border); text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
@@ -895,10 +897,10 @@
       </div>
     </section>
     <div class="profit-reference-rates">
-      <label class="form-label">Impostos (%)
+      <label class="form-label"><span>Impostos (%)</span>
         <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="taxPercent" aria-describedby="profit-reference-feedback">
       </label>
-      <label class="form-label">Comissão de vendas (%)
+      <label class="form-label"><span>Comissão de vendas (%)</span>
         <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="commissionPercent" aria-describedby="profit-reference-feedback">
       </label>
     </div>
@@ -926,10 +928,10 @@
       <h3 id="methodology-current-rates-title">Comece por estes percentuais</h3>
       <p class="text-small">Pense no preço de venda como uma pizza de 100 pedaços. Estes percentuais dizem quantos pedaços vão para cada custo.</p>
       <div class="profit-reference-rates">
-        <label class="form-label">Impostos (% do preço de venda)
+        <label class="form-label"><span>Impostos (% do preço de venda)</span>
           <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="taxPercent" aria-describedby="methodology-profit-reference-feedback">
         </label>
-        <label class="form-label">Comissão de vendas (% do preço de venda)
+        <label class="form-label"><span>Comissão de vendas (% do preço de venda)</span>
           <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="commissionPercent" aria-describedby="methodology-profit-reference-feedback">
         </label>
       </div>
