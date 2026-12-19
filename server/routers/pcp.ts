@@ -21,6 +21,7 @@ import {
   salvarCapacidadePcp,
   salvarCargaManualPcp,
   reagendarSetorPcp,
+  editarOrdemPcp,
 } from "../db/pcp-helpers";
 import {
   listarOSMubiSys,
@@ -167,6 +168,38 @@ export const pcpRouter = router({
     }).optional())
     .query(async ({ input }) => {
       return listarOrdensProducao(input);
+    }),
+
+  reclassificarOrdem: protectedProcedure
+    .input(z.object({ ordemId: z.number().int().positive() }).strict())
+    .mutation(async ({ input, ctx }) => {
+      const ordem = await getOrdemProducaoById(input.ordemId);
+      if (!ordem) throw new Error("O.S. não encontrada no PCP.");
+      const os = ordem.mubisysOsId
+        ? await buscarOSPorId(ordem.mubisysOsId)
+        : await buscarOSPorNumero(ordem.osNumero);
+      if (!os) throw new Error("O MubiSys não retornou essa O.S. para reclassificação.");
+      const syncStatus = await obterStatusSincronizacaoPcp();
+      await sincronizarOrdemPcp(os, syncStatus.implantadoEm, ctx.user.name ?? ctx.user.email ?? "sistema");
+      return { success: true };
+    }),
+
+  editarOrdem: protectedProcedure
+    .input(z.object({
+      ordemId: z.number().int().positive(),
+      dataPrazo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      setores: z.array(z.object({
+        setorNome: z.string().min(1).max(128),
+        ativo: z.boolean(),
+        status: z.enum(["nao_iniciado", "em_andamento", "concluido", "atrasado", "bloqueado"]),
+      }).strict()).max(20),
+    }).strict())
+    .mutation(async ({ input, ctx }) => {
+      await editarOrdemPcp(input.ordemId, input.dataPrazo, input.setores, {
+        id: ctx.user.id,
+        nome: ctx.user.name ?? ctx.user.email ?? "Usuário",
+      });
+      return { success: true };
     }),
 
   listarCapacidades: protectedProcedure.query(async () => listarCapacidadesPcp()),

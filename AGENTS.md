@@ -381,6 +381,8 @@ client/src/          frontend (Vite root = client/)
   cpq3d/               ilha React + Three.js da Visualização 3D do CPQ (fora do tsconfig principal)
 client/cpq-letreiros-express.html  página do CPQ (HTML monolítico, entrada própria do Vite; mesma URL pública)
 client/src/pages/financeiro/PCP.tsx  PCP operacional em /pcp; O.S. MubiSys, identificação automática de setores (inclui Impressão 3D), dependências de cronograma e alertas de prazo; acompanha status da NF e mantém o Despacho aberto até Admin/Master confirmar a saída
+client/src/pages/financeiro/PCPCalendario.tsx  calendário semanal do PCP, com previsão diária de O.S./caixas para expedição e arraste para reagendar
+client/src/pages/financeiro/PCPEditarOrdemDialog.tsx  editor por O.S. para prazo, setores ativos e andamento; setores removidos manualmente não são reativados pela sincronização do MubiSys
 server/
   routers.ts          appRouter raiz do tRPC — registra todos os sub-routers
                        `price.listModelCatalog`/`price.saveModelMapping` mantêm produtividade de solda e IDs de faixa por modelo nas tabelas antiga/nova (`price_table_model_mappings`).
@@ -396,7 +398,7 @@ server/
                        o simulacro do painel de alunos é somente client-side e nunca grava tentativas fictícias
                        custoLed.ts controla cadastro de tipos de LED e consumo/custo previsto versus efetivo por O.S.; produção e financeiro têm acesso padrão, editável pela matriz administrativa de permissões
   db/                  acesso a dados (Drizzle + pg puro via getPool()): db.ts, db-connection.ts,
-                       db-helpers*.ts, pcp-helpers.ts, storage.ts
+                       db-helpers*.ts, pcp-helpers.ts (cruzamento da composicao CPQ, setores manuais e cronograma PCP), storage.ts
   integrations/        clientes de APIs externas: mubisys-client.ts, mubisys-frete.ts,
                        opencnpj-client.ts (consulta de CNPJ, sem chave), wts-chat-client.ts (envio do template de marketing WTS.Chat para clientes de primeira compra) e whatsapp-number-check.ts (validação sem envio via ProxyBox opcional ou histórico de entregas/leitura das Campanhas); o relatório mensal persiste validação e controle SDR em `guia_fornecedores_relatorio_status`
   services/            lógica de domínio reutilizada por routers; manter funções

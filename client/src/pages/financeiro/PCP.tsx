@@ -10,11 +10,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   AlertCircle, Plus, RefreshCw, Zap, Download, CheckCircle2,
   Clock, Factory, Wifi, WifiOff, Search, Calendar, User, Package,
-  ArrowRight, Loader2, ExternalLink,
+  ArrowRight, Loader2, ExternalLink, Pencil,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import PCPCalendario from "./PCPCalendario";
+import PCPEditarOrdemDialog from "./PCPEditarOrdemDialog";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -66,6 +67,7 @@ export default function PCPPage() {
   const [osNumero, setOsNumero] = useState("");
   const [ordens, setOrdens] = useState<OrdemProducao[]>([]);
   const [selectedOrdem, setSelectedOrdem] = useState<OrdemProducao | null>(null);
+  const [ordemEditada, setOrdemEditada] = useState<OrdemProducao | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [importandoId, setImportandoId] = useState<number | null>(null);
   const [buscaMubiSys, setBuscaMubiSys] = useState("");
@@ -113,6 +115,13 @@ export default function PCPPage() {
       await listarOrdensQuery.refetch();
     },
     onError: (error) => toast.error(error.message || "Não foi possível confirmar o despacho"),
+  });
+  const reclassificarMutation = trpc.pcp.reclassificarOrdem.useMutation({
+    onSuccess: async () => {
+      toast.success("Classificação atualizada a partir do MubiSys e das composições do CPQ.");
+      await listarOrdensQuery.refetch();
+    },
+    onError: (error) => toast.error(error.message),
   });
 
   useEffect(() => {
@@ -308,7 +317,10 @@ export default function PCPPage() {
                 </Button>
               </Card>
             ) : (
-              ordens.map((ordem) => (
+              ordens.map((ordem) => {
+                const setoresAtivos = ordem.setores.filter((setor) => setor.ativo);
+                const precisaRevisao = setoresAtivos.every((setor) => ["projeto", "expedicao"].includes(setor.setorNome));
+                return (
                 <Card
                   key={ordem.id}
                   className="p-4 md:p-6 hover:shadow-lg transition-shadow cursor-pointer"
@@ -331,6 +343,7 @@ export default function PCPPage() {
                             Aguardando NF
                           </span>
                         )}
+                        {precisaRevisao && <Badge variant="outline" className="border-amber-400 text-amber-800">Revisar setores</Badge>}
                       </div>
                       <p className="text-sm text-gray-600 mt-1">{ordem.clienteNome}</p>
                     </div>
@@ -346,8 +359,8 @@ export default function PCPPage() {
                   <div className="space-y-2">
                     <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Setores</p>
                     <div className="flex flex-wrap gap-2">
-                      {ordem.setores && ordem.setores.length > 0 ? (
-                        ordem.setores.map((setor) => (
+                      {setoresAtivos.length > 0 ? (
+                        setoresAtivos.map((setor) => (
                           <div
                             key={setor.id}
                             className={`px-3 py-1.5 rounded-lg text-xs font-medium ${STATUS_COLORS[setor.status]} ${setor.emRisco ? "ring-2 ring-yellow-400" : ""}`}
@@ -366,6 +379,25 @@ export default function PCPPage() {
                   </div>
 
                   <div className="flex gap-2 mt-4 pt-4 border-t">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={(e) => { e.stopPropagation(); setOrdemEditada(ordem); }}
+                      className="gap-1"
+                    >
+                      <Pencil size={14} />Editar O.S.
+                    </Button>
+                    {precisaRevisao && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={(e) => { e.stopPropagation(); reclassificarMutation.mutate({ ordemId: ordem.id }); }}
+                        disabled={reclassificarMutation.isPending}
+                        className="gap-1"
+                      >
+                        <RefreshCw size={14} className={reclassificarMutation.isPending ? "animate-spin" : ""} />Atualizar setores
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"
@@ -392,7 +424,8 @@ export default function PCPPage() {
                     )}
                   </div>
                 </Card>
-              ))
+                );
+              })
             )}
           </div>
         </TabsContent>
@@ -689,11 +722,11 @@ export default function PCPPage() {
                   Confirmar como Despachado
                 </Button>
               )}
-              {selectedOrdem.setores && selectedOrdem.setores.length > 0 && (
+              {selectedOrdem.setores && selectedOrdem.setores.some((setor) => setor.ativo) && (
                 <div>
                   <p className="text-sm font-semibold text-gray-700 mb-2">Setores de Produção</p>
                   <div className="space-y-2">
-                    {selectedOrdem.setores.map((setor) => (
+                    {selectedOrdem.setores.filter((setor) => setor.ativo).map((setor) => (
                       <div key={setor.id} className="flex items-center justify-between p-2 rounded-lg bg-gray-50">
                         <div className="flex items-center gap-2">
                           {setor.emRisco && <Zap size={14} className="text-yellow-500" />}
@@ -716,6 +749,11 @@ export default function PCPPage() {
           </DialogContent>
         </Dialog>
       )}
+      <PCPEditarOrdemDialog
+        ordem={ordemEditada}
+        open={!!ordemEditada}
+        onOpenChange={(open) => !open && setOrdemEditada(null)}
+      />
     </div>
   );
 }

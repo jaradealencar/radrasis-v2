@@ -141,7 +141,17 @@ export default function PCPCalendario({ ordens }: { ordens: Ordem[] }) {
     return diaIso(day);
   }), [semana]);
 
-  const etapas = useMemo(() => ordens.flatMap((ordem) => (ordem.setores ?? []).map((setor) => ({ ...setor, ordem }))), [ordens]);
+  const etapas = useMemo(() => ordens.flatMap((ordem) => (ordem.setores ?? [])
+    .filter((setor) => setor.ativo)
+    .map((setor) => ({ ...setor, ordem }))), [ordens]);
+  const previsaoExpedicao = useMemo(() => diasSemana.map((dia) => {
+    const pedidos = ordens.filter((ordem) => {
+      if (ordem.despachoStatus === "despachado") return false;
+      const expedicao = ordem.setores.find((setor) => setor.ativo && setor.setorNome === "expedicao");
+      return !!expedicao && dataIso(expedicao.dataFimPrevista) === dia && expedicao.status !== "concluido";
+    });
+    return { dia, pedidos, caixas: pedidos.length * 2 };
+  }), [diasSemana, ordens]);
   const nomesSetores = useMemo(() => {
     const nomes = new Set((capacidadesQuery.data ?? []).map((item) => item.setorNome));
     for (const etapa of etapas) nomes.add(etapa.setorNome);
@@ -226,6 +236,26 @@ export default function PCPCalendario({ ordens }: { ordens: Ordem[] }) {
           <Button variant="outline" size="icon" aria-label="Próxima semana" onClick={() => moverSemana(1)}><ChevronRight /></Button>
           <Button variant="outline" onClick={() => setSemana(inicioSemana(new Date()))}>Hoje</Button>
           <Button variant="outline" className="gap-2" onClick={() => setConfiguracaoAberta(true)}><Settings2 size={16} />Limites</Button>
+        </div>
+      </Card>
+
+      <Card className="p-4">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h3 className="font-semibold">Previsão de despacho</h3>
+            <p className="text-xs text-muted-foreground">O.S. previstas por dia e estimativa de 2 caixas por pedido. Arraste a etapa de expedição para ajustar uma data.</p>
+          </div>
+          <span className="text-sm font-medium">{previsaoExpedicao.reduce((total, item) => total + item.pedidos.length, 0)} O.S. · {previsaoExpedicao.reduce((total, item) => total + item.caixas, 0)} caixas nesta semana</span>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {previsaoExpedicao.map(({ dia, pedidos, caixas }) => (
+            <div key={dia} className="rounded-lg border bg-muted/20 p-3 text-center">
+              <div className="text-xs uppercase text-muted-foreground">{formatarDia(dia, { weekday: "short" })} · {formatarDia(dia, { day: "numeric", month: "short" })}</div>
+              <div className="mt-1 text-xl font-semibold">{pedidos.length} <span className="text-sm font-normal">O.S.</span></div>
+              <div className="text-xs text-muted-foreground">{caixas} caixas</div>
+              {pedidos.length > 0 && <div className="mt-2 space-y-0.5 text-left text-[11px] text-muted-foreground">{pedidos.map((ordem) => <div key={ordem.id} className="truncate">OS {ordem.osNumero} · {ordem.clienteNome}</div>)}</div>}
+            </div>
+          ))}
         </div>
       </Card>
 
