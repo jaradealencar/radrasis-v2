@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type Ordem = RouterOutputs["pcp"]["listar"][number];
 type Setor = NonNullable<Ordem["setores"]>[number];
@@ -98,6 +99,7 @@ export default function PCPCalendario({ ordens }: { ordens: Ordem[] }) {
   const [cargaEditada, setCargaEditada] = useState("");
   const [capacidadesRascunho, setCapacidadesRascunho] = useState<Record<string, string>>({});
   const [etapaMovendo, setEtapaMovendo] = useState<number | null>(null);
+  const [setorSelecionado, setSetorSelecionado] = useState("todos");
 
   const capacidadesQuery = trpc.pcp.listarCapacidades.useQuery(undefined, {
     staleTime: 30_000,
@@ -221,6 +223,21 @@ export default function PCPCalendario({ ordens }: { ordens: Ordem[] }) {
       return total + Number(etapa.cargaPrevista) / diasTrabalho;
     }, 0);
 
+  const resumoCapacidade = (setor: string) => {
+    const capacidade = capacidadePorSetor.get(setor);
+    const limiteDia = Number(capacidade?.capacidadeDia ?? 0);
+    const cargaSemana = diasSemana.reduce((total, dia) => total + cargaNoDia(setor, dia), 0);
+    const capacidadeSemana = limiteDia * diasSemana.length;
+    return {
+      capacidade,
+      cargaSemana,
+      capacidadeSemana,
+      percentual: capacidadeSemana > 0 ? Math.round((cargaSemana / capacidadeSemana) * 100) : null,
+    };
+  };
+
+  const setoresNaGrade = setorSelecionado === "todos" ? nomesSetores : [setorSelecionado];
+
   const faixaSemana = `${formatarDia(diasSemana[0], { day: "numeric", month: "short" })} – ${formatarDia(diasSemana[4], { day: "numeric", month: "short", year: "numeric" })}`;
 
   return (
@@ -259,7 +276,66 @@ export default function PCPCalendario({ ordens }: { ordens: Ordem[] }) {
         </div>
       </Card>
 
-      <Card className="overflow-hidden">
+      <Tabs value={setorSelecionado} onValueChange={setSetorSelecionado}>
+        <TabsList aria-label="Filtrar calendário por setor" className="grid h-auto w-full grid-cols-2 justify-start gap-1 overflow-x-auto p-1 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+          <TabsTrigger value="todos" className="h-auto min-h-12 flex-col items-start justify-center gap-0.5 px-3 py-2 text-left">
+            <span>Visão geral</span>
+            <span className="text-[10px] font-normal text-muted-foreground">Todos os setores</span>
+          </TabsTrigger>
+          {nomesSetores.map((setor) => {
+            const resumo = resumoCapacidade(setor);
+            return (
+              <TabsTrigger key={setor} value={setor} className="h-auto min-h-12 flex-col items-start justify-center gap-0.5 px-3 py-2 text-left">
+                <span className="max-w-full truncate">{resumo.capacidade?.rotulo ?? ROTULOS[setor] ?? setor.replace(/_/g, " ")}</span>
+                <span className={`text-[10px] font-normal ${resumo.percentual !== null && resumo.percentual > 100 ? "text-red-600" : "text-muted-foreground"}`}>
+                  {resumo.percentual === null ? "Limite pendente" : `${resumo.percentual}% da semana`}
+                </span>
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+
+        <TabsContent value={setorSelecionado} className="mt-3 space-y-3">
+          <Card className="p-4">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <h3 className="font-semibold">Índice de capacidade preenchida</h3>
+                <p className="text-xs text-muted-foreground">Carga prevista nesta semana comparada à capacidade diária configurada para os cinco dias úteis.</p>
+              </div>
+              <span className="text-xs text-muted-foreground">{faixaSemana}</span>
+            </div>
+            <div className={`grid gap-3 ${setoresNaGrade.length === 1 ? "grid-cols-1" : "sm:grid-cols-2 xl:grid-cols-3"}`}>
+              {setoresNaGrade.map((setor) => {
+                const resumo = resumoCapacidade(setor);
+                const acimaDoLimite = resumo.percentual !== null && resumo.percentual > 100;
+                const larguraBarra = Math.min(100, resumo.percentual ?? 0);
+                return (
+                  <div key={setor} className="rounded-lg border bg-background p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-medium">{resumo.capacidade?.rotulo ?? ROTULOS[setor] ?? setor.replace(/_/g, " ")}</div>
+                        <div className="mt-1 text-xs text-muted-foreground">
+                          {resumo.capacidade && resumo.capacidadeSemana > 0
+                            ? `${formatarNumero(resumo.cargaSemana)} / ${formatarNumero(resumo.capacidadeSemana)} ${resumo.capacidade.unidade} na semana`
+                            : "Limite diário ainda não configurado"}
+                        </div>
+                      </div>
+                      <Badge variant={acimaDoLimite ? "destructive" : "secondary"} className="shrink-0">
+                        {resumo.percentual === null ? "Pendente" : `${resumo.percentual}%`}
+                      </Badge>
+                    </div>
+                    {resumo.percentual !== null && (
+                      <div className="mt-3 h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={`Capacidade semanal de ${resumo.capacidade?.rotulo ?? setor}`} aria-valuenow={Math.min(100, resumo.percentual)} aria-valuetext={`${resumo.percentual}% utilizado`} aria-valuemin={0} aria-valuemax={100}>
+                        <div className={`h-full rounded-full ${acimaDoLimite ? "bg-red-500" : resumo.percentual >= 80 ? "bg-amber-500" : "bg-primary"}`} style={{ width: `${larguraBarra}%` }} />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+
+          <Card className="overflow-hidden">
         <div className="overflow-x-auto">
           <div className="min-w-[1000px]">
             <div className="grid grid-cols-[190px_repeat(5,minmax(150px,1fr))] border-b bg-muted/40">
@@ -271,7 +347,7 @@ export default function PCPCalendario({ ordens }: { ordens: Ordem[] }) {
                 </div>
               ))}
             </div>
-            {nomesSetores.map((setor) => {
+            {setoresNaGrade.map((setor) => {
               const capacidade = capacidadePorSetor.get(setor);
               const limite = Number(capacidade?.capacidadeDia ?? 0);
               return (
@@ -359,10 +435,12 @@ export default function PCPCalendario({ ordens }: { ordens: Ordem[] }) {
                 </div>
               );
             })}
-            {etapas.length === 0 && <div className="p-10 text-center text-sm text-muted-foreground">As etapas das O.S. ativas aparecerão aqui.</div>}
+            {setoresNaGrade.every((setor) => !etapas.some((etapa) => etapa.setorNome === setor)) && <div className="p-10 text-center text-sm text-muted-foreground">As etapas das O.S. ativas aparecerão aqui.</div>}
           </div>
         </div>
-      </Card>
+          </Card>
+        </TabsContent>
+      </Tabs>
 
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
         <span>CPQ = medida do snapshot ligado à O.S.</span>

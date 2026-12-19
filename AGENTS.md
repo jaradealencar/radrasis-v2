@@ -381,7 +381,7 @@ client/src/          frontend (Vite root = client/)
   cpq3d/               ilha React + Three.js da Visualização 3D do CPQ (fora do tsconfig principal)
 client/cpq-letreiros-express.html  página do CPQ (HTML monolítico, entrada própria do Vite; mesma URL pública)
 client/src/pages/financeiro/PCP.tsx  PCP operacional em /pcp; O.S. MubiSys, identificação automática de setores (inclui Impressão 3D), dependências de cronograma e alertas de prazo; acompanha status da NF e mantém o Despacho aberto até Admin/Master confirmar a saída
-client/src/pages/financeiro/PCPCalendario.tsx  calendário semanal do PCP, com previsão diária de O.S./caixas para expedição e arraste para reagendar
+client/src/pages/financeiro/PCPCalendario.tsx  calendário semanal do PCP com abas por setor, índice de ocupação versus capacidade, previsão diária de O.S./caixas para expedição e arraste para reagendar
 client/src/pages/financeiro/PCPEditarOrdemDialog.tsx  editor por O.S. para prazo, setores ativos e andamento; setores removidos manualmente não são reativados pela sincronização do MubiSys
 server/
   routers.ts          appRouter raiz do tRPC — registra todos os sub-routers
