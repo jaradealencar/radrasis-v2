@@ -2175,11 +2175,7 @@
                 centerAllocations: centerAllocations
               };
             })
-          : [];
-        initial.employees.forEach(function (defaultEmployee) {
-          if (employees.some(function (employee) { return employee.id === defaultEmployee.id; })) return;
-          employees.push(defaultEmployee);
-        });
+          : initial.employees;
         if (needsVersionTwentyMigration) {
           var supervisionEmployeeIds = ["employee-012", "employee-024"];
           var supervisionTarget = JSON.stringify(["Supervisão", "Supervisão"]);
@@ -2374,10 +2370,15 @@
         }).format(value);
       }
 
-      function saveState() {
+      function saveState(flushImmediately) {
         try {
           if (window.openai && typeof window.openai.setWidgetState === "function") {
-            window.openai.setWidgetState({ modelContent: state, privateContent: null }).catch(function () {});
+            var pendingSave = window.openai.setWidgetState({ modelContent: state, privateContent: null });
+            if (pendingSave && typeof pendingSave.catch === "function") pendingSave.catch(function () {});
+            if (flushImmediately && typeof window.openai.flushWidgetState === "function") {
+              var immediateSave = window.openai.flushWidgetState();
+              if (immediateSave && typeof immediateSave.catch === "function") immediateSave.catch(function () {});
+            }
           }
         } catch (error) {}
       }
@@ -5469,7 +5470,7 @@
             });
           });
           state.employees = state.employees.filter(function (employee) { return employee.id !== employeeIdToDelete; });
-          saveState();
+          saveState(true);
           render();
           updateOutputs();
           return;

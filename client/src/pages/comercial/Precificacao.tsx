@@ -25,6 +25,7 @@ type JanelaCalculadora = Window &
         modelContent: EstadoModelo;
         privateContent?: null;
       }) => Promise<void>;
+      flushWidgetState?: () => Promise<void>;
     };
   __radrasysPrecificacaoGetState?: () => unknown;
   };
@@ -116,6 +117,13 @@ export default function Precificacao() {
       widgetState: null,
       setWidgetState: ({ modelContent }) =>
         agendarSalvamentoRef.current(modelContent),
+      flushWidgetState: () => {
+        if (timerRef.current != null) {
+          window.clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+        return flushRef.current();
+      },
     };
     setCalculadoraPronta(true);
     return true;
