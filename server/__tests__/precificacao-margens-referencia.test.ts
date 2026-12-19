@@ -6,7 +6,7 @@ const html = readFileSync(new URL("../assets/cpq-tempos-processos.html", import.
 
 function referenceContext() {
   const context = vm.createContext({});
-  for (const name of ["numberValue", "textValue", "defaultProfitReference", "profitReferencePercent", "cleanProfitReference", "setProfitReferenceValue", "defaultPricingPolicy", "cleanPricingPolicy"]) {
+  for (const name of ["numberValue", "textValue", "defaultProfitReference", "profitReferencePercent", "cleanProfitReference", "setProfitReferenceValue", "defaultPricingPolicy", "cleanPricingPolicy", "administrativePricingMonthlyAmount", "administrativePricingCalculation", "administrativePricingEstimateNote"]) {
     const start = html.indexOf("      function " + name + "(");
     const end = html.indexOf("\n      function ", start + 1);
     if (start < 0 || end < 0) throw new Error("Função ausente: " + name);
@@ -54,6 +54,32 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(context.cleanedPolicy.source).toBe("official");
     expect(context.cleanedPolicy.monthsAvailable).toBe(11);
     expect(context.cleanedPolicy.period).toBe("jan a nov/2026");
+  });
+
+  it("calcula a participação do ADM com o custo completo quando salários e encargos estão informados", () => {
+    const context = referenceContext();
+    context.cost = { complete: true, laborEffectiveComplete: true, monthlyCost: 12000, monthlySubtotal: 11000 };
+    expect(vm.runInContext("administrativePricingMonthlyAmount(cost)", context)).toEqual({ monthlyCost: 12000, estimated: false });
+  });
+
+  it("usa o subtotal mensal já informado enquanto os encargos do ADM estão pendentes", () => {
+    const context = referenceContext();
+    context.cost = {
+      complete: true,
+      laborEffectiveComplete: false,
+      monthlyCost: Number.NaN,
+      monthlySubtotal: 10000,
+      additional: { complete: true },
+      roster: { assigned: [{}, {}], salaryKnownCount: 2 },
+    };
+    expect(vm.runInContext("administrativePricingCalculation(cost, 398585.86)", context)).toEqual({ monthlyCost: 10000, estimated: true, percent: 10000 / 398585.86 * 100 });
+    expect(vm.runInContext("administrativePricingEstimateNote(cost)", context)).toContain("Encargos, benefícios");
+  });
+
+  it("não transforma custos ausentes ou incompletos em zero", () => {
+    const context = referenceContext();
+    context.cost = { complete: false, laborEffectiveComplete: false, monthlyCost: Number.NaN, monthlySubtotal: Number.NaN, additional: { complete: false } };
+    expect(vm.runInContext("Number.isNaN(administrativePricingMonthlyAmount(cost).monthlyCost)", context)).toBe(true);
   });
 
   it("mantém as bases do CPQ separadas dos custos operacionais atuais", () => {

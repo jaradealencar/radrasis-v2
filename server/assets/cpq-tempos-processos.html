@@ -889,7 +889,7 @@
       </div>
       <p class="text-small admin-pricing-policy-status" data-pricing-policy-source aria-live="polite">Consultando o faturamento de 2026.</p>
       <div class="admin-pricing-policy-grid" aria-live="polite">
-        <div><span class="text-small text-muted">Custo mensal completo do ADM Geral</span><strong data-pricing-policy-monthly-admin>Pendente</strong></div>
+        <div><span class="text-small text-muted" data-pricing-policy-monthly-admin-label>Custo mensal do ADM Geral</span><strong data-pricing-policy-monthly-admin>Pendente</strong></div>
         <div><span class="text-small text-muted">Média mensal do faturamento em 2026</span><strong data-pricing-policy-average-revenue>Pendente</strong></div>
         <div><span class="text-small text-muted">ADM como parte do faturamento</span><strong data-pricing-policy-admin-percent>Pendente</strong><span class="text-small admin-pricing-policy-status" data-pricing-policy-formula></span></div>
       </div>
@@ -934,7 +934,7 @@
         </label>
       </div>
       <div class="admin-pricing-policy-grid" aria-live="polite">
-        <div><span class="text-small text-muted">Custo mensal do ADM (páginas 1 e 2)</span><strong data-method-admin-monthly>Pendente</strong></div>
+         <div><span class="text-small text-muted" data-method-admin-monthly-label>Custo mensal do ADM (páginas 1 e 2)</span><strong data-method-admin-monthly>Pendente</strong></div>
         <div><span class="text-small text-muted">Média mensal do faturamento geral em 2026</span><strong data-method-revenue-2026>Pendente</strong></div>
         <div><span class="text-small text-muted">Parte do preço destinada ao ADM (automática)</span><strong data-method-admin-percent>Pendente</strong><span class="text-small" data-method-admin-formula></span></div>
       </div>
@@ -1130,18 +1130,20 @@
       function updateMethodologyPolicySummary() {
         var adminCenter = state.centers.find(function (center) { return center.name === "ADM Geral"; });
         var adminCost = adminCenter ? centerDirectMonthlyCostInfo(adminCenter) : { complete: false, laborEffectiveComplete: false, monthlyCost: NaN };
-        var monthlyAdmin = adminCost.complete && adminCost.laborEffectiveComplete ? adminCost.monthlyCost : NaN;
+        var adminAmount = administrativePricingCalculation(adminCost, state.pricingPolicy.averageMonthlyRevenue2026);
+        var monthlyAdmin = adminAmount.monthlyCost;
         var averageRevenue = numberValue(state.pricingPolicy.averageMonthlyRevenue2026);
-        var adminPercent = Number.isFinite(monthlyAdmin) && Number.isFinite(averageRevenue) && averageRevenue > 0
-          ? monthlyAdmin / averageRevenue * 100
-          : NaN;
+        var adminPercent = adminAmount.percent;
         var adminPercentText = Number.isFinite(adminPercent) ? formatNumber(adminPercent, 4) + "%" : "Pendente";
+        root.querySelectorAll("[data-method-admin-monthly-label]").forEach(function (node) {
+          node.textContent = adminAmount.estimated ? "Subtotal do ADM (estimativa)" : "Custo mensal do ADM (páginas 1 e 2)";
+        });
         var adminPercentNode = root.querySelector("[data-method-admin-percent]");
         if (adminPercentNode) adminPercentNode.textContent = adminPercentText;
         var adminFormula = root.querySelector("[data-method-admin-formula]");
         if (adminFormula) {
           adminFormula.textContent = Number.isFinite(adminPercent)
-            ? formatCurrency(monthlyAdmin) + " ÷ " + formatCurrency(averageRevenue) + " = " + adminPercentText
+            ? formatCurrency(monthlyAdmin) + " ÷ " + formatCurrency(averageRevenue) + " = " + adminPercentText + (adminAmount.estimated ? " · " + administrativePricingEstimateNote(adminCost) : "")
             : "O sistema preenche quando os custos do ADM e a média de faturamento estiverem disponíveis.";
         }
 
@@ -3487,6 +3489,37 @@
         };
       }
 
+      function administrativePricingMonthlyAmount(cost) {
+        if (cost && cost.complete && cost.laborEffectiveComplete && Number.isFinite(cost.monthlyCost)) {
+          return { monthlyCost: cost.monthlyCost, estimated: false };
+        }
+        if (cost && cost.additional && cost.additional.complete && Number.isFinite(cost.monthlySubtotal)) {
+          return { monthlyCost: cost.monthlySubtotal, estimated: true };
+        }
+        return { monthlyCost: NaN, estimated: false };
+      }
+
+      function administrativePricingCalculation(cost, averageRevenue) {
+        var amount = administrativePricingMonthlyAmount(cost);
+        var revenue = numberValue(averageRevenue);
+        return {
+          monthlyCost: amount.monthlyCost,
+          estimated: amount.estimated,
+          percent: Number.isFinite(amount.monthlyCost) && Number.isFinite(revenue) && revenue > 0
+            ? amount.monthlyCost / revenue * 100
+            : NaN
+        };
+      }
+
+      function administrativePricingEstimateNote(cost) {
+        var roster = cost && cost.roster;
+        if (roster && Array.isArray(roster.assigned) && roster.salaryKnownCount < roster.assigned.length) {
+          var missing = roster.assigned.length - roster.salaryKnownCount;
+          return "Estimativa parcial: inclui os salários informados e custos mensais do ADM. Falta informar a remuneração de " + missing + " colaborador(es).";
+        }
+        return "Estimativa baseada nos salários e custos mensais cadastrados. Encargos, benefícios ou outros custos efetivos ainda estão pendentes.";
+      }
+
       function expeditionCapacityHours() {
         var roster = hasEmployeeRoster() ? employeeCenterCost("Expedição") : null;
         var employees = roster ? roster.fte : numberValue(state.expedition.employees);
@@ -4721,13 +4754,19 @@
         var policy = state.pricingPolicy;
         var adminCenter = state.centers.find(function (center) { return center.name === "ADM Geral"; });
         var adminCost = adminCenter ? centerDirectMonthlyCostInfo(adminCenter) : { complete: false, laborEffectiveComplete: false, monthlyCost: NaN };
-        var monthlyAdmin = adminCost.complete && adminCost.laborEffectiveComplete ? adminCost.monthlyCost : NaN;
+        var adminAmount = administrativePricingCalculation(adminCost, policy.averageMonthlyRevenue2026);
+        var monthlyAdmin = adminAmount.monthlyCost;
         var averageRevenue = numberValue(policy.averageMonthlyRevenue2026);
         var revenueValid = Number.isFinite(averageRevenue) && averageRevenue > 0;
-        var adminPercent = Number.isFinite(monthlyAdmin) && revenueValid ? monthlyAdmin / averageRevenue * 100 : NaN;
+        var adminPercent = adminAmount.percent;
         var monthlyAdminText = Number.isFinite(monthlyAdmin) ? formatCurrency(monthlyAdmin) : "Pendente";
         var averageRevenueText = revenueValid ? formatCurrency(averageRevenue) : "Pendente";
         var adminPercentText = Number.isFinite(adminPercent) ? formatNumber(adminPercent, 4) + "%" : "Pendente";
+        root.querySelectorAll("[data-pricing-policy-monthly-admin-label]").forEach(function (node) {
+          node.textContent = adminAmount.estimated
+            ? "Subtotal conhecido do ADM (estimativa)"
+            : adminCost.complete && adminCost.laborEffectiveComplete ? "Custo mensal completo do ADM Geral" : "Custo mensal do ADM Geral";
+        });
         root.querySelectorAll("[data-pricing-policy-monthly-admin], [data-method-admin-monthly]").forEach(function (node) { node.textContent = monthlyAdminText; });
         root.querySelectorAll("[data-pricing-policy-average-revenue], [data-method-revenue-2026]").forEach(function (node) { node.textContent = averageRevenueText; });
         root.querySelectorAll("[data-pricing-policy-admin-percent], [data-method-admin-percent]").forEach(function (node) { node.textContent = adminPercentText; });
@@ -4741,7 +4780,7 @@
         root.querySelectorAll("[data-pricing-policy-source], [data-method-revenue-source]").forEach(function (node) { node.textContent = sourceText; });
 
         var formulaText = Number.isFinite(adminPercent)
-          ? formatCurrency(monthlyAdmin) + " ÷ " + formatCurrency(averageRevenue) + " = " + adminPercentText + " do faturamento médio mensal de 2026."
+          ? formatCurrency(monthlyAdmin) + " ÷ " + formatCurrency(averageRevenue) + " = " + adminPercentText + " do faturamento médio mensal de 2026." + (adminAmount.estimated ? " " + administrativePricingEstimateNote(adminCost) : "")
           : !adminCost.complete
             ? "Complete o custo mensal do ADM Geral e a remuneração da equipe nas páginas 1 e 2."
             : !revenueValid
