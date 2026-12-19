@@ -410,6 +410,9 @@ export default function PCPPage() {
               <span className="text-blue-600"><strong>{osFiltradas.filter((o: any) => !osImportadas.has(String(o.sequencial_ordem))).length}</strong> disponíveis para importar</span>
             </div>
           )}
+          <p className="mb-3 text-sm text-gray-500">
+            Esta lista mostra apenas O.S. sem NF emitida. Após a emissão, a ordem segue para Despacho.
+          </p>
 
           {/* Lista de OSs */}
           {osMubiSysQuery.isLoading ? (
@@ -426,7 +429,7 @@ export default function PCPPage() {
           ) : osFiltradas.length === 0 ? (
             <Card className="p-8 text-center">
               <Package className="mx-auto mb-3 text-gray-300" size={32} />
-              <p className="text-gray-600">Nenhuma OS encontrada com os filtros aplicados</p>
+              <p className="text-gray-600">Nenhuma O.S. sem NF encontrada com os filtros aplicados</p>
             </Card>
           ) : (
             <div className="space-y-2">

@@ -22,6 +22,11 @@ import {
   verificarConexaoMubiSys,
 } from "../integrations/mubisys-client";
 
+function temDataFaturamento(data: string | null | undefined): boolean {
+  const valor = data?.trim();
+  return Boolean(valor && !/^0000-00-00(?:$|[ T])/.test(valor));
+}
+
 export const pcpRouter = router({
   // Inicializar dados padrão (feriados e motivos)
   inicializar: protectedProcedure.mutation(async () => {
@@ -68,6 +73,9 @@ export const pcpRouter = router({
             dataCriacao: new Date().toISOString(),
             itens: [],
           };
+        }
+        if (temDataFaturamento(osMubisys.dataFaturamento)) {
+          throw new Error("Esta O.S. já possui NF emitida e não pode ser incluída como nova ordem de produção.");
         }
 
         // Identificar setores
@@ -192,7 +200,12 @@ export const pcpRouter = router({
       datafinal: z.string(),
     }))
     .query(async ({ input }) => {
-      return listarOSMubiSys(input);
+      const resultado = await listarOSMubiSys(input);
+      return {
+        ...resultado,
+        // NF emitida significa que o pedido saiu da fila de produção e está pronto para despacho.
+        itens: resultado.itens.filter((os) => !temDataFaturamento(os.data_faturamento)),
+      };
     }),
 
   // Buscar OS específica do MubiSys por ID interno
@@ -223,6 +236,9 @@ export const pcpRouter = router({
         const osMubisys = await buscarOSPorId(input.osId);
         if (!osMubisys) {
           throw new Error("O.S. não foi encontrada no MubiSys.");
+        }
+        if (temDataFaturamento(osMubisys.data_faturamento)) {
+          throw new Error("Esta O.S. já possui NF emitida e não pode ser incluída como nova ordem de produção.");
         }
 
         // Montar objeto interno
