@@ -889,8 +889,11 @@
       }
 
       function defaultState() {
+        var employees = defaultEmployeeRoster();
         return {
           modelVersion: 22,
+          deletedEmployeeIds: [],
+          usedEmployeeNumbers: employees.map(function (employee) { return String(employee.number); }),
           orderValue: "",
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
@@ -919,7 +922,7 @@
               { label: "Novembro 2026", orders: "137", area: "258.221" }
             ]
           },
-          employees: defaultEmployeeRoster(),
+          employees: employees,
           employeeAdminAllocationInitialized: true,
           centers: [{
             name: "Montagem de Letreiros",
@@ -1412,6 +1415,9 @@
       function cleanState(saved) {
         var initial = defaultState();
         if (!saved || typeof saved !== "object") return initial;
+        var deletedEmployeeIds = Array.isArray(saved.deletedEmployeeIds)
+          ? Array.from(new Set(saved.deletedEmployeeIds.map(function (id) { return String(id || "").trim(); }).filter(Boolean)))
+          : [];
         var needsVersionTwoMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 2;
         var needsVersionFourMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 4;
         var needsVersionFiveMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 5;
@@ -2176,6 +2182,25 @@
               };
             })
           : initial.employees;
+        employees = employees.filter(function (employee) {
+          return deletedEmployeeIds.indexOf(employee.id) < 0;
+        });
+        var usedEmployeeNumbers = [];
+        function rememberEmployeeNumber(value) {
+          var normalized = normalizedEmployeeNumber(value);
+          if (normalized && usedEmployeeNumbers.indexOf(normalized) < 0) usedEmployeeNumbers.push(normalized);
+        }
+        (Array.isArray(saved.usedEmployeeNumbers) ? saved.usedEmployeeNumbers : []).forEach(rememberEmployeeNumber);
+        initial.employees.forEach(function (employee) { rememberEmployeeNumber(employee.number); });
+        (Array.isArray(saved.employees) ? saved.employees : []).forEach(function (employee) {
+          if (employee) rememberEmployeeNumber(employee.number);
+        });
+        employees.forEach(function (employee) { rememberEmployeeNumber(employee.number); });
+        deletedEmployeeIds.forEach(function (id) {
+          var defaultEmployee = initial.employees.find(function (employee) { return employee.id === id; });
+          if (defaultEmployee) rememberEmployeeNumber(defaultEmployee.number);
+        });
+        usedEmployeeNumbers.sort(function (left, right) { return Number(left) - Number(right); });
         if (needsVersionTwentyMigration) {
           var supervisionEmployeeIds = ["employee-012", "employee-024"];
           var supervisionTarget = JSON.stringify(["Supervisão", "Supervisão"]);
@@ -2287,6 +2312,8 @@
         }
         return {
           modelVersion: 22,
+          deletedEmployeeIds: deletedEmployeeIds,
+          usedEmployeeNumbers: usedEmployeeNumbers,
           orderValue: textValue(saved.orderValue, initial.orderValue),
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
@@ -2328,6 +2355,20 @@
         if (window.openai && window.openai.widgetState) savedState = window.openai.widgetState.modelContent;
       } catch (error) {}
       var state = cleanState(savedState);
+      var deletedEmployeeIdSet = new Set(state.deletedEmployeeIds);
+      function removeDeletedEmployeeIdsFromSlots(slots) {
+        (Array.isArray(slots) ? slots : []).forEach(function (slot) {
+          slot.employeeIds = (Array.isArray(slot.employeeIds) ? slot.employeeIds : []).filter(function (employeeId) {
+            return !deletedEmployeeIdSet.has(String(employeeId));
+          });
+        });
+      }
+      state.centers.forEach(function (center) {
+        center.processes.forEach(function (process) {
+          removeDeletedEmployeeIdsFromSlots(process.workforceSlots);
+        });
+      });
+      removeDeletedEmployeeIdsFromSlots(state.expedition.workforceSlots);
       state.employees = sortEmployeesByName(state.employees);
       state.centers.forEach(function (center) {
         if (!Array.isArray(center.monthlyCosts)) center.monthlyCosts = [];
@@ -2349,6 +2390,23 @@
       function numberValue(value) {
         if (value == null || String(value).trim() === "") return NaN;
         return Number(String(value).replace(",", "."));
+      }
+
+      function normalizedEmployeeNumber(value) {
+        var number = numberValue(value);
+        return Number.isSafeInteger(number) && number > 0 ? String(number) : "";
+      }
+
+      function nextEmployeeNumber() {
+        var maximum = (Array.isArray(state.usedEmployeeNumbers) ? state.usedEmployeeNumbers : []).reduce(function (highest, value) {
+          var number = Number(value);
+          return Number.isSafeInteger(number) && number > highest ? number : highest;
+        }, 0);
+        state.employees.forEach(function (employee) {
+          var number = Number(employee.number);
+          if (Number.isSafeInteger(number) && number > maximum) maximum = number;
+        });
+        return maximum + 1;
       }
 
       function formatNumber(value, digits) {
@@ -3786,7 +3844,7 @@
         var conflictText = employeeNumberConflict(employee) ? '<span class="employee-warning" data-employee-number-feedback> Número duplicado entre cadastros ativos</span>' : '<span data-employee-number-feedback></span>';
         var costLabel = employee.status === "Inativo" ? "Inativo" : employee.status === "A confirmar" ? "Aguardando confirmação" : cost.complete ? formatCurrency(cost.monthlyCost) : "Pendente";
         return '<tr data-employee-record-row data-employee-id="' + escapeHtml(employee.id) + '">' +
-          '<td data-label="Nº"><input class="form-control" type="number" min="1" step="1" data-employee-field="number" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.number) + '" aria-label="Número do colaborador ' + escapeHtml(employee.name) + '">' + conflictText + '</td>' +
+          '<td data-label="Nº"><input class="form-control" type="number" min="1" step="1" data-employee-field="number" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.number) + '" readonly aria-label="Número de identificação permanente de ' + escapeHtml(employee.name) + '" title="Número de identificação permanente; não será reutilizado.">' + conflictText + '</td>' +
           '<td data-label="Colaborador"><div class="employee-name-actions"><input class="form-control" type="text" data-employee-field="name" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.name) + '" aria-label="Nome do colaborador"><button type="button" class="btn btn-danger-ghost employee-delete-button" data-action="delete-employee" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Excluir cadastro de ' + escapeHtml(employee.name || "colaborador sem nome") + '" title="Excluir colaborador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button></div></td>' +
           '<td data-label="Vínculo"><select class="form-control" data-employee-field="contractType" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Vínculo de ' + escapeHtml(employee.name) + '">' + typeOptions + '</select></td>' +
           '<td data-label="Situação"><select class="form-control" data-employee-field="status" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Situação de ' + escapeHtml(employee.name) + '">' + statusOptions + '</select></td>' +
@@ -5528,10 +5586,9 @@
         }
 
         if (action === "add-employee") {
-          var nextNumber = state.employees.reduce(function (max, employee) {
-            var number = Number(employee.number);
-            return Number.isFinite(number) ? Math.max(max, number) : max;
-          }, 0) + 1;
+          var nextNumber = nextEmployeeNumber();
+          if (!Array.isArray(state.usedEmployeeNumbers)) state.usedEmployeeNumbers = [];
+          state.usedEmployeeNumbers.push(String(nextNumber));
           var newEmployeeId = "employee-new-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
           state.employees.push({
             id: newEmployeeId,
@@ -5589,13 +5646,38 @@
           if (!employeeToDelete) return;
           var employeeDescription = "nº " + employeeToDelete.number + " · " + (employeeToDelete.name || "colaborador sem nome");
           if (!window.confirm("Excluir definitivamente " + employeeDescription + "? As alocações nos centros e processos também serão removidas. Esta ação não pode ser desfeita.")) return;
+          if (!Array.isArray(state.deletedEmployeeIds)) state.deletedEmployeeIds = [];
+          if (state.deletedEmployeeIds.indexOf(employeeIdToDelete) < 0) state.deletedEmployeeIds.push(employeeIdToDelete);
+          if (!Array.isArray(state.usedEmployeeNumbers)) state.usedEmployeeNumbers = [];
+          var deletedEmployeeNumber = normalizedEmployeeNumber(employeeToDelete.number);
+          if (deletedEmployeeNumber && state.usedEmployeeNumbers.indexOf(deletedEmployeeNumber) < 0) {
+            state.usedEmployeeNumbers.push(deletedEmployeeNumber);
+            state.usedEmployeeNumbers.sort(function (left, right) { return Number(left) - Number(right); });
+          }
           workforceSlotContexts().forEach(function (context) {
             context.slots.forEach(function (slot) {
               slot.employeeIds = (Array.isArray(slot.employeeIds) ? slot.employeeIds : []).filter(function (id) { return id !== employeeIdToDelete; });
             });
           });
           state.employees = state.employees.filter(function (employee) { return employee.id !== employeeIdToDelete; });
-          saveState(true);
+          try {
+            if (window.openai && typeof window.openai.deleteEmployee === "function") {
+              var deletion = window.openai.deleteEmployee({
+                employeeId: employeeIdToDelete,
+                employeeNumber: String(employeeToDelete.number || ""),
+                modelContent: state
+              });
+              if (deletion && typeof deletion.catch === "function") {
+                deletion.catch(function (error) {
+                  window.alert("Não foi possível confirmar a exclusão no servidor. A versão salva foi restaurada. " + String(error && error.message || ""));
+                });
+              }
+            } else {
+              saveState(true);
+            }
+          } catch (error) {
+            window.alert("Não foi possível confirmar a exclusão no servidor. " + String(error && error.message || ""));
+          }
           render();
           updateOutputs();
           return;

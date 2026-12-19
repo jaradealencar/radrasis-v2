@@ -26,6 +26,11 @@ type JanelaCalculadora = Window &
         privateContent?: null;
       }) => Promise<void>;
       flushWidgetState?: () => Promise<void>;
+      deleteEmployee?: (value: {
+        employeeId: string;
+        employeeNumber: string;
+        modelContent: EstadoModelo;
+      }) => Promise<void>;
     };
   __radrasysPrecificacaoGetState?: () => unknown;
   };
@@ -77,6 +82,7 @@ export default function Precificacao() {
     retry: false,
   });
   const salvar = trpc.precificacao.saveState.useMutation();
+  const excluirColaborador = trpc.precificacao.deleteEmployee.useMutation();
   const usuariosQuery = trpc.precificacao.listShareCandidates.useQuery(
     undefined,
     {
@@ -123,6 +129,62 @@ export default function Precificacao() {
           timerRef.current = null;
         }
         return flushRef.current();
+      },
+      deleteEmployee: async ({ employeeId, employeeNumber, modelContent }) => {
+        const salvamentoPendente =
+          agendarSalvamentoRef.current(modelContent);
+        if (timerRef.current != null) {
+          window.clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+        try {
+          await flushRef.current();
+          await salvamentoPendente;
+        } catch {
+          if (timerRef.current != null) {
+            window.clearTimeout(timerRef.current);
+            timerRef.current = null;
+          }
+          estadoPendenteRef.current = null;
+          let resposta: RespostaSalvamento;
+          try {
+            resposta = await excluirColaborador.mutateAsync({
+              employeeId,
+              employeeNumber,
+              estado: modelContent,
+              versaoEsperada: versaoAtualRef.current,
+            });
+          } catch (erro) {
+            estadoPendenteRef.current = null;
+            alteracoesLocaisRef.current = false;
+            const atualizacao = await estadoQuery.refetch();
+            if (atualizacao.data?.estado) {
+              versaoAtualRef.current = atualizacao.data.versao;
+              versaoAplicadaRef.current = atualizacao.data.versao;
+              alteracoesLocaisRef.current = false;
+              aplicarEstadoRef.current(atualizacao.data.estado);
+            }
+            setStatusSalvamento("erro");
+            throw erro;
+          }
+          versaoAtualRef.current = resposta.versao;
+          versaoAplicadaRef.current = resposta.versao;
+          alteracoesLocaisRef.current = false;
+          estadoPendenteRef.current = null;
+          utils.precificacao.getSharedState.setData(undefined, anterior =>
+            anterior
+              ? {
+                  ...anterior,
+                  estado: resposta.estado,
+                  versao: resposta.versao,
+                  atualizadoEm: resposta.atualizadoEm,
+                  atualizadoPorNome: resposta.atualizadoPorNome,
+                }
+              : anterior
+          );
+          aplicarEstadoRef.current(resposta.estado);
+          setStatusSalvamento("salvo");
+        }
       },
     };
     setCalculadoraPronta(true);

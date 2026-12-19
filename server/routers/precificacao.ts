@@ -87,6 +87,139 @@ async function persistirRegistro(
   conflitoVersao();
 }
 
+function arrayStringsDoEstado(estado: Record<string, unknown>, chave: string) {
+  const valor = estado[chave];
+  return Array.isArray(valor)
+    ? valor.filter((item): item is string => typeof item === "string" && item.trim() !== "")
+    : [];
+}
+
+function numeroIdentificacao(value: unknown): string | null {
+  const text = String(value ?? "").trim();
+  if (!/^\d+$/.test(text)) return null;
+  const valueAsNumber = Number(text);
+  return Number.isSafeInteger(valueAsNumber) && valueAsNumber > 0
+    ? String(valueAsNumber)
+    : null;
+}
+
+function estadoComHistoricoDeColaboradores(
+  estadoRecebido: Record<string, unknown>,
+  estadoAnterior: Record<string, unknown> | null,
+  excluirIds: string[] = [],
+  numerosAdicionais: unknown[] = []
+): Record<string, unknown> {
+  const estados = estadoAnterior ? [estadoAnterior, estadoRecebido] : [estadoRecebido];
+  const idsExcluidos = new Set([
+    ...estados.flatMap(estado => arrayStringsDoEstado(estado, "deletedEmployeeIds")),
+    ...excluirIds,
+  ]);
+  const numerosUsados = new Set([
+    ...estados
+      .flatMap(estado => arrayStringsDoEstado(estado, "usedEmployeeNumbers"))
+      .map(numeroIdentificacao)
+      .filter((numero): numero is string => numero !== null),
+    ...numerosAdicionais
+      .map(numeroIdentificacao)
+      .filter((numero): numero is string => numero !== null),
+  ]);
+
+  for (const estado of estados) {
+    if (!Array.isArray(estado.employees)) continue;
+    for (const colaborador of estado.employees) {
+      if (!ehObjetoJson(colaborador)) continue;
+      const numero = numeroIdentificacao(colaborador.number);
+      if (numero) numerosUsados.add(numero);
+    }
+  }
+
+  const estado = { ...estadoRecebido };
+  if (Array.isArray(estado.employees)) {
+    estado.employees = estado.employees.filter(colaborador =>
+      !ehObjetoJson(colaborador) || !idsExcluidos.has(String(colaborador.id ?? ""))
+    );
+  }
+  if (Array.isArray(estado.centers)) {
+    estado.centers = estado.centers.map(centro => {
+      if (!ehObjetoJson(centro) || !Array.isArray(centro.processes)) return centro;
+      return {
+        ...centro,
+        processes: centro.processes.map(processo => {
+          if (!ehObjetoJson(processo) || !Array.isArray(processo.workforceSlots)) return processo;
+          return {
+            ...processo,
+            workforceSlots: processo.workforceSlots.map(posto => {
+              if (!ehObjetoJson(posto) || !Array.isArray(posto.employeeIds)) return posto;
+              return {
+                ...posto,
+                employeeIds: posto.employeeIds.filter(id => !idsExcluidos.has(String(id))),
+              };
+            }),
+          };
+        }),
+      };
+    });
+  }
+  if (ehObjetoJson(estado.expedition) && Array.isArray(estado.expedition.workforceSlots)) {
+    estado.expedition = {
+      ...estado.expedition,
+      workforceSlots: estado.expedition.workforceSlots.map(posto => {
+        if (!ehObjetoJson(posto) || !Array.isArray(posto.employeeIds)) return posto;
+        return {
+          ...posto,
+          employeeIds: posto.employeeIds.filter(id => !idsExcluidos.has(String(id))),
+        };
+      }),
+    };
+  }
+
+  estado.deletedEmployeeIds = [...idsExcluidos];
+  estado.usedEmployeeNumbers = [...numerosUsados].sort((left, right) => Number(left) - Number(right));
+  return estado;
+}
+
+function validarNumerosDeIdentificacao(
+  estadoRecebido: Record<string, unknown>,
+  estadoAnterior: Record<string, unknown>
+): void {
+  const numeroPorId = new Map<string, string>();
+  const numerosUsados = new Set(
+    arrayStringsDoEstado(estadoAnterior, "usedEmployeeNumbers")
+      .map(numeroIdentificacao)
+      .filter((numero): numero is string => numero !== null)
+  );
+  if (Array.isArray(estadoAnterior.employees)) {
+    estadoAnterior.employees.forEach(colaborador => {
+      if (!ehObjetoJson(colaborador)) return;
+      const id = String(colaborador.id ?? "");
+      const numero = numeroIdentificacao(colaborador.number);
+      if (!id || !numero) return;
+      numeroPorId.set(id, numero);
+      numerosUsados.add(numero);
+    });
+  }
+  if (!Array.isArray(estadoRecebido.employees)) return;
+  estadoRecebido.employees.forEach(colaborador => {
+    if (!ehObjetoJson(colaborador)) return;
+    const id = String(colaborador.id ?? "");
+    const numero = numeroIdentificacao(colaborador.number);
+    if (!id || !numero) return;
+    const numeroAnterior = numeroPorId.get(id);
+    if (numeroAnterior && numeroAnterior !== numero) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "O número de identificação do colaborador é permanente e não pode ser alterado.",
+      });
+    }
+    if (!numeroAnterior && numerosUsados.has(numero)) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "O número " + numero + " já foi utilizado e não pode ser atribuído novamente.",
+      });
+    }
+  });
+}
+
 export const precificacaoRouter = router({
   hasAccess: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
@@ -243,6 +376,93 @@ export const precificacaoRouter = router({
       return { compartilhadoCom };
     }),
 
+  deleteEmployee: protectedProcedure
+    .input(
+      z.object({
+        employeeId: z.string().min(1).max(128),
+        employeeNumber: z.string().max(32).optional(),
+        estado: z.record(z.string(), z.unknown()),
+        versaoEsperada: z.number().int().min(0),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      const db = await obterBanco();
+      for (let tentativa = 0; tentativa < 4; tentativa += 1) {
+        const armazenamento = await carregarRegistro(db);
+        if (!armazenamento.linhaExiste) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "O armazenamento compartilhado do CPQ ainda não foi inicializado.",
+          });
+        }
+        if (armazenamento.blocoInvalido) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Os dados da Precificação estão inválidos e precisam de revisão.",
+          });
+        }
+        const registro = armazenamento.registro;
+        if (!registro) conflitoVersao();
+        const temAcesso =
+          podeGerenciar(ctx.user.role) ||
+          registro.createdBy === ctx.user.id ||
+          registro.sharedWith.includes(ctx.user.id);
+        if (!temAcesso) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Peça ao responsável para compartilhar a página com sua conta.",
+          });
+        }
+
+        const estadoBase = registro.revision === input.versaoEsperada
+          ? input.estado
+          : registro.state;
+        const colaboradorSalvo = Array.isArray(registro.state.employees)
+          ? registro.state.employees.find(colaborador =>
+              ehObjetoJson(colaborador) && String(colaborador.id ?? "") === input.employeeId
+            )
+          : null;
+        const numeroSalvo = ehObjetoJson(colaboradorSalvo)
+          ? colaboradorSalvo.number
+          : input.employeeNumber;
+        const estado = estadoComHistoricoDeColaboradores(
+          estadoBase,
+          registro.state,
+          [input.employeeId],
+          [numeroSalvo, input.employeeNumber]
+        );
+        validarNumerosDeIdentificacao(estado, registro.state);
+        const bytes = Buffer.byteLength(JSON.stringify(estado), "utf8");
+        if (bytes > MAX_ESTADO_BYTES) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Os dados desta página excedem o limite de salvamento.",
+          });
+        }
+
+        const agora = new Date().toISOString();
+        const atualizado: RegistroPrecificacaoCompartilhada = {
+          ...registro,
+          state: estado,
+          updatedBy: ctx.user.id,
+          revision: registro.revision + 1,
+          updatedAt: agora,
+        };
+        try {
+          await persistirRegistro(db, atualizado, registro.revision);
+          return {
+            estado,
+            versao: atualizado.revision,
+            atualizadoEm: new Date(agora),
+            atualizadoPorNome: ctx.user.name,
+          };
+        } catch (erro) {
+          if (!(erro instanceof TRPCError) || erro.code !== "CONFLICT") throw erro;
+        }
+      }
+      conflitoVersao();
+    }),
+
   saveState: protectedProcedure
     .input(
       z.object({
@@ -277,10 +497,17 @@ export const precificacaoRouter = router({
       if (!registro) {
         if (!podeGerenciar(ctx.user.role) || input.versaoEsperada !== 0)
           conflitoVersao();
+        const estado = estadoComHistoricoDeColaboradores(input.estado, null);
+        if (Buffer.byteLength(JSON.stringify(estado), "utf8") > MAX_ESTADO_BYTES) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Os dados desta página excedem o limite de salvamento.",
+          });
+        }
         const agora = new Date().toISOString();
         const criado: RegistroPrecificacaoCompartilhada = {
           schemaVersion: 1,
-          state: input.estado,
+          state: estado,
           createdBy: ctx.user.id,
           updatedBy: ctx.user.id,
           sharedWith: [],
@@ -289,7 +516,7 @@ export const precificacaoRouter = router({
         };
         await persistirRegistro(db, criado, 0);
         return {
-          estado: input.estado,
+          estado,
           versao: criado.revision,
           atualizadoEm: new Date(agora),
           atualizadoPorNome: ctx.user.name,
@@ -309,17 +536,26 @@ export const precificacaoRouter = router({
       }
       if (registro.revision !== input.versaoEsperada) conflitoVersao();
 
+      validarNumerosDeIdentificacao(input.estado, registro.state);
+      const estado = estadoComHistoricoDeColaboradores(input.estado, registro.state);
+      if (Buffer.byteLength(JSON.stringify(estado), "utf8") > MAX_ESTADO_BYTES) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Os dados desta página excedem o limite de salvamento.",
+        });
+      }
+
       const agora = new Date().toISOString();
       const atualizado: RegistroPrecificacaoCompartilhada = {
         ...registro,
-        state: input.estado,
+        state: estado,
         updatedBy: ctx.user.id,
         revision: registro.revision + 1,
         updatedAt: agora,
       };
       await persistirRegistro(db, atualizado, input.versaoEsperada);
       return {
-        estado: input.estado,
+        estado,
         versao: atualizado.revision,
         atualizadoEm: new Date(agora),
         atualizadoPorNome: ctx.user.name,
