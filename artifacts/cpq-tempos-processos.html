@@ -455,6 +455,10 @@
     #cpq-tempos-processos .employee-table { width: 100%; min-width: 100rem; }
     #cpq-tempos-processos .employee-table input,
     #cpq-tempos-processos .employee-table select { min-width: 7rem; }
+    #cpq-tempos-processos .employee-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+    #cpq-tempos-processos .employee-row-actions .btn { white-space: nowrap; }
+    #cpq-tempos-processos .btn-danger-ghost { color: #a32632; background: #fff; border-color: #e8b9bd; }
+    #cpq-tempos-processos .btn-danger-ghost:hover:not(:disabled) { background: #fff2f3; }
     #cpq-tempos-processos .employee-editor-row[hidden] { display: none; }
     #cpq-tempos-processos .employee-editor-cell { padding: 1rem !important; background: var(--cpq-tint); }
     #cpq-tempos-processos .employee-editor { display: grid; gap: .9rem; }
@@ -586,13 +590,13 @@
       <div class="card viz-stat"><span class="text-muted">Custo mensal dos ativos</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">Pendente</strong></div>
       <div class="card viz-stat"><span class="text-muted">Passivos informados</span><strong class="viz-stat-value tabular-nums" data-employees-liabilities aria-live="polite">Pendente</strong></div>
     </div>
-    <div class="employee-callout text-small">Cada pessoa tem uma ficha salarial única e pode ter seu custo dividido entre centros. Para reutilizar um número, inative primeiro o cadastro antigo e crie outro; cada registro conserva sua própria identidade e dados.</div>
+    <div class="employee-callout text-small">Cada pessoa tem uma ficha salarial única e pode ter seu custo dividido entre centros. Use Inativo para preservar o cadastro e as alocações. Use Excluir cadastro para removê-lo definitivamente e limpar as referências vinculadas.</div>
     <div class="section-actions">
-      <button type="button" class="btn" data-action="add-employee">Adicionar colaborador</button>
+      <button type="button" class="btn" data-action="add-employee">Cadastrar colaborador</button>
     </div>
     <div class="table-responsive">
       <table class="table employee-table">
-        <thead><tr><th scope="col">Nº</th><th scope="col">Colaborador</th><th scope="col">Vínculo</th><th scope="col">Situação</th><th scope="col">Salário na folha (R$)</th><th scope="col">Complemento fora da folha/nota (R$)</th><th scope="col">Ajuda de custo (R$/mês)</th><th scope="col">Custo efetivo/mês (R$)</th><th scope="col">Centros de custo</th><th scope="col">Cadastro salarial</th></tr></thead>
+        <thead><tr><th scope="col">Nº</th><th scope="col">Colaborador</th><th scope="col">Vínculo</th><th scope="col">Situação</th><th scope="col">Salário na folha (R$)</th><th scope="col">Complemento fora da folha/nota (R$)</th><th scope="col">Ajuda de custo (R$/mês)</th><th scope="col">Custo efetivo/mês (R$)</th><th scope="col">Centros de custo</th><th scope="col">Ações</th></tr></thead>
         <tbody data-employee-rows></tbody>
       </table>
     </div>
@@ -3494,7 +3498,7 @@
           '<td><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyCostAllowance" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyCostAllowance) + '" aria-label="Ajuda de custo mensal de ' + escapeHtml(employee.name) + '"></td>' +
           '<td><strong data-employee-cost-summary>' + costLabel + '</strong></td>' +
           '<td class="employee-allocation-summary" data-employee-allocation-summary>' + escapeHtml(employeeAllocationSummary(employee)) + '</td>' +
-          '<td><button type="button" class="btn btn-ghost" data-action="toggle-employee-editor" data-employee-id="' + escapeHtml(employee.id) + '" aria-expanded="false">Editar remuneração</button></td>' +
+          '<td><div class="employee-row-actions"><button type="button" class="btn btn-ghost" data-action="toggle-employee-editor" data-employee-id="' + escapeHtml(employee.id) + '" aria-expanded="false">Editar remuneração</button><button type="button" class="btn btn-danger-ghost" data-action="delete-employee" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Excluir cadastro de ' + escapeHtml(employee.name || "colaborador sem nome") + '">Excluir cadastro</button></div></td>' +
         '</tr>' +
         '<tr class="employee-editor-row" data-employee-editor-row data-employee-id="' + escapeHtml(employee.id) + '" hidden><td colspan="10" class="employee-editor-cell"><div class="employee-editor">' +
           '<h3>Remuneração, encargos e passivos — nº ' + escapeHtml(employee.number) + ' · ' + escapeHtml(employee.name || "Novo colaborador") + '</h3>' +
@@ -4921,6 +4925,11 @@
             newEmployeeButton.setAttribute("aria-expanded", "true");
             newEmployeeButton.textContent = "Fechar edição";
           }
+          var newEmployeeName = root.querySelector('[data-employee-field="name"][data-employee-id="' + newEmployeeId + '"]');
+          if (newEmployeeName) {
+            newEmployeeName.focus();
+            newEmployeeName.select();
+          }
           updateOutputs();
           return;
         }
@@ -4933,6 +4942,24 @@
             button.setAttribute("aria-expanded", String(!employeeEditorRow.hidden));
             button.textContent = employeeEditorRow.hidden ? "Editar remuneração" : "Fechar edição";
           }
+          return;
+        }
+
+        if (action === "delete-employee") {
+          var employeeIdToDelete = button.getAttribute("data-employee-id");
+          var employeeToDelete = state.employees.find(function (employee) { return employee.id === employeeIdToDelete; });
+          if (!employeeToDelete) return;
+          var employeeDescription = "nº " + employeeToDelete.number + " · " + (employeeToDelete.name || "colaborador sem nome");
+          if (!window.confirm("Excluir definitivamente " + employeeDescription + "? As alocações nos centros e processos também serão removidas. Esta ação não pode ser desfeita.")) return;
+          workforceSlotContexts().forEach(function (context) {
+            context.slots.forEach(function (slot) {
+              slot.employeeIds = (Array.isArray(slot.employeeIds) ? slot.employeeIds : []).filter(function (id) { return id !== employeeIdToDelete; });
+            });
+          });
+          state.employees = state.employees.filter(function (employee) { return employee.id !== employeeIdToDelete; });
+          saveState();
+          render();
+          updateOutputs();
           return;
         }
 
