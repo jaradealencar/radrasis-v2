@@ -60,6 +60,10 @@ const MUBISYS_STATUS_COLORS: Record<string, string> = {
   "Entregue": "bg-purple-100 text-purple-800",
 };
 
+function nomeSetor(setorNome: string) {
+  return setorNome === "impressao_3d" ? "Impressão 3D" : setorNome.replace(/_/g, " ");
+}
+
 // ─── Componente Principal ────────────────────────────────────────────────────
 
 export default function PCPPage() {
@@ -310,7 +314,7 @@ export default function PCPPage() {
                           >
                             <div className="flex items-center gap-1">
                               {setor.emRisco && <Zap size={11} />}
-                              <span>{setor.setorNome.replace(/_/g, " ")}</span>
+                              <span>{nomeSetor(setor.setorNome)}</span>
                             </div>
                           </div>
                         ))
@@ -600,7 +604,7 @@ export default function PCPPage() {
                       <div key={setor.id} className="flex items-center justify-between p-2 rounded-lg bg-gray-50">
                         <div className="flex items-center gap-2">
                           {setor.emRisco && <Zap size={14} className="text-yellow-500" />}
-                          <span className="text-sm font-medium capitalize">{setor.setorNome.replace(/_/g, " ")}</span>
+                          <span className="text-sm font-medium capitalize">{nomeSetor(setor.setorNome)}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-gray-500">

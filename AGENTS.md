@@ -380,12 +380,12 @@ client/src/          frontend (Vite root = client/)
   lib/                 trpc.ts, auth-client.ts (client do Better Auth)
   cpq3d/               ilha React + Three.js da Visualização 3D do CPQ (fora do tsconfig principal)
 client/cpq-letreiros-express.html  página do CPQ (HTML monolítico, entrada própria do Vite; mesma URL pública)
-client/src/pages/financeiro/PCP.tsx  PCP operacional em /pcp; O.S. MubiSys, etapas por setor e alertas de prazo
+client/src/pages/financeiro/PCP.tsx  PCP operacional em /pcp; O.S. MubiSys, identificação automática de setores (inclui Impressão 3D), dependências de cronograma e alertas de prazo
 server/
   routers.ts          appRouter raiz do tRPC — registra todos os sub-routers
                        `price.listModelCatalog`/`price.saveModelMapping` mantêm produtividade de solda e IDs de faixa por modelo nas tabelas antiga/nova (`price_table_model_mappings`).
   routers/             sub-routers por domínio (logistica.ts, admin.ts, ...)
-                       pcp.ts controla ordens de produção, sincronização de O.S. com MubiSys, etapas e alertas
+                       pcp.ts controla ordens de produção, sincronização de O.S. com MubiSys, identificação de setores produtivos e dependências do cronograma, incluindo Impressão 3D, além dos alertas de prazo
                        nfCompra.ts atende a auditoria de custo de NF-e, memória de vínculos, comparação com cotações em PDF e sincronização do catálogo de matérias-primas do MubiSys;
                        compras.ts salva snapshots de cotações e PDFs de origem, compara propostas com ICMS estimado, emite ordens com comprador CNPJ/CPF, desconto total separado dos preços unitários, agrega descontos por responsável, permite aprovação opcional por limite, registra histórico comercial e recebimentos físicos, vincula NFs concluídas e apresenta indicadores de fornecedores, ranking de frete por kg, participação do frete no preço final da MP e cobertura de integração com o cadastro de fornecedores; ordens aceitam CIF sem tarifa/peso informados e registram o custo quando apurado na NF; cotações novas/localizadas sincronizam o cadastro sem contar compra até a NF; a leitura do PDF preserva o alinhamento das colunas para capturar IPI e pesos por produto; interface em comercial/ComprasGestao.tsx, editor em comercial/ComprasOrdemEdit.tsx, PDF em lib/ordemCompraPdf.ts, regras em shared/compras-cotacoes.ts e migrations 0147–0155; o rótulo genérico do MubiSys `Unidade/Gl/Lt/Kg` é normalizado como `UN` nesse fluxo; ver docs/compras-cotacoes-ordens.md. O painel compara preços de material na mesma unidade de consumo e só considera referências anteriores, válidas e com volume atendido; frete/impostos permanecem identificados e a conclusão exige revisão comercial.
                        na emissão de uma ordem com frete vazio, o editor assume CIF pendente; isso não equivale a frete grátis.

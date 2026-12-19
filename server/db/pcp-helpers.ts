@@ -176,6 +176,7 @@ interface SetoresConfig {
   temCorteRouter: boolean;
   temImpressaoAdesivo: boolean;
   temImpressaoGabarito: boolean;
+  temImpressao3D: boolean;
   temDobra: boolean;
   temSolda: boolean;
   temPintura: boolean;
@@ -196,6 +197,10 @@ export function identificarSetores(os: MubiSysOS): SetoresConfig {
   const descricao = (os.descricao || "").toLowerCase();
   const itensDesc = (os.itens || []).map(i => (i.descricao || "").toLowerCase()).join(" ");
   const texto = `${descricao} ${itensDesc}`.toLowerCase();
+  const textoParaImpressao3D = `${texto} ${(os.itens || []).map(i => i.material || "").join(" ")}`
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
 
   return {
     temProjeto: true, // Todos têm projeto
@@ -203,6 +208,7 @@ export function identificarSetores(os: MubiSysOS): SetoresConfig {
     temCorteRouter: /pvc expandido|router/.test(texto),
     temImpressaoAdesivo: /adesivo/.test(texto),
     temImpressaoGabarito: /gabarito/.test(texto),
+    temImpressao3D: /impress.{0,16}3d|imprimir.{0,16}3d|3d.{0,16}(?:impress|print)/.test(textoParaImpressao3D),
     temDobra: /perfil|dobra|galvanizado|inox/.test(texto),
     temSolda: /galvanizado|inox|solda/.test(texto),
     temPintura: /pintura|pintado|pintar/.test(texto),
@@ -256,10 +262,11 @@ const SETORES_CONFIG: Record<string, { dias: number; dependeDe: string[] }> = {
   corte_laser_co2: { dias: 1, dependeDe: ["projeto"] },
   impressao_adesivo: { dias: 1, dependeDe: ["projeto"] },
   impressao_gabarito: { dias: 1, dependeDe: ["projeto"] },
+  impressao_3d: { dias: 1, dependeDe: ["projeto"] },
   dobra_perfil: { dias: 1, dependeDe: ["projeto"] },
   solda: { dias: 1, dependeDe: ["dobra_perfil", "corte_laser"] },
   pintura: { dias: 2, dependeDe: ["solda", "dobra_perfil"] },
-  montagem: { dias: 2, dependeDe: ["projeto", "corte_laser", "corte_router", "impressao_adesivo", "impressao_gabarito", "dobra_perfil", "solda", "pintura"] },
+  montagem: { dias: 2, dependeDe: ["projeto", "corte_laser", "corte_router", "impressao_adesivo", "impressao_gabarito", "impressao_3d", "dobra_perfil", "solda", "pintura"] },
   expedicao: { dias: 2, dependeDe: ["montagem"] },
 };
 
@@ -281,6 +288,7 @@ export async function criarSetoresOrdem(
   if (setoresConfig.temCorteLaserCO2) setoresAtivos.push("corte_laser_co2");
   if (setoresConfig.temImpressaoAdesivo) setoresAtivos.push("impressao_adesivo");
   if (setoresConfig.temImpressaoGabarito) setoresAtivos.push("impressao_gabarito");
+  if (setoresConfig.temImpressao3D) setoresAtivos.push("impressao_3d");
   if (setoresConfig.temDobra) setoresAtivos.push("dobra_perfil");
   if (setoresConfig.temSolda) setoresAtivos.push("solda");
   if (setoresConfig.temPintura) setoresAtivos.push("pintura");
