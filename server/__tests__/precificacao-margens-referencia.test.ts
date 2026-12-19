@@ -6,7 +6,7 @@ const html = readFileSync(new URL("../assets/cpq-tempos-processos.html", import.
 
 function referenceContext() {
   const context = vm.createContext({});
-  for (const name of ["numberValue", "textValue", "defaultProfitReference", "profitReferencePercent", "cleanProfitReference", "setProfitReferenceValue", "defaultPricingPolicy", "cleanPricingPolicy", "setPricingPolicyAnnualRevenue"]) {
+  for (const name of ["numberValue", "textValue", "defaultProfitReference", "profitReferencePercent", "cleanProfitReference", "setProfitReferenceValue", "defaultPricingPolicy", "cleanPricingPolicy"]) {
     const start = html.indexOf("      function " + name + "(");
     const end = html.indexOf("\n      function ", start + 1);
     if (start < 0 || end < 0) throw new Error("Função ausente: " + name);
@@ -47,31 +47,35 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(vm.runInContext("setProfitReferenceValue(reference, 'tier', 0, 'unknown', '20')", context)).toBe(false);
   });
 
-  it("aceita faturamento anual acima de 100 e preserva fonte manual sem limitar o valor a um percentual", () => {
+  it("preserva a média mensal oficial de 2026 e sua cobertura", () => {
     const context = referenceContext();
-    vm.runInContext("policy = defaultPricingPolicy(); setPricingPolicyAnnualRevenue(policy, '1850000.75'); cleanedPolicy = cleanPricingPolicy(JSON.parse(JSON.stringify(policy)))", context);
-    expect(context.cleanedPolicy.annualRevenue).toBe("1850000.75");
-    expect(context.cleanedPolicy.source).toBe("manual");
-    expect(vm.runInContext("setPricingPolicyAnnualRevenue(policy, 'invalid')", context)).toBe(false);
-    expect(context.policy.annualRevenue).toBe("1850000.75");
+    vm.runInContext("policy = defaultPricingPolicy(); policy.averageMonthlyRevenue2026 = '1850000.75'; policy.monthsAvailable = 11; policy.monthsExpected = 11; policy.period = 'jan a nov/2026'; cleanedPolicy = cleanPricingPolicy(JSON.parse(JSON.stringify(policy)))", context);
+    expect(context.cleanedPolicy.averageMonthlyRevenue2026).toBe("1850000.75");
+    expect(context.cleanedPolicy.source).toBe("official");
+    expect(context.cleanedPolicy.monthsAvailable).toBe(11);
+    expect(context.cleanedPolicy.period).toBe("jan a nov/2026");
   });
 
   it("mantém as bases do CPQ separadas dos custos operacionais atuais", () => {
     const context = referenceContext();
-    vm.runInContext("state = { profitReference: defaultProfitReference(), pricingPolicy: defaultPricingPolicy(), centers: [{ monthlyCost: '1234' }], expedition: { monthlyPackagingCost: '456' } }; before = JSON.stringify(state); setProfitReferenceValue(state.profitReference, 'taxPercent', 0, null, '8'); setProfitReferenceValue(state.profitReference, 'tier', 0, 'basic', '21'); setPricingPolicyAnnualRevenue(state.pricingPolicy, '1000000')", context);
+    vm.runInContext("state = { profitReference: defaultProfitReference(), pricingPolicy: defaultPricingPolicy(), centers: [{ monthlyCost: '1234' }], expedition: { monthlyPackagingCost: '456' } }; before = JSON.stringify(state); setProfitReferenceValue(state.profitReference, 'taxPercent', 0, null, '8'); setProfitReferenceValue(state.profitReference, 'tier', 0, 'basic', '21'); state.pricingPolicy.averageMonthlyRevenue2026 = '1000000'", context);
     const before = JSON.parse(context.before);
     expect(context.state.centers).toEqual(before.centers);
     expect(context.state.expedition).toEqual(before.expedition);
     expect(context.state.profitReference.taxPercent).toBe("8");
-    expect(context.state.pricingPolicy.annualRevenue).toBe("1000000");
+    expect(context.state.pricingPolicy.averageMonthlyRevenue2026).toBe("1000000");
   });
 
-  it("exibe a quarta aba com a metodologia divisora e os parâmetros dinâmicos das margens", () => {
+  it("exibe na quarta aba os campos editáveis e a regra automática do ADM para 2026", () => {
     expect(html).toContain('data-pricing-tab="methodology"');
     expect(html).toContain('data-pricing-panel="methodology"');
     expect(html).toContain("Preço final = base direta ÷ [1 − (ADM% + impostos% + comissão% + margem%)]");
     expect(html).toContain("base direta ÷ [1 − (ADM% + impostos% + comissão%)]");
-    expect(html).toContain("data-profit-reference-summary");
+    expect(html).toContain('data-profit-reference-field="taxPercent" aria-describedby="methodology-profit-reference-feedback"');
+    expect(html).toContain('data-profit-reference-field="commissionPercent" aria-describedby="methodology-profit-reference-feedback"');
+    expect(html).toContain("data-methodology-profit-reference-rows");
+    expect(html).toContain("data-method-revenue-2026");
+    expect(html).toContain("custo mensal do ADM ÷ faturamento médio mensal de 2026 × 100");
     expect(html).toContain("bloquear percentuais negativos ou cuja soma seja igual ou superior a 100%");
   });
 });

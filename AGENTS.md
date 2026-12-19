@@ -101,17 +101,19 @@ visualização; não substitui o custo definitivo usado pelos processos. Sem
 capacidade útil válida, mantenha o custo por hora pendente.
 O custo mensal do ADM Geral fica centralizado e não é rateado nos custos por
 hora ou por m² dos setores. O resumo mensal da operação inclui o ADM uma única
-vez como custo de origem. Na aba `Margens de lucro`, a participação do ADM é
-calculada como custo mensal do ADM × 12 dividido pelo faturamento oficial dos
-últimos 12 meses fechados; meses faltantes ficam explícitos e permitem informar
-um faturamento anual confirmado manualmente. As margens, o imposto inicial de
-10% e a comissão inicial de 3,6% são salvos em `state.profitReference`; o
-faturamento anual e a origem ficam em `state.pricingPolicy`. Esses parâmetros
-preparam a base para o futuro CPQ, sem alterar o cálculo atual de orçamentos ou
-propostas. A base prevista é matéria-prima + processos + embalagem. Se ADM,
-impostos, comissão e margem forem parcelas do preço de venda, o futuro CPQ
-calcula `preço = base direta ÷ (1 − soma dos percentuais)` e bloqueia soma igual
-ou superior a 100%. Exemplos e rótulos precisam deixar claro se cada taxa usa o
+vez como custo de origem. A participação do ADM para o futuro CPQ é calculada
+automaticamente como custo mensal completo do centro ADM Geral dividido pela
+média mensal do faturamento oficial de 2026 (meses fechados e disponíveis,
+complementados pelo MubiSys quando aplicável). A cobertura e a origem ficam em
+`state.pricingPolicy`; não há substituição manual da média oficial. As margens,
+o imposto inicial de 10% e a comissão inicial de 3,6% são salvos em
+`state.profitReference` e podem ser editados tanto na aba `Margens de lucro`
+quanto na aba `Metodologia do CPQ`. Esses parâmetros preparam a base sem alterar
+o cálculo atual de orçamentos ou propostas. A base prevista é matéria-prima +
+processos + embalagem. Se ADM, impostos, comissão e margem forem parcelas do
+preço de venda, o futuro CPQ calcula
+`preço = base direta ÷ (1 − soma dos percentuais)` e bloqueia soma igual ou
+superior a 100%. Exemplos e rótulos precisam deixar claro se cada taxa usa o
 preço de venda; validar alíquotas efetivas e bases tributárias antes de
 integrar o cálculo do CPQ.
 

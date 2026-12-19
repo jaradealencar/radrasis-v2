@@ -9,7 +9,10 @@ import {
   ehObjetoJson,
 } from "../services/estudioConfigCompartilhada";
 import { lerRegistroPrecificacaoCompartilhada } from "../services/precificacaoCompartilhada";
-import { calcularFaturamentoAnualReferencia } from "../services/precificacaoBase";
+import {
+  calcularFaturamentoAnualReferencia,
+  calcularFaturamentoMedioAnoReferencia,
+} from "../services/precificacaoBase";
 import { listarOSMubiSys, type MubiSysOS } from "../integrations/mubisys-client";
 import { auth } from "../_core/auth";
 import { getDb } from "../db/db";
@@ -193,6 +196,11 @@ export function registrarRotaCalculadoraPrecificacao(app: Express): void {
         [...faturamentosPorMes.values()],
         agora,
       );
+      const faturamentoMedio2026 = calcularFaturamentoMedioAnoReferencia(
+        [...faturamentosPorMes.values()],
+        2026,
+        agora,
+      );
 
       res.setHeader("Cache-Control", "private, no-store");
       res.setHeader("Vary", "Cookie");
@@ -209,6 +217,12 @@ export function registrarRotaCalculadoraPrecificacao(app: Express): void {
         mesesAnuaisFaltantes: faturamentoAnual.mesesFaltantes,
         periodoAnual: faturamentoAnual.periodo,
         fonteAnual: faturamentoAnual.fonte,
+        faturamentoMedio2026: faturamentoMedio2026.faturamentoMedio,
+        meses2026Disponiveis: faturamentoMedio2026.mesesDisponiveis,
+        meses2026Esperados: faturamentoMedio2026.mesesEsperados,
+        meses2026Faltantes: faturamentoMedio2026.mesesFaltantes,
+        periodo2026: faturamentoMedio2026.periodo,
+        fonte2026: faturamentoMedio2026.fonte,
       });
     } catch {
       return res.status(503).json({ erro: "Não foi possível consultar o faturamento oficial." });

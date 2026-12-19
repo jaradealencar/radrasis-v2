@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calcularFaturamentoAnualReferencia,
+  calcularFaturamentoMedioAnoReferencia,
   calcularPercentualAdmSobreFaturamento,
   type FaturamentoMensalReferencia,
 } from "../services/precificacaoBase";
@@ -29,7 +30,7 @@ describe("referência anual de faturamento para a base da Precificação", () =>
     expect(result.faturamentoAnual).toBe(1_200_000);
     expect(result.mesesDisponiveis).toBe(12);
     expect(result.mesesFaltantes).toEqual([]);
-    expect(result.periodo).toBe("dez/2025–nov/2026");
+    expect(result.periodo).toBe("dez/2025 a nov/2026");
   });
 
   it("não anualiza nem apresenta total oficial quando falta algum mês", () => {
@@ -61,5 +62,34 @@ describe("referência anual de faturamento para a base da Precificação", () =>
       custoAnualAdm: null,
       percentual: null,
     });
+  });
+
+  it("calcula a média mensal de 2026 com meses fechados e ignora dezembro ainda em andamento", () => {
+    const meses2026 = Array.from({ length: 12 }, (_, index) => ({
+      ano: 2026,
+      mes: index + 1,
+      faturamento: index === 11 ? 900_000 : 100_000,
+      origem: "Painel Financeiro",
+    }));
+    const result = calcularFaturamentoMedioAnoReferencia(meses2026, 2026, agora);
+
+    expect(result.faturamentoMedio).toBe(100_000);
+    expect(result.mesesDisponiveis).toBe(11);
+    expect(result.mesesEsperados).toBe(11);
+    expect(result.mesesFaltantes).toEqual([]);
+    expect(result.periodo).toBe("jan a nov/2026");
+  });
+
+  it("faz a média só dos meses informados e conta um mês com faturamento zero", () => {
+    const result = calcularFaturamentoMedioAnoReferencia([
+      { ano: 2026, mes: 1, faturamento: 0, origem: "Painel Financeiro" },
+      { ano: 2026, mes: 2, faturamento: 20_000, origem: "MubiSys" },
+      { ano: 2026, mes: 12, faturamento: 900_000, origem: "Painel Financeiro" },
+    ], 2026, agora);
+
+    expect(result.faturamentoMedio).toBe(10_000);
+    expect(result.mesesDisponiveis).toBe(2);
+    expect(result.mesesFaltantes).toContain("mar/2026");
+    expect(result.fonte).toBe("Painel Financeiro + MubiSys");
   });
 });

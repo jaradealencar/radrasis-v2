@@ -654,7 +654,7 @@
 
   <section aria-labelledby="cpq-tempos-title">
     <h1 id="cpq-tempos-title">Tempos estimados por centro de custo</h1>
-    <p class="intro">O rateio de mão de obra parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas. Nos centros com compartilhamento de equipe, o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE; Solda usa custo por hora-pessoa com equipes exclusivas. O ADM Geral fica centralizado e não entra no custo por hora ou por m² dos setores. Sua participação anual no faturamento será uma referência percentual para a formação de preço no futuro CPQ. Expedição usa uma taxa única por m², somando equipe, estrutura e consumo médio de embalagem.</p>
+    <p class="intro">O rateio de mão de obra parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas. Nos centros com compartilhamento de equipe, o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE; Solda usa custo por hora-pessoa com equipes exclusivas. O ADM Geral fica centralizado e não entra no custo por hora ou por m² dos setores. Sua participação na média mensal do faturamento de 2026 será calculada automaticamente como referência percentual para a formação de preço no futuro CPQ. Expedição usa uma taxa única por m², somando equipe, estrutura e consumo médio de embalagem.</p>
   </section>
 
   <nav class="pricing-tabs" role="tablist" aria-label="Seções da Precificação">
@@ -857,7 +857,7 @@
   <section id="pricing-panel-costs" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-costs" data-pricing-panel="costs" hidden>
     <div>
       <h2>Custos mensais por centro de custo</h2>
-      <p class="text-small text-muted">Cadastre os custos recorrentes de cada centro. O custo mensal e o custo por hora ou por m² incluem somente a mão de obra e os custos próprios de cada setor. O ADM Geral permanece centralizado; sua proporção do faturamento anual aparece na aba Margens de lucro como base para o futuro CPQ. A taxa percentual de Marketing continua separada.</p>
+      <p class="text-small text-muted">Cadastre os custos recorrentes de cada centro. O custo mensal e o custo por hora ou por m² incluem somente a mão de obra e os custos próprios de cada setor. O ADM Geral permanece centralizado; sua proporção da média mensal do faturamento de 2026 aparece automaticamente como base para o futuro CPQ. A taxa percentual de Marketing continua separada.</p>
     </div>
     <p class="allocation-warning" role="note">Informe descrição e valor mensal em cada item. Um item incompleto deixa o custo total do centro pendente até a revisão.</p>
     <section class="center-cost-portfolio" aria-labelledby="center-cost-portfolio-title">
@@ -884,19 +884,15 @@
     </div>
     <section class="admin-pricing-policy" aria-labelledby="admin-pricing-policy-title">
       <div>
-        <h3 id="admin-pricing-policy-title">Participação do ADM Geral no faturamento anual</h3>
-        <p class="text-small text-muted">O percentual compara o custo anual do ADM Geral (custo mensal × 12) com o faturamento oficial dos últimos 12 meses fechados. Se faltar algum mês, informe manualmente o faturamento anual confirmado.</p>
+        <h3 id="admin-pricing-policy-title">Quanto do faturamento mensal cobre o ADM?</h3>
+        <p class="text-small text-muted">O sistema calcula sozinho: custo mensal completo do centro ADM Geral, cadastrado nas páginas 1 e 2, dividido pela média mensal do faturamento da empresa em 2026. Os dados de faturamento vêm do Painel Financeiro e podem ser complementados pelo MubiSys.</p>
       </div>
-      <label class="form-label">Faturamento dos últimos 12 meses (R$)
-        <input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Consultando dados oficiais" data-pricing-policy-field="annualRevenue" aria-label="Faturamento dos últimos 12 meses">
-      </label>
-      <p class="text-small admin-pricing-policy-status" data-pricing-policy-source aria-live="polite">Consultando o Painel Financeiro e o MubiSys.</p>
+      <p class="text-small admin-pricing-policy-status" data-pricing-policy-source aria-live="polite">Consultando o faturamento de 2026.</p>
       <div class="admin-pricing-policy-grid" aria-live="polite">
-        <div><span class="text-small text-muted">Custo mensal do ADM Geral</span><strong data-pricing-policy-monthly-admin>Pendente</strong></div>
-        <div><span class="text-small text-muted">Custo anual do ADM Geral</span><strong data-pricing-policy-annual-admin>Pendente</strong></div>
-        <div><span class="text-small text-muted">ADM Geral sobre o faturamento</span><strong data-pricing-policy-admin-percent>Pendente</strong><span class="text-small admin-pricing-policy-status" data-pricing-policy-formula></span></div>
+        <div><span class="text-small text-muted">Custo mensal completo do ADM Geral</span><strong data-pricing-policy-monthly-admin>Pendente</strong></div>
+        <div><span class="text-small text-muted">Média mensal do faturamento em 2026</span><strong data-pricing-policy-average-revenue>Pendente</strong></div>
+        <div><span class="text-small text-muted">ADM como parte do faturamento</span><strong data-pricing-policy-admin-percent>Pendente</strong><span class="text-small admin-pricing-policy-status" data-pricing-policy-formula></span></div>
       </div>
-      <p class="text-small text-muted">Base direta do futuro CPQ: matéria-prima + processos + embalagem. Se ADM Geral, impostos, comissão e margem forem parcelas do preço de venda, a fórmula será: preço = base direta ÷ (1 − soma desses percentuais). Exemplo: 10% + 3,6% + 30% deixam fator 0,564; R$ 100 ÷ 0,564 = R$ 177,30. A soma precisa ser menor que 100%. Esta configuração ainda não está conectada ao cálculo atual de produtos.</p>
     </section>
     <div class="profit-reference-rates">
       <label class="form-label">Impostos (%)
@@ -918,68 +914,91 @@
       </tr></thead>
       <tbody data-profit-reference-rows></tbody>
     </table>
-    <p id="profit-reference-feedback" class="text-small profit-reference-feedback" role="status" aria-live="polite"></p>
+    <p id="profit-reference-feedback" class="text-small profit-reference-feedback" data-profit-reference-feedback role="status" aria-live="polite"></p>
   </section>
 
   <section id="pricing-panel-methodology" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-methodology" data-pricing-panel="methodology" hidden>
     <div>
       <h2>Metodologia de precificação para o CPQ</h2>
-      <p class="text-small text-muted">Especificação funcional para orientar a implementação. Esta página documenta as regras; não calcula preços nem altera propostas atuais.</p>
+      <p class="text-small text-muted">Um guia passo a passo para você e o programador. Aqui o sistema calcula a participação do ADM e guarda as alíquotas e margens; ainda não calcula o preço de propostas.</p>
     </div>
     <section class="admin-pricing-policy" aria-labelledby="methodology-current-rates-title">
-      <h3 id="methodology-current-rates-title">Parâmetros cadastrados nesta página</h3>
-      <div class="admin-pricing-policy-grid">
-        <div><span class="text-small text-muted">ADM Geral / faturamento</span><strong data-method-admin-percent>Pendente</strong></div>
-        <div><span class="text-small text-muted">Impostos</span><strong data-method-tax>Pendente</strong></div>
-        <div><span class="text-small text-muted">Comissão de vendas</span><strong data-method-commission>Pendente</strong></div>
+      <h3 id="methodology-current-rates-title">Comece por estes percentuais</h3>
+      <p class="text-small">Pense no preço de venda como uma pizza de 100 pedaços. Estes percentuais dizem quantos pedaços vão para cada custo.</p>
+      <div class="profit-reference-rates">
+        <label class="form-label">Impostos (% do preço de venda)
+          <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="taxPercent" aria-describedby="methodology-profit-reference-feedback">
+        </label>
+        <label class="form-label">Comissão de vendas (% do preço de venda)
+          <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="commissionPercent" aria-describedby="methodology-profit-reference-feedback">
+        </label>
       </div>
-      <p class="text-small text-muted">As três margens por ticket e família de produto ficam cadastradas na aba Margens de lucro e aparecem abaixo.</p>
+      <div class="admin-pricing-policy-grid" aria-live="polite">
+        <div><span class="text-small text-muted">Custo mensal do ADM (páginas 1 e 2)</span><strong data-method-admin-monthly>Pendente</strong></div>
+        <div><span class="text-small text-muted">Média mensal do faturamento geral em 2026</span><strong data-method-revenue-2026>Pendente</strong></div>
+        <div><span class="text-small text-muted">Parte do preço destinada ao ADM (automática)</span><strong data-method-admin-percent>Pendente</strong><span class="text-small" data-method-admin-formula></span></div>
+      </div>
+      <p class="text-small admin-pricing-policy-status" data-method-revenue-source aria-live="polite">Consultando o faturamento de 2026.</p>
+    </section>
+
+    <section class="center-cost-portfolio" aria-labelledby="methodology-margin-title">
+      <h3 id="methodology-margin-title">Escolha e edite a margem de lucro</h3>
+      <p class="text-small">Cada linha é o valor do pedido antes de colocar o lucro. Escolha a coluna que combina com o produto. Os números são editáveis e ficam iguais à tabela da aba “Margens de lucro”.</p>
+      <p class="text-small profit-reference-mobile-legend">Básica: PVC simples. Intermediária: ACM, galvanizado e PVC pintado. Especial: inox, latão, projetos complexos e pintura poliéster.</p>
+      <div class="table-responsive">
+        <table class="profit-reference-table">
+          <caption class="text-small text-muted">Digite as margens desejadas. Cada percentual é uma parte do preço de venda.</caption>
+          <thead><tr>
+            <th scope="col">Valor do pedido antes do lucro</th>
+            <th scope="col" class="profit-basic">Margem básica<small>PVC simples</small></th>
+            <th scope="col" class="profit-intermediate">Margem intermediária<small>ACM, galvanizado, PVC pintado</small></th>
+            <th scope="col" class="profit-special">Margem especial<small>Inox, latão, projetos complexos, pintura poliéster</small></th>
+          </tr></thead>
+          <tbody data-methodology-profit-reference-rows></tbody>
+        </table>
+      </div>
+      <p id="methodology-profit-reference-feedback" class="text-small profit-reference-feedback" data-profit-reference-feedback role="status" aria-live="polite"></p>
+      <p class="allocation-warning" data-methodology-validation role="status" aria-live="polite">A soma dos percentuais precisa ficar abaixo de 100%.</p>
     </section>
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-base-title">
       <div>
-        <h3 id="methodology-base-title">1. Formar a base direta do produto</h3>
-        <p class="text-small">Somar somente os custos próprios do produto/configuração:</p>
+        <h3 id="methodology-base-title">Passo 1 — Quanto custa fazer o pedido?</h3>
+        <p class="text-small">Some três coisas que pertencem ao pedido:</p>
       </div>
       <ul>
-        <li><strong>Matéria-prima:</strong> consumo calculado pelo CPQ × custo unitário vigente da matéria-prima.</li>
-        <li><strong>Processos:</strong> quantidades e medidas do projeto × custo unitário de cada processo/centro de produção.</li>
-        <li><strong>Embalagem:</strong> custo estimado a partir da área (m²) do pedido/produto e da taxa configurada para Expedição.</li>
+        <li><strong>Material:</strong> tudo que vai ser usado para fabricar o produto.</li>
+        <li><strong>Trabalho:</strong> os processos necessários, como corte, solda, dobra e pintura.</li>
+        <li><strong>Embalagem:</strong> o que será usado para proteger e despachar o pedido.</li>
       </ul>
-      <p class="text-small text-muted">Fórmula: <strong>base direta = matéria-prima + processos + embalagem</strong>. Os custos-hora e por m² dos setores excluem ADM Geral. Não incluir ADM novamente na composição dos processos.</p>
+      <p class="text-small text-muted">Essa soma é a <strong>base direta</strong>. Exemplo: R$ 50 de material + R$ 30 de trabalho + R$ 20 de embalagem = base de R$ 100. O ADM entra separado; não some duas vezes.</p>
     </section>
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-admin-title">
       <div>
-        <h3 id="methodology-admin-title">2. Calcular a participação do ADM Geral</h3>
-        <p class="text-small">Usar o custo efetivo mensal completo do centro ADM Geral, incluindo mão de obra e custos recorrentes cadastrados.</p>
+        <h3 id="methodology-admin-title">Passo 2 — Qual parte paga o escritório?</h3>
+        <p class="text-small">O ADM Geral é dividido pela média de faturamento mensal de 2026. O resultado é calculado automaticamente usando os cadastros de equipe e custos das páginas 1 e 2.</p>
       </div>
       <ol>
-        <li><strong>Custo anual do ADM:</strong> custo mensal completo × 12.</li>
-        <li><strong>Faturamento anual:</strong> soma dos últimos 12 meses fechados do Painel Financeiro; a tela mostra a cobertura e exige informar manualmente o total se faltarem meses.</li>
-        <li><strong>ADM (% da venda):</strong> custo anual do ADM ÷ faturamento anual oficial × 100.</li>
+        <li><strong>Custo do ADM:</strong> salário e custos mensais cadastrados para o centro ADM Geral.</li>
+        <li><strong>Faturamento médio:</strong> média dos meses de 2026 que já fecharam e têm informação oficial.</li>
+        <li><strong>Percentual do ADM:</strong> custo mensal do ADM ÷ faturamento médio mensal de 2026 × 100.</li>
       </ol>
-      <p class="text-small text-muted">Exibir período, origem dos dados, meses disponíveis e fórmula. Não ratear esse custo nos setores e não contar o ADM duas vezes no produto.</p>
+      <p class="text-small text-muted">Se faltar o custo do ADM ou o faturamento, o percentual fica “Pendente” até os dados serem completados. O ADM não é colocado nos custos dos setores e não deve ser somado duas vezes.</p>
     </section>
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-percent-title">
       <div>
-        <h3 id="methodology-percent-title">3. Selecionar faixa e calcular o preço final</h3>
-        <p class="text-small">ADM, impostos, comissão e margem representam parcelas do <strong>preço de venda</strong>. O CPQ deve encontrar o preço que cubra a base direta e deixe cada parcela no percentual definido.</p>
+        <h3 id="methodology-percent-title">Passo 3 — Dividir pelo que sobra</h3>
+        <p class="text-small">Imagine que o preço de venda é uma pizza inteira: 100%. Imposto, comissão, ADM e lucro ficam com suas fatias. O material, o trabalho e a embalagem precisam caber no pedaço que sobra.</p>
       </div>
       <p><strong>Preço final = base direta ÷ [1 − (ADM% + impostos% + comissão% + margem%)]</strong></p>
-      <p class="text-small">Para a tabela atual, o “ticket de referência antes do lucro” é o preço que cobre a base direta, ADM, impostos e comissão, sem aplicar margem: <strong>ticket antes do lucro = base direta ÷ [1 − (ADM% + impostos% + comissão%)]</strong>. Usar esse ticket para selecionar a faixa; depois recalcular o preço final incluindo a margem da família escolhida.</p>
+      <p class="text-small">Primeiro, descubra o valor do pedido antes do lucro. Some ADM, imposto e comissão; subtraia essa soma de 100%; depois divida a base direta pelo que sobrou. A conta é: <strong>valor antes do lucro = base direta ÷ [1 − (ADM% + impostos% + comissão%)]</strong>. Use esse valor para encontrar a faixa da tabela. Por fim, escolha a margem e faça a divisão outra vez.</p>
       <p class="text-small">Escolher uma família conforme material e complexidade: <strong>Básica</strong> (PVC simples), <strong>Intermediária</strong> (ACM, galvanizado, PVC pintado) ou <strong>Especial</strong> (inox, latão, projeto complexo e pintura poliéster).</p>
-      <div class="table-responsive">
-        <table class="profit-reference-table">
-          <caption class="text-small text-muted">Faixas e margens cadastradas na aba Margens de lucro (somente leitura)</caption>
-          <thead><tr><th scope="col">Ticket antes do lucro</th><th scope="col" class="profit-basic">Básica</th><th scope="col" class="profit-intermediate">Intermediária</th><th scope="col" class="profit-special">Especial</th></tr></thead>
-          <tbody data-profit-reference-summary></tbody>
-        </table>
-      </div>
+      <p class="text-small text-muted">Use a tabela editável “Escolha e edite a margem de lucro” acima. Os valores aparecem também na aba “Margens de lucro”.</p>
       <div class="center-cost-portfolio-grid">
-        <div><span class="text-small text-muted">Exemplo da fórmula</span><strong>R$ 100 ÷ (1 − 43,6%) = R$ 177,30</strong><span class="text-small">10% impostos + 3,6% comissão + 30% margem. O fator restante é 0,564.</span></div>
-        <div><span class="text-small text-muted">Com ADM de exemplo de 5%</span><strong>R$ 100 ÷ (1 − 48,6%) = R$ 194,55</strong><span class="text-small">ADM 5% + impostos 10% + comissão 3,6% + margem 30%. O fator restante é 0,514.</span></div>
+        <div><span class="text-small text-muted">Exemplo sem ADM</span><strong>R$ 100 ÷ 0,564 = R$ 177,30</strong><span class="text-small">Imposto 10% + comissão 3,6% + lucro 30%. Sobram 56,4% do preço.</span></div>
+        <div><span class="text-small text-muted">Exemplo com ADM de 5%</span><strong>R$ 100 ÷ 0,514 = R$ 194,55</strong><span class="text-small">ADM 5% + imposto 10% + comissão 3,6% + lucro 30%. Sobram 51,4% do preço.</span></div>
       </div>
       <p class="allocation-warning" role="note">Validação obrigatória no futuro CPQ: bloquear percentuais negativos ou cuja soma seja igual ou superior a 100%; exibir cada parcela em reais e sua origem. Confirmar com a contabilidade as alíquotas efetivas e a base tributária antes de ativar o cálculo.</p>
     </section>
@@ -1046,12 +1065,12 @@
 
       function defaultPricingPolicy() {
         return {
-          annualRevenue: "",
+          averageMonthlyRevenue2026: "",
           source: "official",
           referenceSource: "Painel Financeiro",
           period: "",
           monthsAvailable: 0,
-          monthsExpected: 12,
+          monthsExpected: 0,
           missingMonths: []
         };
       }
@@ -1059,37 +1078,24 @@
       function cleanPricingPolicy(saved) {
         var defaults = defaultPricingPolicy();
         saved = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
-        var savedAnnualRevenue = saved.annualRevenue;
-        var parsedAnnualRevenue = savedAnnualRevenue === "" || savedAnnualRevenue == null ? NaN : numberValue(savedAnnualRevenue);
-        var annualRevenue = savedAnnualRevenue === "" || savedAnnualRevenue == null
+        var savedAverageRevenue = saved.averageMonthlyRevenue2026;
+        var parsedAverageRevenue = savedAverageRevenue === "" || savedAverageRevenue == null ? NaN : numberValue(savedAverageRevenue);
+        var averageMonthlyRevenue2026 = savedAverageRevenue === "" || savedAverageRevenue == null
           ? ""
-          : Number.isFinite(parsedAnnualRevenue) && parsedAnnualRevenue >= 0
-            ? String(Math.round((parsedAnnualRevenue + Number.EPSILON) * 100) / 100)
+          : Number.isFinite(parsedAverageRevenue) && parsedAverageRevenue >= 0
+            ? String(Math.round((parsedAverageRevenue + Number.EPSILON) * 100) / 100)
             : null;
         var monthsExpected = Number(saved.monthsExpected);
         var monthsAvailable = Number(saved.monthsAvailable);
         return {
-          annualRevenue: annualRevenue === null ? defaults.annualRevenue : annualRevenue,
-          source: saved.source === "manual" && annualRevenue !== null && annualRevenue !== "" ? "manual" : "official",
+          averageMonthlyRevenue2026: averageMonthlyRevenue2026 === null ? defaults.averageMonthlyRevenue2026 : averageMonthlyRevenue2026,
+          source: "official",
           referenceSource: textValue(saved.referenceSource, defaults.referenceSource).slice(0, 100),
           period: textValue(saved.period, defaults.period).slice(0, 100),
           monthsAvailable: Number.isInteger(monthsAvailable) && monthsAvailable >= 0 && monthsAvailable <= 12 ? monthsAvailable : 0,
-          monthsExpected: Number.isInteger(monthsExpected) && monthsExpected === 12 ? monthsExpected : 12,
+          monthsExpected: Number.isInteger(monthsExpected) && monthsExpected >= 0 && monthsExpected <= 12 ? monthsExpected : 0,
           missingMonths: Array.isArray(saved.missingMonths) ? saved.missingMonths.filter(function (month) { return typeof month === "string"; }).slice(0, 12) : []
         };
-      }
-
-      function setPricingPolicyAnnualRevenue(policy, value) {
-        if (value === "" || value == null || String(value).trim() === "") {
-          policy.annualRevenue = "";
-          policy.source = "official";
-          return true;
-        }
-        var parsed = numberValue(value);
-        if (!Number.isFinite(parsed) || parsed < 0) return false;
-        policy.annualRevenue = String(Math.round((parsed + Number.EPSILON) * 100) / 100);
-        policy.source = "manual";
-        return true;
       }
 
       function setProfitReferenceValue(reference, field, tierIndex, group, value) {
@@ -1107,30 +1113,58 @@
         root.querySelectorAll('[data-profit-reference-field="taxPercent"], [data-profit-reference-field="commissionPercent"]').forEach(function (input) {
           input.value = state.profitReference[input.getAttribute("data-profit-reference-field")];
         });
-        root.querySelector("[data-profit-reference-rows]").innerHTML = state.profitReference.tiers.map(function (tier, index) {
-          return '<tr><th scope="row">' + labels[index] + '</th>' + groups.map(function (group) {
-            return '<td class="profit-' + group.key + '" data-label="' + group.label + '"><span class="profit-reference-percent"><input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="tier" data-profit-tier-index="' + index + '" data-profit-group="' + group.key + '" value="' + escapeHtml(tier[group.key]) + '" aria-label="Margem ' + group.label.toLocaleLowerCase() + ' — ' + labels[index] + ' (%)" aria-describedby="profit-reference-feedback"><span aria-hidden="true">%</span></span></td>';
-          }).join("") + '</tr>';
-        }).join("");
-        var methodologyRows = root.querySelector("[data-profit-reference-summary]");
-        if (methodologyRows) {
-          methodologyRows.innerHTML = state.profitReference.tiers.map(function (tier, index) {
+        function buildEditableRows(feedbackId) {
+          return state.profitReference.tiers.map(function (tier, index) {
             return '<tr><th scope="row">' + labels[index] + '</th>' + groups.map(function (group) {
-              return '<td class="profit-' + group.key + '">' + escapeHtml(tier[group.key]) + '%</td>';
+              return '<td class="profit-' + group.key + '" data-label="' + group.label + '"><span class="profit-reference-percent"><input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="tier" data-profit-tier-index="' + index + '" data-profit-group="' + group.key + '" value="' + escapeHtml(tier[group.key]) + '" aria-label="Margem ' + group.label.toLocaleLowerCase() + ' — ' + labels[index] + ' (%)" aria-describedby="' + feedbackId + '"><span aria-hidden="true">%</span></span></td>';
             }).join("") + '</tr>';
           }).join("");
         }
+        var referenceRows = root.querySelector("[data-profit-reference-rows]");
+        var methodologyRows = root.querySelector("[data-methodology-profit-reference-rows]");
+        if (referenceRows) referenceRows.innerHTML = buildEditableRows("profit-reference-feedback");
+        if (methodologyRows) methodologyRows.innerHTML = buildEditableRows("methodology-profit-reference-feedback");
         updateMethodologyPolicySummary();
       }
 
       function updateMethodologyPolicySummary() {
-        var adminRate = root.querySelector("[data-pricing-policy-admin-percent]");
-        root.querySelector("[data-method-admin-percent]").textContent = adminRate ? adminRate.textContent : "Pendente";
-        ["taxPercent", "commissionPercent"].forEach(function (field) {
-          var value = numberValue(state.profitReference[field]);
-          var node = root.querySelector(field === "taxPercent" ? "[data-method-tax]" : "[data-method-commission]");
-          node.textContent = Number.isFinite(value) ? formatNumber(value, 2) + "%" : "Pendente";
+        var adminCenter = state.centers.find(function (center) { return center.name === "ADM Geral"; });
+        var adminCost = adminCenter ? centerDirectMonthlyCostInfo(adminCenter) : { complete: false, laborEffectiveComplete: false, monthlyCost: NaN };
+        var monthlyAdmin = adminCost.complete && adminCost.laborEffectiveComplete ? adminCost.monthlyCost : NaN;
+        var averageRevenue = numberValue(state.pricingPolicy.averageMonthlyRevenue2026);
+        var adminPercent = Number.isFinite(monthlyAdmin) && Number.isFinite(averageRevenue) && averageRevenue > 0
+          ? monthlyAdmin / averageRevenue * 100
+          : NaN;
+        var adminPercentText = Number.isFinite(adminPercent) ? formatNumber(adminPercent, 4) + "%" : "Pendente";
+        var adminPercentNode = root.querySelector("[data-method-admin-percent]");
+        if (adminPercentNode) adminPercentNode.textContent = adminPercentText;
+        var adminFormula = root.querySelector("[data-method-admin-formula]");
+        if (adminFormula) {
+          adminFormula.textContent = Number.isFinite(adminPercent)
+            ? formatCurrency(monthlyAdmin) + " ÷ " + formatCurrency(averageRevenue) + " = " + adminPercentText
+            : "O sistema preenche quando os custos do ADM e a média de faturamento estiverem disponíveis.";
+        }
+
+        var tax = numberValue(state.profitReference.taxPercent);
+        var commission = numberValue(state.profitReference.commissionPercent);
+        var totalMarginal = 0;
+        var marginsComplete = true;
+        state.profitReference.tiers.forEach(function (tier) {
+          [tier.basic, tier.intermediate, tier.special].forEach(function (value) {
+            var margin = numberValue(value);
+            if (Number.isFinite(margin) && Number.isFinite(tax) && Number.isFinite(commission) && Number.isFinite(adminPercent)) {
+              totalMarginal = Math.max(totalMarginal, adminPercent + tax + commission + margin);
+            } else marginsComplete = false;
+          });
         });
+        var validation = root.querySelector("[data-methodology-validation]");
+        if (validation) {
+          validation.textContent = !Number.isFinite(adminPercent) || !Number.isFinite(tax) || !Number.isFinite(commission) || !marginsComplete
+            ? "Complete os percentuais e aguarde o cálculo automático do ADM para conferir se a soma fica abaixo de 100%."
+            : totalMarginal >= 100
+              ? "Atenção: a maior soma cadastrada chega a " + formatNumber(totalMarginal, 2) + "%. O futuro CPQ deve bloquear combinações iguais ou maiores que 100%."
+              : "Tudo certo: mesmo na maior margem cadastrada, a soma é " + formatNumber(totalMarginal, 2) + "%. Ela precisa ficar abaixo de 100%.";
+        }
       }
 
       function defaultEmployeeRoster() {
@@ -3465,7 +3499,7 @@
       }
 
       function administrativeCostAllocationDetail(_allocation) {
-        return "ADM Geral não é rateado; percentual anual calculado na aba Margens de lucro.";
+        return "ADM Geral não é rateado; percentual sobre a média mensal do faturamento de 2026 calculado automaticamente na aba Margens de lucro.";
       }
 
       function centerMonthlyCostInfo(center) {
@@ -4503,7 +4537,7 @@
         var summary = centerCostSummaryInfo(center, cost, hourly);
         var costCount = Array.isArray(center.monthlyCosts) ? center.monthlyCosts.length : 0;
         var typeNote = center.name === "ADM Geral"
-          ? '<p class="text-small center-cost-note">Custos administrativos ficam centralizados aqui. O percentual anual sobre o faturamento é calculado na aba Margens de lucro para servir de base ao futuro CPQ.</p>'
+          ? '<p class="text-small center-cost-note">Custos administrativos ficam centralizados aqui. O percentual sobre a média mensal do faturamento de 2026 é calculado automaticamente na aba Margens de lucro para servir de base ao futuro CPQ.</p>'
           : center.billingMode === "orderPercent"
             ? '<p class="text-small center-cost-note">A taxa percentual sobre o pedido continua separada. O total mensal deste centro inclui apenas sua mão de obra e seus custos próprios.</p>'
             : '<p class="text-small center-cost-note">O total mensal soma a mão de obra e os custos próprios deste centro. O ADM Geral não entra no custo por hora.</p>';
@@ -4545,7 +4579,7 @@
               '<div><span class="text-small text-muted">Mão de obra cadastrada (subtotal)</span><strong data-expedition-cost-team>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Estrutura e embalagem</span><strong data-expedition-cost-base>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Custos adicionais</span><strong data-expedition-cost-additional>Pendente</strong></div>' +
-            '<div class="admin-cost-highlight"><span class="text-small text-muted">ADM no custo por m²</span><strong data-expedition-cost-admin>Não rateado</strong><span class="text-small" data-expedition-cost-admin-detail>Percentual anual calculado na aba Margens de lucro.</span></div>' +
+            '<div class="admin-cost-highlight"><span class="text-small text-muted">ADM no custo por m²</span><strong data-expedition-cost-admin>Não rateado</strong><span class="text-small" data-expedition-cost-admin-detail>Percentual sobre a média mensal do faturamento de 2026 calculado na aba Margens de lucro.</span></div>' +
               '<div class="center-total-highlight"><span class="text-small text-muted">Total mensal do centro</span><strong data-expedition-cost-center-total>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Custo completo por m² embalado</span><strong data-expedition-cost-sqm>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Total mensal da taxa no orçamento</span><strong data-expedition-cost-total>Pendente</strong></div>' +
@@ -4679,56 +4713,48 @@
         setPortfolioMetric("[data-cost-portfolio-total]", "[data-cost-portfolio-total-status]", monthlyTotal, monthlyCompleteCount, monthlySectorCount);
 
         var pendingSectors = monthlySectorCount - monthlyCompleteCount;
-        root.querySelector("[data-cost-portfolio-note]").textContent = "O total mensal da operação soma a mão de obra e os custos próprios de cada setor, incluindo o ADM Geral uma única vez. O custo por hora e por m² de cada setor exclui o ADM; sua participação no faturamento anual é calculada na aba Margens de lucro." +
+        root.querySelector("[data-cost-portfolio-note]").textContent = "O total mensal da operação soma a mão de obra e os custos próprios de cada setor, incluindo o ADM Geral uma única vez. O custo por hora e por m² de cada setor exclui o ADM; sua participação na média mensal do faturamento de 2026 é calculada na aba Margens de lucro." +
           (pendingSectors ? " Complete os demais itens em " + pendingSectors + " setor(es) para fechar o total mensal." : " O total mensal inclui todos os setores e custos informados.");
       }
 
       function updateAdministrativePricingOutputs() {
         var policy = state.pricingPolicy;
-        var revenueInput = root.querySelector('[data-pricing-policy-field="annualRevenue"]');
-        if (revenueInput && revenueInput.value !== policy.annualRevenue) revenueInput.value = policy.annualRevenue;
-
         var adminCenter = state.centers.find(function (center) { return center.name === "ADM Geral"; });
         var adminCost = adminCenter ? centerDirectMonthlyCostInfo(adminCenter) : { complete: false, laborEffectiveComplete: false, monthlyCost: NaN };
         var monthlyAdmin = adminCost.complete && adminCost.laborEffectiveComplete ? adminCost.monthlyCost : NaN;
-        var annualAdmin = Number.isFinite(monthlyAdmin) && monthlyAdmin >= 0 ? monthlyAdmin * 12 : NaN;
-        var annualRevenue = numberValue(policy.annualRevenue);
-        var revenueValid = Number.isFinite(annualRevenue) && annualRevenue > 0;
-        var adminPercent = Number.isFinite(annualAdmin) && revenueValid ? annualAdmin / annualRevenue * 100 : NaN;
+        var averageRevenue = numberValue(policy.averageMonthlyRevenue2026);
+        var revenueValid = Number.isFinite(averageRevenue) && averageRevenue > 0;
+        var adminPercent = Number.isFinite(monthlyAdmin) && revenueValid ? monthlyAdmin / averageRevenue * 100 : NaN;
+        var monthlyAdminText = Number.isFinite(monthlyAdmin) ? formatCurrency(monthlyAdmin) : "Pendente";
+        var averageRevenueText = revenueValid ? formatCurrency(averageRevenue) : "Pendente";
+        var adminPercentText = Number.isFinite(adminPercent) ? formatNumber(adminPercent, 4) + "%" : "Pendente";
+        root.querySelectorAll("[data-pricing-policy-monthly-admin], [data-method-admin-monthly]").forEach(function (node) { node.textContent = monthlyAdminText; });
+        root.querySelectorAll("[data-pricing-policy-average-revenue], [data-method-revenue-2026]").forEach(function (node) { node.textContent = averageRevenueText; });
+        root.querySelectorAll("[data-pricing-policy-admin-percent], [data-method-admin-percent]").forEach(function (node) { node.textContent = adminPercentText; });
 
-        root.querySelector("[data-pricing-policy-monthly-admin]").textContent = Number.isFinite(monthlyAdmin) ? formatCurrency(monthlyAdmin) : "Pendente";
-        root.querySelector("[data-pricing-policy-annual-admin]").textContent = Number.isFinite(annualAdmin) ? formatCurrency(annualAdmin) : "Pendente";
-        root.querySelector("[data-pricing-policy-admin-percent]").textContent = Number.isFinite(adminPercent) ? formatNumber(adminPercent, 4) + "%" : "Pendente";
-
-        var coverage = policy.monthsAvailable + "/" + policy.monthsExpected + " meses";
+        var coverage = policy.monthsAvailable + "/" + policy.monthsExpected + " meses fechados";
         var reference = policy.referenceSource + (policy.period ? " · " + policy.period : "");
-        var sourceNote = root.querySelector("[data-pricing-policy-source]");
-        if (policy.source === "manual") {
-          sourceNote.textContent = "Faturamento anual informado manualmente. Referência oficial: " + reference + " · cobertura " + coverage + ".";
-        } else if (policy.monthsAvailable === policy.monthsExpected && revenueValid) {
-          sourceNote.textContent = "Fonte: " + reference + " · faturamento oficial dos 12 meses fechados.";
-        } else {
-          var missing = policy.missingMonths.length ? " Meses sem dado: " + policy.missingMonths.join(", ") + "." : "";
-          sourceNote.textContent = "Faturamento oficial incompleto (" + coverage + "). Informe o total anual confirmado manualmente." + missing;
-        }
+        var missingMonthsText = policy.missingMonths.length ? " Meses sem lançamento: " + policy.missingMonths.join(", ") + "." : "";
+        var sourceText = revenueValid
+          ? "Média de 2026 sobre " + coverage + " (" + (policy.period || "meses fechados") + "). Fonte: " + reference + ". Meses sem dado não entram na média." + missingMonthsText
+          : "Média de faturamento de 2026 indisponível. Confira os meses lançados no Painel Financeiro.";
+        root.querySelectorAll("[data-pricing-policy-source], [data-method-revenue-source]").forEach(function (node) { node.textContent = sourceText; });
 
-        root.querySelector("[data-pricing-policy-formula]").textContent = Number.isFinite(adminPercent)
-          ? formatCurrency(annualAdmin) + " ÷ " + formatCurrency(annualRevenue) + " = " + formatNumber(adminPercent, 4) + "% do faturamento anual."
+        var formulaText = Number.isFinite(adminPercent)
+          ? formatCurrency(monthlyAdmin) + " ÷ " + formatCurrency(averageRevenue) + " = " + adminPercentText + " do faturamento médio mensal de 2026."
           : !adminCost.complete
-            ? "Complete o custo mensal do ADM Geral e a remuneração da equipe."
+            ? "Complete o custo mensal do ADM Geral e a remuneração da equipe nas páginas 1 e 2."
             : !revenueValid
-              ? "Informe um faturamento anual confirmado maior que zero."
+              ? "O percentual aparece quando houver faturamento de 2026 registrado."
               : "Não foi possível calcular a participação do ADM Geral.";
+        root.querySelectorAll("[data-pricing-policy-formula], [data-method-admin-formula]").forEach(function (node) { node.textContent = formulaText; });
         updateMethodologyPolicySummary();
       }
 
-      function loadOfficialAnnualRevenueReference() {
-        if (state.pricingPolicy.source === "manual") {
-          updateAdministrativePricingOutputs();
-          return;
-        }
-        var sourceNote = root.querySelector("[data-pricing-policy-source]");
-        if (sourceNote) sourceNote.textContent = "Consultando os últimos 12 meses fechados no Painel Financeiro e no MubiSys...";
+      function loadOfficial2026RevenueReference() {
+        root.querySelectorAll("[data-pricing-policy-source], [data-method-revenue-source]").forEach(function (node) {
+          node.textContent = "Consultando o faturamento de 2026 no Painel Financeiro e no MubiSys...";
+        });
         fetch("/api/precificacao/faturamento-referencia", {
           credentials: "same-origin",
           cache: "no-store",
@@ -4739,19 +4765,18 @@
             return response.json();
           })
           .then(function (data) {
-            if (state.pricingPolicy.source === "manual") return;
-            var annualRevenue = data && data.faturamentoAnual;
-            var parsedRevenue = annualRevenue == null ? NaN : Number(annualRevenue);
-            state.pricingPolicy.annualRevenue = Number.isFinite(parsedRevenue) && parsedRevenue >= 0
+            var averageRevenue = data && data.faturamentoMedio2026;
+            var parsedRevenue = averageRevenue == null ? NaN : Number(averageRevenue);
+            state.pricingPolicy.averageMonthlyRevenue2026 = Number.isFinite(parsedRevenue) && parsedRevenue >= 0
               ? String(Math.round((parsedRevenue + Number.EPSILON) * 100) / 100)
               : "";
             state.pricingPolicy.source = "official";
-            state.pricingPolicy.referenceSource = String(data && data.fonteAnual || "Painel Financeiro").slice(0, 100);
-            state.pricingPolicy.period = String(data && data.periodoAnual || "").slice(0, 100);
-            state.pricingPolicy.monthsAvailable = Math.max(0, Math.min(12, Number(data && data.mesesAnuaisDisponiveis) || 0));
-            state.pricingPolicy.monthsExpected = 12;
-            state.pricingPolicy.missingMonths = Array.isArray(data && data.mesesAnuaisFaltantes)
-              ? data.mesesAnuaisFaltantes.filter(function (month) { return typeof month === "string"; }).slice(0, 12)
+            state.pricingPolicy.referenceSource = String(data && data.fonte2026 || "Painel Financeiro").slice(0, 100);
+            state.pricingPolicy.period = String(data && data.periodo2026 || "").slice(0, 100);
+            state.pricingPolicy.monthsAvailable = Math.max(0, Math.min(12, Number(data && data.meses2026Disponiveis) || 0));
+            state.pricingPolicy.monthsExpected = Math.max(0, Math.min(12, Number(data && data.meses2026Esperados) || 0));
+            state.pricingPolicy.missingMonths = Array.isArray(data && data.meses2026Faltantes)
+              ? data.meses2026Faltantes.filter(function (month) { return typeof month === "string"; }).slice(0, 12)
               : [];
             saveState();
             updateAdministrativePricingOutputs();
@@ -4760,9 +4785,11 @@
             }
           })
           .catch(function () {
-            if (sourceNote) sourceNote.textContent = state.pricingPolicy.period
-              ? "Não foi possível atualizar o faturamento; exibindo a referência salva (" + state.pricingPolicy.period + ")."
-              : "Não foi possível consultar o faturamento. Você pode informar o total anual confirmado manualmente.";
+            root.querySelectorAll("[data-pricing-policy-source], [data-method-revenue-source]").forEach(function (node) {
+              node.textContent = state.pricingPolicy.averageMonthlyRevenue2026
+                ? "Não foi possível atualizar. Exibindo a última média salva (" + state.pricingPolicy.period + ")."
+                : "Não foi possível consultar a média de 2026. Confira os dados do Painel Financeiro.";
+            });
             updateAdministrativePricingOutputs();
           });
       }
@@ -4966,8 +4993,6 @@
         root.querySelectorAll("[data-expedition-field]").forEach(function (input) {
           input.value = state.expedition[input.getAttribute("data-expedition-field")];
         });
-        var annualRevenueInput = root.querySelector('[data-pricing-policy-field="annualRevenue"]');
-        if (annualRevenueInput) annualRevenueInput.value = state.pricingPolicy.annualRevenue;
         root.querySelector("#cpq-month-rows").innerHTML = state.months.map(renderMonth).join("");
         root.querySelector("[data-expedition-month-rows]").innerHTML = state.expedition.months.map(renderExpeditionMonth).join("");
         root.querySelector("[data-expedition-monthly-cost-rows]").innerHTML = renderMonthlyCostItems(state.expedition.monthlyCosts, "expedition", -1, "Expedição");
@@ -5273,7 +5298,7 @@
           : "Pendente";
         root.querySelector("[data-expedition-cost-team]").textContent = Number.isFinite(latestExpeditionCostSummary.laborSubtotal) ? formatCurrency(latestExpeditionCostSummary.laborSubtotal) : "Pendente";
         root.querySelector("[data-expedition-cost-admin]").textContent = "Não rateado";
-        root.querySelector("[data-expedition-cost-admin-detail]").textContent = "Percentual anual calculado na aba Margens de lucro.";
+        root.querySelector("[data-expedition-cost-admin-detail]").textContent = "Percentual sobre a média mensal do faturamento de 2026 calculado na aba Margens de lucro.";
         root.querySelector("[data-expedition-cost-center-total]").textContent = Number.isFinite(latestExpeditionCostSummary.monthlyCost) ? formatCurrency(latestExpeditionCostSummary.monthlyCost) : "Pendente";
         root.querySelector("[data-expedition-center-cost-sqm]").textContent = Number.isFinite(latestExpeditionCostSummary.costPerSquareMeter) ? formatCurrency(latestExpeditionCostSummary.costPerSquareMeter, 4) + " / m²" : "Área ou custos pendentes";
         root.querySelector("[data-expedition-cost-base]").textContent = structureCostValid && packagingCostValid
@@ -5805,22 +5830,26 @@
         var input = event.target;
         if (input.matches("[data-profit-reference-field]")) {
           var referenceValid = setProfitReferenceValue(state.profitReference, input.getAttribute("data-profit-reference-field"), Number(input.getAttribute("data-profit-tier-index")), input.getAttribute("data-profit-group"), input.validity.badInput ? "invalid" : input.value);
-          var referenceFeedback = root.querySelector("#profit-reference-feedback");
           input.setAttribute("aria-invalid", String(!referenceValid));
-          referenceFeedback.textContent = referenceValid ? "" : "Informe um percentual entre 0 e 100.";
+          root.querySelectorAll("[data-profit-reference-feedback]").forEach(function (feedback) {
+            feedback.textContent = referenceValid ? "" : "Informe um percentual entre 0 e 100.";
+          });
           if (referenceValid) {
+            var field = input.getAttribute("data-profit-reference-field");
+            var tierIndex = input.getAttribute("data-profit-tier-index");
+            var group = input.getAttribute("data-profit-group");
+            root.querySelectorAll("[data-profit-reference-field]").forEach(function (otherInput) {
+              if (otherInput === input || otherInput.getAttribute("data-profit-reference-field") !== field) return;
+              if (field === "tier" && (otherInput.getAttribute("data-profit-tier-index") !== tierIndex || otherInput.getAttribute("data-profit-group") !== group)) return;
+              var currentValue = field === "tier"
+                ? state.profitReference.tiers[Number(tierIndex)][group]
+                : state.profitReference[field];
+              otherInput.value = currentValue;
+              otherInput.removeAttribute("aria-invalid");
+            });
             saveState();
             updateMethodologyPolicySummary();
           }
-          return;
-        }
-        if (input.matches('[data-pricing-policy-field="annualRevenue"]')) {
-          var policyValid = setPricingPolicyAnnualRevenue(state.pricingPolicy, input.validity.badInput ? "invalid" : input.value);
-          input.setAttribute("aria-invalid", String(!policyValid));
-          if (!policyValid) return;
-          saveState();
-          updateAdministrativePricingOutputs();
-          if (!input.value.trim()) loadOfficialAnnualRevenueReference();
           return;
         }
         if (input.matches("[data-center-employee-search]")) {
@@ -6495,7 +6524,7 @@
       });
 
       render();
-      loadOfficialAnnualRevenueReference();
+      loadOfficial2026RevenueReference();
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }

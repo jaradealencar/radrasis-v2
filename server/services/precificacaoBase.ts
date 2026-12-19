@@ -50,8 +50,59 @@ export function calcularFaturamentoAnualReferencia(
     mesesEsperados: 12,
     mesesDisponiveis: disponiveis.length,
     mesesFaltantes: faltantes,
-    periodo: `${primeiro.periodo}–${ultimo.periodo}`,
+    periodo: `${primeiro.periodo} a ${ultimo.periodo}`,
     fonte: fontes.length > 1 ? fontes.join(" + ") : fontes[0] ?? "Painel Financeiro",
+  };
+}
+
+/**
+ * Calcula a média mensal do faturamento oficial do ano de referência,
+ * considerando apenas meses já encerrados e com um valor registrado.
+ * Meses ausentes não são tratados silenciosamente como faturamento zero.
+ */
+export function calcularFaturamentoMedioAnoReferencia(
+  linhas: FaturamentoMensalReferencia[],
+  anoReferencia: number,
+  agora = new Date(),
+) {
+  const anoAtual = agora.getUTCFullYear();
+  const ultimoMesFechado = anoReferencia < anoAtual
+    ? 12
+    : anoReferencia === anoAtual
+      ? agora.getUTCMonth()
+      : 0;
+  type LinhaComFaturamento = Omit<FaturamentoMensalReferencia, "faturamento"> & { faturamento: number };
+  const porMes = new Map<number, LinhaComFaturamento>();
+
+  for (const linha of linhas) {
+    if (linha.ano !== anoReferencia || !Number.isInteger(linha.mes) || linha.mes < 1 ||
+        linha.mes > ultimoMesFechado || linha.faturamento === null ||
+        !Number.isFinite(linha.faturamento) || linha.faturamento < 0) continue;
+    porMes.set(linha.mes, { ...linha, faturamento: linha.faturamento });
+  }
+
+  const disponiveis = [...porMes.values()].sort((a, b) => a.mes - b.mes);
+  const soma = disponiveis.reduce((total, linha) => total + linha.faturamento, 0);
+  const meses = disponiveis.map((linha) => ({ mes: linha.mes, faturamento: linha.faturamento, origem: linha.origem }));
+  const fontes = [...new Set(disponiveis.map((linha) => linha.origem))];
+  const periodo = disponiveis.length
+    ? `${NOMES_MESES[disponiveis[0]!.mes - 1]} a ${NOMES_MESES[disponiveis[disponiveis.length - 1]!.mes - 1]}/${anoReferencia}`
+    : "";
+
+  return {
+    ano: anoReferencia,
+    faturamentoMedio: disponiveis.length
+      ? Math.round((soma / disponiveis.length + Number.EPSILON) * 100) / 100
+      : null,
+    faturamentoSomado: Math.round((soma + Number.EPSILON) * 100) / 100,
+    mesesDisponiveis: disponiveis.length,
+    mesesEsperados: ultimoMesFechado,
+    mesesFaltantes: Array.from({ length: ultimoMesFechado }, (_, index) => index + 1)
+      .filter((mes) => !porMes.has(mes))
+      .map((mes) => `${NOMES_MESES[mes - 1]}/${anoReferencia}`),
+    periodo,
+    fonte: fontes.length > 1 ? fontes.join(" + ") : fontes[0] ?? "Painel Financeiro",
+    meses,
   };
 }
 

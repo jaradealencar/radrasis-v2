@@ -95,7 +95,7 @@ describe("ADM Geral fora do custo dos setores", () => {
     expect(result.map((item: { monthlyCost: number }) => item.monthlyCost)).toEqual([0, 0, 0]);
     expect(vm.runInContext("administrativeCostAllocationForCenter('ADM Geral').monthlyCost", context)).toBe(0);
     expect(vm.runInContext("administrativeCostAllocationForCenter('Montagem').complete", context)).toBe(true);
-    expect(vm.runInContext("administrativeCostAllocationDetail(administrativeCostAllocationForCenter('Montagem'))", context)).toContain("percentual anual");
+    expect(vm.runInContext("administrativeCostAllocationDetail(administrativeCostAllocationForCenter('Montagem'))", context)).toContain("média mensal do faturamento de 2026");
   });
 
   it("mantém o custo mensal de cada setor separado do custo do ADM Geral", () => {
