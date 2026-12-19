@@ -30,6 +30,9 @@ import KpiCard from "@/components/KpiCard";
 import { STATUS_COLORS } from "@/lib/chartColors";
 import ChartTooltip from "@/components/ChartTooltip";
 import ImportarFechamentoMensal from "./ImportarFechamentoMensal";
+import FechamentoNovembro2026, { fechamentoNovembroDre } from "./FechamentoNovembro2026";
+import CaixaMubiSysMes from "./CaixaMubiSysMes";
+import RelatoriosOSAnteriores from "./RelatoriosOSAnteriores";
 
 const MESES_ABREV = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
@@ -108,8 +111,12 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
 
   // Ordenar por ano/mês
   const dadosOrdenados = useMemo(() => {
-    return [...dreDados].sort((a, b) => a.ano !== b.ano ? a.ano - b.ano : a.mes - b.mes);
-  }, [dreDados]);
+    const rows = [...dreDados];
+    if (anoSel === fechamentoNovembroDre.ano && !rows.some(row => row.mes === fechamentoNovembroDre.mes)) {
+      rows.push(fechamentoNovembroDre as (typeof rows)[number]);
+    }
+    return rows.sort((a, b) => a.ano !== b.ano ? a.ano - b.ano : a.mes - b.mes);
+  }, [dreDados, anoSel]);
 
   // Mapa de dados financeiros básicos por mês
   const finMap = useMemo(() => {
@@ -131,9 +138,12 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
     return todosMeses.map(mes => {
       const fin = finMap[mes];
       const dre = dadosOrdenados.find(d => d.mes === mes);
+      const fechamentoNov = anoSel === 2026 && mes === 11;
       // Faturamento: financeiro_mensal tem prioridade, fallback para DRE total_entradas
       const fat = fin?.faturamentoOficial ? parseFloat(fin.faturamentoOficial)
-        : (dre?.totalEntradas ? parseFloat(String(dre.totalEntradas)) : null);
+        : (fechamentoNov
+          ? (dre?.receitaOperacionalBruta ? parseFloat(String(dre.receitaOperacionalBruta)) : null)
+          : (dre?.totalEntradas ? parseFloat(String(dre.totalEntradas)) : null));
       // Despesas: financeiro_mensal tem prioridade, fallback para DRE total_saidas
       const fixas = fin?.despesasFixas ? parseFloat(fin.despesasFixas)
         : (dre?.despesasFixas ? parseFloat(String(dre.despesasFixas)) : null);
@@ -141,8 +151,7 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
         : (dre?.despesaVariavel ? parseFloat(String(dre.despesaVariavel)) : null);
       // Total despesas: financeiro_mensal, ou DRE total_saidas, ou soma fixas+variáveis
       const totalDespDre = dre?.totalSaidas ? parseFloat(String(dre.totalSaidas)) : null;
-      const totalDesp = (fixas != null && variaveis != null) ? fixas + variaveis
-        : totalDespDre;
+      const totalDesp = totalDespDre ?? ((fixas != null && variaveis != null) ? fixas + variaveis : null);
       // Lucro líquido: financeiro_mensal, ou DRE lucro_liquido, ou fat - totalDesp
       const lucro = fin?.lucroLiquido ? parseFloat(fin.lucroLiquido)
         : (dre?.lucroLiquido ? parseFloat(String(dre.lucroLiquido))
@@ -158,7 +167,7 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
         margem: fat && lucro != null ? lucro / fat : null,
         numColaboradores: fin?.numColaboradores ?? null,
         receitaColab: fat && fin?.numColaboradores ? fat / fin.numColaboradores : null,
-        temDados: !!fin,
+        temDados: !!fin || !!dre,
         // Campos novos
         impostoDas: fin?.impostoDas ? parseFloat(fin.impostoDas) : null,
         impostoIcmsDifal: fin?.impostoIcmsDifal ? parseFloat(fin.impostoIcmsDifal) : null,
@@ -325,20 +334,31 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
 
   if (comparativoData.filter(d => d.temDados).length === 0) {
     return (
-      <Empty className="py-20">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <BarChart2 />
-          </EmptyMedia>
-          <EmptyTitle>Nenhum dado de fechamento disponível para {anoSel}.</EmptyTitle>
-          <EmptyDescription>Cadastre os dados mensais na aba Financeiro.</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <div className="space-y-4">
+        {(anoSel === 2025 || anoSel === 2026) && (
+          <CaixaMubiSysMes key={anoSel} ano={anoSel} mesInicial={anoSel === 2025 ? 12 : 11} />
+        )}
+        {(anoSel === 2025 || anoSel === 2026) && <RelatoriosOSAnteriores ano={anoSel} />}
+        <Empty className="py-20">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <BarChart2 />
+            </EmptyMedia>
+            <EmptyTitle>Nenhum dado de fechamento disponível para {anoSel}.</EmptyTitle>
+            <EmptyDescription>O resumo do MubiSys e os relatórios de O.S. disponíveis aparecem acima. Cadastre o fechamento mensal para completar o DRE.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      </div>
     );
   }
 
   return (
     <div className="space-y-6">
+
+      {(anoSel === 2025 || anoSel === 2026) && (
+        <CaixaMubiSysMes key={anoSel} ano={anoSel} mesInicial={mesSel ?? ultimo?.mes ?? 11} />
+      )}
+      {(anoSel === 2025 || anoSel === 2026) && <RelatoriosOSAnteriores ano={anoSel} />}
 
       {/* Abas DRE / Comparativo */}
       <div className="flex items-center justify-between border-b">
@@ -671,6 +691,8 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
           </div>
         );
       })()}
+
+      {anoSel === 2026 && (mesSel ?? ultimo?.mes) === 11 && <FechamentoNovembro2026 />}
 
       {/* Gráficos — linha 1 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

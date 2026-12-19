@@ -89,6 +89,22 @@ export interface MubiSysListResponse<T> {
   data: T[];
 }
 
+/** Campos de contas a pagar/receber usados na conferência mensal de caixa. */
+export interface MubiSysContaFinanceira {
+  id: number;
+  centro_custo?: string | null;
+  tipo?: string | null;
+  compoe_dre?: string | null;
+  plano_contas?: string | null;
+  data_pagamento?: string | null;
+  valor_pagamento?: number | string | null;
+  pagamentos?: Array<{
+    data_pagamento?: string | null;
+    data_credito?: string | null;
+    valor?: number | string | null;
+  }>;
+}
+
 export interface MubiSysOrcamento {
   id: number;
   sequencial_orcamento: number;
@@ -324,6 +340,43 @@ async function listarTudo<T>(
   // Estourou o teto de páginas: o chamador precisa saber que os dados estão
   // incompletos (não gravar em cache persistente nesse caso).
   return { itens, completo: false };
+}
+
+/**
+ * Busca lançamentos de caixa do MubiSys no período, incluindo baixas parciais.
+ * `data_pagamento` do lançamento pode não coincidir com as datas dos eventos
+ * em `pagamentos`; o chamador deve somar os eventos pela data individual.
+ */
+export async function listarContasFinanceirasMubiSys(opts: {
+  recurso: "contas-pagar" | "contas-receber";
+  datainicial: string;
+  datafinal: string;
+}): Promise<{ itens: MubiSysContaFinanceira[]; completo: boolean }> {
+  const { itens, completo } = await listarTudo<MubiSysContaFinanceira>(
+    opts.recurso,
+    {
+      status: "TODOS",
+      filtrodata: "PAGAMENTO",
+      datainicial: ajustarDias(opts.datainicial, -1),
+      datafinal: ajustarDias(opts.datafinal, 1),
+    },
+    { timeoutMs: TIMEOUT_LISTA_MS },
+  );
+
+  const dataDentroDaJanela = (valor: string | null | undefined) => {
+    const dia = valor?.slice(0, 10);
+    return !!dia && dia >= opts.datainicial && dia <= opts.datafinal;
+  };
+
+  return {
+    // A data do título pode refletir a última baixa; preserve-o se uma parcela
+    // individual tiver sido paga dentro do mês consultado.
+    itens: itens.filter(linha =>
+      dataDentroDaJanela(linha.data_pagamento)
+      || linha.pagamentos?.some(pagamento => dataDentroDaJanela(pagamento.data_pagamento)),
+    ),
+    completo,
+  };
 }
 
 // ─── Ordens de Serviço ───────────────────────────────────────────────────────

@@ -5,12 +5,172 @@ import { getDb, insertAuditLogCustoMarketing, listAuditLogsCustoMarketing } from
 import { financeiroMensal, custoMarketing, custoMarketingItens, custosFixos, dividasParcelamentos, dreMensal, historicoOs } from "../../drizzle/schema";
 import { eq, and } from "drizzle-orm";
 import { perguntarSobreFinanceiro, type MensagemChat } from "../integrations/assistentes-ia";
+import { listarContasFinanceirasMubiSys, type MubiSysContaFinanceira } from "../integrations/mubisys-client";
 import { criarLimitador, mensagemLimiteAtingido } from "../services/iaEconomia";
 import { isOsNormalDb } from "./performanceComercial";
 import { TRPCError } from "@trpc/server";
 
 /** Chat de IA do Painel Financeiro: perguntas por hora por usuário (controle de custo; por instância do servidor). */
 const limitadorChatFinanceiro = criarLimitador(30, 60 * 60 * 1000);
+
+type GrupoFinanceiroMubiSys = { nome: string; valor: number };
+type ResumoCaixaMubiSys = {
+  ano: number;
+  mes: number;
+  recebimentos: ResumoMovimentosMubiSys;
+  pagamentos: ResumoMovimentosMubiSys;
+  consultadoEm: string;
+};
+type ResumoMovimentosMubiSys = {
+  lancamentos: number;
+  valorLancamentos: number;
+  baixasNoPeriodo: number;
+  eventosNoPeriodo: number;
+  lancamentosSemDetalheDeBaixa: number;
+  centrosSemClassificacao: number;
+  planosSemClassificacao: number;
+  tipos: GrupoFinanceiroMubiSys[];
+  centros: GrupoFinanceiroMubiSys[];
+  planos: GrupoFinanceiroMubiSys[];
+};
+
+const cacheCaixaMubiSys = new Map<string, { dados: ResumoCaixaMubiSys; expiraEm: number }>();
+const consultasCaixaMubiSys = new Map<string, Promise<ResumoCaixaMubiSys>>();
+
+function valorNumericoMubiSys(valor: number | string | null | undefined): number {
+  if (typeof valor === "number") return Number.isFinite(valor) ? valor : 0;
+  const texto = String(valor ?? "").trim();
+  const normalizado = texto.includes(",")
+    ? texto.replace(/\./g, "").replace(",", ".")
+    : texto;
+  const numero = Number(normalizado);
+  return Number.isFinite(numero) ? numero : 0;
+}
+
+function nomeGrupoMubiSys(valor: string | null | undefined, padrao: string): string {
+  const nome = valor?.trim();
+  return nome || padrao;
+}
+
+function agregarMovimentosMubiSys(
+  linhas: MubiSysContaFinanceira[],
+  ano: number,
+  mes: number,
+): ResumoMovimentosMubiSys {
+  const chaveMes = `${ano}-${String(mes).padStart(2, "0")}`;
+  const tipos = new Map<string, number>();
+  const centros = new Map<string, number>();
+  const planos = new Map<string, number>();
+  let valorLancamentos = 0;
+  let baixasNoPeriodo = 0;
+  let eventosNoPeriodo = 0;
+  let lancamentosSemDetalheDeBaixa = 0;
+  let centrosSemClassificacao = 0;
+  let planosSemClassificacao = 0;
+
+  for (const linha of linhas) {
+    valorLancamentos += valorNumericoMubiSys(linha.valor_pagamento);
+    const pagamentos = Array.isArray(linha.pagamentos) ? linha.pagamentos : [];
+    const baixasDoMes = pagamentos.filter(pagamento => {
+      const data = pagamento.data_pagamento?.slice(0, 7);
+      return data === chaveMes;
+    });
+    const baixasSemData = pagamentos.filter(pagamento => !pagamento.data_pagamento);
+    const usarValorDoLancamento = pagamentos.length === 0
+      || (baixasDoMes.length === 0 && baixasSemData.length > 0 && linha.data_pagamento?.slice(0, 7) === chaveMes);
+    const centro = nomeGrupoMubiSys(linha.centro_custo, "Sem centro de custo");
+    const tipo = nomeGrupoMubiSys(linha.tipo, "Sem tipo");
+    const plano = nomeGrupoMubiSys(linha.plano_contas, "Plano de contas não identificado");
+
+    if (usarValorDoLancamento) {
+      const valor = valorNumericoMubiSys(linha.valor_pagamento);
+      if (valor !== 0) {
+        baixasNoPeriodo += valor;
+        eventosNoPeriodo += 1;
+        lancamentosSemDetalheDeBaixa += 1;
+        tipos.set(tipo, (tipos.get(tipo) ?? 0) + valor);
+        centros.set(centro, (centros.get(centro) ?? 0) + valor);
+        planos.set(plano, (planos.get(plano) ?? 0) + valor);
+      }
+      if (centro === "Sem centro de custo") centrosSemClassificacao += 1;
+      if (plano === "Plano de contas não identificado" || /conta não encontrada/i.test(plano)) {
+        planosSemClassificacao += 1;
+      }
+      continue;
+    }
+
+    if (baixasDoMes.length === 0) continue;
+    for (const baixa of baixasDoMes) {
+      const valor = valorNumericoMubiSys(baixa.valor);
+      baixasNoPeriodo += valor;
+      eventosNoPeriodo += 1;
+      tipos.set(tipo, (tipos.get(tipo) ?? 0) + valor);
+      centros.set(centro, (centros.get(centro) ?? 0) + valor);
+      planos.set(plano, (planos.get(plano) ?? 0) + valor);
+    }
+    if (centro === "Sem centro de custo") centrosSemClassificacao += 1;
+    if (plano === "Plano de contas não identificado" || /conta não encontrada/i.test(plano)) {
+      planosSemClassificacao += 1;
+    }
+  }
+
+  const gruposOrdenados = (grupos: Map<string, number>) => [...grupos.entries()]
+    .map(([nome, valor]) => ({ nome, valor: Number(valor.toFixed(2)) }))
+    .sort((a, b) => b.valor - a.valor);
+
+  return {
+    lancamentos: linhas.length,
+    valorLancamentos: Number(valorLancamentos.toFixed(2)),
+    baixasNoPeriodo: Number(baixasNoPeriodo.toFixed(2)),
+    eventosNoPeriodo,
+    lancamentosSemDetalheDeBaixa,
+    centrosSemClassificacao,
+    planosSemClassificacao,
+    tipos: gruposOrdenados(tipos),
+    centros: gruposOrdenados(centros),
+    planos: gruposOrdenados(planos),
+  };
+}
+
+async function consultarCaixaMubiSys(ano: number, mes: number): Promise<ResumoCaixaMubiSys> {
+  const chave = `${ano}-${String(mes).padStart(2, "0")}`;
+  const cache = cacheCaixaMubiSys.get(chave);
+  if (cache && cache.expiraEm > Date.now()) return cache.dados;
+  const consultaAtiva = consultasCaixaMubiSys.get(chave);
+  if (consultaAtiva) return consultaAtiva;
+
+  const promessa = (async () => {
+    const diaFinal = new Date(ano, mes, 0).getDate();
+    const datainicial = `${ano}-${String(mes).padStart(2, "0")}-01`;
+    const datafinal = `${ano}-${String(mes).padStart(2, "0")}-${String(diaFinal).padStart(2, "0")}`;
+    const opcoes = { datainicial, datafinal };
+    const saidas = await listarContasFinanceirasMubiSys({ recurso: "contas-pagar", ...opcoes });
+    const entradas = await listarContasFinanceirasMubiSys({ recurso: "contas-receber", ...opcoes });
+    if (!saidas.completo || !entradas.completo) {
+      throw new TRPCError({ code: "BAD_GATEWAY", message: "A consulta financeira do MubiSys retornou páginas incompletas." });
+    }
+
+    const dados: ResumoCaixaMubiSys = {
+      ano,
+      mes,
+      recebimentos: agregarMovimentosMubiSys(entradas.itens, ano, mes),
+      pagamentos: agregarMovimentosMubiSys(saidas.itens, ano, mes),
+      consultadoEm: new Date().toISOString(),
+    };
+    const ttlMs = ano === new Date().getFullYear() && mes === new Date().getMonth() + 1
+      ? 30 * 60 * 1000
+      : 6 * 60 * 60 * 1000;
+    cacheCaixaMubiSys.set(chave, { dados, expiraEm: Date.now() + ttlMs });
+    return dados;
+  })();
+
+  consultasCaixaMubiSys.set(chave, promessa);
+  try {
+    return await promessa;
+  } finally {
+    consultasCaixaMubiSys.delete(chave);
+  }
+}
 
 const MESES_NOMES = ["", "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const fmtR = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -413,6 +573,11 @@ export const financeiroRouter = router({
       if (input?.ano) return rows.filter(r => r.ano === input.ano);
       return rows.sort((a, b) => a.ano !== b.ano ? a.ano - b.ano : a.mes - b.mes);
     }),
+
+  /** Caixa recebido/pago no MubiSys, separado do faturamento e do extrato bancário. */
+  getMubisysCaixaMes: publicProcedure
+    .input(z.object({ mes: z.number().int().min(1).max(12), ano: z.number().int().min(2020).max(2100) }))
+    .query(async ({ input }) => consultarCaixaMubiSys(input.ano, input.mes)),
 
   // Criar ou atualizar registro financeiro mensal
   upsert: publicProcedure

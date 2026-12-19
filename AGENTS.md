@@ -404,6 +404,8 @@ client/cpq-letreiros-express.html  página do CPQ (HTML monolítico, entrada pr�
 client/src/pages/financeiro/PCP.tsx  PCP operacional em /pcp; O.S. MubiSys, identificação automática de setores (inclui Impressão 3D), dependências de cronograma e alertas de prazo; acompanha status da NF e mantém o Despacho aberto até Admin/Master confirmar a saída
 client/src/pages/financeiro/PCPCalendario.tsx  calendário semanal do PCP com abas por setor, índice de ocupação versus capacidade, previsão diária de O.S./caixas para expedição e arraste para reagendar
 client/src/pages/financeiro/PCPEditarOrdemDialog.tsx  editor por O.S. para prazo, setores ativos e andamento; setores removidos manualmente não são reativados pela sincronização do MubiSys
+client/src/pages/financeiro/CaixaMubiSysMes.tsx  resumo mensal das baixas do ERP, com filtro por mes e classificacao bruta de centro/conta; nao substitui faturamento, conciliacao bancaria ou rateio gerencial
+server/integrations/mubisys-client.ts  inclui consulta somente de leitura as contas a pagar/receber do MubiSys e separa eventos de pagamento por data
 server/
   routers.ts          appRouter raiz do tRPC — registra todos os sub-routers
                        `price.listModelCatalog`/`price.saveModelMapping` mantêm produtividade de solda e IDs de faixa por modelo nas tabelas antiga/nova (`price_table_model_mappings`).
