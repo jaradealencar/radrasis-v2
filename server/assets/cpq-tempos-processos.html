@@ -834,13 +834,14 @@
       </div>
     </section>
     <section class="center-cost-portfolio" aria-labelledby="cost-incidence-title">
+      <p class="text-small cost-incidence-note" data-cost-incidence-source aria-live="polite">Consultando a média real do Painel Financeiro.</p>
       <div>
         <h3 id="cost-incidence-title">Incidência sobre o faturamento líquido</h3>
-        <p class="text-small cost-incidence-note">Informe o faturamento mensal de referência. Comissão e impostos são calculados sobre o faturamento bruto; os percentuais dos setores usam o valor restante como base.</p>
+        <p class="text-small cost-incidence-note">A base é a média do faturamento registrado desde janeiro até o mês mais recente disponível no Painel Financeiro. Você pode alterar o valor para simular outra base. Comissão e impostos são calculados sobre o faturamento bruto.</p>
       </div>
       <div class="cost-incidence-inputs">
         <label class="form-label">Faturamento mensal bruto (R$)
-          <input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-cost-incidence-field="grossMonthlyRevenue" aria-label="Faturamento mensal bruto em reais">
+          <input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Carregando faturamento real" data-cost-incidence-field="grossMonthlyRevenue" aria-label="Faturamento mensal bruto em reais">
         </label>
         <label class="form-label">Comissão (%)
           <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-cost-incidence-field="commissionPercent" aria-label="Percentual de comissão">
@@ -942,9 +943,12 @@
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: employees.map(function (employee) { return String(employee.number); }),
           revenueIncidence: {
-            grossMonthlyRevenue: "100000",
+            grossMonthlyRevenue: "",
             commissionPercent: "3",
-            taxPercent: "10"
+            taxPercent: "10",
+            source: "official",
+            period: "",
+            monthsCount: 0
           },
           orderValue: "",
           hoursPerWeek: "42",
@@ -2187,6 +2191,11 @@
         }) : initial.months;
         var savedExpedition = saved.expedition && typeof saved.expedition === "object" ? saved.expedition : {};
         var savedRevenueIncidence = saved.revenueIncidence && typeof saved.revenueIncidence === "object" ? saved.revenueIncidence : {};
+        var savedGrossMonthlyRevenue = textValue(savedRevenueIncidence.grossMonthlyRevenue, "");
+        var revenueIncidenceSource = savedRevenueIncidence.source === "manual" ||
+          (!savedRevenueIncidence.source && savedGrossMonthlyRevenue && savedGrossMonthlyRevenue !== "100000")
+          ? "manual"
+          : "official";
         var expeditionMonths = Array.isArray(savedExpedition.months) && savedExpedition.months.length
           ? savedExpedition.months.map(function (month, index) {
               var defaultMonth = initial.expedition.months[index];
@@ -2375,9 +2384,14 @@
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           revenueIncidence: {
-            grossMonthlyRevenue: textValue(savedRevenueIncidence.grossMonthlyRevenue, initial.revenueIncidence.grossMonthlyRevenue),
+            grossMonthlyRevenue: revenueIncidenceSource === "official" && savedGrossMonthlyRevenue === "100000"
+              ? initial.revenueIncidence.grossMonthlyRevenue
+              : textValue(savedRevenueIncidence.grossMonthlyRevenue, initial.revenueIncidence.grossMonthlyRevenue),
             commissionPercent: textValue(savedRevenueIncidence.commissionPercent, initial.revenueIncidence.commissionPercent),
-            taxPercent: textValue(savedRevenueIncidence.taxPercent, initial.revenueIncidence.taxPercent)
+            taxPercent: textValue(savedRevenueIncidence.taxPercent, initial.revenueIncidence.taxPercent),
+            source: revenueIncidenceSource,
+            period: textValue(savedRevenueIncidence.period, initial.revenueIncidence.period),
+            monthsCount: numberValue(savedRevenueIncidence.monthsCount) || initial.revenueIncidence.monthsCount
           },
           orderValue: textValue(saved.orderValue, initial.orderValue),
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
@@ -4414,6 +4428,74 @@
           (pendingSectors ? " Complete os demais itens em " + pendingSectors + " setor(es) para fechar o total mensal." : " O total mensal inclui todos os setores e custos informados.");
       }
 
+      function updateRevenueReferenceNote(message) {
+        var note = root.querySelector("[data-cost-incidence-source]");
+        if (!note) return;
+        if (message) {
+          note.textContent = message;
+          return;
+        }
+        if (state.revenueIncidence.source === "manual") {
+          note.textContent = "Faturamento bruto editado manualmente; a fonte original e a média calculada foram o Painel Financeiro.";
+        } else if (state.revenueIncidence.period) {
+          note.textContent = "Fonte: Painel Financeiro. Média real desde janeiro, em " + state.revenueIncidence.monthsCount +
+            " mês(es) com faturamento: " + state.revenueIncidence.period + ".";
+        } else {
+          note.textContent = "Aguardando a media real do Painel Financeiro.";
+        }
+      }
+
+      function loadOfficialRevenueReference() {
+        var existingRevenue = numberValue(state.revenueIncidence.grossMonthlyRevenue);
+        if (state.revenueIncidence.source === "manual" && Number.isFinite(existingRevenue) && existingRevenue > 0) {
+          updateRevenueReferenceNote();
+          return;
+        }
+        updateRevenueReferenceNote("Consultando faturamento no Painel Financeiro...");
+        fetch("/api/precificacao/faturamento-referencia", {
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { Accept: "application/json" }
+        })
+          .then(function (response) {
+            if (!response.ok) throw new Error("Faturamento indisponível");
+            return response.json();
+          })
+          .then(function (data) {
+            if (state.revenueIncidence.source === "manual") return;
+            var average = numberValue(data && data.faturamentoMedio);
+            if (!Number.isFinite(average) || average <= 0) {
+              state.revenueIncidence.grossMonthlyRevenue = "";
+              state.revenueIncidence.period = "";
+              state.revenueIncidence.monthsCount = 0;
+              var missingRevenueInput = root.querySelector('[data-cost-incidence-field="grossMonthlyRevenue"]');
+              if (missingRevenueInput) missingRevenueInput.value = "";
+              updateRevenueReferenceNote("Sem faturamento oficial lançado desde janeiro neste ano. Informe a base bruta para calcular.");
+              saveState();
+              updateRevenueIncidenceOutputs();
+              return;
+            }
+            state.revenueIncidence.grossMonthlyRevenue = String(Math.round(average * 100) / 100);
+            state.revenueIncidence.source = "official";
+            state.revenueIncidence.period = String(data.periodo || "").slice(0, 80);
+            state.revenueIncidence.monthsCount = Number(data.quantidadeMeses) || 0;
+            var revenueInput = root.querySelector('[data-cost-incidence-field="grossMonthlyRevenue"]');
+            if (revenueInput) revenueInput.value = state.revenueIncidence.grossMonthlyRevenue;
+            updateRevenueReferenceNote();
+            saveState();
+            updateRevenueIncidenceOutputs();
+            if (window.parent !== window) {
+              window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
+            }
+          })
+          .catch(function () {
+            updateRevenueReferenceNote(state.revenueIncidence.period
+              ? "Consulta do faturamento falhou; exibindo a última média oficial carregada (" + state.revenueIncidence.period + ")."
+              : "Não foi possível consultar o faturamento oficial. Informe a base bruta para calcular.");
+            updateRevenueIncidenceOutputs();
+          });
+      }
+
       function updateRevenueIncidenceOutputs() {
         var grossRevenue = numberValue(state.revenueIncidence.grossMonthlyRevenue);
         var commissionPercent = numberValue(state.revenueIncidence.commissionPercent);
@@ -5495,9 +5577,17 @@
       root.addEventListener("input", function (event) {
         var input = event.target;
         if (input.matches("[data-cost-incidence-field]")) {
-          state.revenueIncidence[input.getAttribute("data-cost-incidence-field")] = input.value;
+          var incidenceField = input.getAttribute("data-cost-incidence-field");
+          state.revenueIncidence[incidenceField] = input.value;
+          if (incidenceField === "grossMonthlyRevenue") {
+            state.revenueIncidence.source = input.value.trim() ? "manual" : "official";
+            state.revenueIncidence.period = "";
+            state.revenueIncidence.monthsCount = 0;
+            updateRevenueReferenceNote();
+          }
           saveState();
           updateRevenueIncidenceOutputs();
+          if (incidenceField === "grossMonthlyRevenue" && !input.value.trim()) loadOfficialRevenueReference();
           return;
         }
         if (input.matches("[data-center-employee-search]")) {
@@ -6171,6 +6261,7 @@
       });
 
       render();
+      loadOfficialRevenueReference();
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
