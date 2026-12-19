@@ -197,30 +197,65 @@ interface SetoresConfig {
   temGabarito?: boolean;
 }
 
-export function identificarSetores(os: MubiSysOS): SetoresConfig {
-  const descricao = (os.descricao || "").toLowerCase();
-  const itensDesc = (os.itens || []).map(i => (i.descricao || "").toLowerCase()).join(" ");
-  const texto = `${descricao} ${itensDesc}`.toLowerCase();
-  const textoParaImpressao3D = `${texto} ${(os.itens || []).map(i => i.material || "").join(" ")}`
+type SetorCorte = "corte_router" | "corte_laser_co2" | "corte_laser";
+
+function normalizarTextoPcp(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/₂/g, "2")
+    .replace(/²/g, "2")
+    .toLowerCase();
+}
+
+function setorCortePorMaterial(value: string): SetorCorte | null {
+  const texto = normalizarTextoPcp(value);
+  const perfil = /\bperfil\b/.test(texto);
+  if (perfil) {
+    if (/\bacm\b/.test(texto)) return "corte_router";
+    if (/acril/.test(texto)) return "corte_laser_co2";
+    return null;
+  }
+  if (/\bacm\b|\bpvc\b|policarbonato|policabornato|router/.test(texto)) return "corte_router";
+  if (/acril|papelao|eucadur|laser\s*co2|corte\s*co2/.test(texto)) return "corte_laser_co2";
+  if (/galvaniz|latao|inox|laser\s*fibra|corte\s*fibra/.test(texto)) return "corte_laser";
+  return null;
+}
+
+export function identificarSetores(os: MubiSysOS, materiaisComposicao: string[] = []): SetoresConfig {
+  const descricao = normalizarTextoPcp(os.descricao || "");
+  const itens = [
+    ...(os.itens || []).map((item) => normalizarTextoPcp(`${item.material || ""} ${item.descricao || ""}`)),
+    ...materiaisComposicao.map(normalizarTextoPcp),
+  ];
+  const texto = `${descricao} ${itens.join(" ")}`;
+  const textoParaImpressao3D = `${texto} ${(os.itens || []).map((item) => item.material || "").join(" ")}`
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
 
+  const temRotaMaterial = (setor: SetorCorte) => (value: string) => setorCortePorMaterial(value) === setor;
+  const temMaterialRouter = temRotaMaterial("corte_router");
+  const temMaterialCo2 = temRotaMaterial("corte_laser_co2");
+  const temMaterialFibra = temRotaMaterial("corte_laser");
+  const dobraParaMaterial = (value: string) => /\bperfil\b/.test(value)
+    && !(/\bacm\b/.test(value) || /acril/.test(value));
+
   return {
     temProjeto: true, // Todos têm projeto
-    temCorteLaser: /galvanizado|inox|metal/.test(texto),
-    temCorteRouter: /pvc expandido|router/.test(texto),
+    temCorteLaser: itens.some(temMaterialFibra) || temMaterialFibra(descricao),
+    temCorteRouter: itens.some(temMaterialRouter) || temMaterialRouter(descricao),
     temImpressaoAdesivo: /adesivo/.test(texto),
     temImpressaoGabarito: /gabarito/.test(texto),
     temImpressao3D: /impress.{0,16}3d|imprimir.{0,16}3d|3d.{0,16}(?:impress|print)/.test(textoParaImpressao3D),
-    temDobra: /perfil|dobra|galvanizado|inox/.test(texto),
+    temDobra: itens.some(dobraParaMaterial) || /dobradeira|dobra(?:r)?\s+(?:de\s+)?perfil/.test(descricao),
     temSolda: /galvanizado|inox|solda/.test(texto),
     temPintura: /pintura|pintado|pintar/.test(texto),
     temMontagem: /led|montagem|montar/.test(texto),
     temExpedicao: true, // Todos têm expedição
-    temCorteLaserCO2: /galvanizado|inox|metal/.test(texto),
+    temCorteLaserCO2: itens.some(temMaterialCo2) || temMaterialCo2(descricao),
     temPvcExpandido: /pvc expandido/.test(texto),
-    temAcrilico: /acrilico|acr/.test(texto),
+    temAcrilico: /acril|\bacr\b/.test(texto),
     temGalvanizado: /galvanizado/.test(texto),
     temInox: /inox/.test(texto),
     temPerfil: /perfil/.test(texto),
@@ -270,7 +305,7 @@ const SETORES_CONFIG: Record<string, { dias: number; dependeDe: string[] }> = {
   dobra_perfil: { dias: 1, dependeDe: ["projeto"] },
   solda: { dias: 1, dependeDe: ["dobra_perfil", "corte_laser"] },
   pintura: { dias: 2, dependeDe: ["solda", "dobra_perfil"] },
-  montagem: { dias: 2, dependeDe: ["projeto", "corte_laser", "corte_router", "impressao_adesivo", "impressao_gabarito", "impressao_3d", "dobra_perfil", "solda", "pintura"] },
+  montagem: { dias: 2, dependeDe: ["projeto", "corte_laser", "corte_laser_co2", "corte_router", "impressao_adesivo", "impressao_gabarito", "impressao_3d", "dobra_perfil", "solda", "pintura"] },
   expedicao: { dias: 2, dependeDe: ["montagem"] },
 };
 
@@ -278,7 +313,7 @@ export const PCP_SETOR_MEDIDAS: Record<string, { rotulo: string; unidade: string
   projeto: { rotulo: "Projeto", unidade: "projeto" },
   corte_router: { rotulo: "Corte Router", unidade: "m²" },
   corte_laser_co2: { rotulo: "Corte CO₂", unidade: "m²" },
-  corte_laser: { rotulo: "Corte laser/fibra", unidade: "m²" },
+  corte_laser: { rotulo: "Corte laser fibra", unidade: "m²" },
   dobra_perfil: { rotulo: "Dobra de perfil", unidade: "m" },
   solda: { rotulo: "Solda", unidade: "m" },
   pintura: { rotulo: "Pintura", unidade: "peças" },
@@ -298,24 +333,18 @@ type SnapshotCarga = {
   perimTotalM?: unknown;
   pinturaPecas?: { pecasPintadas?: unknown };
   soldaProdutividade?: { faixas?: Array<{ perimetroM?: unknown }> };
-  materiais?: Array<{ nome?: unknown; unidade?: unknown; quantidade?: unknown }>;
+  materiais?: Array<{
+    nome?: unknown;
+    papel?: unknown;
+    unidade?: unknown;
+    quantidade?: unknown;
+    variacaoMaterial?: { materiaPrimaNome?: unknown } | null;
+    nesting?: { areaUtilizadaM2?: unknown } | null;
+  }>;
 };
 
-function numeroFinito(value: unknown): number | null {
-  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-}
-
-async function cargasDaOS(mubisysOsId: number | null | undefined, setoresAtivos: string[]): Promise<Record<string, CargaCalculada>> {
-  const pendente = (): CargaCalculada => ({ valor: 0, fonte: "pendente" });
-  const cargas: Record<string, CargaCalculada> = Object.fromEntries(
-    Object.keys(PCP_SETOR_MEDIDAS).map((setor) => [setor, pendente()]),
-  );
-  // Projeto e expedição são medidas definidas pela regra operacional informada.
-  cargas.projeto = { valor: 1, fonte: "regra_os" };
-  cargas.expedicao = { valor: 2, fonte: "regra_os" };
-  if (!mubisysOsId) return cargas;
-
+async function snapshotsPcpDaOS(mubisysOsId: number | null | undefined): Promise<SnapshotCarga[]> {
+  if (!mubisysOsId) return [];
   const db = await getDb();
   const linhas = await db.select({
     propostaId: estudioCotacaoSnapshots.propostaId,
@@ -329,12 +358,43 @@ async function cargasDaOS(mubisysOsId: number | null | undefined, setoresAtivos:
   for (const linha of linhas) {
     if (snapshotsPorProposta.has(linha.propostaId)) continue;
     try {
-      snapshotsPorProposta.set(linha.propostaId, JSON.parse(linha.snapshotJson) as SnapshotCarga);
+      const snapshot = JSON.parse(linha.snapshotJson) as SnapshotCarga;
+      if (snapshot && typeof snapshot === "object" && !Array.isArray(snapshot)) {
+        snapshotsPorProposta.set(linha.propostaId, snapshot);
+      }
     } catch {
       // Uma revisão antiga inválida não impede a leitura das outras cotações vinculadas.
     }
   }
-  const snapshots = [...snapshotsPorProposta.values()];
+  return [...snapshotsPorProposta.values()];
+}
+
+function nomesMateriaisSnapshot(snapshots: SnapshotCarga[]): string[] {
+  return snapshots.flatMap((snapshot) => (Array.isArray(snapshot.materiais) ? snapshot.materiais : [])
+    .flatMap((material) => [material.nome, material.variacaoMaterial?.materiaPrimaNome]
+      .filter((nome): nome is string => typeof nome === "string")));
+}
+
+function numeroFinito(value: unknown): number | null {
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+async function cargasDaOS(
+  mubisysOsId: number | null | undefined,
+  setoresAtivos: string[],
+  snapshotsDaOS?: SnapshotCarga[],
+): Promise<Record<string, CargaCalculada>> {
+  const pendente = (): CargaCalculada => ({ valor: 0, fonte: "pendente" });
+  const cargas: Record<string, CargaCalculada> = Object.fromEntries(
+    Object.keys(PCP_SETOR_MEDIDAS).map((setor) => [setor, pendente()]),
+  );
+  // Projeto e expedição são medidas definidas pela regra operacional informada.
+  cargas.projeto = { valor: 1, fonte: "regra_os" };
+  cargas.expedicao = { valor: 2, fonte: "regra_os" };
+  if (!mubisysOsId) return cargas;
+
+  const snapshots = snapshotsDaOS ?? await snapshotsPcpDaOS(mubisysOsId);
   if (snapshots.length === 0) return cargas;
 
   const somaCompleta = (valores: Array<number | null>) => valores.length > 0 && valores.every((valor) => valor !== null)
@@ -352,28 +412,48 @@ async function cargasDaOS(mubisysOsId: number | null | undefined, setoresAtivos:
     numeroFinito(snapshot.areaTotalNestingM2) ?? numeroFinito(snapshot.areaGeralM2) ?? numeroFinito(snapshot.areaM2),
   ));
   const setoresCorteAtivos = ["corte_router", "corte_laser_co2", "corte_laser"].filter((setor) => setoresAtivos.includes(setor));
+  const materiaisSnapshot = snapshots.flatMap((snapshot) => Array.isArray(snapshot.materiais) ? snapshot.materiais : []);
+  const materiaisComRota = materiaisSnapshot.flatMap((material) => {
+    const texto = [material.nome, material.variacaoMaterial?.materiaPrimaNome]
+      .filter((item): item is string => typeof item === "string")
+      .join(" ");
+    const setor = setorCortePorMaterial(texto);
+    return setor ? [{ material, setor }] : [];
+  });
   const pintura = snapshots.reduce((total, snapshot) => total + (numeroFinito(snapshot.pinturaPecas?.pecasPintadas) ?? 0), 0);
   const temPintura = snapshots.some((snapshot) => numeroFinito(snapshot.pinturaPecas?.pecasPintadas) !== null);
-  const gabaritoM2 = snapshots.flatMap((snapshot) => snapshot.materiais ?? []).reduce((total, material) => {
-    const nome = typeof material.nome === "string" ? material.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() : "";
-    const unidade = typeof material.unidade === "string" ? material.unidade.toLowerCase().replace(/\s/g, "") : "";
-    if (!nome.includes("gabarito") || !["m2", "m²", "metroquadrado"].includes(unidade)) return total;
+  const gabaritosM2 = materiaisSnapshot.filter((material) => {
+    const nome = typeof material.nome === "string" ? normalizarTextoPcp(material.nome) : "";
+    const unidade = typeof material.unidade === "string" ? normalizarTextoPcp(material.unidade).replace(/\s/g, "") : "";
+    return nome.includes("gabarito") && ["m2", "metroquadrado"].includes(unidade);
+  });
+  const gabaritoM2 = gabaritosM2.reduce((total, material) => {
+    const nome = typeof material.nome === "string" ? normalizarTextoPcp(material.nome) : "";
+    if (!nome.includes("gabarito")) return total;
     return total + (numeroFinito(material.quantidade) ?? 0);
   }, 0);
-  const temGabaritoM2 = snapshots.some((snapshot) => (snapshot.materiais ?? []).some((material) => {
-    const nome = typeof material.nome === "string" ? material.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() : "";
-    const unidade = typeof material.unidade === "string" ? material.unidade.toLowerCase().replace(/\s/g, "") : "";
-    return nome.includes("gabarito") && ["m2", "m²", "metroquadrado"].includes(unidade);
-  }));
+  const temGabaritoM2 = gabaritosM2.length > 0;
 
   if (perimetro !== null) {
     cargas.solda = { valor: perimetro, fonte: "cpq" };
     cargas.dobra_perfil = { valor: perimetro, fonte: "cpq" };
   }
-  // O snapshot traz a área do desenho, mas não confirma qual máquina executará
-  // cada material. Só atribuímos automaticamente quando há um único corte ativo.
-  if (area !== null && setoresCorteAtivos.length === 1) {
-    cargas[setoresCorteAtivos[0]] = { valor: area, fonte: "cpq" };
+  const areaDeMaterial = (material: NonNullable<SnapshotCarga["materiais"]>[number]): number | null => {
+    const areaNesting = numeroFinito(material.nesting?.areaUtilizadaM2);
+    if (areaNesting !== null) return areaNesting;
+    const unidade = typeof material.unidade === "string" ? normalizarTextoPcp(material.unidade).replace(/\s/g, "") : "";
+    return ["m2", "metroquadrado"].includes(unidade) ? numeroFinito(material.quantidade) : null;
+  };
+  for (const setor of setoresCorteAtivos) {
+    const linhasDoSetor = materiaisComRota.filter((linha) => linha.setor === setor);
+    const cargaDoSetor = somaCompleta(linhasDoSetor.map((linha) => areaDeMaterial(linha.material)));
+    if (cargaDoSetor !== null) {
+      cargas[setor] = { valor: cargaDoSetor, fonte: "cpq" };
+    } else if (setoresCorteAtivos.length === 1 && materiaisComRota.length === 0 && area !== null) {
+      // Só usamos a área geral quando a O.S. tem uma única máquina de corte e
+      // o CPQ não trouxe nomes de materiais para fazer o rateio por máquina.
+      cargas[setor] = { valor: area, fonte: "cpq" };
+    }
   }
   if (temPintura) cargas.pintura = { valor: pintura, fonte: "cpq" };
   if (temGabaritoM2) cargas.impressao_gabarito = { valor: gabaritoM2, fonte: "cpq" };
@@ -383,10 +463,14 @@ async function cargasDaOS(mubisysOsId: number | null | undefined, setoresAtivos:
   return cargas;
 }
 
-async function atualizarCargasSetores(ordemId: number, mubisysOsId: number | null | undefined): Promise<void> {
+async function atualizarCargasSetores(
+  ordemId: number,
+  mubisysOsId: number | null | undefined,
+  snapshotsDaOS?: SnapshotCarga[],
+): Promise<void> {
   const db = await getDb();
   const setores = await db.select().from(producaoSetores).where(eq(producaoSetores.ordemId, ordemId));
-  const cargas = await cargasDaOS(mubisysOsId, setores.map((setor) => setor.setorNome));
+  const cargas = await cargasDaOS(mubisysOsId, setores.map((setor) => setor.setorNome), snapshotsDaOS);
   for (const setor of setores) {
     if (setor.cargaManual) continue;
     const medida = PCP_SETOR_MEDIDAS[setor.setorNome];
@@ -556,7 +640,8 @@ export async function sincronizarOrdemPcp(
   const db = await getDb();
   const osNumero = String(os.sequencial_ordem);
   const osInterna = ordemPcpInput(os);
-  const setoresConfig = identificarSetores(osInterna);
+  const snapshotsPcp = await snapshotsPcpDaOS(os.id);
+  const setoresConfig = identificarSetores(osInterna, nomesMateriaisSnapshot(snapshotsPcp));
   const dataEntrada = dataErp(os.data_cadastro) ?? dataErp(os.data_aprovacao) ?? new Date();
   const dataFaturamento = dataErp(os.data_faturamento);
   const { dataPrazo, diasUteisTotais } = await calcularPrazoEntrega(
@@ -609,7 +694,7 @@ export async function sincronizarOrdemPcp(
       atualizadoEm: new Date(),
     }).where(eq(producaoOrdens.id, ordemAnterior.id));
     await criarSetoresOrdem(ordemAnterior.id, setoresConfig, ordemAnterior.dataPrazo, ordemAnterior.diasUteisTotais, ordemAnterior.dataEntrada);
-    await atualizarCargasSetores(ordemAnterior.id, os.id);
+    await atualizarCargasSetores(ordemAnterior.id, os.id, snapshotsPcp);
     ordem = (await getOrdemProducaoById(ordemAnterior.id)) ?? ordemAnterior;
   } else {
     const despachoStatus = !dataFaturamento
@@ -652,7 +737,7 @@ export async function sincronizarOrdemPcp(
 
     criada = true;
     await criarSetoresOrdem(inserida.id, setoresConfig, dataPrazo, diasUteisTotais, dataEntrada);
-    await atualizarCargasSetores(inserida.id, os.id);
+    await atualizarCargasSetores(inserida.id, os.id, snapshotsPcp);
     ordem = (await getOrdemProducaoById(inserida.id)) ?? inserida;
   }
 

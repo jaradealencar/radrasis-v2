@@ -17,7 +17,7 @@ const ROTULOS: Record<string, string> = {
   projeto: "Projeto",
   corte_router: "Corte Router",
   corte_laser_co2: "Corte CO₂",
-  corte_laser: "Corte laser/fibra",
+  corte_laser: "Corte laser fibra",
   dobra_perfil: "Dobra de perfil",
   solda: "Solda",
   pintura: "Pintura",

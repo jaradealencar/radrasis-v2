@@ -46,8 +46,15 @@ const MUBISYS_STATUS_COLORS: Record<string, string> = {
 };
 
 function nomeSetor(setorNome: string) {
-  if (setorNome === "expedicao") return "Despacho";
-  return setorNome === "impressao_3d" ? "Impressão 3D" : setorNome.replace(/_/g, " ");
+  const rotulos: Record<string, string> = {
+    expedicao: "Despacho",
+    corte_router: "Corte Router",
+    corte_laser_co2: "Corte CO₂",
+    corte_laser: "Corte laser fibra",
+    dobra_perfil: "Dobra de perfil",
+    impressao_3d: "Impressão 3D",
+  };
+  return rotulos[setorNome] ?? setorNome.replace(/_/g, " ");
 }
 
 // ─── Componente Principal ────────────────────────────────────────────────────
