@@ -548,6 +548,9 @@
     #cpq-tempos-processos .center-cost-portfolio-grid > div { display: grid; gap: .15rem; min-width: 0; padding: .7rem; border-radius: .55rem; background: var(--cpq-tint); }
     #cpq-tempos-processos .center-cost-portfolio-grid strong { overflow-wrap: anywhere; font-size: 1.12rem; }
     #cpq-tempos-processos .center-cost-portfolio-status { color: var(--cpq-muted); }
+    #cpq-tempos-processos .cost-incidence-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .65rem; }
+    #cpq-tempos-processos .cost-incidence-inputs .form-label { display: grid; gap: .35rem; }
+    #cpq-tempos-processos .cost-incidence-note { margin: 0; color: var(--cpq-muted); }
     @media (max-width: 1000px) {
       #cpq-tempos-processos .employee-table { display: block; border: 0; }
       #cpq-tempos-processos .employee-table > thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -821,6 +824,29 @@
         <div><span class="text-small text-muted">Total mensal dos setores</span><strong data-cost-portfolio-total>Pendente</strong><span class="text-small center-cost-portfolio-status" data-cost-portfolio-total-status></span></div>
       </div>
     </section>
+    <section class="center-cost-portfolio" aria-labelledby="cost-incidence-title">
+      <div>
+        <h3 id="cost-incidence-title">Incidência sobre o faturamento líquido</h3>
+        <p class="text-small cost-incidence-note">Informe o faturamento mensal de referência. Comissão e impostos são calculados sobre o faturamento bruto; os percentuais dos setores usam o valor restante como base.</p>
+      </div>
+      <div class="cost-incidence-inputs">
+        <label class="form-label">Faturamento mensal bruto (R$)
+          <input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-cost-incidence-field="grossMonthlyRevenue" aria-label="Faturamento mensal bruto em reais">
+        </label>
+        <label class="form-label">Comissão (%)
+          <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-cost-incidence-field="commissionPercent" aria-label="Percentual de comissão">
+        </label>
+        <label class="form-label">Impostos (%)
+          <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-cost-incidence-field="taxPercent" aria-label="Percentual de impostos">
+        </label>
+      </div>
+      <div class="center-cost-portfolio-grid" aria-live="polite">
+        <div><span class="text-small text-muted">Faturamento após comissão e impostos</span><strong data-cost-incidence-net>Pendente</strong><span class="text-small center-cost-portfolio-status" data-cost-incidence-net-detail></span></div>
+        <div><span class="text-small text-muted">ADM Geral sobre o faturamento líquido</span><strong data-cost-incidence-admin>Pendente</strong><span class="text-small center-cost-portfolio-status" data-cost-incidence-admin-detail></span></div>
+        <div><span class="text-small text-muted">Expedição sobre o faturamento líquido</span><strong data-cost-incidence-expedition>Pendente</strong><span class="text-small center-cost-portfolio-status" data-cost-incidence-expedition-detail></span></div>
+      </div>
+      <p class="text-small cost-incidence-note">O ADM Geral é exibido como custo de origem. A Expedição mostra seus custos próprios, sem o rateio do ADM, para que as duas incidências não contem a mesma parcela duas vezes.</p>
+    </section>
     <div class="center-cost-list" data-center-cost-list></div>
     <div class="section-actions">
       <button type="button" class="btn" data-action="add-center">Adicionar centro de custo</button>
@@ -906,6 +932,11 @@
           modelVersion: 23,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: employees.map(function (employee) { return String(employee.number); }),
+          revenueIncidence: {
+            grossMonthlyRevenue: "100000",
+            commissionPercent: "3",
+            taxPercent: "10"
+          },
           orderValue: "",
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
@@ -2146,6 +2177,7 @@
           };
         }) : initial.months;
         var savedExpedition = saved.expedition && typeof saved.expedition === "object" ? saved.expedition : {};
+        var savedRevenueIncidence = saved.revenueIncidence && typeof saved.revenueIncidence === "object" ? saved.revenueIncidence : {};
         var expeditionMonths = Array.isArray(savedExpedition.months) && savedExpedition.months.length
           ? savedExpedition.months.map(function (month, index) {
               var defaultMonth = initial.expedition.months[index];
@@ -2333,6 +2365,11 @@
           modelVersion: 23,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
+          revenueIncidence: {
+            grossMonthlyRevenue: textValue(savedRevenueIncidence.grossMonthlyRevenue, initial.revenueIncidence.grossMonthlyRevenue),
+            commissionPercent: textValue(savedRevenueIncidence.commissionPercent, initial.revenueIncidence.commissionPercent),
+            taxPercent: textValue(savedRevenueIncidence.taxPercent, initial.revenueIncidence.taxPercent)
+          },
           orderValue: textValue(saved.orderValue, initial.orderValue),
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
@@ -4376,6 +4413,51 @@
           (pendingSectors ? " Complete os demais itens em " + pendingSectors + " setor(es) para fechar o total mensal." : " O total mensal inclui todos os setores e custos informados.");
       }
 
+      function updateRevenueIncidenceOutputs() {
+        var grossRevenue = numberValue(state.revenueIncidence.grossMonthlyRevenue);
+        var commissionPercent = numberValue(state.revenueIncidence.commissionPercent);
+        var taxPercent = numberValue(state.revenueIncidence.taxPercent);
+        var ratesValid = Number.isFinite(commissionPercent) && commissionPercent >= 0 && commissionPercent <= 100 &&
+          Number.isFinite(taxPercent) && taxPercent >= 0 && taxPercent <= 100 && commissionPercent + taxPercent < 100;
+        var revenueValid = Number.isFinite(grossRevenue) && grossRevenue > 0;
+        var inputsValid = revenueValid && ratesValid;
+        var commissionCost = inputsValid ? grossRevenue * commissionPercent / 100 : NaN;
+        var taxCost = inputsValid ? grossRevenue * taxPercent / 100 : NaN;
+        var netRevenue = inputsValid ? grossRevenue - commissionCost - taxCost : NaN;
+        var netNode = root.querySelector("[data-cost-incidence-net]");
+        var netDetailNode = root.querySelector("[data-cost-incidence-net-detail]");
+        netNode.textContent = inputsValid ? formatCurrency(netRevenue) : "Confira os valores informados";
+        netDetailNode.textContent = inputsValid
+          ? formatCurrency(grossRevenue) + " − comissão " + formatCurrency(commissionCost) + " − impostos " + formatCurrency(taxCost)
+          : !revenueValid ? "Informe um faturamento mensal maior que zero." : "Comissão e impostos precisam ser válidos e somar menos de 100%.";
+
+        var adminCenter = state.centers.find(function (center) { return center.name === "ADM Geral"; });
+        var adminCost = adminCenter ? centerDirectMonthlyCostInfo(adminCenter) : { complete: false, monthlyCost: NaN };
+        var adminMonthlyCost = adminCost.complete ? adminCost.monthlyCost : NaN;
+        var expeditionMonthlyCost = Number.isFinite(latestExpeditionCostSummary.laborCost) &&
+          Number.isFinite(latestExpeditionCostSummary.otherCost)
+          ? latestExpeditionCostSummary.laborCost + latestExpeditionCostSummary.otherCost
+          : NaN;
+
+        function setIncidence(valueSelector, detailSelector, monthlyCost) {
+          var valueNode = root.querySelector(valueSelector);
+          var detailNode = root.querySelector(detailSelector);
+          if (!inputsValid) {
+            valueNode.textContent = "Base de faturamento pendente";
+            detailNode.textContent = "Corrija o faturamento, a comissão e os impostos para calcular a incidência.";
+          } else if (!Number.isFinite(monthlyCost) || monthlyCost < 0) {
+            valueNode.textContent = "Pendente";
+            detailNode.textContent = "Informe e complete os custos mensais e a remuneração do setor.";
+          } else {
+            valueNode.textContent = formatNumber(monthlyCost / netRevenue * 100, 2) + "%";
+            detailNode.textContent = formatCurrency(monthlyCost) + " por mês sobre " + formatCurrency(netRevenue) + " líquidos.";
+          }
+        }
+
+        setIncidence("[data-cost-incidence-admin]", "[data-cost-incidence-admin-detail]", adminMonthlyCost);
+        setIncidence("[data-cost-incidence-expedition]", "[data-cost-incidence-expedition-detail]", expeditionMonthlyCost);
+      }
+
       function renderCenter(center, centerIndex) {
         if (center.billingMode === "orderPercent") return renderOrderPercentCenter(center, centerIndex);
         var missingVolumeProcess = missingAllocationBlocker(center);
@@ -4574,6 +4656,9 @@
         });
         root.querySelectorAll("[data-expedition-field]").forEach(function (input) {
           input.value = state.expedition[input.getAttribute("data-expedition-field")];
+        });
+        root.querySelectorAll("[data-cost-incidence-field]").forEach(function (input) {
+          input.value = state.revenueIncidence[input.getAttribute("data-cost-incidence-field")];
         });
         root.querySelector("#cpq-month-rows").innerHTML = state.months.map(renderMonth).join("");
         root.querySelector("[data-expedition-month-rows]").innerHTML = state.expedition.months.map(renderExpeditionMonth).join("");
@@ -5351,6 +5436,7 @@
         updateCenterEmployeeManagers();
         updateCenterCostManager();
         updateCostCenterPortfolioSummary();
+        updateRevenueIncidenceOutputs();
       }
 
       function fieldValue(input) {
@@ -5407,6 +5493,12 @@
 
       root.addEventListener("input", function (event) {
         var input = event.target;
+        if (input.matches("[data-cost-incidence-field]")) {
+          state.revenueIncidence[input.getAttribute("data-cost-incidence-field")] = input.value;
+          saveState();
+          updateRevenueIncidenceOutputs();
+          return;
+        }
         if (input.matches("[data-center-employee-search]")) {
           var employeeManager = input.closest("[data-center-employee-manager]");
           var employeePicker = employeeManager && employeeManager.querySelector("[data-center-employee-picker]");
