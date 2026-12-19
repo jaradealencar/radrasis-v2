@@ -125,6 +125,15 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
     return m;
   }, [finDados]);
 
+  const resultadoFinalJanNov = useMemo(() => {
+    const janOut = finDados.filter(row => row.ano === 2026 && row.mes >= 1 && row.mes <= 10);
+    const comResultadoFinal = janOut.filter(row => row.tl3 != null || row.saldoMes != null);
+    if (new Set(comResultadoFinal.map(row => row.mes)).size !== 10) return null;
+    const totalTl3 = comResultadoFinal.reduce((total, row) =>
+      total + Number(row.tl3 ?? row.saldoMes ?? 0), 0);
+    return totalTl3 + Number(fechamentoNovembroDre.lucroLiquido ?? 0);
+  }, [finDados]);
+
   // Meses disponíveis: apenas os que têm dados em financeiro_mensal OU dre_mensal
   const todosMeses = useMemo(() => {
     const mesesComDados = new Set<number>();
@@ -152,10 +161,13 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
       // Total despesas: financeiro_mensal, ou DRE total_saidas, ou soma fixas+variáveis
       const totalDespDre = dre?.totalSaidas ? parseFloat(String(dre.totalSaidas)) : null;
       const totalDesp = totalDespDre ?? ((fixas != null && variaveis != null) ? fixas + variaveis : null);
-      // Lucro líquido: financeiro_mensal, ou DRE lucro_liquido, ou fat - totalDesp
-      const lucro = fin?.lucroLiquido ? parseFloat(fin.lucroLiquido)
-        : (dre?.lucroLiquido ? parseFloat(String(dre.lucroLiquido))
-          : (fat != null && totalDesp != null ? fat - totalDesp : null));
+      // Resultado final: DRE fechado; fora da DRE, TL3 (ou saldo final).
+      // O campo histórico `lucroLiquido` coincide com TL2 operacional e não
+      // representa o resultado final depois de dívidas e investimentos.
+      const lucro = dre?.lucroLiquido != null ? parseFloat(String(dre.lucroLiquido))
+        : fin?.tl3 != null ? parseFloat(fin.tl3)
+          : fin?.saldoMes != null ? parseFloat(fin.saldoMes)
+            : null;
       return {
         mes,
         label: MESES_ABREV[mes - 1] + "/" + String(anoSel).slice(2),
@@ -164,7 +176,7 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
         despesasVariaveis: variaveis,
         totalDespesas: totalDesp,
         lucroLiquido: lucro,
-        margem: fat && lucro != null ? lucro / fat : null,
+        margem: dre?.margemResultadoEfetivo != null ? parseFloat(String(dre.margemResultadoEfetivo)) : null,
         numColaboradores: fin?.numColaboradores ?? null,
         receitaColab: fat && fin?.numColaboradores ? fat / fin.numColaboradores : null,
         temDados: !!fin || !!dre,
@@ -195,7 +207,9 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
       fatMedia: n > 0 ? fatTotal / n : null,
       lucroMedia: n > 0 ? lucroTotal / n : null,
       despMedia: n > 0 ? despTotal / n : null,
-      margemMedia: fatTotal > 0 ? lucroTotal / fatTotal : null,
+      margemMedia: fatTotal > 0 && comDados.every(d => d.dreDisponivel && d.margem != null)
+        ? lucroTotal / fatTotal
+        : null,
       mesesComDados: n,
       // Lucro acumulado mês a mês
       acumuladoMes: comparativoData.map((d, i) => ({
@@ -208,31 +222,34 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
     };
   }, [comparativoData]);
 
-  // dre_mensal (ERP) tem prioridade; quando um campo vem NULL de lá (ex: despesas com
-  // pessoal/financeiras não existem no ERP), completa com financeiro_mensal quando
-  // disponível — mesma fonte que a aba Comparativo Anual já usa. `_fallback` marca
-  // linhas que usaram esse complemento, para não passar impressão de dado 100% ERP.
+  const resultadoTl2JanOutubro = useMemo(() => finDados
+    .filter(row => row.ano === 2026 && row.mes <= 10)
+    .reduce((total, row) => total + Number(row.tl2 ?? row.lucroLiquido ?? 0), 0), [finDados]);
+
+  // dre_mensal tem prioridade. No cadastro mensal, TL2 é operacional e TL3 é
+  // resultado final; o campo histórico `lucroLiquido` corresponde a TL2.
   const dadosComFallback = useMemo(() => dadosOrdenados.map(d => {
     const fin = finMap[d.mes];
     const finFat = fin?.faturamentoOficial ? parseFloat(fin.faturamentoOficial) : null;
     const finFixas = fin?.despesasFixas ? parseFloat(fin.despesasFixas) : null;
     const finVar = fin?.despesasVariaveis ? parseFloat(fin.despesasVariaveis) : null;
     const finTotalDesp = (finFixas != null && finVar != null) ? finFixas + finVar : null;
-    const finLucro = fin?.lucroLiquido ? parseFloat(fin.lucroLiquido) : null;
+    const finTl2 = fin?.tl2 != null ? parseFloat(fin.tl2)
+      : (fin?.lucroLiquido != null ? parseFloat(fin.lucroLiquido) : null);
+    const finTl3 = fin?.tl3 != null ? parseFloat(fin.tl3)
+      : (fin?.saldoMes != null ? parseFloat(fin.saldoMes) : null);
 
     const receitaOperacionalBruta = d.receitaOperacionalBruta ?? finFat;
     const totalSaidas = d.totalSaidas ?? finTotalDesp;
-    const lucroLiquido = d.lucroLiquido ?? finLucro;
-    // Sem quebra de pessoal/financeiras/não-operacionais no complemento, então o
-    // "operacional" aproximado aqui coincide com o líquido — mesma limitação já
-    // documentada no chat de IA e no formulário de Dados Mensais.
-    const lucroOperacional = d.lucroOperacional ?? lucroLiquido;
-    const margemResultadoEfetivo = d.margemResultadoEfetivo
-      ?? (receitaOperacionalBruta && lucroLiquido != null ? lucroLiquido / receitaOperacionalBruta : null);
+    const lucroLiquido = d.lucroLiquido ?? finTl3;
+    const lucroOperacional = d.lucroOperacional ?? finTl2;
+    const margemResultadoEfetivo = d.margemResultadoEfetivo ?? null;
     const despesasFixas = d.despesasFixas ?? finFixas;
     const despesaVariavel = d.despesaVariavel ?? finVar;
 
-    const usouFallback = d.totalSaidas == null && finTotalDesp != null;
+    const usouFallback = (d.receitaOperacionalBruta == null && finFat != null)
+      || (d.totalSaidas == null && finTotalDesp != null)
+      || (d.lucroLiquido == null && finTl3 != null);
 
     return { ...d, receitaOperacionalBruta, totalSaidas, lucroOperacional, lucroLiquido, margemResultadoEfetivo, despesasFixas, despesaVariavel, usouFallback };
   }), [dadosOrdenados, finMap]);
@@ -399,10 +416,15 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
       {/* Aba Comparativo Anual */}
       {abaAtiva === "comparativo" && (
         <div className="space-y-6">
+          {anoSel === 2026 && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+              O acumulado de resultado final usa TL3/saldo final de janeiro a outubro e o lucro líquido do fechamento de novembro. O campo histórico “Lucro Líquido” soma TL2 operacional ({fmt(resultadoTl2JanOutubro)} até outubro) e não representa o resultado final. As entradas individuais do MubiSys em novembro ainda divergem do fechamento e precisam de conciliação.
+            </div>
+          )}
           {/* Cards de resumo acumulado */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <KpiCard
-              label="Faturamento Acumulado"
+              label="Entradas/faturamento cadastrado"
               value={fmt(acumulados.fatTotal)}
               sub={`Média: ${fmt(acumulados.fatMedia)}/mês`}
               color={KPI_COLOR_MAP.emerald}
@@ -410,7 +432,7 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
               variant="border"
             />
             <KpiCard
-              label="Total Despesas Acum."
+              label="Despesas cadastradas/fechamento"
               value={fmt(acumulados.despTotal)}
               sub={`Média: ${fmt(acumulados.despMedia)}/mês`}
               color={KPI_COLOR_MAP.red}
@@ -418,9 +440,9 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
               variant="border"
             />
             <KpiCard
-              label={acumulados.lucroTotal >= 0 ? "Lucro Acumulado" : "Prejuízo Acumulado"}
+              label={acumulados.lucroTotal >= 0 ? "Resultado Final Acumulado" : "Déficit Final Acumulado"}
               value={fmt(acumulados.lucroTotal)}
-              sub={`Média: ${fmt(acumulados.lucroMedia)}/mês`}
+              sub={`${acumulados.mesesComDados} meses; usa TL3/DRE disponível`}
               color={acumulados.lucroTotal >= 0 ? KPI_COLOR_MAP.blue : KPI_COLOR_MAP.red}
               icon={acumulados.lucroTotal >= 0 ? CheckCircle2 : AlertTriangle}
               variant="border"
@@ -440,7 +462,7 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-blue-500" />
-                Lucro / Prejuízo Acumulado no Ano
+                Resultado final acumulado no ano (TL3 / fechamento)
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -452,7 +474,7 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
                   <Tooltip content={<ChartTooltip format={fmtFull} />} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
                   <ReferenceLine y={0} stroke="#e2e8f0" strokeWidth={2} />
-                  <Bar dataKey="lucroMes" name="Lucro do Mês" fill="#6366f1" radius={[4, 4, 0, 0]} opacity={0.8} />
+                  <Bar dataKey="lucroMes" name="Resultado final do mês" fill="#6366f1" radius={[4, 4, 0, 0]} opacity={0.8} />
                   <Line dataKey="acumulado" name="Acumulado" stroke="#10b981" strokeWidth={2.5} dot={{ r: 4 }} type="monotone" />
                 </ComposedChart>
               </ResponsiveContainer>
@@ -464,7 +486,7 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-emerald-500" />
-                Faturamento vs Despesas por Mês
+                Entradas/faturamento e despesas por mês
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -475,9 +497,9 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
                   <YAxis tickFormatter={v => fmt(v, "")} tick={{ fontSize: 10 }} width={65} />
                   <Tooltip content={<ChartTooltip format={fmtFull} />} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="faturamento" name="Faturamento" fill="#10b981" radius={[4, 4, 0, 0]} opacity={0.85} />
-                  <Bar dataKey="totalDespesas" name="Total Despesas" fill="#f87171" radius={[4, 4, 0, 0]} opacity={0.8} />
-                  <Line dataKey="lucroLiquido" name="Lucro Líquido" stroke="#6366f1" strokeWidth={2.5} dot={{ r: 4 }} type="monotone" />
+                  <Bar dataKey="faturamento" name="Entradas/faturamento cadastrado" fill="#10b981" radius={[4, 4, 0, 0]} opacity={0.85} />
+                  <Bar dataKey="totalDespesas" name="Despesas cadastradas/fechamento" fill="#f87171" radius={[4, 4, 0, 0]} opacity={0.8} />
+                  <Line dataKey="lucroLiquido" name="Resultado final (TL3 / DRE)" stroke="#6366f1" strokeWidth={2.5} dot={{ r: 4 }} type="monotone" />
                 </ComposedChart>
               </ResponsiveContainer>
             </CardContent>
@@ -500,7 +522,7 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
                     <TableHead className="text-right font-semibold text-slate-600 uppercase tracking-wide">Desp. Fixas</TableHead>
                     <TableHead className="text-right font-semibold text-slate-600 uppercase tracking-wide">Desp. Variáveis</TableHead>
                     <TableHead className="text-right font-semibold text-slate-600 uppercase tracking-wide">Total Desp.</TableHead>
-                    <TableHead className="text-right font-semibold text-slate-600 uppercase tracking-wide">Lucro Líquido</TableHead>
+                    <TableHead className="text-right font-semibold text-slate-600 uppercase tracking-wide">Resultado Final</TableHead>
                     <TableHead className="text-right font-semibold text-slate-600 uppercase tracking-wide">Margem</TableHead>
                     <TableHead className="text-right font-semibold text-slate-600 uppercase tracking-wide">Acumulado</TableHead>
                   </TableRow>
@@ -584,11 +606,19 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
 
       {/* KPIs do mês selecionado */}
       {(() => {
-        // Usa dre_mensal se disponível, senão usa o último mês com dados DRE
         const selMes = mesSel ?? ultimo?.mes ?? todosMeses[todosMeses.length - 1];
-        const sel = dadosComFallback.find(d => d.mes === selMes) ?? ultimo;
+        const sel = mesSel == null
+          ? ultimo
+          : dadosComFallback.find(d => d.mes === selMes) ?? null;
+        if (!sel) {
+          const label = `${MESES_ABREV[(selMes ?? 1) - 1]}/${anoSel}`;
+          return (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              A DRE de {label} ainda não foi importada. O resultado final disponível no comparativo usa TL3/saldo final do cadastro mensal; o campo histórico “Lucro Líquido” representa TL2 operacional.
+            </div>
+          );
+        }
         const prev = sel ? dadosComFallback[dadosComFallback.indexOf(sel) - 1] ?? null : null;
-        if (!sel) return null;
         const label = `${MESES_ABREV[sel.mes - 1]}/${sel.ano}`;
         return (
           <div>
@@ -600,8 +630,7 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
               <div className="flex items-start gap-2 bg-blue-50 border border-blue-200 rounded-lg p-3 text-xs text-blue-800 mb-3">
                 <Info size={13} className="mt-0.5 shrink-0" />
                 <span>
-                  Total de Saídas, Lucro e Margens deste mês vêm do <strong>Painel Financeiro</strong> (Dados
-                  Mensais), não do ERP — a Receita Operacional Bruta acima é a única linha 100% ERP (MubiSys).
+                  Alguns campos vêm do cadastro mensal: TL2 é o resultado operacional e TL3/saldo final considera dívidas e investimentos. Entradas baixadas no MubiSys são fluxo de caixa e não substituem receita por competência.
                 </span>
               </div>
             )}
@@ -618,7 +647,7 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
             )}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               <KpiCard
-                label="Receita Op. Bruta"
+                label={sel.usouFallback ? "Entradas/faturamento cadastrado" : "Receita Op. Bruta"}
                 value={fmt(sel.receitaOperacionalBruta)}
                 sub={kpiSub(`Pedidos: ${fmt(sel.valorPedidos)}`, delta(sel.receitaOperacionalBruta, prev?.receitaOperacionalBruta))}
                 color={KPI_COLOR_MAP.emerald}
@@ -634,7 +663,7 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
                 variant="border"
               />
               <KpiCard
-                label="Lucro Operacional"
+                label={sel.usouFallback ? "Resultado Operacional (TL2)" : "Lucro Operacional"}
                 value={fmt(sel.lucroOperacional)}
                 sub={kpiSub(
                   sel.lucroOperacional != null && sel.receitaOperacionalBruta
@@ -647,7 +676,7 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
                 variant="border"
               />
               <KpiCard
-                label="Lucro / Prejuízo Líquido"
+                label={sel.usouFallback ? "Resultado Final (TL3)" : "Lucro / Prejuízo Líquido"}
                 value={fmt(sel.lucroLiquido)}
                 sub={kpiSub(`Resultado Efetivo: ${fmtPct(sel.margemResultadoEfetivo)}`, delta(sel.lucroLiquido, prev?.lucroLiquido))}
                 color={sel.lucroLiquido != null && sel.lucroLiquido >= 0 ? KPI_COLOR_MAP.emerald : KPI_COLOR_MAP.red}
@@ -692,7 +721,9 @@ export default function PainelDRE({ anoSel }: { anoSel: number }) {
         );
       })()}
 
-      {anoSel === 2026 && (mesSel ?? ultimo?.mes) === 11 && <FechamentoNovembro2026 />}
+      {anoSel === 2026 && (mesSel ?? ultimo?.mes) === 11 && (
+        <FechamentoNovembro2026 resultadoFinalJanNov={resultadoFinalJanNov} />
+      )}
 
       {/* Gráficos — linha 1 */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

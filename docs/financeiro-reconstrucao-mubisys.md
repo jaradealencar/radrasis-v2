@@ -19,6 +19,16 @@ O endpoint de contas aceita os filtros de data `EMISSAO`, `VENCIMENTO` e `PAGAME
 
 Essas diferenças ficam visíveis na seção **Caixa e classificação do MubiSys** do Painel Financeiro. Ela mostra eventos baixados no mês e classificações registradas nos títulos, sem sobrescrever faturamento oficial, DRE, caixa conciliado ou rateio gerencial.
 
+## Resultado final de janeiro a novembro de 2026
+
+No cadastro mensal existem registros de janeiro a outubro, mas a tabela `dre_mensal` não tem linhas importadas. O campo histórico `financeiro_mensal.lucroLiquido` soma **R$ 373.801,00** e coincide com o TL2 (resultado operacional); portanto esse positivo não pode ser apresentado como lucro líquido final. O TL3, definido na tela como resultado depois de dívidas e investimentos, soma **R$ -73.941,00** até outubro.
+
+O fechamento documental de novembro registra lucro líquido de **R$ -32.934,89**. Somando o TL3 de janeiro a outubro a esse fechamento, o resultado final disponível de janeiro a novembro é **R$ -106.875,89**. A tela chama essa medida de resultado final acumulado; não a descreve como DRE anual auditada, porque os fechamentos de janeiro a outubro não estão importados na tabela `dre_mensal`.
+
+Como conferência independente, as baixas recebidas e pagas na API do MubiSys somam, de janeiro a novembro, **R$ 4.393.025,44** e **R$ 4.507.899,84**, respectivamente, saldo de caixa de **R$ -114.874,40**. A diferença de **R$ 7.998,51** em relação ao acumulado pelo fechamento concentra-se em novembro: a API soma R$ 445.295,48 em eventos de recebimento, enquanto o fechamento informa R$ 453.295,48. O valor de eventos exige conciliação e não substitui o resultado final do fechamento.
+
+Os relatórios mensais de resultado das O.S. apresentam margem por ordem, não resultado líquido da empresa. A consulta da API de O.S. por `data_faturamento` também não reproduz os totais dos PDFs; o filtro por aprovação fica mais próximo em alguns meses, mas ainda difere. Não agregar as margens das O.S. como lucro anual nem preencher meses ausentes com esses totais sem confirmar o filtro do relatório.
+
 ## O que pode ser preenchido e o que permanece pendente
 
 - A API permite recuperar pagamentos/recebimentos por período e resumir os centros e planos de conta registrados nos títulos. Isso completa uma visão operacional de caixa para meses sem a planilha local.

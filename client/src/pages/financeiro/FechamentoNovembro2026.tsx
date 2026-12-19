@@ -136,7 +136,11 @@ function TabelaCentros({
   );
 }
 
-export default function FechamentoNovembro2026() {
+export default function FechamentoNovembro2026({
+  resultadoFinalJanNov,
+}: {
+  resultadoFinalJanNov: number | null;
+}) {
   const administracaoPaga = 151_850.92;
   const expedicaoPagoDireto = 16_311.95;
 
@@ -157,7 +161,7 @@ export default function FechamentoNovembro2026() {
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
           <Indicador
             titulo="Média de O.S. MubiSys · Jan–Nov"
             valor={moeda(mediaOsJanNov)}
@@ -179,11 +183,20 @@ export default function FechamentoNovembro2026() {
             detalhe="O.S. × 87%"
           />
           <Indicador
-            titulo="Resultado do caixa em novembro"
+            titulo="Saldo de entradas e saídas · novembro"
             valor={moeda(-32_934.89)}
             detalhe="Entradas de R$ 453.295,48 − saídas de R$ 486.230,37"
           />
+          <Indicador
+            titulo="Resultado final acumulado · Jan–Nov"
+            valor={resultadoFinalJanNov == null ? "Dados incompletos" : moeda(resultadoFinalJanNov)}
+            detalhe="TL3 de Jan–Out + lucro líquido do fechamento de novembro"
+          />
         </div>
+
+        <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-900">
+          As baixas individuais de recebimentos do MubiSys em novembro somam R$ 445.295,48; o fechamento registra R$ 453.295,48. A diferença de R$ 8.000,00 deixa a consulta por eventos com déficit acumulado diferente e requer conciliação.
+        </p>
 
         <div className="rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-2.5 text-xs leading-relaxed text-slate-700">
           <strong>Bases reportadas em novembro:</strong> Receita Operacional
@@ -309,9 +322,11 @@ export default function FechamentoNovembro2026() {
             ))}
           </div>
           <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-            Novembro: 162 O.S. normais e 4 retrabalhos. O relatório aponta cinco
+            Novembro: 162 O.S. normais e 4 retrabalhos. Os percentuais de margem
+            e o resultado final mencionados aqui pertencem ao relatório de O.S.,
+            não ao resultado líquido da empresa. O relatório aponta cinco
             O.S. sem matéria-prima lançada, cerca de R$ 43,7 mil; a margem de
-            contribuição cairia de 56,3% para 52,8% e o resultado final de 29,4%
+            contribuição cairia de 56,3% para 52,8% e o resultado final das O.S. de 29,4%
             para 23,0% após corrigir esse custo. O relatório mostra R$
             444.224,00, enquanto o histórico de O.S. atualmente salvo no app
             soma R$ 436.971,05 em vendas normais não canceladas (diferença de R$

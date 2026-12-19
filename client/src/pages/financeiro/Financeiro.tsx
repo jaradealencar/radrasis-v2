@@ -137,7 +137,8 @@ export default function Financeiro() {
     return m;
   }, [registros]);
 
-  // Dados processados por mês (com lucro calculado)
+  // O resultado final usa TL3/saldo final. O campo histórico `lucroLiquido`
+  // corresponde ao TL2 operacional e não deve ser somado como lucro líquido.
   const dadosMensais = useMemo(() => {
     return MESES.map((nome, idx) => {
       const mes = idx + 1;
@@ -146,7 +147,8 @@ export default function Financeiro() {
       const fixas = r?.despesasFixas ? parseFloat(r.despesasFixas) : null;
       const variaveis = r?.despesasVariaveis ? parseFloat(r.despesasVariaveis) : null;
       const lucroCalc = fat != null && fixas != null && variaveis != null ? fat - fixas - variaveis : null;
-      const lucroExib = r?.lucroLiquido ? parseFloat(r.lucroLiquido) : lucroCalc;
+      const lucroExib = r?.tl3 != null ? parseFloat(r.tl3)
+        : (r?.saldoMes != null ? parseFloat(r.saldoMes) : null);
       const receitaColab = fat && r?.numColaboradores ? fat / r.numColaboradores : null;
       return { mes, nome, abrev: MESES_ABREV[idx], r, fat, fixas, variaveis, lucroCalc, lucroExib, receitaColab };
     });
@@ -174,7 +176,7 @@ export default function Financeiro() {
         "Faturamento": d.fat,
         "Desp. Fixas": d.fixas,
         "Desp. Variáveis": d.variaveis,
-        "Lucro Líquido": d.lucroExib,
+        "Resultado Final (TL3)": d.lucroExib,
       }));
   }, [dadosMensais]);
 
@@ -239,7 +241,7 @@ export default function Financeiro() {
 
   // Exportação CSV
   function exportCSV() {
-    const header = ["Mês", "Faturamento", "Desp. Fixas", "Desp. Variáveis", "Total Despesas", "Lucro Líquido", "Margem %", "Nº Colaboradores", "Receita/Colaborador", "Observações"];
+    const header = ["Mês", "Faturamento", "Desp. Fixas", "Desp. Variáveis", "Total Despesas", "Resultado Final (TL3)", "Resultado/Faturamento %", "Nº Colaboradores", "Receita/Colaborador", "Observações"];
     const rows = dadosMensais.map(d => {
       const totalDesp = (d.fixas ?? 0) + (d.variaveis ?? 0);
       const margem = d.fat && d.lucroExib != null ? ((d.lucroExib / d.fat) * 100).toFixed(2) : "";
@@ -269,7 +271,7 @@ export default function Financeiro() {
 
   // Exportação Excel (via CSV com extensão .xls para compatibilidade)
   function exportExcel() {
-    const header = ["Mês", "Faturamento", "Desp. Fixas", "Desp. Variáveis", "Total Despesas", "Lucro Líquido", "Margem %", "Nº Colaboradores", "Receita/Colaborador", "Observações"];
+    const header = ["Mês", "Faturamento", "Desp. Fixas", "Desp. Variáveis", "Total Despesas", "Resultado Final (TL3)", "Resultado/Faturamento %", "Nº Colaboradores", "Receita/Colaborador", "Observações"];
     const rows = dadosMensais.map(d => {
       const totalDesp = (d.fixas ?? 0) + (d.variaveis ?? 0);
       const margem = d.fat && d.lucroExib != null ? ((d.lucroExib / d.fat) * 100).toFixed(2) : "";
@@ -402,8 +404,7 @@ export default function Financeiro() {
       <div className="flex items-start gap-2 bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-800">
         <Info size={16} className="mt-0.5 shrink-0" />
         <span>
-          O <strong>Faturamento Oficial</strong> cadastrado aqui substitui os valores de faturamento em todo o sistema
-          (Visão de Performance, Relatórios, KPIs). Preencha com os valores confirmados pela contabilidade.
+          O campo <strong>Faturamento Oficial</strong> alimenta outros módulos. Nesta base, janeiro a outubro coincide com as baixas recebidas do MubiSys; confirme o faturamento por competência antes de interpretar esse valor como receita da DRE.
         </span>
       </div>
 
@@ -412,7 +413,7 @@ export default function Financeiro() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-              <DollarSign size={14} /> Faturamento {anoSel}
+              <DollarSign size={14} /> Entradas/faturamento {anoSel}
             </div>
             <div className="text-xl font-bold text-emerald-600">{fmtBRL(totais.fat)}</div>
             <div className="text-xs text-muted-foreground">{totais.countFat} meses registrados</div>
@@ -430,7 +431,7 @@ export default function Financeiro() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-              <TrendingUp size={14} /> Lucro Líquido
+              <TrendingUp size={14} /> Resultado Final (TL3)
             </div>
             <div className={`text-xl font-bold ${totais.lucro >= 0 ? "text-emerald-600" : "text-red-500"}`}>
               {fmtBRL(totais.lucro)}
@@ -441,12 +442,12 @@ export default function Financeiro() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-              <PieChart size={14} /> Margem Média
+              <PieChart size={14} /> Indicador de resultado final
             </div>
             <div className="text-xl font-bold text-blue-600">
               {totais.fat > 0 ? ((totais.lucro / totais.fat) * 100).toFixed(1) + "%" : "—"}
             </div>
-            <div className="text-xs text-muted-foreground">Lucro / Faturamento</div>
+            <div className="text-xs text-muted-foreground">TL3 ÷ faturamento cadastrado</div>
           </CardContent>
         </Card>
       </div>
@@ -471,7 +472,7 @@ export default function Financeiro() {
                 <Bar dataKey="Faturamento" fill="#10b981" radius={[3, 3, 0, 0]} opacity={0.85} />
                 <Bar dataKey="Desp. Fixas" fill="#f87171" radius={[3, 3, 0, 0]} opacity={0.75} />
                 <Bar dataKey="Desp. Variáveis" fill="#fb923c" radius={[3, 3, 0, 0]} opacity={0.75} />
-                <Line dataKey="Lucro Líquido" stroke="#6366f1" strokeWidth={2.5} dot={{ r: 4 }} type="monotone" />
+                <Line dataKey="Resultado Final (TL3)" stroke="#6366f1" strokeWidth={2.5} dot={{ r: 4 }} type="monotone" />
               </ComposedChart>
             </ResponsiveContainer>
           </CardContent>
@@ -515,7 +516,7 @@ export default function Financeiro() {
                       </span>
                       {lucroExib != null && (
                         <span className="text-muted-foreground">
-                          Lucro: <span className={`font-semibold ${lucroExib >= 0 ? "text-emerald-600" : "text-red-500"}`}>
+                          Resultado final: <span className={`font-semibold ${lucroExib >= 0 ? "text-emerald-600" : "text-red-500"}`}>
                             {fmtBRL(lucroExib)}
                           </span>
                           <Seta atual={lucroExib} anterior={lucroAnterior} />
@@ -562,9 +563,9 @@ export default function Financeiro() {
                   {isEditing && (
                     <div className="pb-4 grid grid-cols-2 md:grid-cols-3 gap-3 bg-muted/30 rounded-lg p-4 mb-2">
                       <div>
-                        <Label className="text-xs font-medium">Faturamento Oficial (R$) *</Label>
+                        <Label className="text-xs font-medium">Faturamento / entradas cadastradas (R$) *</Label>
                         <Input className="h-8 text-sm mt-1" placeholder="Ex: 434940.00" value={form.faturamentoOficial} onChange={e => setForm(f => ({ ...f, faturamentoOficial: e.target.value }))} />
-                        <p className="text-xs text-muted-foreground mt-0.5">Fonte única para todo o sistema</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Informe se é faturamento por competência ou caixa recebido.</p>
                       </div>
                       <div>
                         <Label className="text-xs font-medium">Despesas Fixas (R$)</Label>
@@ -587,9 +588,9 @@ export default function Financeiro() {
                         <p className="text-xs text-muted-foreground mt-0.5">Deixe vazio para calcular</p>
                       </div>
                       <div>
-                        <Label className="text-xs font-medium">Lucro Líquido (R$) <span className="text-muted-foreground font-normal">(opcional)</span></Label>
+                        <Label className="text-xs font-medium">Resultado operacional (TL2) (R$) <span className="text-muted-foreground font-normal">(opcional)</span></Label>
                         <Input className="h-8 text-sm mt-1" placeholder="Calculado automaticamente" value={form.lucroLiquido} onChange={e => setForm(f => ({ ...f, lucroLiquido: e.target.value }))} />
-                        <p className="text-xs text-muted-foreground mt-0.5">Deixe vazio para calcular</p>
+                        <p className="text-xs text-muted-foreground mt-0.5">Este campo histórico não inclui o TL3 após dívidas e investimentos.</p>
                       </div>
                       {/* ─── Impostos (a partir de Abr/2026) ─── */}
                       <div className="col-span-2 md:col-span-3 border-t pt-3 mt-1">
@@ -709,14 +710,14 @@ export default function Financeiro() {
                         </div>
                       </div>
                       <div>
-                        <div className="text-xs text-muted-foreground">Lucro Líquido</div>
+                        <div className="text-xs text-muted-foreground">Resultado Final (TL3)</div>
                         <div className={`font-semibold ${lucroExib != null && lucroExib >= 0 ? "text-emerald-600" : "text-red-500"}`}>
                           {fmtBRL(lucroExib)}
                           <Seta atual={lucroExib} anterior={dadosMensais[mes - 2]?.lucroExib ?? null} label="vs mês ant." />
                         </div>
                       </div>
                       <div>
-                        <div className="text-xs text-muted-foreground">Margem Líquida</div>
+                        <div className="text-xs text-muted-foreground">Resultado final / faturamento cadastrado</div>
                         <div className="font-semibold">{margem ? margem + "%" : "—"}</div>
                       </div>
                       <div>

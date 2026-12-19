@@ -65,7 +65,7 @@ export default function RelatoriosOSAnteriores({ ano }: { ano: 2025 | 2026 }) {
           Relatórios de resultado das O.S. recebidos · {ano}
         </CardTitle>
         <p className="text-xs text-slate-500">
-          Esta série mostra valores e custos de O.S.; ela não substitui faturamento contábil nem entradas de caixa.
+          O resultado e a margem são das O.S. e não representam o lucro líquido da empresa: não substituem TL3, DRE ou conciliação do caixa mensal.
         </p>
       </CardHeader>
       <CardContent className="overflow-x-auto pt-0">
@@ -77,7 +77,7 @@ export default function RelatoriosOSAnteriores({ ano }: { ano: 2025 | 2026 }) {
               <th className="px-2 py-2 text-right">Faturado</th>
               <th className="px-2 py-2 text-right">Descontos</th>
               <th className="px-2 py-2 text-right">Custos</th>
-              <th className="px-2 py-2 text-right">Resultado</th>
+              <th className="px-2 py-2 text-right">Resultado das O.S.</th>
               <th className="px-2 py-2 text-right">Margem</th>
               <th className="py-2 pl-3 text-left">Fonte</th>
             </tr>

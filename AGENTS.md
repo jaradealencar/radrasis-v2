@@ -407,6 +407,8 @@ client/src/pages/financeiro/PCP.tsx  PCP operacional em /pcp; O.S. MubiSys, iden
 client/src/pages/financeiro/PCPCalendario.tsx  calendário semanal do PCP com abas por setor, índice de ocupação versus capacidade, previsão diária de O.S./caixas para expedição e arraste para reagendar
 client/src/pages/financeiro/PCPEditarOrdemDialog.tsx  editor por O.S. para prazo, setores ativos e andamento; setores removidos manualmente não são reativados pela sincronização do MubiSys
 client/src/pages/financeiro/CaixaMubiSysMes.tsx  resumo mensal das baixas do ERP, com filtro por mes e classificacao bruta de centro/conta; nao substitui faturamento, conciliacao bancaria ou rateio gerencial
+client/src/pages/financeiro/Financeiro.tsx e PainelDRE.tsx  diferenciam TL2 (resultado operacional) de TL3 (resultado final); campo historico lucroLiquido coincide com TL2 e nao deve ser somado como lucro final; DRE ausente fica sinalizada
+client/src/pages/financeiro/FechamentoNovembro2026.tsx e RelatoriosOSAnteriores.tsx  exibem o acumulado TL3/fechamento e resultados por O.S. sem confundir margem de ordem com lucro liquido da empresa
 server/integrations/mubisys-client.ts  inclui consulta somente de leitura as contas a pagar/receber do MubiSys e separa eventos de pagamento por data
 server/
   routers.ts          appRouter raiz do tRPC — registra todos os sub-routers
