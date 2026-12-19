@@ -3509,6 +3509,7 @@ export type InsertMotivoAtraso = typeof motivosAtraso.$inferInsert;
 export const producaoOrdens = pgTable("producao_ordens", {
   id: serial("id").primaryKey(),
   osNumero: varchar("osNumero", { length: 32 }).notNull().unique(),
+  mubisysOsId: integer("mubisysOsId"),
   clienteNome: varchar("clienteNome", { length: 256 }).notNull(),
   clienteId: varchar("clienteId", { length: 64 }),
   descricaoPedido: text("descricaoPedido"),
@@ -3560,12 +3561,26 @@ export const producaoSetores = pgTable("producao_setores", {
   dataInicio: date("dataInicio", { mode: "date" }),
   dataFim: date("dataFim", { mode: "date" }),
   dataFimPrevista: date("dataFimPrevista", { mode: "date" }).notNull(),
+  cargaPrevista: decimal("cargaPrevista", { precision: 14, scale: 4 }).notNull().default("0"),
+  cargaUnidade: varchar("cargaUnidade", { length: 24 }).notNull().default("un"),
+  cargaFonte: varchar("cargaFonte", { length: 32 }).notNull().default("pendente"),
+  cargaManual: boolean("cargaManual").notNull().default(false),
   emRisco: boolean("emRisco").default(false).notNull(),
   dependeDe: varchar("dependeDe", { length: 256 }),
   atualizadoEm: timestamp("atualizadoEm").defaultNow().notNull(),
 });
 export type ProducaoSetor = typeof producaoSetores.$inferSelect;
 export type InsertProducaoSetor = typeof producaoSetores.$inferInsert;
+
+export const producaoCapacidadesSetor = pgTable("producao_capacidades_setor", {
+  id: serial("id").primaryKey(),
+  setorNome: varchar("setorNome", { length: 128 }).notNull().unique(),
+  capacidadeDia: decimal("capacidadeDia", { precision: 14, scale: 4 }).notNull().default("0"),
+  unidade: varchar("unidade", { length: 24 }).notNull(),
+  atualizadoPor: varchar("atualizadoPor", { length: 128 }),
+  atualizadoEm: timestamp("atualizadoEm").defaultNow().notNull(),
+});
+export type ProducaoCapacidadeSetor = typeof producaoCapacidadesSetor.$inferSelect;
 
 export const producaoAlertas = pgTable("producao_alertas", {
   id: serial("id").primaryKey(),

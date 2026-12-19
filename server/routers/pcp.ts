@@ -17,6 +17,10 @@ import {
   deletarOrdemProducao,
   sincronizarOrdemPcp,
   marcarOrdemComoDespachada,
+  listarCapacidadesPcp,
+  salvarCapacidadePcp,
+  salvarCargaManualPcp,
+  reagendarSetorPcp,
 } from "../db/pcp-helpers";
 import {
   listarOSMubiSys,
@@ -164,6 +168,30 @@ export const pcpRouter = router({
     .query(async ({ input }) => {
       return listarOrdensProducao(input);
     }),
+
+  listarCapacidades: protectedProcedure.query(async () => listarCapacidadesPcp()),
+
+  atualizarCapacidade: protectedProcedure
+    .input(z.object({ setorNome: z.string().min(1).max(128), capacidadeDia: z.number().finite().min(0).max(1_000_000) }).strict())
+    .mutation(async ({ input, ctx }) => salvarCapacidadePcp(
+      input.setorNome,
+      input.capacidadeDia,
+      ctx.user.name ?? ctx.user.email ?? ctx.user.id,
+    )),
+
+  atualizarCarga: protectedProcedure
+    .input(z.object({ setorId: z.number().int().positive(), carga: z.number().finite().min(0).max(1_000_000) }).strict())
+    .mutation(async ({ input, ctx }) => salvarCargaManualPcp(input.setorId, input.carga, {
+      id: ctx.user.id,
+      nome: ctx.user.name ?? ctx.user.email ?? "Usuário",
+    })),
+
+  reagendarSetor: protectedProcedure
+    .input(z.object({ setorId: z.number().int().positive(), dataInicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).strict())
+    .mutation(async ({ input, ctx }) => reagendarSetorPcp(input.setorId, input.dataInicio, {
+      id: ctx.user.id,
+      nome: ctx.user.name ?? ctx.user.email ?? "Usuário",
+    })),
 
   sincronizacaoStatus: protectedProcedure.query(async () => obterStatusSincronizacaoPcp()),
 

@@ -6,6 +6,8 @@ import {
   producaoSetores,
   producaoAlertas,
   producaoHistoricoAltracoes,
+  producaoCapacidadesSetor,
+  estudioCotacaoSnapshots,
   feriados,
   motivosAtraso,
   InsertProducaoOrdem,
@@ -272,6 +274,133 @@ const SETORES_CONFIG: Record<string, { dias: number; dependeDe: string[] }> = {
   expedicao: { dias: 2, dependeDe: ["montagem"] },
 };
 
+export const PCP_SETOR_MEDIDAS: Record<string, { rotulo: string; unidade: string }> = {
+  projeto: { rotulo: "Projeto", unidade: "projeto" },
+  corte_router: { rotulo: "Corte Router", unidade: "m²" },
+  corte_laser_co2: { rotulo: "Corte CO₂", unidade: "m²" },
+  corte_laser: { rotulo: "Corte laser/fibra", unidade: "m²" },
+  dobra_perfil: { rotulo: "Dobra de perfil", unidade: "m" },
+  solda: { rotulo: "Solda", unidade: "m" },
+  pintura: { rotulo: "Pintura", unidade: "peças" },
+  expedicao: { rotulo: "Expedição", unidade: "caixas" },
+  impressao_gabarito: { rotulo: "Impressão de gabarito", unidade: "m²" },
+  impressao_3d: { rotulo: "Impressão 3D", unidade: "OS" },
+  impressao_adesivo: { rotulo: "Impressão de adesivo", unidade: "m²" },
+  montagem: { rotulo: "Montagem", unidade: "OS" },
+};
+
+type CargaCalculada = { valor: number; fonte: "cpq" | "regra_os" | "pendente" };
+type SnapshotCarga = {
+  areaTotalNestingM2?: unknown;
+  areaGeralM2?: unknown;
+  areaM2?: unknown;
+  perimExtM?: unknown;
+  perimTotalM?: unknown;
+  pinturaPecas?: { pecasPintadas?: unknown };
+  soldaProdutividade?: { faixas?: Array<{ perimetroM?: unknown }> };
+  materiais?: Array<{ nome?: unknown; unidade?: unknown; quantidade?: unknown }>;
+};
+
+function numeroFinito(value: unknown): number | null {
+  const parsed = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+async function cargasDaOS(mubisysOsId: number | null | undefined, setoresAtivos: string[]): Promise<Record<string, CargaCalculada>> {
+  const pendente = (): CargaCalculada => ({ valor: 0, fonte: "pendente" });
+  const cargas: Record<string, CargaCalculada> = Object.fromEntries(
+    Object.keys(PCP_SETOR_MEDIDAS).map((setor) => [setor, pendente()]),
+  );
+  // Projeto e expedição são medidas definidas pela regra operacional informada.
+  cargas.projeto = { valor: 1, fonte: "regra_os" };
+  cargas.expedicao = { valor: 2, fonte: "regra_os" };
+  if (!mubisysOsId) return cargas;
+
+  const db = await getDb();
+  const linhas = await db.select({
+    propostaId: estudioCotacaoSnapshots.propostaId,
+    revisao: estudioCotacaoSnapshots.revisao,
+    snapshotJson: estudioCotacaoSnapshots.snapshotJson,
+  }).from(estudioCotacaoSnapshots)
+    .where(eq(estudioCotacaoSnapshots.mubisysOsId, mubisysOsId))
+    .orderBy(desc(estudioCotacaoSnapshots.revisao));
+
+  const snapshotsPorProposta = new Map<number, SnapshotCarga>();
+  for (const linha of linhas) {
+    if (snapshotsPorProposta.has(linha.propostaId)) continue;
+    try {
+      snapshotsPorProposta.set(linha.propostaId, JSON.parse(linha.snapshotJson) as SnapshotCarga);
+    } catch {
+      // Uma revisão antiga inválida não impede a leitura das outras cotações vinculadas.
+    }
+  }
+  const snapshots = [...snapshotsPorProposta.values()];
+  if (snapshots.length === 0) return cargas;
+
+  const somaCompleta = (valores: Array<number | null>) => valores.length > 0 && valores.every((valor) => valor !== null)
+    ? valores.reduce<number>((total, valor) => total + (valor ?? 0), 0)
+    : null;
+  const perimetrosSolda = snapshots.map((snapshot) => {
+    const faixas = Array.isArray(snapshot.soldaProdutividade?.faixas) ? snapshot.soldaProdutividade?.faixas ?? [] : [];
+    return faixas.length > 0 ? somaCompleta(faixas.map((faixa) => numeroFinito(faixa.perimetroM))) : null;
+  });
+  const perimetroSolda = somaCompleta(perimetrosSolda);
+  const perimetro = perimetroSolda ?? somaCompleta(snapshots.map((snapshot) =>
+    numeroFinito(snapshot.perimExtM) ?? numeroFinito(snapshot.perimTotalM),
+  ));
+  const area = somaCompleta(snapshots.map((snapshot) =>
+    numeroFinito(snapshot.areaTotalNestingM2) ?? numeroFinito(snapshot.areaGeralM2) ?? numeroFinito(snapshot.areaM2),
+  ));
+  const setoresCorteAtivos = ["corte_router", "corte_laser_co2", "corte_laser"].filter((setor) => setoresAtivos.includes(setor));
+  const pintura = snapshots.reduce((total, snapshot) => total + (numeroFinito(snapshot.pinturaPecas?.pecasPintadas) ?? 0), 0);
+  const temPintura = snapshots.some((snapshot) => numeroFinito(snapshot.pinturaPecas?.pecasPintadas) !== null);
+  const gabaritoM2 = snapshots.flatMap((snapshot) => snapshot.materiais ?? []).reduce((total, material) => {
+    const nome = typeof material.nome === "string" ? material.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() : "";
+    const unidade = typeof material.unidade === "string" ? material.unidade.toLowerCase().replace(/\s/g, "") : "";
+    if (!nome.includes("gabarito") || !["m2", "m²", "metroquadrado"].includes(unidade)) return total;
+    return total + (numeroFinito(material.quantidade) ?? 0);
+  }, 0);
+  const temGabaritoM2 = snapshots.some((snapshot) => (snapshot.materiais ?? []).some((material) => {
+    const nome = typeof material.nome === "string" ? material.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() : "";
+    const unidade = typeof material.unidade === "string" ? material.unidade.toLowerCase().replace(/\s/g, "") : "";
+    return nome.includes("gabarito") && ["m2", "m²", "metroquadrado"].includes(unidade);
+  }));
+
+  if (perimetro !== null) {
+    cargas.solda = { valor: perimetro, fonte: "cpq" };
+    cargas.dobra_perfil = { valor: perimetro, fonte: "cpq" };
+  }
+  // O snapshot traz a área do desenho, mas não confirma qual máquina executará
+  // cada material. Só atribuímos automaticamente quando há um único corte ativo.
+  if (area !== null && setoresCorteAtivos.length === 1) {
+    cargas[setoresCorteAtivos[0]] = { valor: area, fonte: "cpq" };
+  }
+  if (temPintura) cargas.pintura = { valor: pintura, fonte: "cpq" };
+  if (temGabaritoM2) cargas.impressao_gabarito = { valor: gabaritoM2, fonte: "cpq" };
+  for (const setor of ["impressao_3d", "montagem"]) {
+    cargas[setor] = { valor: 1, fonte: "regra_os" };
+  }
+  return cargas;
+}
+
+async function atualizarCargasSetores(ordemId: number, mubisysOsId: number | null | undefined): Promise<void> {
+  const db = await getDb();
+  const setores = await db.select().from(producaoSetores).where(eq(producaoSetores.ordemId, ordemId));
+  const cargas = await cargasDaOS(mubisysOsId, setores.map((setor) => setor.setorNome));
+  for (const setor of setores) {
+    if (setor.cargaManual) continue;
+    const medida = PCP_SETOR_MEDIDAS[setor.setorNome];
+    if (!medida) continue;
+    const carga = cargas[setor.setorNome] ?? { valor: 0, fonte: "pendente" as const };
+    await db.update(producaoSetores).set({
+      cargaPrevista: carga.valor.toFixed(4),
+      cargaUnidade: medida.unidade,
+      cargaFonte: carga.fonte,
+      atualizadoEm: new Date(),
+    }).where(eq(producaoSetores.id, setor.id));
+  }
+}
+
 export async function criarSetoresOrdem(
   ordemId: number,
   setoresConfig: SetoresConfig,
@@ -354,6 +483,9 @@ export async function criarSetoresOrdem(
       diasAlocados: dias,
       dataInicio,
       dataFimPrevista: dataFim,
+      cargaPrevista: setor === "projeto" ? "1.0000" : setor === "expedicao" ? "2.0000" : ["impressao_3d", "montagem"].includes(setor) ? "1.0000" : "0.0000",
+      cargaUnidade: PCP_SETOR_MEDIDAS[setor]?.unidade ?? "un",
+      cargaFonte: ["projeto", "expedicao", "impressao_3d", "montagem"].includes(setor) ? "regra_os" : "pendente",
       dependeDe: config.dependeDe.length > 0 ? JSON.stringify(config.dependeDe) : null,
     });
 
@@ -455,6 +587,7 @@ export async function sincronizarOrdemPcp(
       : faturamentoLegadoAntigo;
 
     await db.update(producaoOrdens).set({
+      mubisysOsId: os.id,
       clienteNome: os.cliente || ordemAnterior.clienteNome,
       clienteId: String(os.cliente_id || ordemAnterior.clienteId || ""),
       descricaoPedido: os.nome_trabalho || os.observacao_geral || ordemAnterior.descricaoPedido,
@@ -476,6 +609,7 @@ export async function sincronizarOrdemPcp(
       atualizadoEm: new Date(),
     }).where(eq(producaoOrdens.id, ordemAnterior.id));
     await criarSetoresOrdem(ordemAnterior.id, setoresConfig, ordemAnterior.dataPrazo, ordemAnterior.diasUteisTotais, ordemAnterior.dataEntrada);
+    await atualizarCargasSetores(ordemAnterior.id, os.id);
     ordem = (await getOrdemProducaoById(ordemAnterior.id)) ?? ordemAnterior;
   } else {
     const despachoStatus = !dataFaturamento
@@ -485,6 +619,7 @@ export async function sincronizarOrdemPcp(
         : "aguardando_despacho";
     const [inserida] = await db.insert(producaoOrdens).values({
       osNumero,
+      mubisysOsId: os.id,
       clienteNome: os.cliente || "Cliente Desconhecido",
       clienteId: os.cliente_id ? String(os.cliente_id) : null,
       descricaoPedido: os.nome_trabalho || os.observacao_geral || null,
@@ -517,6 +652,7 @@ export async function sincronizarOrdemPcp(
 
     criada = true;
     await criarSetoresOrdem(inserida.id, setoresConfig, dataPrazo, diasUteisTotais, dataEntrada);
+    await atualizarCargasSetores(inserida.id, os.id);
     ordem = (await getOrdemProducaoById(inserida.id)) ?? inserida;
   }
 
@@ -608,6 +744,111 @@ export async function listarOrdensProducao(filtro?: { status?: string; cliente?:
 }
 
 // ─── Alertas ────────────────────────────────────────────────────────────────
+
+export async function listarCapacidadesPcp() {
+  const db = await getDb();
+  const padroes = Object.entries(PCP_SETOR_MEDIDAS).map(([setorNome, medida]) => ({
+    setorNome,
+    capacidadeDia: "0",
+    unidade: medida.unidade,
+  }));
+  await db.insert(producaoCapacidadesSetor).values(padroes).onConflictDoNothing({ target: producaoCapacidadesSetor.setorNome });
+  const registros = await db.select().from(producaoCapacidadesSetor);
+  return registros.map((registro) => ({ ...registro, rotulo: PCP_SETOR_MEDIDAS[registro.setorNome]?.rotulo ?? registro.setorNome }));
+}
+
+export async function salvarCapacidadePcp(setorNome: string, capacidadeDia: number, usuario: string) {
+  const medida = PCP_SETOR_MEDIDAS[setorNome];
+  if (!medida) throw new Error("Setor do calendário não reconhecido.");
+  const db = await getDb();
+  const [registro] = await db.insert(producaoCapacidadesSetor).values({
+    setorNome,
+    capacidadeDia: capacidadeDia.toFixed(4),
+    unidade: medida.unidade,
+    atualizadoPor: usuario,
+    atualizadoEm: new Date(),
+  }).onConflictDoUpdate({
+    target: producaoCapacidadesSetor.setorNome,
+    set: { capacidadeDia: capacidadeDia.toFixed(4), unidade: medida.unidade, atualizadoPor: usuario, atualizadoEm: new Date() },
+  }).returning();
+  return registro;
+}
+
+export async function salvarCargaManualPcp(setorId: number, carga: number, usuario: { id: string; nome: string }) {
+  const db = await getDb();
+  const [setor] = await db.select().from(producaoSetores).where(eq(producaoSetores.id, setorId)).limit(1);
+  if (!setor) throw new Error("Etapa de produção não encontrada.");
+  await db.update(producaoSetores).set({
+    cargaPrevista: carga.toFixed(4),
+    cargaManual: true,
+    cargaFonte: "manual",
+    atualizadoEm: new Date(),
+  }).where(eq(producaoSetores.id, setorId));
+  await db.insert(producaoHistoricoAltracoes).values({
+    ordemId: setor.ordemId,
+    setorId,
+    tipoAlteracao: "carga_setor",
+    valorAnterior: `${setor.cargaPrevista} ${setor.cargaUnidade}`,
+    valorNovo: `${carga.toFixed(4)} ${setor.cargaUnidade}`,
+    motivo: "Ajuste manual da carga prevista no calendário do PCP",
+    alteradoPor: `${usuario.nome} (${usuario.id})`,
+  });
+  return { success: true };
+}
+
+export async function reagendarSetorPcp(setorId: number, dataInicioIso: string, usuario: { id: string; nome: string }) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dataInicioIso)) throw new Error("Informe uma data válida.");
+  const dataInicio = new Date(`${dataInicioIso}T12:00:00.000Z`);
+  if (!Number.isFinite(dataInicio.getTime()) || dataInicio.toISOString().slice(0, 10) !== dataInicioIso) {
+    throw new Error("Informe uma data válida.");
+  }
+  const db = await getDb();
+  const [setor] = await db.select().from(producaoSetores).where(eq(producaoSetores.id, setorId)).limit(1);
+  const etapasOrdem = setor ? await db.select().from(producaoSetores).where(eq(producaoSetores.ordemId, setor.ordemId)) : [];
+  if (!setor) throw new Error("Etapa de produção não encontrada.");
+  if (setor.status === "concluido") throw new Error("Uma etapa concluída não pode ser reagendada.");
+  if (dataInicio.getUTCDay() === 0 || dataInicio.getUTCDay() === 6) throw new Error("Escolha um dia útil para iniciar a etapa.");
+
+  // A função comum conta a partir do dia seguinte; recuamos um dia para que
+  // o início escolhido também conte dentro da duração preservada.
+  const inicioContagem = new Date(dataInicio);
+  inicioContagem.setUTCDate(inicioContagem.getUTCDate() - 1);
+  const dataFim = await adicionarDiasUteis(inicioContagem, Math.max(1, setor.diasAlocados));
+  const dataFimIso = dataFim.toISOString().slice(0, 10);
+  const dataChave = (date: Date) => date.toISOString().slice(0, 10);
+  const lerDependencias = (etapa: ProducaoSetor): string[] => {
+    try {
+      const parsed = etapa.dependeDe ? JSON.parse(etapa.dependeDe) : [];
+      return Array.isArray(parsed) ? parsed.filter((valor): valor is string => typeof valor === "string") : [];
+    } catch {
+      return [];
+    }
+  };
+  const datasInicioDeps = lerDependencias(setor).map((nome) => etapasOrdem.find((etapa) => etapa.setorNome === nome)?.dataFimPrevista).filter((data): data is Date => !!data);
+  const inicioMaisTarde = datasInicioDeps.map(dataChave).sort().at(-1);
+  if (inicioMaisTarde && dataInicioIso < inicioMaisTarde) {
+    throw new Error(`Esta etapa depende de outro setor e não pode começar antes de ${inicioMaisTarde}.`);
+  }
+  const dependentes = etapasOrdem.filter((etapa) => lerDependencias(etapa).includes(setor.setorNome));
+  for (const dependente of dependentes) {
+    const inicioDependente = dependente.dataInicio ?? dependente.dataFimPrevista;
+    if (dataFimIso > dataChave(inicioDependente)) {
+      throw new Error(`A etapa ${dependente.setorNome} depende deste setor. Reagende-a para ${dataFimIso} ou depois antes de mover esta etapa.`);
+    }
+  }
+  await db.update(producaoSetores).set({ dataInicio, dataFimPrevista: dataFim, atualizadoEm: new Date() })
+    .where(eq(producaoSetores.id, setorId));
+  await db.insert(producaoHistoricoAltracoes).values({
+    ordemId: setor.ordemId,
+    setorId,
+    tipoAlteracao: "prazo_setor",
+    valorAnterior: `${setor.dataInicio?.toISOString().slice(0, 10) ?? ""}/${setor.dataFimPrevista.toISOString().slice(0, 10)}`,
+    valorNovo: `${dataInicioIso}/${dataFimIso}`,
+    motivo: "Reagendamento por arraste no calendário do PCP",
+    alteradoPor: `${usuario.nome} (${usuario.id})`,
+  });
+  return { success: true, dataInicio: dataInicioIso, dataFim: dataFimIso };
+}
 
 export async function criarAlerta(input: InsertProducaoAlerta): Promise<void> {
   const db = await getDb();

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { trpc } from "@/lib/trpc";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -14,32 +14,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import PCPCalendario from "./PCPCalendario";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
-interface SetorStatus {
-  id: number;
-  setorNome: string;
-  status: "nao_iniciado" | "em_andamento" | "concluido" | "atrasado" | "bloqueado";
-  diasAlocados: number;
-  dataFimPrevista: Date;
-  emRisco: boolean;
-}
-
-interface OrdemProducao {
-  id: number;
-  osNumero: string;
-  clienteNome: string;
-  dataPrazo: Date;
-  statusGeral: string;
-  diasUteisTotais: number;
-  dataFaturamento: Date | null;
-  despachoStatus: "aguardando_nf" | "aguardando_despacho" | "despachado";
-  despachoAutomatico: boolean;
-  despachadoEm: Date | null;
-  despachadoPorNome: string | null;
-  setores?: SetorStatus[];
-}
+type OrdemProducao = RouterOutputs["pcp"]["listar"][number];
 
 const STATUS_COLORS: Record<string, string> = {
   nao_iniciado: "bg-gray-100 text-gray-700",
@@ -273,6 +252,10 @@ export default function PCPPage() {
             <Factory size={16} />
             Em Produção ({ordens.length})
           </TabsTrigger>
+          <TabsTrigger value="calendario" className="gap-2">
+            <Calendar size={16} />
+            Calendário
+          </TabsTrigger>
           <TabsTrigger value="mubisys" className="gap-2">
             <ExternalLink size={16} />
             OSs MubiSys
@@ -405,6 +388,10 @@ export default function PCPPage() {
               ))
             )}
           </div>
+        </TabsContent>
+
+        <TabsContent value="calendario">
+          <PCPCalendario ordens={ordens} />
         </TabsContent>
 
         {/* ─── Aba: OSs MubiSys ─── */}
