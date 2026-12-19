@@ -340,6 +340,9 @@
     #cpq-tempos-processos .center-accordion > summary::marker { color: var(--center-accent); }
     #cpq-tempos-processos .center-accordion > summary:hover { filter: brightness(.98); }
     #cpq-tempos-processos .center-card-heading { display: grid; gap: .2rem; min-width: 0; }
+    #cpq-tempos-processos .center-card-title-row { display: flex; align-items: center; gap: .65rem; min-height: 2.5rem; }
+    #cpq-tempos-processos .center-card-icon { display: inline-grid; place-items: center; flex: 0 0 2.4rem; width: 2.4rem; height: 2.4rem; border: 1px solid var(--cpq-border); border-radius: .7rem; color: var(--center-accent, var(--cpq-primary)); background: var(--cpq-surface); }
+    #cpq-tempos-processos .center-card-icon svg { display: block; width: 1.35rem; height: 1.35rem; }
     #cpq-tempos-processos .center-card-title { color: var(--center-accent); font-size: 1.12em; font-weight: 750; }
     #cpq-tempos-processos .center-card-meta { color: var(--cpq-muted); font-size: .9em; }
     #cpq-tempos-processos .center-card-cost { color: var(--center-accent); font-size: .88em; font-weight: 650; }
@@ -499,6 +502,8 @@
     #cpq-tempos-processos .center-cost-card { display: grid; gap: .75rem; padding: 1rem; border: 1px solid var(--cpq-border); border-radius: .75rem; background: var(--cpq-surface); }
     #cpq-tempos-processos .center-cost-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .65rem; }
     #cpq-tempos-processos .center-cost-heading h3 { margin: 0; }
+    #cpq-tempos-processos .center-cost-title-row { display: flex; align-items: center; gap: .65rem; }
+    #cpq-tempos-processos .center-cost-title-row h3 { color: var(--center-accent, var(--cpq-ink)); }
     #cpq-tempos-processos .center-cost-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .6rem; }
     #cpq-tempos-processos .center-cost-summary > div { display: grid; gap: .15rem; padding: .65rem; border-radius: .55rem; background: var(--cpq-tint); }
     #cpq-tempos-processos .center-cost-rows { display: grid; gap: .55rem; }
@@ -650,7 +655,7 @@
     <details id="cpq-expedition-center" class="center center-accordion center-tone-expedicao" aria-labelledby="cpq-expedition-title">
       <summary>
         <span class="center-card-heading">
-          <span id="cpq-expedition-title" class="center-card-title">Expedição</span>
+          <span class="center-card-title-row"><span class="center-card-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8 9-5 9 5v10l-9 5-9-5z"/><path d="m3 8 9 5 9-5M12 13v10m-4-13 9-5"/></svg></span><span id="cpq-expedition-title" class="center-card-title">Expedição</span></span>
           <span class="center-card-meta">Taxa única por m² · equipe, estrutura e embalagem</span>
           <span class="center-card-cost" data-expedition-rate-summary aria-live="polite">Taxa completa pendente; embalagem: R$ 36,99/m²</span>
         </span>
@@ -3699,6 +3704,28 @@
         return tones[centerName] || "";
       }
 
+      function centerIconSvg(centerName) {
+        var drawings = {
+          "Corte Router": '<path d="M4 19h16M7 15h10M9 15l1.5-5h3L15 15M12 10V5m-2 0h4m-2 0v14"/>',
+          "Corte CO2": '<path d="M4 18h16M5 15h14l-2-4H7zM12 3v6m-2-2 2 2 2-2M8 8l-2 2m10-2 2 2"/>',
+          "Corte Fibra": '<path d="M4 19h16M12 15V8"/><circle cx="12" cy="5" r="2"/><path d="M5 6l1 1m12-1-1 1M4 12h2m12 0h2M9 17l3-3 3 3"/>',
+          "Montagem de Letreiros": '<path d="M4 4h16v11H4zM8 8h2v3H8zM13 8h3v3h-3zM9 15v5m6-5v5M6 20h12"/>',
+          "Pintura": '<path d="M9 3h6v4H9zM10 7V5H7L5 7m4 1h6v12H9zM16 9h3M17 12h2M17 15h2"/>',
+          "Dobra e Vinco de Perfil": '<path d="M5 4v16h14M5 12h8V4m0 8h6v8"/>',
+          "Solda": '<path d="M5 8h14v7l-4 4H9l-4-4zM8 11h8M12 9v4M4 4l1 1m14-1-1 1M3 12H2m20 0h-1"/>',
+          "Projetos": '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="M8 8h3v3H8zM14 8h3m-3 3h3M8 14h9M8 17h6"/>',
+          "Supervisão": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8 12l2 2 4-4M8 17h8"/>',
+          "Logística": '<path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/>',
+          "Expedição": '<path d="m3 8 9-5 9 5v10l-9 5-9-5z"/><path d="m3 8 9 5 9-5M12 13v10m-4-13 9-5"/>',
+          "ADM Geral": '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8v3H8zM8 14h1m3 0h1m3 0h1M8 17h1m3 0h1m3 0h1"/>',
+          "Marketing": '<path d="M4 10h4l10-4v12L8 14H4zM8 14l2 6h3l-2-5M20 9h2m-2 6h2"/>'
+        };
+        var drawing = Object.prototype.hasOwnProperty.call(drawings, centerName)
+          ? drawings[centerName]
+          : '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/>';
+        return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + drawing + '</svg>';
+      }
+
       function centerOrder(centerName) {
         var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil", "Solda", "Projetos", "Supervisão", "Logística", "ADM Geral", "Marketing"];
         var index = order.indexOf(centerName);
@@ -3715,7 +3742,7 @@
           ? '<button type="button" class="btn btn-ghost" data-action="remove-center" data-center-index="' + centerIndex + '">Remover centro</button>'
           : '';
         return '<details class="center center-accordion ' + toneClass + '" data-center data-center-index="' + centerIndex + '" aria-label="Centro de custo ' + escapeHtml(center.name) + '">' +
-          '<summary><span class="center-card-heading"><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span><span class="center-card-meta" data-center-card-meta>Cobrança percentual sobre cada pedido</span><span class="center-card-cost" data-center-card-cost>Informe o percentual</span></span><span class="center-card-count"><span class="center-card-open">Ver taxa</span><span class="center-card-close">Fechar centro</span></span></summary>' +
+          '<summary><span class="center-card-heading"><span class="center-card-title-row"><span class="center-card-icon" data-center-card-icon aria-hidden="true">' + centerIconSvg(center.name) + '</span><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span></span><span class="center-card-meta" data-center-card-meta>Cobrança percentual sobre cada pedido</span><span class="center-card-cost" data-center-card-cost>Informe o percentual</span></span><span class="center-card-count"><span class="center-card-open">Ver taxa</span><span class="center-card-close">Fechar centro</span></span></summary>' +
           '<div class="center-panel">' +
           '<details class="center-overview">' +
             '<summary>Configuração da cobrança</summary>' +
@@ -3767,8 +3794,8 @@
         var typeNote = center.billingMode === "orderPercent"
           ? '<p class="text-small center-cost-note">A taxa percentual sobre o pedido continua separada. Os adicionais entram no custo mensal de controle deste centro.</p>'
           : '<p class="text-small center-cost-note">Os adicionais são rateados entre os processos deste centro conforme o FTE alocado.</p>';
-        return '<article class="center-cost-card" data-center-cost-card data-center-index="' + centerIndex + '">' +
-          '<div class="center-cost-heading"><div><h3 data-center-cost-title>' + escapeHtml(center.name) + '</h3>' + typeNote + '</div></div>' +
+        return '<article class="center-cost-card ' + centerToneClass(center.name) + '" data-center-cost-card data-center-index="' + centerIndex + '">' +
+          '<div class="center-cost-heading"><div><div class="center-cost-title-row"><span class="center-card-icon" data-center-cost-icon aria-hidden="true">' + centerIconSvg(center.name) + '</span><h3 data-center-cost-title>' + escapeHtml(center.name) + '</h3></div>' + typeNote + '</div></div>' +
           '<div class="center-cost-summary" aria-live="polite">' +
             '<div><span class="text-small text-muted">Mão de obra alocada</span><strong data-center-cost-labor>' + (Number.isFinite(cost.laborCost) ? formatCurrency(cost.laborCost) : 'Pendente') + '</strong></div>' +
             '<div><span class="text-small text-muted">Custos adicionais</span><strong data-center-cost-additional>' + (Number.isFinite(cost.additionalCost) ? formatCurrency(cost.additionalCost) : 'Pendente') + '</strong></div>' +
@@ -3792,8 +3819,8 @@
           "Expedição"
         );
         list.innerHTML = centerCards +
-          '<article class="center-cost-card" data-expedition-cost-card>' +
-            '<div class="center-cost-heading"><div><h3>Expedição</h3><p class="text-small center-cost-note">Os custos adicionais entram na estrutura da taxa por m², junto da equipe e da embalagem.</p></div></div>' +
+          '<article class="center-cost-card center-tone-expedicao" data-expedition-cost-card>' +
+            '<div class="center-cost-heading"><div><div class="center-cost-title-row"><span class="center-card-icon" aria-hidden="true">' + centerIconSvg("Expedição") + '</span><h3>Expedição</h3></div><p class="text-small center-cost-note">Os custos adicionais entram na estrutura da taxa por m², junto da equipe e da embalagem.</p></div></div>' +
             '<div class="center-cost-summary" aria-live="polite">' +
               '<div><span class="text-small text-muted">Equipe alocada</span><strong data-expedition-cost-team>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Estrutura e embalagem</span><strong data-expedition-cost-base>Pendente</strong></div>' +
@@ -3823,6 +3850,8 @@
           if (!center) return;
           var cost = centerMonthlyCostInfo(center);
           card.querySelector("[data-center-cost-title]").textContent = center.name;
+          var centerCostIcon = card.querySelector("[data-center-cost-icon]");
+          if (centerCostIcon) centerCostIcon.innerHTML = centerIconSvg(center.name);
           card.querySelector("[data-center-cost-labor]").textContent = Number.isFinite(cost.laborCost) ? formatCurrency(cost.laborCost) : "Pendente";
           card.querySelector("[data-center-cost-additional]").textContent = Number.isFinite(cost.additionalCost) ? formatCurrency(cost.additionalCost) : "Pendente";
           card.querySelector("[data-center-cost-total]").textContent = cost.complete ? formatCurrency(cost.monthlyCost) : "Pendente";
@@ -3948,7 +3977,7 @@
           ? '<div class="section-actions center-actions"><button type="button" class="btn btn-ghost" data-action="remove-center" data-center-index="' + centerIndex + '">Remover centro</button></div>'
           : '';
         return '<details class="center center-accordion ' + toneClass + '" data-center data-center-index="' + centerIndex + '" aria-label="Centro de custo ' + escapeHtml(center.name) + '">' +
-          '<summary><span class="center-card-heading"><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span><span class="center-card-meta" data-center-card-meta></span><span class="center-card-cost" data-center-card-cost>Custo por hora-pessoa: pendente</span></span><span class="center-card-count"><span class="center-card-open">Ver processos</span><span class="center-card-close">Fechar centro</span></span></summary>' +
+          '<summary><span class="center-card-heading"><span class="center-card-title-row"><span class="center-card-icon" data-center-card-icon aria-hidden="true">' + centerIconSvg(center.name) + '</span><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span></span><span class="center-card-meta" data-center-card-meta></span><span class="center-card-cost" data-center-card-cost>Custo por hora-pessoa: pendente</span></span><span class="center-card-count"><span class="center-card-open">Ver processos</span><span class="center-card-close">Fechar centro</span></span></summary>' +
           '<div class="center-panel">' +
           '<details class="center-overview">' +
             '<summary>Configuração, capacidade e custo do centro de custo</summary>' +
@@ -4444,9 +4473,11 @@
                     : "Pendente — confirme vínculo, remuneração e adicionais";
             }
             var centerCardName = centerNode.querySelector("[data-center-card-name]");
+            var centerCardIcon = centerNode.querySelector("[data-center-card-icon]");
             var centerCardMeta = centerNode.querySelector("[data-center-card-meta]");
             var centerCardCost = centerNode.querySelector("[data-center-card-cost]");
             if (centerCardName) centerCardName.textContent = center.name;
+            if (centerCardIcon) centerCardIcon.innerHTML = centerIconSvg(center.name);
             if (centerCardMeta) centerCardMeta.textContent = "Cobrança percentual sobre cada pedido";
             if (centerCardCost) centerCardCost.textContent = Number.isFinite(orderPercent) && orderPercent >= 0
               ? formatNumber(orderPercent, 2) + "% do pedido" + (Number.isFinite(orderCharge) ? " · " + formatCurrency(orderCharge) + " por pedido" : "")
@@ -4490,7 +4521,9 @@
           var costPerHour = Number.isFinite(costPerPersonHour) ? costPerPersonHour * teamRateMultiplier : NaN;
           var costPerMinute = Number.isFinite(costPerHour) ? costPerHour / 60 : NaN;
           var centerCardName = centerNode.querySelector("[data-center-card-name]");
+          var centerCardIcon = centerNode.querySelector("[data-center-card-icon]");
           if (centerCardName) centerCardName.textContent = center.name;
+          if (centerCardIcon) centerCardIcon.innerHTML = centerIconSvg(center.name);
           var centerCardMeta = centerNode.querySelector("[data-center-card-meta]");
           if (centerCardMeta) {
             var employeeLabel = Number.isFinite(employees)
