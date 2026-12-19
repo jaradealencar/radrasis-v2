@@ -484,11 +484,14 @@
     #cpq-tempos-processos .employee-table select { width: 100%; min-width: 0; }
     #cpq-tempos-processos .employee-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
     #cpq-tempos-processos .employee-row-actions .btn { max-width: 100%; white-space: normal; }
-    #cpq-tempos-processos .employee-name-actions { display: grid; gap: .4rem; min-width: 0; }
-    #cpq-tempos-processos .employee-delete-button { display: inline-flex; align-items: center; justify-content: flex-start; gap: .45rem; width: 100%; text-align: left; }
+    #cpq-tempos-processos .employee-name-actions { display: grid; grid-template-columns: minmax(0, 1fr) 2rem; align-items: center; gap: .35rem; min-width: 0; }
+    #cpq-tempos-processos .employee-delete-button { display: grid; place-items: center; width: 2rem; min-height: 2rem; height: 2rem; padding: .25rem; justify-self: center; }
+    #cpq-tempos-processos .employee-delete-button:focus-visible { opacity: 1; outline: 2px solid rgb(163 38 50 / 35%); outline-offset: 1px; }
     #cpq-tempos-processos .employee-delete-button svg { flex: 0 0 1rem; width: 1rem; height: 1rem; }
     #cpq-tempos-processos .btn-danger-ghost { color: #a32632; background: #fff; border-color: #e8b9bd; }
     #cpq-tempos-processos .btn-danger-ghost:hover:not(:disabled) { background: #fff2f3; }
+    #cpq-tempos-processos .employee-name-actions .employee-delete-button { border-color: transparent; background: transparent; color: #9b4048; opacity: .72; }
+    #cpq-tempos-processos .employee-name-actions .employee-delete-button:hover:not(:disabled) { background: #fff2f3; border-color: #e8b9bd; opacity: 1; }
     #cpq-tempos-processos .employee-editor-row[hidden] { display: none; }
     #cpq-tempos-processos .employee-editor-cell { padding: 1rem !important; background: var(--cpq-tint); }
     #cpq-tempos-processos .employee-editor { display: grid; gap: .9rem; }
@@ -677,7 +680,7 @@
       <div class="card viz-stat"><span class="text-muted">Custo mensal dos ativos</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">Pendente</strong></div>
       <div class="card viz-stat"><span class="text-muted">Passivos informados</span><strong class="viz-stat-value tabular-nums" data-employees-liabilities aria-live="polite">Pendente</strong></div>
     </div>
-    <div class="employee-callout text-small">Cada pessoa tem uma ficha salarial única e pode ter seu custo dividido entre centros. Use Inativo para preservar o cadastro e as alocações. Para excluir definitivamente, clique no botão vermelho “Excluir colaborador” logo abaixo do nome na linha da pessoa; as referências vinculadas também serão removidas.</div>
+    <div class="employee-callout text-small">Cada pessoa tem uma ficha salarial única e pode ter seu custo dividido entre centros. Use Inativo para preservar o cadastro e as alocações. Para excluir definitivamente, use o pequeno ícone vermelho de lixeira ao lado do nome; as referências vinculadas também serão removidas.</div>
     <div class="section-actions">
       <button type="button" class="btn" data-action="add-employee">Cadastrar colaborador</button>
     </div>
@@ -2412,6 +2415,18 @@
         return Array.isArray(state.employees) && state.employees.length > 0;
       }
 
+      function sortEmployeesByName(employees) {
+        return (Array.isArray(employees) ? employees : []).slice().sort(function (left, right) {
+          var leftName = String(left && left.name || "").trim().replace(/\s+/g, " ");
+          var rightName = String(right && right.name || "").trim().replace(/\s+/g, " ");
+          if (!leftName && rightName) return 1;
+          if (leftName && !rightName) return -1;
+          var nameOrder = leftName.localeCompare(rightName, "pt-BR", { sensitivity: "base" });
+          if (nameOrder) return nameOrder;
+          return String(left && left.number || "").localeCompare(String(right && right.number || ""), "pt-BR", { numeric: true, sensitivity: "base" });
+        });
+      }
+
       function processAllocationTarget(centerName, processName) {
         return JSON.stringify([centerName, processName]);
       }
@@ -2828,7 +2843,7 @@
       function employeeProcessParticipants(centerName, processName) {
         var target = processAllocationTarget(centerName, processName);
         var names = [];
-        state.employees.forEach(function (employee) {
+        sortEmployeesByName(state.employees).forEach(function (employee) {
           if (employee.status === "Inativo") return;
           (Array.isArray(employee.assignments) ? employee.assignments : []).forEach(function (assignment) {
             if (assignment.target !== target || numberValue(assignment.share) <= 0) return;
@@ -2839,9 +2854,9 @@
         var context = workforceSlotContext(target);
         if (context) context.slots.forEach(function (slot) {
           var slotCost = workforceSlotCostInfo(slot, centerName);
-          var slotCandidates = (Array.isArray(slot.employeeIds) ? slot.employeeIds : []).map(function (employeeId) {
+          var slotCandidates = sortEmployeesByName((Array.isArray(slot.employeeIds) ? slot.employeeIds : []).map(function (employeeId) {
             return state.employees.find(function (employee) { return employee.id === employeeId; });
-          }).filter(function (employee) { return employee && employee.status !== "Inativo"; });
+          }).filter(function (employee) { return employee && employee.status !== "Inativo"; }));
           if (!slotCandidates.length) return;
           var alternatives = slotCandidates.map(function (employee) {
             return employee.name + " · nº " + employee.number + (employee.status === "A confirmar" ? " (a confirmar)" : "");
@@ -3375,9 +3390,9 @@
       }
 
       function renderCenterEmployeeOptions(centerName, selectedId) {
-        var eligible = state.employees.filter(function (employee) {
+        var eligible = sortEmployeesByName(state.employees.filter(function (employee) {
           return employee.status !== "Inativo" && employeeCenterShare(employee, centerName) <= 0;
-        });
+        }));
         return '<option value="">' + (eligible.length ? 'Selecione um colaborador do cadastro' : 'Todos já estão na equipe') + '</option>' +
           eligible.map(function (employee) {
             var status = employee.status === "A confirmar" ? " · A confirmar" : "";
@@ -3388,7 +3403,7 @@
 
       function renderCenterEmployeeRows(centerName) {
         var rows = [];
-        state.employees.forEach(function (employee) {
+        sortEmployeesByName(state.employees).forEach(function (employee) {
           var share = employeeCenterShare(employee, centerName);
           if (share <= 0) return;
           var cost = employeeMonthlyCostInfo(employee);
@@ -3405,7 +3420,7 @@
       }
 
       function renderCenterEmployeeManager(centerName) {
-        var assigned = state.employees.filter(function (employee) { return employeeCenterShare(employee, centerName) > 0; });
+        var assigned = sortEmployeesByName(state.employees.filter(function (employee) { return employeeCenterShare(employee, centerName) > 0; }));
         var activeCount = assigned.filter(function (employee) { return employee.status === "Ativo"; }).length;
         var roster = employeeCenterCost(centerName);
         var totalCost = roster.hasAssignments && roster.allocationValid && roster.costComplete ? formatCurrency(roster.monthlyCost) : "Custo pendente";
@@ -3435,15 +3450,15 @@
 
       function renderProcessEmployeeOptions(target, selectedId) {
         var parsedTarget = parseProcessAllocationTarget(target);
-        var centerMembers = parsedTarget ? state.employees.filter(function (employee) {
+        var centerMembers = parsedTarget ? sortEmployeesByName(state.employees.filter(function (employee) {
           return employee.status !== "Inativo" && employeeCenterShare(employee, parsedTarget.center) > 0;
-        }) : [];
-        var eligible = state.employees.filter(function (employee) {
+        })) : [];
+        var eligible = sortEmployeesByName(state.employees.filter(function (employee) {
           return parsedTarget && employee.status !== "Inativo" && employeeCenterShare(employee, parsedTarget.center) > 0 &&
             processShareInCenter(employee, parsedTarget.center) > 0.000001 &&
             !(Array.isArray(employee.assignments) && employee.assignments.some(function (assignment) { return assignment.target === target; })) &&
             !employeeWorkforceSlotAssignments(employee.id).some(function (assignment) { return assignment.target === target; });
-        });
+        }));
         var emptyLabel = eligible.length ? 'Selecione alguém da equipe do centro' : centerMembers.length ? 'A equipe não tem mais tempo disponível neste centro' : 'Adicione pessoas à equipe deste centro primeiro';
         return '<option value="">' + emptyLabel + '</option>' +
           eligible.map(function (employee) {
@@ -3455,7 +3470,7 @@
 
       function renderProcessEmployeeRows(target) {
         var rows = [];
-        state.employees.forEach(function (employee) {
+        sortEmployeesByName(state.employees).forEach(function (employee) {
           (Array.isArray(employee.assignments) ? employee.assignments : []).forEach(function (assignment, assignmentIndex) {
             if (assignment.target !== target) return;
             rows.push('<tr data-process-employee-row data-employee-id="' + escapeHtml(employee.id) + '">' +
@@ -3472,13 +3487,13 @@
       function renderWorkforceSlotOptions(slot, selectedId, centerName) {
         var existingIds = Array.isArray(slot.employeeIds) ? slot.employeeIds : [];
         var slotShare = numberValue(slot.share);
-        var centerMembers = state.employees.filter(function (employee) {
+        var centerMembers = sortEmployeesByName(state.employees.filter(function (employee) {
           return employee.status === "Ativo" && employeeCenterShare(employee, centerName) > 0;
-        });
-        var eligible = state.employees.filter(function (employee) {
+        }));
+        var eligible = sortEmployeesByName(state.employees.filter(function (employee) {
           return employee.status === "Ativo" && employeeCenterShare(employee, centerName) > 0 &&
             processShareInCenter(employee, centerName) + 0.000001 >= slotShare && existingIds.indexOf(employee.id) < 0;
-        });
+        }));
         var emptyLabel = eligible.length ? 'Selecione alguém da equipe do centro' : centerMembers.length ? 'Nenhuma pessoa da equipe tem saldo suficiente para este posto' : 'Adicione pessoas à equipe deste centro primeiro';
         return '<option value="">' + emptyLabel + '</option>' +
           eligible.map(function (employee) {
@@ -3490,9 +3505,10 @@
 
       function renderWorkforceSlotRows(slot, centerName) {
         var slotCost = workforceSlotCostInfo(slot, centerName);
-        var rows = (Array.isArray(slot.employeeIds) ? slot.employeeIds : []).map(function (employeeId) {
-          var employee = state.employees.find(function (candidate) { return candidate.id === employeeId; });
-          if (!employee) return "";
+        var employees = (Array.isArray(slot.employeeIds) ? slot.employeeIds : []).map(function (employeeId) {
+          return state.employees.find(function (candidate) { return candidate.id === employeeId; });
+        }).filter(Boolean);
+        var rows = sortEmployeesByName(employees).map(function (employee) {
           var cost = employeeMonthlyCostInfo(employee);
           var allocatedCost = cost.complete ? cost.monthlyCost * employeeCenterShare(employee, centerName) / 100 : NaN;
           var isMaximum = slotCost.complete && slotCost.maximum && slotCost.maximum.employee.id === employee.id;
@@ -3664,7 +3680,7 @@
         var costLabel = employee.status === "Inativo" ? "Inativo" : employee.status === "A confirmar" ? "Aguardando confirmação" : cost.complete ? formatCurrency(cost.monthlyCost) : "Pendente";
         return '<tr data-employee-record-row data-employee-id="' + escapeHtml(employee.id) + '">' +
           '<td data-label="Nº"><input class="form-control" type="number" min="1" step="1" data-employee-field="number" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.number) + '" aria-label="Número do colaborador ' + escapeHtml(employee.name) + '">' + conflictText + '</td>' +
-          '<td data-label="Colaborador"><div class="employee-name-actions"><input class="form-control" type="text" data-employee-field="name" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.name) + '" aria-label="Nome do colaborador"><button type="button" class="btn btn-danger-ghost employee-delete-button" data-action="delete-employee" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Excluir cadastro de ' + escapeHtml(employee.name || "colaborador sem nome") + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg><span>Excluir colaborador</span></button></div></td>' +
+          '<td data-label="Colaborador"><div class="employee-name-actions"><input class="form-control" type="text" data-employee-field="name" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.name) + '" aria-label="Nome do colaborador"><button type="button" class="btn btn-danger-ghost employee-delete-button" data-action="delete-employee" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Excluir cadastro de ' + escapeHtml(employee.name || "colaborador sem nome") + '" title="Excluir colaborador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button></div></td>' +
           '<td data-label="Vínculo"><select class="form-control" data-employee-field="contractType" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Vínculo de ' + escapeHtml(employee.name) + '">' + typeOptions + '</select></td>' +
           '<td data-label="Situação"><select class="form-control" data-employee-field="status" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Situação de ' + escapeHtml(employee.name) + '">' + statusOptions + '</select></td>' +
           '<td data-label="Salário na folha"><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyRemuneration" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyRemuneration) + '" placeholder="Informe" aria-label="Salário mensal na folha de ' + escapeHtml(employee.name) + '"></td>' +
@@ -3717,7 +3733,7 @@
         var openIds = new Set(Array.from(tbody.querySelectorAll("[data-employee-editor-row]:not([hidden])")).map(function (row) {
           return row.getAttribute("data-employee-id");
         }));
-        tbody.innerHTML = state.employees.map(renderEmployeeRow).join("");
+        tbody.innerHTML = sortEmployeesByName(state.employees).map(renderEmployeeRow).join("");
         tbody.querySelectorAll("[data-employee-editor-row]").forEach(function (row) {
           if (openIds.has(row.getAttribute("data-employee-id"))) row.hidden = false;
         });
@@ -5017,6 +5033,10 @@
 
       root.addEventListener("change", function (event) {
         var input = event.target;
+        if (input.matches('[data-employee-field="name"]')) {
+          renderEmployeePanel();
+          return;
+        }
         if (input.matches("[data-center-employee-share]")) {
           render();
           return;

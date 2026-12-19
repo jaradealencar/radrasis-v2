@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { Plus, Pencil, Trash2, ShieldCheck, Users, Lock, KeyRound } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import { hasDefaultPagePermission } from "@shared/page-permissions";
+import { sortByNamePtBr } from "@/lib/name-sort";
 
 const ROLES = [
   { value: "master", label: "Master", color: "bg-purple-100 text-purple-800" },
@@ -134,7 +135,7 @@ function UsersTab() {
                 <TableRow><TableCell colSpan={6} className="text-center py-8 text-gray-400">Carregando...</TableCell></TableRow>
               ) : users.length === 0 ? (
                 <TableRow><TableCell colSpan={6} className="text-center py-8 text-gray-400">Nenhum usuário cadastrado ainda.</TableCell></TableRow>
-              ) : users.map((u: any) => (
+              ) : sortByNamePtBr(users, (u: any) => u.name).map((u: any) => (
                 <TableRow key={u.id}>
                   <TableCell className="font-medium">{u.name}</TableCell>
                   <TableCell className="text-gray-500 text-sm">{u.email}</TableCell>

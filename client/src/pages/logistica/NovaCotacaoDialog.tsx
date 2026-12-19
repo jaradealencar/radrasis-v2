@@ -10,6 +10,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useCepLookup } from "@/hooks/useCepLookup";
+import { sortByNamePtBr } from "@/lib/name-sort";
 
 interface Volume {
   id: string;
@@ -687,7 +688,7 @@ export function NovaCotacaoDialog({ onSuccess }: { onSuccess: () => void }) {
             {/* Selecionados */}
             {empacotadoresSelecionados.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
-                {empacotadoresSelecionados.map(e => (
+                {sortByNamePtBr(empacotadoresSelecionados, e => e.name).map(e => (
                   <span
                     key={e.id}
                     className="inline-flex items-center gap-1 bg-amber-200 text-amber-900 text-xs font-medium px-2 py-0.5 rounded-full"
@@ -720,8 +721,8 @@ export function NovaCotacaoDialog({ onSuccess }: { onSuccess: () => void }) {
                 }}
               >
                 <option value="">— Selecionar empacotador —</option>
-                {(empacotadoresDisponiveis as any[])
-                  .filter((u: any) => !empacotadoresSelecionados.some(x => x.id === u.id))
+                {sortByNamePtBr((empacotadoresDisponiveis as any[])
+                  .filter((u: any) => !empacotadoresSelecionados.some(x => x.id === u.id)), (u: any) => u.name)
                   .map((u: any) => (
                     <option key={u.id} value={u.id}>{u.name}</option>
                   ))}

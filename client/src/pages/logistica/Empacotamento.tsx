@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { sortByNamePtBr } from "@/lib/name-sort";
 import { enviarArquivo, base64ParaFile } from "@/lib/upload";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
@@ -857,7 +858,7 @@ function PedidoDetalheModal({
                   <p className="text-xs text-gray-400 text-center py-2">Nenhum usuário cadastrado no sistema.</p>
                 )}
                 <div className="grid grid-cols-2 gap-1.5">
-                  {empacotadores.map(op => (
+                  {sortByNamePtBr(empacotadores, op => op.name).map(op => (
                     <button
                       key={op.id}
                       onClick={() => {
@@ -2736,7 +2737,7 @@ function PrecificacaoAdmin() {
         </Button>
         {funcionarios.length > 0 && (
           <div className="mt-3 space-y-1">
-            {funcionarios.map(f => (
+            {sortByNamePtBr(funcionarios, f => f.nome).map(f => (
               <div key={f.id} className="flex items-center justify-between bg-blue-50 rounded-lg px-3 py-2">
                 <div>
                   <span className="font-medium text-gray-800">{f.nome}</span>
@@ -3070,7 +3071,7 @@ function ProdutividadeAdmin() {
               Bônus: +{relatorio.config.bonusPorcentagem}% |
               Penalidade: -{relatorio.config.penalidadePorcentagem}%
             </div>
-            {relatorio.colaboradores.map(col => (
+            {sortByNamePtBr(relatorio.colaboradores, col => col.nome).map(col => (
               <div key={col.nome} className="bg-gray-50 rounded-xl p-4 border border-gray-200">
                 <div className="flex items-start justify-between mb-2">
                   <div>
@@ -3190,7 +3191,7 @@ function OperadorView({ localUser, isAdmin }: { localUser: ReturnType<typeof use
           <div className="mt-3 pt-3 border-t border-gray-100">
             <p className="text-xs text-gray-500 mb-2 font-medium">Selecione o operador:</p>
             <div className="grid grid-cols-2 gap-2">
-              {empacotadores.map(op => (
+              {sortByNamePtBr(empacotadores, op => op.name).map(op => (
                 <button
                   key={op.id}
                   onClick={() => { setOperadorAtual({ id: op.id, name: op.name }); setMostrarTrocarOperador(false); }}
@@ -3557,7 +3558,7 @@ function OperadorPedidoAtivo({ pedido, operador, onFinalizar, onRefresh }: {
         </p>
         {usuarios.length === 0 && <p className="text-sm text-gray-400">Nenhum operador ainda.</p>}
         <div className="space-y-2">
-          {usuarios.map(u => (
+          {sortByNamePtBr(usuarios, u => u.usuarioNome).map(u => (
             <div key={u.id} className={`flex items-center justify-between rounded-xl px-3 py-2 ${u.ativo === 1 ? "bg-emerald-50 border border-emerald-200" : "bg-gray-50 border border-gray-200"}`}>
               <div className="flex items-center gap-2">
                 <span className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-sm font-bold">
@@ -3925,7 +3926,7 @@ function DashboardEmpacotamentoView() {
               const diasNoPeriodo = periodo === "hoje" ? 1 : periodo === "semana" ? 7 : periodo === "mes" ? 30 : 90;
               return (
                 <div className="space-y-2">
-                  {relatorio.colaboradores.map(col => {
+                  {sortByNamePtBr(relatorio.colaboradores, col => col.nome).map(col => {
                     const horasEfetivas = col.totalMinutosEfetivos / 60;
                     const metaTotal = metaHorasDia * diasNoPeriodo;
                     const pctMeta = Math.min(100, (horasEfetivas / metaTotal) * 100);
@@ -3962,9 +3963,8 @@ function DashboardEmpacotamentoView() {
                 <Users className="w-4 h-4" /> Produtividade por Colaborador
               </h3>
               <div className="space-y-4">
-                {relatorio.colaboradores
-                  .sort((a, b) => b.totalMinutosEfetivos - a.totalMinutosEfetivos)
-                  .map((col, idx) => {
+                {sortByNamePtBr(relatorio.colaboradores, col => col.nome)
+                  .map(col => {
                     const horasEfetivas = col.totalMinutosEfetivos / 60;
                     const maxHoras = Math.max(...relatorio.colaboradores.map(c => c.totalMinutosEfetivos / 60));
                     const pct = maxHoras > 0 ? (horasEfetivas / maxHoras) * 100 : 0;
@@ -3972,9 +3972,9 @@ function DashboardEmpacotamentoView() {
                       <div key={col.nome}>
                         <div className="flex items-center justify-between mb-1.5">
                           <div className="flex items-center gap-2">
-                            <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 ${
-                              idx === 0 ? "bg-yellow-500" : idx === 1 ? "bg-gray-400" : idx === 2 ? "bg-amber-600" : "bg-gray-300"
-                            }`}>{idx + 1}</div>
+                            <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-indigo-700 bg-indigo-100 shrink-0">
+                              {col.nome.trim().charAt(0).toLocaleUpperCase("pt-BR")}
+                            </div>
                             <p className="font-semibold text-sm text-gray-800">{col.nome}</p>
                           </div>
                           <div className="text-right">
@@ -4008,7 +4008,7 @@ function DashboardEmpacotamentoView() {
               <button
                 onClick={() => {
                   const header = "Colaborador,Horas Efetivas,Pedidos,No Prazo,Atrasados,Valor Base R$,Valor com Bônus R$";
-                  const rows = relatorio.colaboradores.map(c => [
+                  const rows = sortByNamePtBr(relatorio.colaboradores, c => c.nome).map(c => [
                     `"${c.nome}"`,
                     (c.totalMinutosEfetivos / 60).toFixed(2),
                     c.totalPedidos,
@@ -4360,7 +4360,7 @@ function DashboardEmpacotamentoView() {
                   <button
                     onClick={() => {
                       const rows = registrosTempo.flatMap(reg =>
-                        reg.colaboradores.map(col => ({
+                        sortByNamePtBr(reg.colaboradores, col => col.nome).map(col => ({
                           pedido: reg.pedidoCodigo,
                           colaborador: col.nome,
                           tempo_min: (col.tempoSegundos / 60).toFixed(1),
@@ -4408,7 +4408,7 @@ function DashboardEmpacotamentoView() {
                     </span>
                   </div>
                   <div className="space-y-1">
-                    {reg.colaboradores.map((col, i) => (
+                    {sortByNamePtBr(reg.colaboradores, col => col.nome).map((col, i) => (
                       <div key={i} className="flex items-center justify-between text-sm bg-gray-50 rounded-lg px-3 py-2">
                         <span className="font-medium text-gray-700">{col.nome}</span>
                         <div className="flex items-center gap-4">

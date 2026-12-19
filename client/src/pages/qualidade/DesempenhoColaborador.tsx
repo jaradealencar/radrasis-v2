@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import ChartTooltip from "@/components/ChartTooltip";
+import { sortByNamePtBr } from "@/lib/name-sort";
 
 const MESES = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -124,10 +125,10 @@ export default function DesempenhoColaborador() {
       if (!map[r.nome]) map[r.nome] = [];
       map[r.nome].push(r);
     }
-    return Object.entries(map).map(([nome, meses]) => ({
+    return sortByNamePtBr(Object.entries(map).map(([nome, meses]) => ({
       nome,
       meses: meses.sort((a, b) => a.mes - b.mes),
-    }));
+    })), colaborador => colaborador.nome);
   }, [registros]);
 
   function abrirNovo() {

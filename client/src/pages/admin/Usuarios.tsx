@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
+import { sortByNamePtBr } from "@/lib/name-sort";
 
 const ROLES: Record<string, { label: string; color: string; description: string }> = {
   master: { label: "Master", color: "bg-purple-100 text-purple-700", description: "Acesso total ao sistema, gerencia usuários e permissões" },
@@ -316,7 +317,7 @@ function UsuariosList() {
         </Empty>
       ) : (
         <div className="space-y-2">
-          {usuarios.map((u: any) => (
+          {sortByNamePtBr(usuarios, (u: any) => u.name).map((u: any) => (
             <div key={u.id} className={`border rounded-lg p-3 ${u.active === "nao" ? "opacity-60" : ""}`}>
               {editingId === u.id ? (
                 <div className="space-y-2">

@@ -19,6 +19,7 @@ import KpiCard from "@/components/KpiCard";
 import ChartTooltip from "@/components/ChartTooltip";
 import { chartColor } from "@/lib/chartColors";
 import { fmtNum } from "@/lib/format";
+import { sortByNamePtBr } from "@/lib/name-sort";
 
 const MESES = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -620,7 +621,7 @@ export default function Dashboard() {
           Retrabalhos por Responsável
         </p>
         <div className="space-y-2">
-          {(byResp ?? []).filter(r => r.responsavel).slice(0, 8).map((r, i) => {
+          {sortByNamePtBr((byResp ?? []).filter(r => r.responsavel).slice(0, 8), r => r.responsavel).map((r, i) => {
             const max = byResp?.[0]?.count ?? 1;
             const pct = Math.round((r.count / max) * 100);
             return (

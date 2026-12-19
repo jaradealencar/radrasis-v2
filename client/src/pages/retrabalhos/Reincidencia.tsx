@@ -4,6 +4,7 @@ import FilterBar, { FilterState } from "@/components/FilterBar";
 import { AlertTriangle, TrendingUp, Zap } from "lucide-react";
 import { ErrorCodeBadge, useErrorMap } from "@/components/ErrorCodeBadge";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { sortByNamePtBr } from "@/lib/name-sort";
 
 type TabType = "retrabalho" | "cnq";
 
@@ -181,7 +182,7 @@ export default function Reincidencia() {
               </EmptyHeader>
             </Empty>
           )}
-          {(byResp ?? []).filter(r => r.responsavel && r.count >= 2).map((r, i) => {
+          {sortByNamePtBr((byResp ?? []).filter(r => r.responsavel && r.count >= 2), r => r.responsavel).map((r, i) => {
             const max = byResp?.filter(x => x.responsavel)?.[0]?.count ?? 1;
             const pct = Math.round((r.count / max) * 100);
             const color = r.count >= 5 ? "#ef4444" : r.count >= 3 ? "#f97316" : "#eab308";

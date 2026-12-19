@@ -10,6 +10,7 @@
  *   allowEmpty — se true, exibe opção "— Sem responsável —" (padrão: true)
  */
 import { trpc } from "@/lib/trpc";
+import { sortByNamePtBr } from "@/lib/name-sort";
 
 interface UserSelectProps {
   value: string | null | undefined;
@@ -52,7 +53,7 @@ export default function UserSelect({
       {allowEmpty && (
         <option value="">{placeholder}</option>
       )}
-      {users.map(u => (
+      {sortByNamePtBr(users, u => u.name).map(u => (
         <option key={u.id} value={u.name}>
           {u.name}
         </option>

@@ -9,6 +9,7 @@ import { ErrorCodeBadge, useErrorMap } from "@/components/ErrorCodeBadge";
 import { toast } from "sonner";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { fmtBrl } from "@/lib/format";
+import { sortByNamePtBr } from "@/lib/name-sort";
 
 // Paleta de cores para as categorias
 const CATEGORY_COLORS: Record<string, string> = {
@@ -435,7 +436,7 @@ export default function Relatorio() {
                     <td className="px-1">
                       <select className={inputCls} value={ef.responsavel} onChange={e => setEditForm({...ef, responsavel: e.target.value})}>
                         <option value="">— sem responsável —</option>
-                        {(distinct?.responsaveis ?? []).map((rv: string | null) => <option key={rv ?? ""} value={rv ?? ""}>{rv}</option>)}
+                        {sortByNamePtBr(distinct?.responsaveis ?? [], rv => rv).map((rv: string | null) => <option key={rv ?? ""} value={rv ?? ""}>{rv}</option>)}
                       </select>
                     </td>
                     <td className="px-1"><textarea className={inputCls + " resize-none"} rows={2} value={ef.descricao} onChange={e => setEditForm({...ef, descricao: e.target.value})} placeholder="Descrição" /></td>
