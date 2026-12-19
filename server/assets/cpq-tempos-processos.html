@@ -538,6 +538,10 @@
     #cpq-tempos-processos .center-cost-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .45rem; min-width: 0; }
     #cpq-tempos-processos .center-cost-summary > div { display: grid; gap: .1rem; min-width: 0; padding: .45rem .55rem; border-radius: .55rem; background: var(--cpq-tint); }
     #cpq-tempos-processos .center-cost-summary strong { overflow-wrap: anywhere; }
+    #cpq-tempos-processos .center-cost-summary > .admin-cost-highlight { background: #fff4d6; border: 1px solid #c78312; color: #674100; }
+    #cpq-tempos-processos .admin-cost-highlight .text-muted { color: #674100; }
+    #cpq-tempos-processos .center-cost-summary > .center-total-highlight { background: #e5f5ed; border: 1px solid #25815a; color: #145c3f; }
+    #cpq-tempos-processos .center-total-highlight .text-muted { color: #145c3f; }
     #cpq-tempos-processos .center-cost-content { display: grid; gap: .65rem; padding: .8rem 1rem 1rem; border-top: 1px solid var(--cpq-border); }
     #cpq-tempos-processos .center-cost-rows { display: grid; gap: .55rem; }
     #cpq-tempos-processos .center-cost-row { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(9rem, .45fr) auto; gap: .55rem; align-items: end; }
@@ -621,7 +625,7 @@
 
   <section aria-labelledby="cpq-tempos-title">
     <h1 id="cpq-tempos-title">Tempos estimados por centro de custo</h1>
-    <p class="intro">O rateio de mão de obra parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas. Nos centros com compartilhamento de equipe, o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE; Solda usa custo por hora-pessoa com equipes exclusivas. ADM Geral e Marketing mantêm taxas percentuais sobre o pedido; o custo mensal do ADM Geral também é rateado pela participação nas horas úteis. Expedição usa uma taxa única por m², somando equipe, estrutura e consumo médio de embalagem.</p>
+    <p class="intro">O rateio de mão de obra parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas. Nos centros com compartilhamento de equipe, o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE; Solda usa custo por hora-pessoa com equipes exclusivas. ADM Geral e Marketing mantêm taxas percentuais sobre o pedido; o custo mensal do ADM Geral é dividido igualmente entre os demais centros, incluindo Expedição, e somado ao custo de cada um. Expedição usa uma taxa única por m², somando equipe, estrutura e consumo médio de embalagem.</p>
   </section>
 
   <nav class="pricing-tabs" role="tablist" aria-label="Seções da Precificação">
@@ -3198,37 +3202,36 @@
       function administrativeCostDistributionInfo() {
         var adminCenter = state.centers.find(function (center) { return center.name === "ADM Geral"; });
         var adminCost = adminCenter ? centerDirectMonthlyCostInfo(adminCenter) : { complete: true, monthlyCost: 0 };
-        var recipients = [];
-        state.centers.forEach(function (center) {
-          if (center.name === "ADM Geral") return;
-          var hours = centerCapacityHours(center);
-          if (Number.isFinite(hours) && hours > 0) recipients.push({ centerName: center.name, hours: hours });
-        });
-        var expeditionHours = expeditionCapacityHours();
-        if (Number.isFinite(expeditionHours) && expeditionHours > 0) {
-          recipients.push({ centerName: "Expedição", hours: expeditionHours });
-        }
-        var totalHours = recipients.reduce(function (sum, entry) { return sum + entry.hours; }, 0);
+        var recipients = Array.from(new Set(state.centers
+          .filter(function (center) { return center.name !== "ADM Geral"; })
+          .map(function (center) { return center.name; })
+          .concat(["Expedição"])));
         var adminMonthlyCost = adminCost.monthlyCost;
-        var hasRecipients = totalHours > 0;
+        var hasRecipients = recipients.length > 0;
         var complete = adminCost.complete && (adminMonthlyCost === 0 || hasRecipients);
         return {
           monthlyCost: adminMonthlyCost,
-          totalHours: totalHours,
+          recipientCount: recipients.length,
           recipients: recipients,
           complete: complete
         };
       }
 
       function administrativeCostAllocationForCenter(centerName) {
-        if (centerName === "ADM Geral") return { monthlyCost: 0, complete: true, totalHours: NaN };
+        if (centerName === "ADM Geral") return { monthlyCost: 0, complete: true, recipientCount: 0 };
         var distribution = administrativeCostDistributionInfo();
-        if (!distribution.complete) return { monthlyCost: NaN, complete: false, totalHours: distribution.totalHours };
-        var recipient = distribution.recipients.find(function (entry) { return entry.centerName === centerName; });
-        var monthlyCost = recipient && distribution.totalHours > 0
-          ? distribution.monthlyCost * recipient.hours / distribution.totalHours
+        if (!distribution.complete) return { monthlyCost: NaN, complete: false, recipientCount: distribution.recipientCount };
+        var recipient = distribution.recipients.includes(centerName);
+        var monthlyCost = recipient && distribution.recipientCount > 0
+          ? distribution.monthlyCost / distribution.recipientCount
           : 0;
-        return { monthlyCost: monthlyCost, complete: true, totalHours: distribution.totalHours };
+        return { monthlyCost: monthlyCost, complete: true, recipientCount: distribution.recipientCount, totalMonthlyCost: distribution.monthlyCost };
+      }
+
+      function administrativeCostAllocationDetail(allocation) {
+        return allocation.complete && allocation.recipientCount > 0
+          ? formatCurrency(allocation.totalMonthlyCost) + " ÷ " + allocation.recipientCount + " centros · já somado ao total"
+          : "Aguardando o custo mensal do ADM Geral";
       }
 
       function centerMonthlyCostInfo(center) {
@@ -3241,7 +3244,7 @@
           additionalCost: direct.additionalCost,
           adminAllocation: adminAllocation.monthlyCost,
           adminAllocationComplete: adminAllocation.complete,
-          adminDistributionHours: adminAllocation.totalHours,
+          adminAllocationDetail: center.name === "ADM Geral" ? "Valor de origem dividido igualmente entre os demais centros" : administrativeCostAllocationDetail(adminAllocation),
           complete: complete,
           monthlyCost: complete ? direct.monthlyCost + adminAllocation.monthlyCost : NaN,
           monthlySubtotal: adminAllocation.complete && Number.isFinite(direct.monthlySubtotal)
@@ -3275,7 +3278,7 @@
         }
 
         if (center.name !== "ADM Geral" && !costInfo.adminAllocationComplete) {
-          reasons.push("informar os custos do ADM Geral e as horas úteis dos centros para calcular o rateio administrativo");
+          reasons.push("informar os custos do ADM Geral para calcular sua divisão igual entre os demais centros");
         }
 
         var incompleteCosts = (Array.isArray(center.monthlyCosts) ? center.monthlyCosts : [])
@@ -4271,10 +4274,10 @@
         var summary = centerCostSummaryInfo(center, cost, hourly);
         var costCount = Array.isArray(center.monthlyCosts) ? center.monthlyCosts.length : 0;
         var typeNote = center.name === "ADM Geral"
-          ? '<p class="text-small center-cost-note">Este é o valor de origem do rateio administrativo, distribuído aos centros conforme a participação nas horas úteis do período.</p>'
+          ? '<p class="text-small center-cost-note">Este é o valor de origem do rateio administrativo, dividido igualmente entre todos os demais centros, incluindo Expedição.</p>'
           : center.billingMode === "orderPercent"
-            ? '<p class="text-small center-cost-note">A taxa percentual sobre o pedido continua separada. O total mensal deste centro inclui mão de obra, custos adicionais e a parcela do ADM Geral conforme as horas úteis.</p>'
-            : '<p class="text-small center-cost-note">O total mensal soma a mão de obra, os custos adicionais e a parcela do ADM Geral proporcional às horas úteis.</p>';
+            ? '<p class="text-small center-cost-note">A taxa percentual sobre o pedido continua separada. O total mensal deste centro inclui mão de obra, custos adicionais e uma parte igual do ADM Geral.</p>'
+            : '<p class="text-small center-cost-note">O total mensal soma a mão de obra, os custos adicionais e uma parte igual do ADM Geral.</p>';
         var adminAllocationLabel = center.name === "ADM Geral"
           ? "Origem do rateio"
           : Number.isFinite(cost.adminAllocation) ? formatCurrency(cost.adminAllocation) : "Pendente";
@@ -4284,8 +4287,8 @@
           '<div class="center-cost-summary" aria-live="polite">' +
             '<div><span class="text-small text-muted">Mão de obra cadastrada (subtotal)</span><strong data-center-cost-labor>' + (Number.isFinite(cost.laborSubtotal) ? formatCurrency(cost.laborSubtotal) : 'Pendente') + '</strong></div>' +
             '<div><span class="text-small text-muted">Custos adicionais</span><strong data-center-cost-additional>' + (Number.isFinite(cost.additionalCost) ? formatCurrency(cost.additionalCost) : 'Pendente') + '</strong></div>' +
-            '<div><span class="text-small text-muted">Rateio do ADM Geral</span><strong data-center-cost-admin>' + escapeHtml(adminAllocationLabel) + '</strong></div>' +
-            '<div><span class="text-small text-muted">Total mensal do centro</span><strong data-center-cost-total>' + escapeHtml(summary.totalLabel) + '</strong></div>' +
+            '<div class="admin-cost-highlight"><span class="text-small text-muted">Rateio igual do ADM Geral</span><strong data-center-cost-admin>' + escapeHtml(adminAllocationLabel) + '</strong><span class="text-small" data-center-cost-admin-detail>' + escapeHtml(cost.adminAllocationDetail) + '</span></div>' +
+            '<div class="center-total-highlight"><span class="text-small text-muted">Total mensal do centro</span><strong data-center-cost-total>' + escapeHtml(summary.totalLabel) + '</strong></div>' +
             '<div><span class="text-small text-muted">Custo por hora útil</span><strong data-center-cost-hour>' + escapeHtml(summary.hourlyLabel) + '</strong></div>' +
           '</div>' +
           '</summary>' +
@@ -4315,8 +4318,8 @@
               '<div><span class="text-small text-muted">Mão de obra cadastrada (subtotal)</span><strong data-expedition-cost-team>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Estrutura e embalagem</span><strong data-expedition-cost-base>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Custos adicionais</span><strong data-expedition-cost-additional>Pendente</strong></div>' +
-              '<div><span class="text-small text-muted">Rateio do ADM Geral</span><strong data-expedition-cost-admin>Pendente</strong></div>' +
-              '<div><span class="text-small text-muted">Total mensal do centro</span><strong data-expedition-cost-center-total>Pendente</strong></div>' +
+              '<div class="admin-cost-highlight"><span class="text-small text-muted">Rateio igual do ADM Geral</span><strong data-expedition-cost-admin>Pendente</strong><span class="text-small" data-expedition-cost-admin-detail></span></div>' +
+              '<div class="center-total-highlight"><span class="text-small text-muted">Total mensal do centro</span><strong data-expedition-cost-center-total>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Custo completo por m² embalado</span><strong data-expedition-cost-sqm>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Total mensal da taxa no orçamento</span><strong data-expedition-cost-total>Pendente</strong></div>' +
             '</div>' +
@@ -4361,6 +4364,7 @@
           card.querySelector("[data-center-cost-admin]").textContent = center.name === "ADM Geral"
             ? "Origem do rateio"
             : Number.isFinite(cost.adminAllocation) ? formatCurrency(cost.adminAllocation) : "Pendente";
+          card.querySelector("[data-center-cost-admin-detail]").textContent = cost.adminAllocationDetail;
           card.querySelector("[data-center-cost-total]").textContent = summary.totalLabel;
           card.querySelector("[data-center-cost-hour]").textContent = summary.hourlyLabel;
           var status = card.querySelector("[data-center-cost-status]");
@@ -4450,7 +4454,7 @@
         setPortfolioMetric("[data-cost-portfolio-total]", "[data-cost-portfolio-total-status]", monthlyTotal, monthlyCompleteCount, monthlySectorCount);
 
         var pendingSectors = monthlySectorCount - monthlyCompleteCount;
-        root.querySelector("[data-cost-portfolio-note]").textContent = "O total mensal dos centros soma a mão de obra e os custos adicionais informados, com o ADM Geral distribuído uma vez conforme a participação nas horas úteis. O custo por hora divide o total mensal do período pela capacidade útil cadastrada." +
+        root.querySelector("[data-cost-portfolio-note]").textContent = "O total mensal dos centros soma a mão de obra e os custos adicionais informados, com o ADM Geral dividido igualmente entre todos os demais centros, incluindo Expedição, e somado uma única vez. O custo por hora divide o total mensal do período pela capacidade útil cadastrada." +
           (pendingSectors ? " Complete os demais itens em " + pendingSectors + " setor(es) para fechar o total mensal." : " O total mensal inclui todos os setores e custos informados.");
       }
 
@@ -5081,6 +5085,7 @@
           : "Pendente";
         root.querySelector("[data-expedition-cost-team]").textContent = Number.isFinite(latestExpeditionCostSummary.laborSubtotal) ? formatCurrency(latestExpeditionCostSummary.laborSubtotal) : "Pendente";
         root.querySelector("[data-expedition-cost-admin]").textContent = Number.isFinite(latestExpeditionCostSummary.adminAllocation) ? formatCurrency(latestExpeditionCostSummary.adminAllocation) : "Pendente";
+        root.querySelector("[data-expedition-cost-admin-detail]").textContent = administrativeCostAllocationDetail(adminAllocation);
         root.querySelector("[data-expedition-cost-center-total]").textContent = Number.isFinite(latestExpeditionCostSummary.monthlyCost) ? formatCurrency(latestExpeditionCostSummary.monthlyCost) : "Pendente";
         root.querySelector("[data-expedition-center-cost-sqm]").textContent = Number.isFinite(latestExpeditionCostSummary.costPerSquareMeter) ? formatCurrency(latestExpeditionCostSummary.costPerSquareMeter, 4) + " / m²" : "Área ou custos pendentes";
         root.querySelector("[data-expedition-cost-base]").textContent = structureCostValid && packagingCostValid

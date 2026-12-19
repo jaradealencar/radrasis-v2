@@ -3,7 +3,16 @@ import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 
 const html = readFileSync(new URL("../assets/cpq-tempos-processos.html", import.meta.url), "utf8");
-const functions = ["monthlyCostItemsInfo", "centerDirectMonthlyCostInfo", "centerMonthlyCostInfo", "centerCostForPeriod", "centerHourlyCostInfo", "centerCostSummaryInfo"];
+const functions = ["monthlyCostItemsInfo", "centerDirectMonthlyCostInfo", "administrativeCostAllocationDetail", "centerMonthlyCostInfo", "centerCostForPeriod", "centerHourlyCostInfo", "centerCostSummaryInfo"];
+
+function loadFunctions(context: vm.Context, names: string[]) {
+  for (const name of names) {
+    const start = html.indexOf("      function " + name + "(");
+    const end = html.indexOf("\n      function ", start + 1);
+    if (start < 0 || end < 0) throw new Error("Função ausente: " + name);
+    vm.runInContext(html.slice(start, end), context);
+  }
+}
 
 function calculator(overrides: Record<string, unknown> = {}) {
   const context = vm.createContext({
@@ -18,12 +27,7 @@ function calculator(overrides: Record<string, unknown> = {}) {
     formatCurrency: (value: number, digits = 2) => value.toFixed(digits),
     ...overrides,
   });
-  for (const name of functions) {
-    const start = html.indexOf("      function " + name + "(");
-    const end = html.indexOf("\n      function ", start + 1);
-    if (start < 0 || end < 0) throw new Error("Função ausente: " + name);
-    vm.runInContext(html.slice(start, end), context);
-  }
+  loadFunctions(context, functions);
   context.center = { name: "Montagem de Letreiros", monthlyCosts: [{ name: "Consumíveis", monthlyCost: "400" }] };
   vm.runInContext("cost = centerMonthlyCostInfo(center); hourly = centerHourlyCostInfo(center, cost); summary = centerCostSummaryInfo(center, cost, hourly)", context);
   return context;
@@ -66,5 +70,51 @@ describe("totais conhecidos dos centros de custo", () => {
     const withoutHours = calculator({ centerCapacityHours: () => 0 });
     expect(withoutHours.summary.totalLabel).toContain("7941.67");
     expect(withoutHours.summary.hourlyLabel).toBe("Horas úteis pendentes");
+  });
+});
+
+describe("rateio igual do ADM Geral", () => {
+  function distribution(adminCost: unknown = "1200") {
+    const context = vm.createContext({
+      state: { centers: [
+        { name: "ADM Geral", monthlyCost: adminCost, monthlyCosts: [] },
+        { name: "Montagem", monthlyCost: "300", monthlyCosts: [{ name: "Consumíveis", monthlyCost: "30" }] },
+        { name: "Pintura", monthlyCost: "600", monthlyCosts: [{ name: "Consumíveis", monthlyCost: "60" }] },
+      ] },
+      hasEmployeeRoster: () => false,
+      numberValue: (value: unknown) => value == null || String(value).trim() === "" ? NaN : Number(value),
+      centerCapacityHours: () => { throw new Error("Horas não devem afetar o rateio igual"); },
+      expeditionCapacityHours: () => { throw new Error("Expedição participa mesmo sem horas cadastradas"); },
+      formatCurrency: (value: number) => value.toFixed(2),
+    });
+    loadFunctions(context, ["monthlyCostItemsInfo", "centerDirectMonthlyCostInfo", "administrativeCostDistributionInfo", "administrativeCostAllocationForCenter", "administrativeCostAllocationDetail", "centerMonthlyCostInfo"]);
+    return context;
+  }
+
+  it("divide igualmente entre todos os demais centros e Expedição sem exigir capacidade", () => {
+    const context = distribution();
+    const result = vm.runInContext("['Montagem', 'Pintura', 'Expedição'].map(administrativeCostAllocationForCenter)", context);
+    expect(result.map((item: { monthlyCost: number }) => item.monthlyCost)).toEqual([400, 400, 400]);
+    expect(result.reduce((sum: number, item: { monthlyCost: number }) => sum + item.monthlyCost, 0)).toBe(1200);
+    expect(vm.runInContext("administrativeCostAllocationForCenter('ADM Geral').monthlyCost", context)).toBe(0);
+    expect(vm.runInContext("administrativeCostAllocationDetail(administrativeCostAllocationForCenter('Montagem'))", context)).toContain("1200.00 ÷ 3 centros");
+  });
+
+  it("soma a parcela ao custo próprio e preserva a origem sem duplicá-la", () => {
+    const context = distribution();
+    const totals = vm.runInContext("state.centers.map(centerMonthlyCostInfo)", context);
+    expect(totals.map((cost: { monthlyCost: number }) => cost.monthlyCost)).toEqual([1200, 730, 1060]);
+  });
+
+  it("recalcula a parcela ao adicionar um centro e conta Expedição uma única vez", () => {
+    const context = distribution();
+    vm.runInContext("state.centers.push({name: 'Projetos'}, {name: 'Expedição'})", context);
+    expect(vm.runInContext("administrativeCostAllocationForCenter('Projetos').monthlyCost", context)).toBe(300);
+    expect(vm.runInContext("administrativeCostDistributionInfo().recipientCount", context)).toBe(4);
+  });
+
+  it("mantém o rateio pendente quando falta o custo administrativo e aceita zero explícito", () => {
+    expect(vm.runInContext("administrativeCostAllocationForCenter('Montagem').complete", distribution(""))).toBe(false);
+    expect(vm.runInContext("administrativeCostAllocationForCenter('Montagem').monthlyCost", distribution("0"))).toBe(0);
   });
 });

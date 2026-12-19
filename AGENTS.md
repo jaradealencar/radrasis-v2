@@ -99,6 +99,10 @@ valores conhecidos mesmo quando faltar a remuneração de parte da equipe, com
 a indicação `parcial` e a pendência identificada. Esse subtotal é apenas uma
 visualização; não substitui o custo definitivo usado pelos processos. Sem
 capacidade útil válida, mantenha o custo por hora pendente.
+O custo mensal do ADM Geral é dividido em partes iguais entre todos os demais
+centros cadastrados, incluindo Expedição, independentemente de equipe ou horas
+úteis. A parcela é somada ao custo do centro e destacada com a divisão usada;
+o total consolidado exclui a origem ADM para evitar contagem dupla.
 
 ## Gerenciador de pacotes
 
