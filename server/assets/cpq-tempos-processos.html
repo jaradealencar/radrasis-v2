@@ -2792,6 +2792,18 @@
         };
       }
 
+      function employeeSalarySubtotalInfo(employee) {
+        var remuneration = numberValue(employee.monthlyRemuneration);
+        var offBookPay = numberValue(employee.monthlyOffBookPay);
+        var hasRemuneration = Number.isFinite(remuneration) && remuneration >= 0;
+        var hasOffBookPay = Number.isFinite(offBookPay) && offBookPay >= 0;
+        return {
+          amount: (hasRemuneration ? remuneration : 0) + (hasOffBookPay ? offBookPay : 0),
+          hasValue: hasRemuneration || hasOffBookPay,
+          complete: hasRemuneration && hasOffBookPay
+        };
+      }
+
       function employeeLiabilityInfo(employee) {
         var otherLiability = numberValue(employee.otherLiability);
         if (employee.contractType === "CLT") {
@@ -2931,13 +2943,12 @@
           hasAssignments = true;
           if (!employeeCenterAllocationState(employee).valid) allocationValid = false;
           assigned.push({ employee: employee, share: share });
-          var salary = numberValue(employee.monthlyRemuneration);
-          if (Number.isFinite(salary) && salary >= 0) {
-            salarySubtotal += salary * share / 100;
+          var salary = employeeSalarySubtotalInfo(employee);
+          if (salary.hasValue) {
+            salarySubtotal += salary.amount * share / 100;
             salaryKnownCount += 1;
-          } else {
-            salaryMissingCount += 1;
           }
+          if (!salary.complete) salaryMissingCount += 1;
           var cost = employeeMonthlyCostInfo(employee);
           if (!cost.complete) costComplete = false;
           else monthlyCost += cost.monthlyCost * share / 100;
@@ -3493,12 +3504,18 @@
           var share = employeeCenterShare(employee, centerName);
           if (share <= 0) return;
           var cost = employeeMonthlyCostInfo(employee);
-          var allocatedCost = cost.complete ? cost.monthlyCost * share / 100 : NaN;
+          var salary = employeeSalarySubtotalInfo(employee);
+          var allocatedCost = employee.status === "Ativo"
+            ? cost.complete ? cost.monthlyCost * share / 100 : salary.hasValue ? salary.amount * share / 100 : NaN
+            : NaN;
+          var allocatedCostLabel = employee.status === "Inativo" ? "Inativo" : Number.isFinite(allocatedCost)
+            ? formatCurrency(allocatedCost) + (cost.complete ? "" : " (subtotal)")
+            : "Pendente";
           var status = employee.status === "Inativo" ? " · Inativo" : employee.status === "A confirmar" ? " · A confirmar" : "";
           rows.push('<tr data-center-employee-row data-employee-id="' + escapeHtml(employee.id) + '">' +
             '<td><span data-center-employee-name>nº ' + escapeHtml(employee.number) + ' · ' + escapeHtml(employee.name) + '</span><span class="text-muted" data-center-employee-status>' + escapeHtml(status) + '</span></td>' +
             '<td><input class="form-control" type="number" min="0" max="100" step="0.1" inputmode="decimal" data-center-employee-share data-center-name="' + escapeHtml(centerName) + '" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(String(share)) + '" aria-label="Percentual de ' + escapeHtml(employee.name) + ' alocado a ' + escapeHtml(centerName) + '"></td>' +
-            '<td data-center-employee-cost>' + (Number.isFinite(allocatedCost) ? formatCurrency(allocatedCost) : employee.status === "Inativo" ? 'Inativo' : 'Pendente') + '</td>' +
+            '<td data-center-employee-cost>' + escapeHtml(allocatedCostLabel) + '</td>' +
             '<td><button type="button" class="btn btn-ghost" data-action="remove-center-employee" data-center-name="' + escapeHtml(centerName) + '" data-employee-id="' + escapeHtml(employee.id) + '">Remover do centro</button></td>' +
           '</tr>');
         });
@@ -3745,10 +3762,14 @@
             var shareInput = row.querySelector("[data-center-employee-share]");
             var share = employeeCenterShare(employee, centerName);
             var cost = employeeMonthlyCostInfo(employee);
+            var salary = employeeSalarySubtotalInfo(employee);
+            var allocatedCost = employee.status === "Ativo"
+              ? cost.complete ? cost.monthlyCost * share / 100 : salary.hasValue ? salary.amount * share / 100 : NaN
+              : NaN;
             if (name) name.textContent = "nº " + employee.number + " · " + employee.name;
             if (status) status.textContent = employee.status === "Inativo" ? " · Inativo" : employee.status === "A confirmar" ? " · A confirmar" : "";
             if (shareInput && document.activeElement !== shareInput) shareInput.value = String(share);
-            if (costNode) costNode.textContent = employee.status === "Inativo" ? "Inativo" : cost.complete ? formatCurrency(cost.monthlyCost * share / 100) : "Pendente";
+            if (costNode) costNode.textContent = employee.status === "Inativo" ? "Inativo" : Number.isFinite(allocatedCost) ? formatCurrency(allocatedCost) + (cost.complete ? "" : " (subtotal)") : "Pendente";
           });
         });
       }
@@ -4092,7 +4113,7 @@
         var laborStatus = laborSubtotalSectorCount
           ? "Subtotal em " + laborSubtotalSectorCount + " setor(es)"
           : "Informe salários e rateie as equipes pelos centros";
-        if (laborSalaryPendingSectorCount > 0) laborStatus += " · falta salário cadastrado em " + laborSalaryPendingSectorCount + " setor(es)";
+        if (laborSalaryPendingSectorCount > 0) laborStatus += " · campos de remuneração pendentes em " + laborSalaryPendingSectorCount + " setor(es)";
         if (laborEffectiveCompleteCount < sectorCount) laborStatus += " · custo efetivo apurado em " + laborEffectiveCompleteCount + " de " + sectorCount + " setores";
         else laborStatus += " · custo efetivo apurado em todos os setores";
         root.querySelector("[data-cost-portfolio-labor-status]").textContent = laborStatus;
@@ -4100,7 +4121,7 @@
         setPortfolioMetric("[data-cost-portfolio-total]", "[data-cost-portfolio-total-status]", monthlyTotal, monthlyCompleteCount);
 
         var pendingSectors = sectorCount - monthlyCompleteCount;
-        root.querySelector("[data-cost-portfolio-note]").textContent = "A mão de obra cadastrada soma os salários em folha informados e rateados entre os setores. Encargos, complementos, benefícios, estrutura e embalagem não informados continuam pendentes." +
+        root.querySelector("[data-cost-portfolio-note]").textContent = "A mão de obra cadastrada soma salário e complemento informados para cada colaborador, rateados entre os setores. Campos de remuneração vazios, encargos, benefícios, estrutura e embalagem continuam pendentes." +
           (pendingSectors ? " Complete os demais itens em " + pendingSectors + " setor(es) para fechar o total mensal." : " O total mensal inclui todos os setores e custos informados.");
       }
 
@@ -4619,13 +4640,12 @@
         active.forEach(function (employee) {
           var cost = employeeMonthlyCostInfo(employee);
           if (!cost.complete) costComplete = false;
-          var salary = numberValue(employee.monthlyRemuneration);
-          if (Number.isFinite(salary) && salary >= 0) {
-            salarySubtotal += salary;
+          var salary = employeeSalarySubtotalInfo(employee);
+          if (salary.hasValue) {
+            salarySubtotal += salary.amount;
             salaryKnownCount += 1;
-          } else {
-            salaryMissingCount += 1;
           }
+          if (!salary.complete) salaryMissingCount += 1;
         });
         liabilitySubjects.forEach(function (employee) {
           var liability = employeeLiabilityInfo(employee);
@@ -4638,9 +4658,9 @@
         root.querySelector("[data-employees-monthly-cost-status]").textContent = active.length === 0
           ? "Nenhum colaborador ativo"
           : salaryKnownCount === 0
-            ? "Informe os salários dos colaboradores ativos"
-            : "Subtotal dos salários informados" + (salaryMissingCount ? " · salário pendente em " + salaryMissingCount + " ativo(s)" : "") +
-              (costComplete ? " · custo efetivo apurado" : " · encargos e complementos pendentes");
+            ? "Informe a remuneração dos colaboradores ativos"
+            : "Subtotal de remuneração e complementos informados" + (salaryMissingCount ? " · remuneração pendente em " + salaryMissingCount + " ativo(s)" : "") +
+              (costComplete ? " · custo efetivo apurado" : " · encargos e demais custos pendentes");
         root.querySelector("[data-employees-liabilities]").textContent = liabilitySubjects.length === 0
           ? formatCurrency(0)
           : liabilitiesComplete ? formatCurrency(totalLiabilities) : "Pendente — informe avos e saldos";
