@@ -463,19 +463,22 @@
     #cpq-tempos-processos .employee-table td { min-width: 0; overflow-wrap: anywhere; vertical-align: middle; }
     #cpq-tempos-processos .employee-table th { white-space: normal; font-size: .8rem; line-height: 1.25; }
     #cpq-tempos-processos .employee-table th:nth-child(1) { width: 6%; }
-    #cpq-tempos-processos .employee-table th:nth-child(2) { width: 12%; }
-    #cpq-tempos-processos .employee-table th:nth-child(3) { width: 8%; }
-    #cpq-tempos-processos .employee-table th:nth-child(4) { width: 9%; }
-    #cpq-tempos-processos .employee-table th:nth-child(5) { width: 10%; }
-    #cpq-tempos-processos .employee-table th:nth-child(6) { width: 12%; }
-    #cpq-tempos-processos .employee-table th:nth-child(7) { width: 10%; }
+    #cpq-tempos-processos .employee-table th:nth-child(2) { width: 15%; }
+    #cpq-tempos-processos .employee-table th:nth-child(3) { width: 7%; }
+    #cpq-tempos-processos .employee-table th:nth-child(4) { width: 8%; }
+    #cpq-tempos-processos .employee-table th:nth-child(5) { width: 9%; }
+    #cpq-tempos-processos .employee-table th:nth-child(6) { width: 10%; }
+    #cpq-tempos-processos .employee-table th:nth-child(7) { width: 9%; }
     #cpq-tempos-processos .employee-table th:nth-child(8) { width: 9%; }
-    #cpq-tempos-processos .employee-table th:nth-child(9) { width: 11%; }
-    #cpq-tempos-processos .employee-table th:nth-child(10) { width: 13%; }
+    #cpq-tempos-processos .employee-table th:nth-child(9) { width: 12%; }
+    #cpq-tempos-processos .employee-table th:nth-child(10) { width: 15%; }
     #cpq-tempos-processos .employee-table input,
     #cpq-tempos-processos .employee-table select { width: 100%; min-width: 0; }
     #cpq-tempos-processos .employee-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
     #cpq-tempos-processos .employee-row-actions .btn { max-width: 100%; white-space: normal; }
+    #cpq-tempos-processos .employee-name-actions { display: grid; gap: .4rem; min-width: 0; }
+    #cpq-tempos-processos .employee-delete-button { display: inline-flex; align-items: center; justify-content: flex-start; gap: .45rem; width: 100%; text-align: left; }
+    #cpq-tempos-processos .employee-delete-button svg { flex: 0 0 1rem; width: 1rem; height: 1rem; }
     #cpq-tempos-processos .btn-danger-ghost { color: #a32632; background: #fff; border-color: #e8b9bd; }
     #cpq-tempos-processos .btn-danger-ghost:hover:not(:disabled) { background: #fff2f3; }
     #cpq-tempos-processos .employee-editor-row[hidden] { display: none; }
@@ -511,7 +514,7 @@
       #cpq-tempos-processos .employee-table > tbody > tr[data-employee-record-row] > td:nth-child(10) { grid-column: 1 / -1; }
       #cpq-tempos-processos .employee-table > tbody > tr.employee-editor-row:not([hidden]) { display: block; width: 100%; }
       #cpq-tempos-processos .employee-table > tbody > tr.employee-editor-row > td { display: block; width: 100%; }
-      #cpq-tempos-processos .employee-row-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .employee-row-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
       #cpq-tempos-processos .employee-row-actions .btn { width: 100%; white-space: normal; }
     }
     @media (max-width: 520px) {
@@ -629,7 +632,7 @@
       <div class="card viz-stat"><span class="text-muted">Custo mensal dos ativos</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">Pendente</strong></div>
       <div class="card viz-stat"><span class="text-muted">Passivos informados</span><strong class="viz-stat-value tabular-nums" data-employees-liabilities aria-live="polite">Pendente</strong></div>
     </div>
-    <div class="employee-callout text-small">Cada pessoa tem uma ficha salarial única e pode ter seu custo dividido entre centros. Use Inativo para preservar o cadastro e as alocações. Use Excluir cadastro para removê-lo definitivamente e limpar as referências vinculadas.</div>
+    <div class="employee-callout text-small">Cada pessoa tem uma ficha salarial única e pode ter seu custo dividido entre centros. Use Inativo para preservar o cadastro e as alocações. Para excluir definitivamente, clique no botão vermelho “Excluir colaborador” logo abaixo do nome na linha da pessoa; as referências vinculadas também serão removidas.</div>
     <div class="section-actions">
       <button type="button" class="btn" data-action="add-employee">Cadastrar colaborador</button>
     </div>
@@ -3529,7 +3532,7 @@
         var costLabel = employee.status === "Inativo" ? "Inativo" : employee.status === "A confirmar" ? "Aguardando confirmação" : cost.complete ? formatCurrency(cost.monthlyCost) : "Pendente";
         return '<tr data-employee-record-row data-employee-id="' + escapeHtml(employee.id) + '">' +
           '<td data-label="Nº"><input class="form-control" type="number" min="1" step="1" data-employee-field="number" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.number) + '" aria-label="Número do colaborador ' + escapeHtml(employee.name) + '">' + conflictText + '</td>' +
-          '<td data-label="Colaborador"><input class="form-control" type="text" data-employee-field="name" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.name) + '" aria-label="Nome do colaborador"></td>' +
+          '<td data-label="Colaborador"><div class="employee-name-actions"><input class="form-control" type="text" data-employee-field="name" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.name) + '" aria-label="Nome do colaborador"><button type="button" class="btn btn-danger-ghost employee-delete-button" data-action="delete-employee" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Excluir cadastro de ' + escapeHtml(employee.name || "colaborador sem nome") + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg><span>Excluir colaborador</span></button></div></td>' +
           '<td data-label="Vínculo"><select class="form-control" data-employee-field="contractType" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Vínculo de ' + escapeHtml(employee.name) + '">' + typeOptions + '</select></td>' +
           '<td data-label="Situação"><select class="form-control" data-employee-field="status" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Situação de ' + escapeHtml(employee.name) + '">' + statusOptions + '</select></td>' +
           '<td data-label="Salário na folha"><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyRemuneration" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyRemuneration) + '" placeholder="Informe" aria-label="Salário mensal na folha de ' + escapeHtml(employee.name) + '"></td>' +
@@ -3537,7 +3540,7 @@
           '<td data-label="Ajuda de custo mensal"><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyCostAllowance" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyCostAllowance) + '" aria-label="Ajuda de custo mensal de ' + escapeHtml(employee.name) + '"></td>' +
           '<td data-label="Custo efetivo mensal"><strong data-employee-cost-summary>' + costLabel + '</strong></td>' +
           '<td class="employee-allocation-summary" data-label="Centros de custo" data-employee-allocation-summary>' + escapeHtml(employeeAllocationSummary(employee)) + '</td>' +
-          '<td data-label="Ações"><div class="employee-row-actions"><button type="button" class="btn btn-ghost" data-action="toggle-employee-editor" data-employee-id="' + escapeHtml(employee.id) + '" aria-expanded="false">Editar remuneração</button><button type="button" class="btn btn-danger-ghost" data-action="delete-employee" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Excluir cadastro de ' + escapeHtml(employee.name || "colaborador sem nome") + '">Excluir cadastro</button></div></td>' +
+          '<td data-label="Ações"><div class="employee-row-actions"><button type="button" class="btn btn-ghost" data-action="toggle-employee-editor" data-employee-id="' + escapeHtml(employee.id) + '" aria-expanded="false">Editar remuneração</button></div></td>' +
         '</tr>' +
         '<tr class="employee-editor-row" data-employee-editor-row data-employee-id="' + escapeHtml(employee.id) + '" hidden><td colspan="10" class="employee-editor-cell"><div class="employee-editor">' +
           '<h3>Remuneração, encargos e passivos — nº ' + escapeHtml(employee.number) + ' · ' + escapeHtml(employee.name || "Novo colaborador") + '</h3>' +
