@@ -94,6 +94,12 @@ concedido a cada usuário, e não cria a linha global se ela estiver ausente.
 Essas regras permitem compartilhar o estado da página sem migration; mantenha-as
 se a persistência for reorganizada.
 
+No resumo de custos por centro, exiba o subtotal mensal e o custo por hora dos
+valores conhecidos mesmo quando faltar a remuneração de parte da equipe, com
+a indicação `parcial` e a pendência identificada. Esse subtotal é apenas uma
+visualização; não substitui o custo definitivo usado pelos processos. Sem
+capacidade útil válida, mantenha o custo por hora pendente.
+
 ## Gerenciador de pacotes
 
 O build (`yarn build`) grava

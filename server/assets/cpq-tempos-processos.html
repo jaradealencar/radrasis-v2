@@ -3173,12 +3173,15 @@
           }
         }
         var complete = laborComplete && additional.complete;
+        var knownLaborCost = laborComplete ? laborCost : laborSubtotal;
         return {
           laborCost: laborComplete ? laborCost : NaN,
           laborSubtotal: laborSubtotal,
           additionalCost: additional.complete ? additional.monthlyCost : NaN,
           complete: complete,
           monthlyCost: complete ? laborCost + additional.monthlyCost : NaN,
+          monthlySubtotal: Number.isFinite(knownLaborCost) && additional.complete
+            ? knownLaborCost + additional.monthlyCost : NaN,
           laborEffectiveComplete: laborEffectiveComplete,
           roster: roster,
           additional: additional
@@ -3241,6 +3244,8 @@
           adminDistributionHours: adminAllocation.totalHours,
           complete: complete,
           monthlyCost: complete ? direct.monthlyCost + adminAllocation.monthlyCost : NaN,
+          monthlySubtotal: adminAllocation.complete && Number.isFinite(direct.monthlySubtotal)
+            ? direct.monthlySubtotal + adminAllocation.monthlyCost : NaN,
           laborEffectiveComplete: direct.laborEffectiveComplete,
           directMonthlyCost: direct.monthlyCost,
           roster: direct.roster,
@@ -3289,6 +3294,28 @@
           reasons.push("informar colaboradores, dedicação e jornada útil para obter as horas disponíveis");
         }
         return reasons.length ? reasons.join(". ") + "." : "";
+      }
+
+      function centerCostSummaryInfo(center, cost, hourly) {
+        var monthlyCost = cost.complete ? cost.monthlyCost : cost.monthlySubtotal;
+        var partial = !cost.complete && Number.isFinite(monthlyCost);
+        var costPerHour = hourly.costPerHour;
+        if (partial && Number.isFinite(hourly.capacityHours) && hourly.capacityHours > 0 && state.months.length > 0) {
+          costPerHour = monthlyCost * state.months.length / hourly.capacityHours;
+        }
+        var suffix = partial ? " (parcial)" : "";
+        var reason = centerCostPendingReason(center, cost, hourly.capacityHours);
+        var salaryBasis = !cost.laborEffectiveComplete && Number.isFinite(monthlyCost);
+        return {
+          totalLabel: Number.isFinite(monthlyCost) ? formatCurrency(monthlyCost) + suffix : "Pendente",
+          hourlyLabel: center.name === "ADM Geral" ? "Rateado aos demais centros"
+            : Number.isFinite(costPerHour)
+              ? formatCurrency(costPerHour, 4) + (!hasEmployeeRoster() && center.teamHourlyRate === true ? " / hora-equipe" : " / hora-pessoa") + suffix
+              : Number.isFinite(monthlyCost) ? "Horas úteis pendentes" : "Pendente",
+          note: (partial ? "Subtotal calculado com a remuneração já cadastrada. " : "") +
+            (reason ? "Para completar: " + reason + " " : "") +
+            (salaryBasis ? "Base salarial cadastrada; encargos e demais custos de pessoal ainda pendentes." : "")
+        };
       }
 
       function centerProcessFte(center) {
@@ -4241,6 +4268,7 @@
       function renderCenterCostCard(center, centerIndex) {
         var cost = centerMonthlyCostInfo(center);
         var hourly = centerHourlyCostInfo(center, cost);
+        var summary = centerCostSummaryInfo(center, cost, hourly);
         var costCount = Array.isArray(center.monthlyCosts) ? center.monthlyCosts.length : 0;
         var typeNote = center.name === "ADM Geral"
           ? '<p class="text-small center-cost-note">Este é o valor de origem do rateio administrativo, distribuído aos centros conforme a participação nas horas úteis do período.</p>'
@@ -4250,11 +4278,6 @@
         var adminAllocationLabel = center.name === "ADM Geral"
           ? "Origem do rateio"
           : Number.isFinite(cost.adminAllocation) ? formatCurrency(cost.adminAllocation) : "Pendente";
-        var hourlyCostLabel = center.name === "ADM Geral"
-          ? "Rateado aos demais centros"
-          : Number.isFinite(hourly.costPerHour)
-            ? formatCurrency(hourly.costPerHour, 4) + (!hasEmployeeRoster() && center.teamHourlyRate === true ? " / hora-equipe" : " / hora-pessoa")
-            : Number.isFinite(hourly.periodCost) ? "Horas úteis pendentes" : "Pendente";
         return '<details class="center-cost-card ' + centerToneClass(center.name) + '" data-center-cost-card data-center-index="' + centerIndex + '">' +
           '<summary>' +
           '<div class="center-cost-heading"><div class="center-cost-title-row"><span class="center-card-icon" data-center-cost-icon aria-hidden="true">' + centerIconSvg(center.name) + '</span><h3 data-center-cost-title>' + escapeHtml(center.name) + '</h3></div><span class="text-small center-cost-count" data-center-cost-count>' + costCount + (costCount === 1 ? ' custo adicional' : ' custos adicionais') + '</span></div>' +
@@ -4262,10 +4285,11 @@
             '<div><span class="text-small text-muted">Mão de obra cadastrada (subtotal)</span><strong data-center-cost-labor>' + (Number.isFinite(cost.laborSubtotal) ? formatCurrency(cost.laborSubtotal) : 'Pendente') + '</strong></div>' +
             '<div><span class="text-small text-muted">Custos adicionais</span><strong data-center-cost-additional>' + (Number.isFinite(cost.additionalCost) ? formatCurrency(cost.additionalCost) : 'Pendente') + '</strong></div>' +
             '<div><span class="text-small text-muted">Rateio do ADM Geral</span><strong data-center-cost-admin>' + escapeHtml(adminAllocationLabel) + '</strong></div>' +
-            '<div><span class="text-small text-muted">Total mensal do centro</span><strong data-center-cost-total>' + (cost.complete ? formatCurrency(cost.monthlyCost) : 'Pendente') + '</strong></div>' +
-            '<div><span class="text-small text-muted">Custo por hora útil</span><strong data-center-cost-hour>' + escapeHtml(hourlyCostLabel) + '</strong></div>' +
+            '<div><span class="text-small text-muted">Total mensal do centro</span><strong data-center-cost-total>' + escapeHtml(summary.totalLabel) + '</strong></div>' +
+            '<div><span class="text-small text-muted">Custo por hora útil</span><strong data-center-cost-hour>' + escapeHtml(summary.hourlyLabel) + '</strong></div>' +
           '</div>' +
           '</summary>' +
+          '<p class="text-small center-cost-note" data-center-cost-status' + (summary.note ? '' : ' hidden') + '>' + escapeHtml(summary.note) + '</p>' +
           '<div class="center-cost-content"><div class="center-cost-note">' + typeNote + '</div>' +
             '<div class="center-cost-rows" data-center-cost-rows>' + renderMonthlyCostItems(center.monthlyCosts, "center", centerIndex, center.name) + '</div>' +
             '<button type="button" class="btn center-cost-add" data-action="add-monthly-cost" data-cost-type="center" data-center-index="' + centerIndex + '">Adicionar custo mensal</button>' +
@@ -4326,6 +4350,7 @@
           if (!center) return;
           var cost = centerMonthlyCostInfo(center);
           var hourly = centerHourlyCostInfo(center, cost);
+          var summary = centerCostSummaryInfo(center, cost, hourly);
           var costCount = Array.isArray(center.monthlyCosts) ? center.monthlyCosts.length : 0;
           card.querySelector("[data-center-cost-title]").textContent = center.name;
           card.querySelector("[data-center-cost-count]").textContent = costCount + (costCount === 1 ? " custo adicional" : " custos adicionais");
@@ -4336,12 +4361,11 @@
           card.querySelector("[data-center-cost-admin]").textContent = center.name === "ADM Geral"
             ? "Origem do rateio"
             : Number.isFinite(cost.adminAllocation) ? formatCurrency(cost.adminAllocation) : "Pendente";
-          card.querySelector("[data-center-cost-total]").textContent = cost.complete ? formatCurrency(cost.monthlyCost) : "Pendente";
-          card.querySelector("[data-center-cost-hour]").textContent = center.name === "ADM Geral"
-            ? "Rateado aos demais centros"
-            : Number.isFinite(hourly.costPerHour)
-              ? formatCurrency(hourly.costPerHour, 4) + (!hasEmployeeRoster() && center.teamHourlyRate === true ? " / hora-equipe" : " / hora-pessoa")
-              : Number.isFinite(hourly.periodCost) ? "Horas úteis pendentes" : "Pendente";
+          card.querySelector("[data-center-cost-total]").textContent = summary.totalLabel;
+          card.querySelector("[data-center-cost-hour]").textContent = summary.hourlyLabel;
+          var status = card.querySelector("[data-center-cost-status]");
+          status.textContent = summary.note;
+          status.hidden = !summary.note;
         });
         var expeditionCard = root.querySelector("[data-expedition-cost-card]");
         if (expeditionCard) {
