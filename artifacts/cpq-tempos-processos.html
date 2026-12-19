@@ -623,7 +623,7 @@
         <div class="expedition-layout">
           <section aria-labelledby="cpq-expedition-volume-title">
             <h3 id="cpq-expedition-volume-title">Área histórica de referência</h3>
-            <p class="text-small text-muted">Área geral do letreiro = largura × altura × quantidade. Cada conjunto é contado uma vez, sem somar as camadas de acrílico, galvanizado e PVC.</p>
+            <p class="text-small text-muted">Para cada O.S., a área considera uma única medida geral do letreiro: largura × altura × quantidade. Se a ordem tiver até três materiais, as medidas das linhas dos materiais não são somadas.</p>
             <div class="table-responsive">
               <table class="table expedition-table">
                 <thead><tr><th scope="col">Mês</th><th scope="col">O.S. com área</th><th scope="col">Área geral dos letreiros</th></tr></thead>
@@ -665,7 +665,7 @@
               <div class="card viz-stat"><span class="text-muted">Embalagem por m²</span><strong class="viz-stat-value tabular-nums" data-expedition-packaging-rate aria-live="polite">—</strong></div>
               <div class="card viz-stat"><span class="text-muted">Equipe alocada por m²</span><strong class="viz-stat-value tabular-nums" data-expedition-team-rate aria-live="polite">Pendente</strong></div>
               <div class="card viz-stat"><span class="text-muted">Estrutura por m²</span><strong class="viz-stat-value tabular-nums" data-expedition-structure-rate aria-live="polite">Pendente</strong></div>
-              <div class="card viz-stat"><span class="text-muted">Taxa completa da Expedição</span><strong class="viz-stat-value tabular-nums" data-expedition-full-rate aria-live="polite">Pendente</strong></div>
+              <div class="card viz-stat"><span class="text-muted">Custo estimado por m² expedido</span><strong class="viz-stat-value tabular-nums" data-expedition-full-rate aria-live="polite">Pendente</strong></div>
             </div>
             <p class="text-small text-muted" data-expedition-capacity-note aria-live="polite"></p>
           </section>
@@ -4068,8 +4068,8 @@
           ? formatCurrency(fullRate) + " / m²"
           : "Pendente";
         root.querySelector("[data-expedition-rate-summary]").textContent = Number.isFinite(fullRate)
-          ? "Taxa completa: " + formatCurrency(fullRate) + " / m² · embalagem: " + formatCurrency(packagingRate) + " / m²"
-          : "Taxa completa pendente · embalagem: " + (Number.isFinite(packagingRate) ? formatCurrency(packagingRate) + " / m²" : "aguardando consumo e área");
+          ? "Custo por m² expedido (uma área por O.S.): " + formatCurrency(fullRate) + " · embalagem: " + formatCurrency(packagingRate) + " / m²"
+          : "Custo por m² expedido pendente · embalagem: " + (Number.isFinite(packagingRate) ? formatCurrency(packagingRate) + " / m²" : "aguardando consumo e área");
         root.querySelector("[data-expedition-quote-cost]").textContent = Number.isFinite(quoteCost)
           ? formatCurrency(quoteCost)
           : quoteAreaValid ? "Taxa completa pendente" : "Informe a área";

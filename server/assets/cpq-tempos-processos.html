@@ -732,7 +732,7 @@
         <div class="expedition-layout">
           <section aria-labelledby="cpq-expedition-volume-title">
             <h3 id="cpq-expedition-volume-title">Área histórica de referência</h3>
-            <p class="text-small text-muted">Área geral do letreiro = largura × altura × quantidade. Cada conjunto é contado uma vez, sem somar as camadas de acrílico, galvanizado e PVC.</p>
+            <p class="text-small text-muted">Para cada O.S., a área considera uma única medida geral do letreiro: largura × altura × quantidade. Se a ordem tiver até três materiais, as medidas das linhas dos materiais não são somadas.</p>
             <div class="table-responsive">
               <table class="table expedition-table">
                 <thead><tr><th scope="col">Mês</th><th scope="col">O.S. com área</th><th scope="col">Área geral dos letreiros</th></tr></thead>
@@ -773,6 +773,7 @@
               <div class="card viz-stat"><span class="text-muted">Equipe alocada por m²</span><strong class="viz-stat-value tabular-nums" data-expedition-team-rate aria-live="polite">Pendente</strong></div>
               <div class="card viz-stat"><span class="text-muted">Estrutura + adicionais por m²</span><strong class="viz-stat-value tabular-nums" data-expedition-structure-rate aria-live="polite">Pendente</strong></div>
               <div class="card viz-stat"><span class="text-muted">Taxa completa da Expedição</span><strong class="viz-stat-value tabular-nums" data-expedition-full-rate aria-live="polite">Pendente</strong></div>
+              <div class="card viz-stat"><span class="text-muted">Custo completo do centro por m² expedido</span><strong class="viz-stat-value tabular-nums" data-expedition-center-cost-sqm aria-live="polite">Pendente</strong></div>
             </div>
             <p class="text-small text-muted" data-expedition-capacity-note aria-live="polite"></p>
           </section>
@@ -2393,7 +2394,7 @@
       });
       if (!Array.isArray(state.expedition.monthlyCosts)) state.expedition.monthlyCosts = [];
       var activePricingTab = "processes";
-      var latestExpeditionCostSummary = { laborCost: NaN, laborSubtotal: NaN, salaryKnownCount: 0, salaryMissingCount: 0, laborEffectiveComplete: false, otherCost: NaN, adminAllocation: NaN, monthlyCost: NaN };
+      var latestExpeditionCostSummary = { laborCost: NaN, laborSubtotal: NaN, salaryKnownCount: 0, salaryMissingCount: 0, laborEffectiveComplete: false, otherCost: NaN, adminAllocation: NaN, monthlyCost: NaN, costPerSquareMeter: NaN };
       window.__radrasysPrecificacaoGetState = function () { return state; };
 
       function escapeHtml(value) {
@@ -4236,11 +4237,12 @@
               '<div><span class="text-small text-muted">Custos adicionais</span><strong data-expedition-cost-additional>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Rateio do ADM Geral</span><strong data-expedition-cost-admin>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Total mensal do centro</span><strong data-expedition-cost-center-total>Pendente</strong></div>' +
+              '<div><span class="text-small text-muted">Custo completo por m² expedido</span><strong data-expedition-cost-sqm>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Custo por hora útil</span><strong data-expedition-cost-hour>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Total mensal na taxa</span><strong data-expedition-cost-total>Pendente</strong></div>' +
             '</div>' +
             '</summary>' +
-            '<div class="center-cost-content"><p class="text-small center-cost-note">Os custos adicionais entram na estrutura da taxa por m², junto da equipe e da embalagem.</p>' +
+            '<div class="center-cost-content"><p class="text-small center-cost-note">O custo completo por m² divide o total mensal da Expedição pela área média conhecida. A área conta uma medida geral por O.S.; materiais da mesma ordem não são somados.</p>' +
               '<div class="center-cost-rows" data-center-cost-rows>' + expeditionCostItems + '</div>' +
               '<button type="button" class="btn center-cost-add" data-action="add-monthly-cost" data-cost-type="expedition" data-center-index="-1">Adicionar custo mensal</button>' +
             '</div>' +
@@ -4287,6 +4289,15 @@
               ? formatCurrency(hourly.costPerHour, 4) + (!hasEmployeeRoster() && center.teamHourlyRate === true ? " / hora-equipe" : " / hora-pessoa")
               : Number.isFinite(hourly.periodCost) ? "Horas úteis pendentes" : "Pendente";
         });
+        var expeditionCard = root.querySelector("[data-expedition-cost-card]");
+        if (expeditionCard) {
+          var expeditionCostPerSquareMeter = expeditionCard.querySelector("[data-expedition-cost-sqm]");
+          if (expeditionCostPerSquareMeter) {
+            expeditionCostPerSquareMeter.textContent = Number.isFinite(latestExpeditionCostSummary.costPerSquareMeter)
+              ? formatCurrency(latestExpeditionCostSummary.costPerSquareMeter, 4) + " / m²"
+              : "Área ou custos pendentes";
+          }
+        }
       }
 
       function updateCostCenterPortfolioSummary() {
@@ -4791,6 +4802,9 @@
         var centerCostPerHour = Number.isFinite(centerMonthlyTotalCost) && Number.isFinite(capacityMinutes) && capacityMinutes > 0
           ? centerMonthlyTotalCost * state.months.length / (capacityMinutes / 60)
           : NaN;
+        var centerCostPerSquareMeter = Number.isFinite(centerMonthlyTotalCost) && Number.isFinite(monthlyArea) && monthlyArea > 0
+          ? centerMonthlyTotalCost / monthlyArea
+          : NaN;
         var laborEffectiveComplete = rosterManaged
           ? rosterAllocation.hasAssignments ? rosterAllocation.costComplete : true
           : teamCostValid;
@@ -4802,7 +4816,8 @@
           laborEffectiveComplete: laborEffectiveComplete,
           otherCost: centerOtherMonthlyCost,
           adminAllocation: adminAllocation.monthlyCost,
-          monthlyCost: centerMonthlyTotalCost
+          monthlyCost: centerMonthlyTotalCost,
+          costPerSquareMeter: centerCostPerSquareMeter
         };
         var fullRate = Number.isFinite(monthlyTotalCost) && Number.isFinite(monthlyArea) && monthlyArea > 0
           ? monthlyTotalCost / monthlyArea
@@ -4865,6 +4880,7 @@
         root.querySelector("[data-expedition-cost-team]").textContent = Number.isFinite(latestExpeditionCostSummary.laborSubtotal) ? formatCurrency(latestExpeditionCostSummary.laborSubtotal) : "Pendente";
         root.querySelector("[data-expedition-cost-admin]").textContent = Number.isFinite(latestExpeditionCostSummary.adminAllocation) ? formatCurrency(latestExpeditionCostSummary.adminAllocation) : "Pendente";
         root.querySelector("[data-expedition-cost-center-total]").textContent = Number.isFinite(latestExpeditionCostSummary.monthlyCost) ? formatCurrency(latestExpeditionCostSummary.monthlyCost) : "Pendente";
+        root.querySelector("[data-expedition-center-cost-sqm]").textContent = Number.isFinite(latestExpeditionCostSummary.costPerSquareMeter) ? formatCurrency(latestExpeditionCostSummary.costPerSquareMeter, 4) + " / m²" : "Área ou custos pendentes";
         root.querySelector("[data-expedition-cost-hour]").textContent = Number.isFinite(centerCostPerHour) ? formatCurrency(centerCostPerHour, 4) + " / hora-pessoa" : "Horas úteis pendentes";
         root.querySelector("[data-expedition-cost-base]").textContent = structureCostValid && packagingCostValid
           ? formatCurrency(structureAndAdditionalCost + packagingCost)
