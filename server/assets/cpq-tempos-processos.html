@@ -579,9 +579,13 @@
     #cpq-tempos-processos .center-cost-portfolio-grid > div { display: grid; gap: .15rem; min-width: 0; padding: .7rem; border-radius: .55rem; background: var(--cpq-tint); }
     #cpq-tempos-processos .center-cost-portfolio-grid strong { overflow-wrap: anywhere; font-size: 1.12rem; }
     #cpq-tempos-processos .center-cost-portfolio-status { color: var(--cpq-muted); }
-    #cpq-tempos-processos .cost-incidence-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .65rem; }
-    #cpq-tempos-processos .cost-incidence-inputs .form-label { display: grid; gap: .35rem; }
-    #cpq-tempos-processos .cost-incidence-note { margin: 0; color: var(--cpq-muted); }
+    #cpq-tempos-processos .admin-pricing-policy { display: grid; gap: .65rem; padding: .9rem; margin-block: .8rem; border: 1px solid var(--cpq-border); border-radius: .75rem; background: var(--cpq-surface); }
+    #cpq-tempos-processos .admin-pricing-policy h3 { margin: 0; }
+    #cpq-tempos-processos .admin-pricing-policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; }
+    #cpq-tempos-processos .admin-pricing-policy-grid > div { display: grid; gap: .25rem; min-width: 0; padding: .7rem; border-radius: .55rem; background: var(--cpq-tint); }
+    #cpq-tempos-processos .admin-pricing-policy-grid strong { overflow-wrap: anywhere; font-size: 1.12rem; }
+    #cpq-tempos-processos .admin-pricing-policy .form-label { display: grid; gap: .35rem; }
+    #cpq-tempos-processos .admin-pricing-policy-status { color: var(--cpq-muted); }
     @media (max-width: 1000px) {
       #cpq-tempos-processos .employee-table { display: block; border: 0; }
       #cpq-tempos-processos .employee-table > thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -650,13 +654,14 @@
 
   <section aria-labelledby="cpq-tempos-title">
     <h1 id="cpq-tempos-title">Tempos estimados por centro de custo</h1>
-    <p class="intro">O rateio de mão de obra parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas. Nos centros com compartilhamento de equipe, o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE; Solda usa custo por hora-pessoa com equipes exclusivas. ADM Geral e Marketing mantêm taxas percentuais sobre o pedido; o custo mensal do ADM Geral é dividido igualmente entre os demais centros, incluindo Expedição, e somado ao custo de cada um. Expedição usa uma taxa única por m², somando equipe, estrutura e consumo médio de embalagem.</p>
+    <p class="intro">O rateio de mão de obra parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas. Nos centros com compartilhamento de equipe, o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE; Solda usa custo por hora-pessoa com equipes exclusivas. O ADM Geral fica centralizado e não entra no custo por hora ou por m² dos setores. Sua participação anual no faturamento será uma referência percentual para a formação de preço no futuro CPQ. Expedição usa uma taxa única por m², somando equipe, estrutura e consumo médio de embalagem.</p>
   </section>
 
   <nav class="pricing-tabs" role="tablist" aria-label="Seções da Precificação">
     <button type="button" id="pricing-tab-processes" class="pricing-tab" role="tab" aria-selected="true" aria-controls="pricing-panel-processes" tabindex="0" data-action="select-pricing-tab" data-pricing-tab="processes">Equipe e processos</button>
     <button type="button" id="pricing-tab-costs" class="pricing-tab" role="tab" aria-selected="false" aria-controls="pricing-panel-costs" tabindex="-1" data-action="select-pricing-tab" data-pricing-tab="costs">Custos por centro</button>
     <button type="button" id="pricing-tab-margins" class="pricing-tab" role="tab" aria-selected="false" aria-controls="pricing-panel-margins" tabindex="-1" data-action="select-pricing-tab" data-pricing-tab="margins">Margens de lucro</button>
+    <button type="button" id="pricing-tab-methodology" class="pricing-tab" role="tab" aria-selected="false" aria-controls="pricing-panel-methodology" tabindex="-1" data-action="select-pricing-tab" data-pricing-tab="methodology">Metodologia do CPQ</button>
   </nav>
 
   <div id="pricing-panel-processes" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-processes" data-pricing-panel="processes">
@@ -852,7 +857,7 @@
   <section id="pricing-panel-costs" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-costs" data-pricing-panel="costs" hidden>
     <div>
       <h2>Custos mensais por centro de custo</h2>
-      <p class="text-small text-muted">Cadastre os custos recorrentes de cada centro. O total mensal soma mão de obra e custos adicionais; a parcela do ADM Geral é distribuída entre os centros proporcionalmente às horas úteis. Em Expedição, custos e rateio entram na taxa por m² junto da equipe, estrutura e embalagem. A taxa percentual de Marketing continua separada.</p>
+      <p class="text-small text-muted">Cadastre os custos recorrentes de cada centro. O custo mensal e o custo por hora ou por m² incluem somente a mão de obra e os custos próprios de cada setor. O ADM Geral permanece centralizado; sua proporção do faturamento anual aparece na aba Margens de lucro como base para o futuro CPQ. A taxa percentual de Marketing continua separada.</p>
     </div>
     <p class="allocation-warning" role="note">Informe descrição e valor mensal em cada item. Um item incompleto deixa o custo total do centro pendente até a revisão.</p>
     <section class="center-cost-portfolio" aria-labelledby="center-cost-portfolio-title">
@@ -863,32 +868,8 @@
       <div class="center-cost-portfolio-grid" aria-live="polite">
         <div><span class="text-small text-muted">Mão de obra cadastrada (subtotal)</span><strong data-cost-portfolio-labor>Pendente</strong><span class="text-small center-cost-portfolio-status" data-cost-portfolio-labor-status></span></div>
         <div><span class="text-small text-muted">Custos adicionais, estrutura e embalagem</span><strong data-cost-portfolio-other>Pendente</strong><span class="text-small center-cost-portfolio-status" data-cost-portfolio-other-status></span></div>
-        <div><span class="text-small text-muted">Total mensal dos setores</span><strong data-cost-portfolio-total>Pendente</strong><span class="text-small center-cost-portfolio-status" data-cost-portfolio-total-status></span></div>
+        <div><span class="text-small text-muted">Total mensal da operação + ADM</span><strong data-cost-portfolio-total>Pendente</strong><span class="text-small center-cost-portfolio-status" data-cost-portfolio-total-status></span></div>
       </div>
-    </section>
-    <section class="center-cost-portfolio" aria-labelledby="cost-incidence-title">
-      <p class="text-small cost-incidence-note" data-cost-incidence-source aria-live="polite">Consultando a média real do Painel Financeiro.</p>
-      <div>
-        <h3 id="cost-incidence-title">Incidência sobre o faturamento líquido</h3>
-        <p class="text-small cost-incidence-note">A base é a média do faturamento registrado desde janeiro até o mês mais recente disponível no Painel Financeiro. Você pode alterar o valor para simular outra base. Comissão e impostos são calculados sobre o faturamento bruto.</p>
-      </div>
-      <div class="cost-incidence-inputs">
-        <label class="form-label">Faturamento mensal bruto (R$)
-          <input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Carregando faturamento real" data-cost-incidence-field="grossMonthlyRevenue" aria-label="Faturamento mensal bruto em reais">
-        </label>
-        <label class="form-label">Comissão (%)
-          <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-cost-incidence-field="commissionPercent" aria-label="Percentual de comissão">
-        </label>
-        <label class="form-label">Impostos (%)
-          <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-cost-incidence-field="taxPercent" aria-label="Percentual de impostos">
-        </label>
-      </div>
-      <div class="center-cost-portfolio-grid" aria-live="polite">
-        <div><span class="text-small text-muted">Faturamento após comissão e impostos</span><strong data-cost-incidence-net>Pendente</strong><span class="text-small center-cost-portfolio-status" data-cost-incidence-net-detail></span></div>
-        <div><span class="text-small text-muted">ADM Geral sobre o faturamento líquido</span><strong data-cost-incidence-admin>Pendente</strong><span class="text-small center-cost-portfolio-status" data-cost-incidence-admin-detail></span></div>
-        <div><span class="text-small text-muted">Expedição sobre o faturamento líquido</span><strong data-cost-incidence-expedition>Pendente</strong><span class="text-small center-cost-portfolio-status" data-cost-incidence-expedition-detail></span></div>
-      </div>
-      <p class="text-small cost-incidence-note">O ADM Geral é exibido como custo de origem. A Expedição mostra seus custos próprios, sem o rateio do ADM, para que as duas incidências não contem a mesma parcela duas vezes.</p>
     </section>
     <div class="center-cost-list" data-center-cost-list></div>
     <div class="section-actions">
@@ -899,8 +880,24 @@
   <section id="pricing-panel-margins" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-margins" data-pricing-panel="margins" hidden>
     <div>
       <h2>Margens de lucro, impostos e comissão</h2>
-      <p class="text-small text-muted">Tabela de referência independente. Os valores são salvos nesta página e não alteram preços, custos, propostas ou cálculos de outras abas.</p>
+      <p class="text-small text-muted">Esta aba reúne as bases para a futura formação de preço no CPQ. As referências são salvas aqui, mas ainda não alteram orçamentos ou propostas.</p>
     </div>
+    <section class="admin-pricing-policy" aria-labelledby="admin-pricing-policy-title">
+      <div>
+        <h3 id="admin-pricing-policy-title">Participação do ADM Geral no faturamento anual</h3>
+        <p class="text-small text-muted">O percentual compara o custo anual do ADM Geral (custo mensal × 12) com o faturamento oficial dos últimos 12 meses fechados. Se faltar algum mês, informe manualmente o faturamento anual confirmado.</p>
+      </div>
+      <label class="form-label">Faturamento dos últimos 12 meses (R$)
+        <input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Consultando dados oficiais" data-pricing-policy-field="annualRevenue" aria-label="Faturamento dos últimos 12 meses">
+      </label>
+      <p class="text-small admin-pricing-policy-status" data-pricing-policy-source aria-live="polite">Consultando o Painel Financeiro e o MubiSys.</p>
+      <div class="admin-pricing-policy-grid" aria-live="polite">
+        <div><span class="text-small text-muted">Custo mensal do ADM Geral</span><strong data-pricing-policy-monthly-admin>Pendente</strong></div>
+        <div><span class="text-small text-muted">Custo anual do ADM Geral</span><strong data-pricing-policy-annual-admin>Pendente</strong></div>
+        <div><span class="text-small text-muted">ADM Geral sobre o faturamento</span><strong data-pricing-policy-admin-percent>Pendente</strong><span class="text-small admin-pricing-policy-status" data-pricing-policy-formula></span></div>
+      </div>
+      <p class="text-small text-muted">Base direta do futuro CPQ: matéria-prima + processos + embalagem. Se ADM Geral, impostos, comissão e margem forem parcelas do preço de venda, a fórmula será: preço = base direta ÷ (1 − soma desses percentuais). Exemplo: 10% + 3,6% + 30% deixam fator 0,564; R$ 100 ÷ 0,564 = R$ 177,30. A soma precisa ser menor que 100%. Esta configuração ainda não está conectada ao cálculo atual de produtos.</p>
+    </section>
     <div class="profit-reference-rates">
       <label class="form-label">Impostos (%)
         <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="taxPercent" aria-describedby="profit-reference-feedback">
@@ -922,6 +919,79 @@
       <tbody data-profit-reference-rows></tbody>
     </table>
     <p id="profit-reference-feedback" class="text-small profit-reference-feedback" role="status" aria-live="polite"></p>
+  </section>
+
+  <section id="pricing-panel-methodology" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-methodology" data-pricing-panel="methodology" hidden>
+    <div>
+      <h2>Metodologia de precificação para o CPQ</h2>
+      <p class="text-small text-muted">Especificação funcional para orientar a implementação. Esta página documenta as regras; não calcula preços nem altera propostas atuais.</p>
+    </div>
+    <section class="admin-pricing-policy" aria-labelledby="methodology-current-rates-title">
+      <h3 id="methodology-current-rates-title">Parâmetros cadastrados nesta página</h3>
+      <div class="admin-pricing-policy-grid">
+        <div><span class="text-small text-muted">ADM Geral / faturamento</span><strong data-method-admin-percent>Pendente</strong></div>
+        <div><span class="text-small text-muted">Impostos</span><strong data-method-tax>Pendente</strong></div>
+        <div><span class="text-small text-muted">Comissão de vendas</span><strong data-method-commission>Pendente</strong></div>
+      </div>
+      <p class="text-small text-muted">As três margens por ticket e família de produto ficam cadastradas na aba Margens de lucro e aparecem abaixo.</p>
+    </section>
+
+    <section class="center-cost-portfolio" aria-labelledby="methodology-base-title">
+      <div>
+        <h3 id="methodology-base-title">1. Formar a base direta do produto</h3>
+        <p class="text-small">Somar somente os custos próprios do produto/configuração:</p>
+      </div>
+      <ul>
+        <li><strong>Matéria-prima:</strong> consumo calculado pelo CPQ × custo unitário vigente da matéria-prima.</li>
+        <li><strong>Processos:</strong> quantidades e medidas do projeto × custo unitário de cada processo/centro de produção.</li>
+        <li><strong>Embalagem:</strong> custo estimado a partir da área (m²) do pedido/produto e da taxa configurada para Expedição.</li>
+      </ul>
+      <p class="text-small text-muted">Fórmula: <strong>base direta = matéria-prima + processos + embalagem</strong>. Os custos-hora e por m² dos setores excluem ADM Geral. Não incluir ADM novamente na composição dos processos.</p>
+    </section>
+
+    <section class="center-cost-portfolio" aria-labelledby="methodology-admin-title">
+      <div>
+        <h3 id="methodology-admin-title">2. Calcular a participação do ADM Geral</h3>
+        <p class="text-small">Usar o custo efetivo mensal completo do centro ADM Geral, incluindo mão de obra e custos recorrentes cadastrados.</p>
+      </div>
+      <ol>
+        <li><strong>Custo anual do ADM:</strong> custo mensal completo × 12.</li>
+        <li><strong>Faturamento anual:</strong> soma dos últimos 12 meses fechados do Painel Financeiro; a tela mostra a cobertura e exige informar manualmente o total se faltarem meses.</li>
+        <li><strong>ADM (% da venda):</strong> custo anual do ADM ÷ faturamento anual oficial × 100.</li>
+      </ol>
+      <p class="text-small text-muted">Exibir período, origem dos dados, meses disponíveis e fórmula. Não ratear esse custo nos setores e não contar o ADM duas vezes no produto.</p>
+    </section>
+
+    <section class="center-cost-portfolio" aria-labelledby="methodology-percent-title">
+      <div>
+        <h3 id="methodology-percent-title">3. Selecionar faixa e calcular o preço final</h3>
+        <p class="text-small">ADM, impostos, comissão e margem representam parcelas do <strong>preço de venda</strong>. O CPQ deve encontrar o preço que cubra a base direta e deixe cada parcela no percentual definido.</p>
+      </div>
+      <p><strong>Preço final = base direta ÷ [1 − (ADM% + impostos% + comissão% + margem%)]</strong></p>
+      <p class="text-small">Para a tabela atual, o “ticket de referência antes do lucro” é o preço que cobre a base direta, ADM, impostos e comissão, sem aplicar margem: <strong>ticket antes do lucro = base direta ÷ [1 − (ADM% + impostos% + comissão%)]</strong>. Usar esse ticket para selecionar a faixa; depois recalcular o preço final incluindo a margem da família escolhida.</p>
+      <p class="text-small">Escolher uma família conforme material e complexidade: <strong>Básica</strong> (PVC simples), <strong>Intermediária</strong> (ACM, galvanizado, PVC pintado) ou <strong>Especial</strong> (inox, latão, projeto complexo e pintura poliéster).</p>
+      <div class="table-responsive">
+        <table class="profit-reference-table">
+          <caption class="text-small text-muted">Faixas e margens cadastradas na aba Margens de lucro (somente leitura)</caption>
+          <thead><tr><th scope="col">Ticket antes do lucro</th><th scope="col" class="profit-basic">Básica</th><th scope="col" class="profit-intermediate">Intermediária</th><th scope="col" class="profit-special">Especial</th></tr></thead>
+          <tbody data-profit-reference-summary></tbody>
+        </table>
+      </div>
+      <div class="center-cost-portfolio-grid">
+        <div><span class="text-small text-muted">Exemplo da fórmula</span><strong>R$ 100 ÷ (1 − 43,6%) = R$ 177,30</strong><span class="text-small">10% impostos + 3,6% comissão + 30% margem. O fator restante é 0,564.</span></div>
+        <div><span class="text-small text-muted">Com ADM de exemplo de 5%</span><strong>R$ 100 ÷ (1 − 48,6%) = R$ 194,55</strong><span class="text-small">ADM 5% + impostos 10% + comissão 3,6% + margem 30%. O fator restante é 0,514.</span></div>
+      </div>
+      <p class="allocation-warning" role="note">Validação obrigatória no futuro CPQ: bloquear percentuais negativos ou cuja soma seja igual ou superior a 100%; exibir cada parcela em reais e sua origem. Confirmar com a contabilidade as alíquotas efetivas e a base tributária antes de ativar o cálculo.</p>
+    </section>
+
+    <section class="center-cost-portfolio" aria-labelledby="methodology-open-title">
+      <h3 id="methodology-open-title">Decisões para concluir na integração</h3>
+      <ul>
+        <li>Definir se a faixa de ticket será escolhida por produto/configuração ou pelo valor total da proposta.</li>
+        <li>Definir a política de arredondamento e de descontos, preservando o detalhamento de base, percentuais, fator e preço final.</li>
+        <li>Guardar um snapshot dos custos e percentuais usados em cada cotação, sem substituir custos ausentes por zero.</li>
+      </ul>
+    </section>
   </section>
 
   <script>
@@ -974,6 +1044,54 @@
         };
       }
 
+      function defaultPricingPolicy() {
+        return {
+          annualRevenue: "",
+          source: "official",
+          referenceSource: "Painel Financeiro",
+          period: "",
+          monthsAvailable: 0,
+          monthsExpected: 12,
+          missingMonths: []
+        };
+      }
+
+      function cleanPricingPolicy(saved) {
+        var defaults = defaultPricingPolicy();
+        saved = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+        var savedAnnualRevenue = saved.annualRevenue;
+        var parsedAnnualRevenue = savedAnnualRevenue === "" || savedAnnualRevenue == null ? NaN : numberValue(savedAnnualRevenue);
+        var annualRevenue = savedAnnualRevenue === "" || savedAnnualRevenue == null
+          ? ""
+          : Number.isFinite(parsedAnnualRevenue) && parsedAnnualRevenue >= 0
+            ? String(Math.round((parsedAnnualRevenue + Number.EPSILON) * 100) / 100)
+            : null;
+        var monthsExpected = Number(saved.monthsExpected);
+        var monthsAvailable = Number(saved.monthsAvailable);
+        return {
+          annualRevenue: annualRevenue === null ? defaults.annualRevenue : annualRevenue,
+          source: saved.source === "manual" && annualRevenue !== null && annualRevenue !== "" ? "manual" : "official",
+          referenceSource: textValue(saved.referenceSource, defaults.referenceSource).slice(0, 100),
+          period: textValue(saved.period, defaults.period).slice(0, 100),
+          monthsAvailable: Number.isInteger(monthsAvailable) && monthsAvailable >= 0 && monthsAvailable <= 12 ? monthsAvailable : 0,
+          monthsExpected: Number.isInteger(monthsExpected) && monthsExpected === 12 ? monthsExpected : 12,
+          missingMonths: Array.isArray(saved.missingMonths) ? saved.missingMonths.filter(function (month) { return typeof month === "string"; }).slice(0, 12) : []
+        };
+      }
+
+      function setPricingPolicyAnnualRevenue(policy, value) {
+        if (value === "" || value == null || String(value).trim() === "") {
+          policy.annualRevenue = "";
+          policy.source = "official";
+          return true;
+        }
+        var parsed = numberValue(value);
+        if (!Number.isFinite(parsed) || parsed < 0) return false;
+        policy.annualRevenue = String(Math.round((parsed + Number.EPSILON) * 100) / 100);
+        policy.source = "manual";
+        return true;
+      }
+
       function setProfitReferenceValue(reference, field, tierIndex, group, value) {
         var cleaned = profitReferencePercent(value, null);
         if (cleaned === null) return false;
@@ -994,6 +1112,25 @@
             return '<td class="profit-' + group.key + '" data-label="' + group.label + '"><span class="profit-reference-percent"><input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="tier" data-profit-tier-index="' + index + '" data-profit-group="' + group.key + '" value="' + escapeHtml(tier[group.key]) + '" aria-label="Margem ' + group.label.toLocaleLowerCase() + ' — ' + labels[index] + ' (%)" aria-describedby="profit-reference-feedback"><span aria-hidden="true">%</span></span></td>';
           }).join("") + '</tr>';
         }).join("");
+        var methodologyRows = root.querySelector("[data-profit-reference-summary]");
+        if (methodologyRows) {
+          methodologyRows.innerHTML = state.profitReference.tiers.map(function (tier, index) {
+            return '<tr><th scope="row">' + labels[index] + '</th>' + groups.map(function (group) {
+              return '<td class="profit-' + group.key + '">' + escapeHtml(tier[group.key]) + '%</td>';
+            }).join("") + '</tr>';
+          }).join("");
+        }
+        updateMethodologyPolicySummary();
+      }
+
+      function updateMethodologyPolicySummary() {
+        var adminRate = root.querySelector("[data-pricing-policy-admin-percent]");
+        root.querySelector("[data-method-admin-percent]").textContent = adminRate ? adminRate.textContent : "Pendente";
+        ["taxPercent", "commissionPercent"].forEach(function (field) {
+          var value = numberValue(state.profitReference[field]);
+          var node = root.querySelector(field === "taxPercent" ? "[data-method-tax]" : "[data-method-commission]");
+          node.textContent = Number.isFinite(value) ? formatNumber(value, 2) + "%" : "Pendente";
+        });
       }
 
       function defaultEmployeeRoster() {
@@ -1066,6 +1203,7 @@
           modelVersion: 23,
           deletedEmployeeIds: deletedEmployeeIds,
           profitReference: defaultProfitReference(),
+          pricingPolicy: defaultPricingPolicy(),
           usedEmployeeNumbers: employees.map(function (employee) { return String(employee.number); }),
           revenueIncidence: {
             grossMonthlyRevenue: "",
@@ -2510,6 +2648,7 @@
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
+          pricingPolicy: cleanPricingPolicy(saved.pricingPolicy),
           revenueIncidence: {
             grossMonthlyRevenue: revenueIncidenceSource === "official" && savedGrossMonthlyRevenue === "100000"
               ? initial.revenueIncidence.grossMonthlyRevenue
@@ -3321,56 +3460,28 @@
         return capacityHoursForDays(numberValue(state.expedition.workDays), employees, dedication);
       }
 
-      function administrativeCostDistributionInfo() {
-        var adminCenter = state.centers.find(function (center) { return center.name === "ADM Geral"; });
-        var adminCost = adminCenter ? centerDirectMonthlyCostInfo(adminCenter) : { complete: true, monthlyCost: 0 };
-        var recipients = Array.from(new Set(state.centers
-          .filter(function (center) { return center.name !== "ADM Geral"; })
-          .map(function (center) { return center.name; })
-          .concat(["Expedição"])));
-        var adminMonthlyCost = adminCost.monthlyCost;
-        var hasRecipients = recipients.length > 0;
-        var complete = adminCost.complete && (adminMonthlyCost === 0 || hasRecipients);
-        return {
-          monthlyCost: adminMonthlyCost,
-          recipientCount: recipients.length,
-          recipients: recipients,
-          complete: complete
-        };
-      }
-
       function administrativeCostAllocationForCenter(centerName) {
-        if (centerName === "ADM Geral") return { monthlyCost: 0, complete: true, recipientCount: 0 };
-        var distribution = administrativeCostDistributionInfo();
-        if (!distribution.complete) return { monthlyCost: NaN, complete: false, recipientCount: distribution.recipientCount };
-        var recipient = distribution.recipients.includes(centerName);
-        var monthlyCost = recipient && distribution.recipientCount > 0
-          ? distribution.monthlyCost / distribution.recipientCount
-          : 0;
-        return { monthlyCost: monthlyCost, complete: true, recipientCount: distribution.recipientCount, totalMonthlyCost: distribution.monthlyCost };
+        return { monthlyCost: 0, complete: true, recipientCount: 0, centerName: centerName };
       }
 
-      function administrativeCostAllocationDetail(allocation) {
-        return allocation.complete && allocation.recipientCount > 0
-          ? formatCurrency(allocation.totalMonthlyCost) + " ÷ " + allocation.recipientCount + " centros · já somado ao total"
-          : "Aguardando o custo mensal do ADM Geral";
+      function administrativeCostAllocationDetail(_allocation) {
+        return "ADM Geral não é rateado; percentual anual calculado na aba Margens de lucro.";
       }
 
       function centerMonthlyCostInfo(center) {
         var direct = centerDirectMonthlyCostInfo(center);
         var adminAllocation = administrativeCostAllocationForCenter(center.name);
-        var complete = direct.complete && adminAllocation.complete;
+        var complete = direct.complete;
         return {
           laborCost: direct.laborCost,
           laborSubtotal: direct.laborSubtotal,
           additionalCost: direct.additionalCost,
           adminAllocation: adminAllocation.monthlyCost,
           adminAllocationComplete: adminAllocation.complete,
-          adminAllocationDetail: center.name === "ADM Geral" ? "Valor de origem dividido igualmente entre os demais centros" : administrativeCostAllocationDetail(adminAllocation),
+          adminAllocationDetail: administrativeCostAllocationDetail(adminAllocation),
           complete: complete,
-          monthlyCost: complete ? direct.monthlyCost + adminAllocation.monthlyCost : NaN,
-          monthlySubtotal: adminAllocation.complete && Number.isFinite(direct.monthlySubtotal)
-            ? direct.monthlySubtotal + adminAllocation.monthlyCost : NaN,
+          monthlyCost: complete ? direct.monthlyCost : NaN,
+          monthlySubtotal: Number.isFinite(direct.monthlySubtotal) ? direct.monthlySubtotal : NaN,
           laborEffectiveComplete: direct.laborEffectiveComplete,
           directMonthlyCost: direct.monthlyCost,
           roster: direct.roster,
@@ -3397,10 +3508,6 @@
           }
         } else if (!Number.isFinite(costInfo.laborCost)) {
           reasons.push("informar o custo mensal de mão de obra");
-        }
-
-        if (center.name !== "ADM Geral" && !costInfo.adminAllocationComplete) {
-          reasons.push("informar os custos do ADM Geral para calcular sua divisão igual entre os demais centros");
         }
 
         var incompleteCosts = (Array.isArray(center.monthlyCosts) ? center.monthlyCosts : [])
@@ -3433,7 +3540,7 @@
         var salaryBasis = !cost.laborEffectiveComplete && Number.isFinite(monthlyCost);
         return {
           totalLabel: Number.isFinite(monthlyCost) ? formatCurrency(monthlyCost) + suffix : "Pendente",
-          hourlyLabel: center.name === "ADM Geral" ? "Rateado aos demais centros"
+          hourlyLabel: center.name === "ADM Geral" ? "Fora do custo por hora"
             : Number.isFinite(costPerHour)
               ? formatCurrency(costPerHour, 4) + (!hasEmployeeRoster() && center.teamHourlyRate === true ? " / hora-equipe" : " / hora-pessoa") + suffix
               : Number.isFinite(monthlyCost) ? "Horas úteis pendentes" : "Pendente",
@@ -4396,20 +4503,18 @@
         var summary = centerCostSummaryInfo(center, cost, hourly);
         var costCount = Array.isArray(center.monthlyCosts) ? center.monthlyCosts.length : 0;
         var typeNote = center.name === "ADM Geral"
-          ? '<p class="text-small center-cost-note">Este é o valor de origem do rateio administrativo, dividido igualmente entre todos os demais centros, incluindo Expedição.</p>'
+          ? '<p class="text-small center-cost-note">Custos administrativos ficam centralizados aqui. O percentual anual sobre o faturamento é calculado na aba Margens de lucro para servir de base ao futuro CPQ.</p>'
           : center.billingMode === "orderPercent"
-            ? '<p class="text-small center-cost-note">A taxa percentual sobre o pedido continua separada. O total mensal deste centro inclui mão de obra, custos adicionais e uma parte igual do ADM Geral.</p>'
-            : '<p class="text-small center-cost-note">O total mensal soma a mão de obra, os custos adicionais e uma parte igual do ADM Geral.</p>';
-        var adminAllocationLabel = center.name === "ADM Geral"
-          ? "Origem do rateio"
-          : Number.isFinite(cost.adminAllocation) ? formatCurrency(cost.adminAllocation) : "Pendente";
+            ? '<p class="text-small center-cost-note">A taxa percentual sobre o pedido continua separada. O total mensal deste centro inclui apenas sua mão de obra e seus custos próprios.</p>'
+            : '<p class="text-small center-cost-note">O total mensal soma a mão de obra e os custos próprios deste centro. O ADM Geral não entra no custo por hora.</p>';
+        var adminAllocationLabel = "Não rateado";
         return '<details class="center-cost-card ' + centerToneClass(center.name) + '" data-center-cost-card data-center-index="' + centerIndex + '">' +
           '<summary>' +
           '<div class="center-cost-heading"><div class="center-cost-title-row"><span class="center-card-icon" data-center-cost-icon aria-hidden="true">' + centerIconSvg(center.name) + '</span><h3 data-center-cost-title>' + escapeHtml(center.name) + '</h3></div><span class="text-small center-cost-count" data-center-cost-count>' + costCount + (costCount === 1 ? ' custo adicional' : ' custos adicionais') + '</span></div>' +
           '<div class="center-cost-summary" aria-live="polite">' +
             '<div><span class="text-small text-muted">Mão de obra cadastrada (subtotal)</span><strong data-center-cost-labor>' + (Number.isFinite(cost.laborSubtotal) ? formatCurrency(cost.laborSubtotal) : 'Pendente') + '</strong></div>' +
             '<div><span class="text-small text-muted">Custos adicionais</span><strong data-center-cost-additional>' + (Number.isFinite(cost.additionalCost) ? formatCurrency(cost.additionalCost) : 'Pendente') + '</strong></div>' +
-            '<div class="admin-cost-highlight"><span class="text-small text-muted">Rateio igual do ADM Geral</span><strong data-center-cost-admin>' + escapeHtml(adminAllocationLabel) + '</strong><span class="text-small" data-center-cost-admin-detail>' + escapeHtml(cost.adminAllocationDetail) + '</span></div>' +
+            '<div class="admin-cost-highlight"><span class="text-small text-muted">ADM no custo por hora útil</span><strong data-center-cost-admin>' + escapeHtml(adminAllocationLabel) + '</strong><span class="text-small" data-center-cost-admin-detail>' + escapeHtml(cost.adminAllocationDetail) + '</span></div>' +
             '<div class="center-total-highlight"><span class="text-small text-muted">Total mensal do centro</span><strong data-center-cost-total>' + escapeHtml(summary.totalLabel) + '</strong></div>' +
             '<div><span class="text-small text-muted">Custo por hora útil</span><strong data-center-cost-hour>' + escapeHtml(summary.hourlyLabel) + '</strong></div>' +
           '</div>' +
@@ -4440,13 +4545,13 @@
               '<div><span class="text-small text-muted">Mão de obra cadastrada (subtotal)</span><strong data-expedition-cost-team>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Estrutura e embalagem</span><strong data-expedition-cost-base>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Custos adicionais</span><strong data-expedition-cost-additional>Pendente</strong></div>' +
-              '<div class="admin-cost-highlight"><span class="text-small text-muted">Rateio igual do ADM Geral</span><strong data-expedition-cost-admin>Pendente</strong><span class="text-small" data-expedition-cost-admin-detail></span></div>' +
+            '<div class="admin-cost-highlight"><span class="text-small text-muted">ADM no custo por m²</span><strong data-expedition-cost-admin>Não rateado</strong><span class="text-small" data-expedition-cost-admin-detail>Percentual anual calculado na aba Margens de lucro.</span></div>' +
               '<div class="center-total-highlight"><span class="text-small text-muted">Total mensal do centro</span><strong data-expedition-cost-center-total>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Custo completo por m² embalado</span><strong data-expedition-cost-sqm>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Total mensal da taxa no orçamento</span><strong data-expedition-cost-total>Pendente</strong></div>' +
             '</div>' +
             '</summary>' +
-            '<div class="center-cost-content"><p class="text-small center-cost-note">O custo completo por m² divide o total mensal da equipe e dos custos alocados à Expedição pela área média conhecida. A área conta uma medida geral por O.S.; materiais da mesma ordem não são somados. Edite os custos adicionais no painel da Expedição.</p>' +
+            '<div class="center-cost-content"><p class="text-small center-cost-note">O custo completo por m² divide o total mensal da equipe, estrutura, embalagem e custos próprios da Expedição pela área média conhecida. O ADM Geral fica fora desta taxa. A área conta uma medida geral por O.S.; materiais da mesma ordem não são somados. Edite os custos adicionais no painel da Expedição.</p>' +
               '<a href="#cpq-expedition-cost-editor">Editar custos adicionais da Expedição</a>' +
             '</div>' +
           '</details>';
@@ -4483,9 +4588,7 @@
           if (centerCostIcon) centerCostIcon.innerHTML = centerIconSvg(center.name);
           card.querySelector("[data-center-cost-labor]").textContent = Number.isFinite(cost.laborSubtotal) ? formatCurrency(cost.laborSubtotal) : "Pendente";
           card.querySelector("[data-center-cost-additional]").textContent = Number.isFinite(cost.additionalCost) ? formatCurrency(cost.additionalCost) : "Pendente";
-          card.querySelector("[data-center-cost-admin]").textContent = center.name === "ADM Geral"
-            ? "Origem do rateio"
-            : Number.isFinite(cost.adminAllocation) ? formatCurrency(cost.adminAllocation) : "Pendente";
+          card.querySelector("[data-center-cost-admin]").textContent = "Não rateado";
           card.querySelector("[data-center-cost-admin-detail]").textContent = cost.adminAllocationDetail;
           card.querySelector("[data-center-cost-total]").textContent = summary.totalLabel;
           card.querySelector("[data-center-cost-hour]").textContent = summary.hourlyLabel;
@@ -4514,7 +4617,7 @@
         var monthlyTotal = 0;
         var monthlyCompleteCount = 0;
         var sectorCount = state.centers.length + 1;
-        var monthlySectorCount = state.centers.filter(function (center) { return center.name !== "ADM Geral"; }).length + 1;
+        var monthlySectorCount = sectorCount;
 
         state.centers.forEach(function (center) {
           var cost = centerMonthlyCostInfo(center);
@@ -4530,7 +4633,7 @@
             otherTotal += cost.additionalCost;
             otherCompleteCount += 1;
           }
-          if (center.name !== "ADM Geral" && cost.complete) {
+          if (cost.complete) {
             monthlyTotal += cost.monthlyCost;
             monthlyCompleteCount += 1;
           }
@@ -4576,34 +4679,56 @@
         setPortfolioMetric("[data-cost-portfolio-total]", "[data-cost-portfolio-total-status]", monthlyTotal, monthlyCompleteCount, monthlySectorCount);
 
         var pendingSectors = monthlySectorCount - monthlyCompleteCount;
-        root.querySelector("[data-cost-portfolio-note]").textContent = "O total mensal dos centros soma a mão de obra e os custos adicionais informados, com o ADM Geral dividido igualmente entre todos os demais centros, incluindo Expedição, e somado uma única vez. O custo por hora divide o total mensal do período pela capacidade útil cadastrada." +
+        root.querySelector("[data-cost-portfolio-note]").textContent = "O total mensal da operação soma a mão de obra e os custos próprios de cada setor, incluindo o ADM Geral uma única vez. O custo por hora e por m² de cada setor exclui o ADM; sua participação no faturamento anual é calculada na aba Margens de lucro." +
           (pendingSectors ? " Complete os demais itens em " + pendingSectors + " setor(es) para fechar o total mensal." : " O total mensal inclui todos os setores e custos informados.");
       }
 
-      function updateRevenueReferenceNote(message) {
-        var note = root.querySelector("[data-cost-incidence-source]");
-        if (!note) return;
-        if (message) {
-          note.textContent = message;
-          return;
-        }
-        if (state.revenueIncidence.source === "manual") {
-          note.textContent = "Faturamento bruto editado manualmente; referência automática: " + state.revenueIncidence.referenceSource + ".";
-        } else if (state.revenueIncidence.period) {
-          note.textContent = "Fonte: " + state.revenueIncidence.referenceSource + ". Média real desde janeiro, em " + state.revenueIncidence.monthsCount +
-            " mês(es) com faturamento: " + state.revenueIncidence.period + ".";
+      function updateAdministrativePricingOutputs() {
+        var policy = state.pricingPolicy;
+        var revenueInput = root.querySelector('[data-pricing-policy-field="annualRevenue"]');
+        if (revenueInput && revenueInput.value !== policy.annualRevenue) revenueInput.value = policy.annualRevenue;
+
+        var adminCenter = state.centers.find(function (center) { return center.name === "ADM Geral"; });
+        var adminCost = adminCenter ? centerDirectMonthlyCostInfo(adminCenter) : { complete: false, laborEffectiveComplete: false, monthlyCost: NaN };
+        var monthlyAdmin = adminCost.complete && adminCost.laborEffectiveComplete ? adminCost.monthlyCost : NaN;
+        var annualAdmin = Number.isFinite(monthlyAdmin) && monthlyAdmin >= 0 ? monthlyAdmin * 12 : NaN;
+        var annualRevenue = numberValue(policy.annualRevenue);
+        var revenueValid = Number.isFinite(annualRevenue) && annualRevenue > 0;
+        var adminPercent = Number.isFinite(annualAdmin) && revenueValid ? annualAdmin / annualRevenue * 100 : NaN;
+
+        root.querySelector("[data-pricing-policy-monthly-admin]").textContent = Number.isFinite(monthlyAdmin) ? formatCurrency(monthlyAdmin) : "Pendente";
+        root.querySelector("[data-pricing-policy-annual-admin]").textContent = Number.isFinite(annualAdmin) ? formatCurrency(annualAdmin) : "Pendente";
+        root.querySelector("[data-pricing-policy-admin-percent]").textContent = Number.isFinite(adminPercent) ? formatNumber(adminPercent, 4) + "%" : "Pendente";
+
+        var coverage = policy.monthsAvailable + "/" + policy.monthsExpected + " meses";
+        var reference = policy.referenceSource + (policy.period ? " · " + policy.period : "");
+        var sourceNote = root.querySelector("[data-pricing-policy-source]");
+        if (policy.source === "manual") {
+          sourceNote.textContent = "Faturamento anual informado manualmente. Referência oficial: " + reference + " · cobertura " + coverage + ".";
+        } else if (policy.monthsAvailable === policy.monthsExpected && revenueValid) {
+          sourceNote.textContent = "Fonte: " + reference + " · faturamento oficial dos 12 meses fechados.";
         } else {
-          note.textContent = "Aguardando a média real do Painel Financeiro e do MubiSys.";
+          var missing = policy.missingMonths.length ? " Meses sem dado: " + policy.missingMonths.join(", ") + "." : "";
+          sourceNote.textContent = "Faturamento oficial incompleto (" + coverage + "). Informe o total anual confirmado manualmente." + missing;
         }
+
+        root.querySelector("[data-pricing-policy-formula]").textContent = Number.isFinite(adminPercent)
+          ? formatCurrency(annualAdmin) + " ÷ " + formatCurrency(annualRevenue) + " = " + formatNumber(adminPercent, 4) + "% do faturamento anual."
+          : !adminCost.complete
+            ? "Complete o custo mensal do ADM Geral e a remuneração da equipe."
+            : !revenueValid
+              ? "Informe um faturamento anual confirmado maior que zero."
+              : "Não foi possível calcular a participação do ADM Geral.";
+        updateMethodologyPolicySummary();
       }
 
-      function loadOfficialRevenueReference() {
-        var existingRevenue = numberValue(state.revenueIncidence.grossMonthlyRevenue);
-        if (state.revenueIncidence.source === "manual" && Number.isFinite(existingRevenue) && existingRevenue > 0) {
-          updateRevenueReferenceNote();
+      function loadOfficialAnnualRevenueReference() {
+        if (state.pricingPolicy.source === "manual") {
+          updateAdministrativePricingOutputs();
           return;
         }
-        updateRevenueReferenceNote("Consultando faturamento no Painel Financeiro e no MubiSys...");
+        var sourceNote = root.querySelector("[data-pricing-policy-source]");
+        if (sourceNote) sourceNote.textContent = "Consultando os últimos 12 meses fechados no Painel Financeiro e no MubiSys...";
         fetch("/api/precificacao/faturamento-referencia", {
           credentials: "same-origin",
           cache: "no-store",
@@ -4614,90 +4739,32 @@
             return response.json();
           })
           .then(function (data) {
-            if (state.revenueIncidence.source === "manual") return;
-            var average = numberValue(data && data.faturamentoMedio);
-            if (!Number.isFinite(average) || average <= 0) {
-              state.revenueIncidence.grossMonthlyRevenue = "";
-              state.revenueIncidence.period = "";
-              state.revenueIncidence.monthsCount = 0;
-              var missingRevenueInput = root.querySelector('[data-cost-incidence-field="grossMonthlyRevenue"]');
-              if (missingRevenueInput) missingRevenueInput.value = "";
-              updateRevenueReferenceNote(data && data.avisoMubiSys
-                ? String(data.avisoMubiSys)
-                : "Sem faturamento lançado desde janeiro neste ano. Informe a base bruta para calcular.");
-              saveState();
-              updateRevenueIncidenceOutputs();
-              return;
-            }
-            state.revenueIncidence.grossMonthlyRevenue = String(Math.round(average * 100) / 100);
-            state.revenueIncidence.source = "official";
-            state.revenueIncidence.referenceSource = String(data.fonte || "Painel Financeiro").slice(0, 80);
-            state.revenueIncidence.period = String(data.periodo || "").slice(0, 80);
-            state.revenueIncidence.monthsCount = Number(data.quantidadeMeses) || 0;
-            var revenueInput = root.querySelector('[data-cost-incidence-field="grossMonthlyRevenue"]');
-            if (revenueInput) revenueInput.value = state.revenueIncidence.grossMonthlyRevenue;
-            updateRevenueReferenceNote();
-            if (data.avisoMubiSys) {
-              var revenueNote = root.querySelector("[data-cost-incidence-source]");
-              if (revenueNote) revenueNote.textContent += " " + String(data.avisoMubiSys).slice(0, 160);
-            }
+            if (state.pricingPolicy.source === "manual") return;
+            var annualRevenue = data && data.faturamentoAnual;
+            var parsedRevenue = annualRevenue == null ? NaN : Number(annualRevenue);
+            state.pricingPolicy.annualRevenue = Number.isFinite(parsedRevenue) && parsedRevenue >= 0
+              ? String(Math.round((parsedRevenue + Number.EPSILON) * 100) / 100)
+              : "";
+            state.pricingPolicy.source = "official";
+            state.pricingPolicy.referenceSource = String(data && data.fonteAnual || "Painel Financeiro").slice(0, 100);
+            state.pricingPolicy.period = String(data && data.periodoAnual || "").slice(0, 100);
+            state.pricingPolicy.monthsAvailable = Math.max(0, Math.min(12, Number(data && data.mesesAnuaisDisponiveis) || 0));
+            state.pricingPolicy.monthsExpected = 12;
+            state.pricingPolicy.missingMonths = Array.isArray(data && data.mesesAnuaisFaltantes)
+              ? data.mesesAnuaisFaltantes.filter(function (month) { return typeof month === "string"; }).slice(0, 12)
+              : [];
             saveState();
-            updateRevenueIncidenceOutputs();
+            updateAdministrativePricingOutputs();
             if (window.parent !== window) {
               window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
             }
           })
           .catch(function () {
-            updateRevenueReferenceNote(state.revenueIncidence.period
-              ? "Consulta do faturamento falhou; exibindo a última média carregada (" + state.revenueIncidence.period + ")."
-              : "Não foi possível consultar o faturamento. Informe a base bruta para calcular.");
-            updateRevenueIncidenceOutputs();
+            if (sourceNote) sourceNote.textContent = state.pricingPolicy.period
+              ? "Não foi possível atualizar o faturamento; exibindo a referência salva (" + state.pricingPolicy.period + ")."
+              : "Não foi possível consultar o faturamento. Você pode informar o total anual confirmado manualmente.";
+            updateAdministrativePricingOutputs();
           });
-      }
-
-      function updateRevenueIncidenceOutputs() {
-        var grossRevenue = numberValue(state.revenueIncidence.grossMonthlyRevenue);
-        var commissionPercent = numberValue(state.revenueIncidence.commissionPercent);
-        var taxPercent = numberValue(state.revenueIncidence.taxPercent);
-        var ratesValid = Number.isFinite(commissionPercent) && commissionPercent >= 0 && commissionPercent <= 100 &&
-          Number.isFinite(taxPercent) && taxPercent >= 0 && taxPercent <= 100 && commissionPercent + taxPercent < 100;
-        var revenueValid = Number.isFinite(grossRevenue) && grossRevenue > 0;
-        var inputsValid = revenueValid && ratesValid;
-        var commissionCost = inputsValid ? grossRevenue * commissionPercent / 100 : NaN;
-        var taxCost = inputsValid ? grossRevenue * taxPercent / 100 : NaN;
-        var netRevenue = inputsValid ? grossRevenue - commissionCost - taxCost : NaN;
-        var netNode = root.querySelector("[data-cost-incidence-net]");
-        var netDetailNode = root.querySelector("[data-cost-incidence-net-detail]");
-        netNode.textContent = inputsValid ? formatCurrency(netRevenue) : "Confira os valores informados";
-        netDetailNode.textContent = inputsValid
-          ? formatCurrency(grossRevenue) + " − comissão " + formatCurrency(commissionCost) + " − impostos " + formatCurrency(taxCost)
-          : !revenueValid ? "Informe um faturamento mensal maior que zero." : "Comissão e impostos precisam ser válidos e somar menos de 100%.";
-
-        var adminCenter = state.centers.find(function (center) { return center.name === "ADM Geral"; });
-        var adminCost = adminCenter ? centerDirectMonthlyCostInfo(adminCenter) : { complete: false, monthlyCost: NaN };
-        var adminMonthlyCost = adminCost.complete ? adminCost.monthlyCost : NaN;
-        var expeditionMonthlyCost = Number.isFinite(latestExpeditionCostSummary.laborCost) &&
-          Number.isFinite(latestExpeditionCostSummary.otherCost)
-          ? latestExpeditionCostSummary.laborCost + latestExpeditionCostSummary.otherCost
-          : NaN;
-
-        function setIncidence(valueSelector, detailSelector, monthlyCost) {
-          var valueNode = root.querySelector(valueSelector);
-          var detailNode = root.querySelector(detailSelector);
-          if (!inputsValid) {
-            valueNode.textContent = "Base de faturamento pendente";
-            detailNode.textContent = "Corrija o faturamento, a comissão e os impostos para calcular a incidência.";
-          } else if (!Number.isFinite(monthlyCost) || monthlyCost < 0) {
-            valueNode.textContent = "Pendente";
-            detailNode.textContent = "Informe e complete os custos mensais e a remuneração do setor.";
-          } else {
-            valueNode.textContent = formatNumber(monthlyCost / netRevenue * 100, 2) + "%";
-            detailNode.textContent = formatCurrency(monthlyCost) + " por mês sobre " + formatCurrency(netRevenue) + " líquidos.";
-          }
-        }
-
-        setIncidence("[data-cost-incidence-admin]", "[data-cost-incidence-admin-detail]", adminMonthlyCost);
-        setIncidence("[data-cost-incidence-expedition]", "[data-cost-incidence-expedition-detail]", expeditionMonthlyCost);
       }
 
       function renderCenter(center, centerIndex) {
@@ -4899,9 +4966,8 @@
         root.querySelectorAll("[data-expedition-field]").forEach(function (input) {
           input.value = state.expedition[input.getAttribute("data-expedition-field")];
         });
-        root.querySelectorAll("[data-cost-incidence-field]").forEach(function (input) {
-          input.value = state.revenueIncidence[input.getAttribute("data-cost-incidence-field")];
-        });
+        var annualRevenueInput = root.querySelector('[data-pricing-policy-field="annualRevenue"]');
+        if (annualRevenueInput) annualRevenueInput.value = state.pricingPolicy.annualRevenue;
         root.querySelector("#cpq-month-rows").innerHTML = state.months.map(renderMonth).join("");
         root.querySelector("[data-expedition-month-rows]").innerHTML = state.expedition.months.map(renderExpeditionMonth).join("");
         root.querySelector("[data-expedition-monthly-cost-rows]").innerHTML = renderMonthlyCostItems(state.expedition.monthlyCosts, "expedition", -1, "Expedição");
@@ -5075,7 +5141,6 @@
         var rosterManaged = hasEmployeeRoster();
         var rosterAllocation = rosterManaged ? employeeCenterCost("Expedição") : null;
         var processRosterAllocation = rosterManaged ? employeeProcessCost("Expedição", "Taxa única por m²") : null;
-        var adminAllocation = administrativeCostAllocationForCenter("Expedição");
         var employees = rosterManaged ? rosterAllocation.fte : numberValue(expedition.employees);
         var dedication = rosterManaged ? 100 : numberValue(expedition.dedication);
         var workDays = numberValue(expedition.workDays);
@@ -5111,8 +5176,8 @@
         var packagingRate = packagingCostValid && Number.isFinite(monthlyArea) && monthlyArea > 0
           ? packagingCost / monthlyArea
           : NaN;
-        var monthlyTotalCost = Number.isFinite(allocatedTeamCost) && structureCostValid && packagingCostValid && adminAllocation.complete
-          ? allocatedTeamCost + structureAndAdditionalCost + packagingCost + adminAllocation.monthlyCost
+        var monthlyTotalCost = Number.isFinite(allocatedTeamCost) && structureCostValid && packagingCostValid
+          ? allocatedTeamCost + structureAndAdditionalCost + packagingCost
           : NaN;
         var centerTeamCostValid = rosterManaged
           ? !rosterAllocation.hasAssignments || rosterAllocation.allocationValid && rosterAllocation.salaryKnownCount === rosterAllocation.assigned.length
@@ -5125,8 +5190,8 @@
         var centerOtherMonthlyCost = structureCostValid && packagingCostValid
           ? structureAndAdditionalCost + packagingCost
           : NaN;
-        var centerMonthlyTotalCost = Number.isFinite(centerTeamCost) && Number.isFinite(centerOtherMonthlyCost) && adminAllocation.complete
-          ? centerTeamCost + centerOtherMonthlyCost + adminAllocation.monthlyCost
+        var centerMonthlyTotalCost = Number.isFinite(centerTeamCost) && Number.isFinite(centerOtherMonthlyCost)
+          ? centerTeamCost + centerOtherMonthlyCost
           : NaN;
         var centerCostPerSquareMeter = Number.isFinite(centerMonthlyTotalCost) && Number.isFinite(monthlyArea) && monthlyArea > 0
           ? centerMonthlyTotalCost / monthlyArea
@@ -5141,7 +5206,7 @@
           salaryMissingCount: rosterManaged ? rosterAllocation.salaryMissingCount : 0,
           laborEffectiveComplete: laborEffectiveComplete,
           otherCost: centerOtherMonthlyCost,
-          adminAllocation: adminAllocation.monthlyCost,
+          adminAllocation: 0,
           monthlyCost: centerMonthlyTotalCost,
           costPerSquareMeter: centerCostPerSquareMeter
         };
@@ -5207,8 +5272,8 @@
           ? formatCurrency(latestExpeditionCostSummary.monthlyCost)
           : "Pendente";
         root.querySelector("[data-expedition-cost-team]").textContent = Number.isFinite(latestExpeditionCostSummary.laborSubtotal) ? formatCurrency(latestExpeditionCostSummary.laborSubtotal) : "Pendente";
-        root.querySelector("[data-expedition-cost-admin]").textContent = Number.isFinite(latestExpeditionCostSummary.adminAllocation) ? formatCurrency(latestExpeditionCostSummary.adminAllocation) : "Pendente";
-        root.querySelector("[data-expedition-cost-admin-detail]").textContent = administrativeCostAllocationDetail(adminAllocation);
+        root.querySelector("[data-expedition-cost-admin]").textContent = "Não rateado";
+        root.querySelector("[data-expedition-cost-admin-detail]").textContent = "Percentual anual calculado na aba Margens de lucro.";
         root.querySelector("[data-expedition-cost-center-total]").textContent = Number.isFinite(latestExpeditionCostSummary.monthlyCost) ? formatCurrency(latestExpeditionCostSummary.monthlyCost) : "Pendente";
         root.querySelector("[data-expedition-center-cost-sqm]").textContent = Number.isFinite(latestExpeditionCostSummary.costPerSquareMeter) ? formatCurrency(latestExpeditionCostSummary.costPerSquareMeter, 4) + " / m²" : "Área ou custos pendentes";
         root.querySelector("[data-expedition-cost-base]").textContent = structureCostValid && packagingCostValid
@@ -5228,7 +5293,7 @@
         var formula = root.querySelector("[data-expedition-formula]");
         formula.textContent = Number.isFinite(fullRate)
           ? "Taxa completa = (equipe alocada " + formatCurrency(allocatedTeamCost) + " + estrutura " + formatCurrency(structureCost) +
-            " + adicionais " + formatCurrency(additionalCost) + " + embalagem " + formatCurrency(packagingCost) + " + rateio do ADM Geral " + formatCurrency(adminAllocation.monthlyCost) + ") ÷ " + formatNumber(monthlyArea, 3) +
+            " + adicionais " + formatCurrency(additionalCost) + " + embalagem " + formatCurrency(packagingCost) + ") ÷ " + formatNumber(monthlyArea, 3) +
             " m²/mês = " + formatCurrency(fullRate) + "/m²." + (quoteAreaValid
               ? " No orçamento: " + formatCurrency(fullRate) + "/m² × " + formatNumber(quoteArea, 3) + " m² = " + formatCurrency(quoteCost) + "."
               : " Informe a área do orçamento para calcular o bloco da Expedição.")
@@ -5237,7 +5302,7 @@
             : !dedicationValid
               ? "Informe uma dedicação entre 0% e 100% para alocar corretamente o custo e a capacidade da equipe."
             : !teamCostValid || !structureCostValid
-              ? "Taxa completa = (mão de obra dos participantes + estrutura mensal + custos adicionais + consumo de embalagem + rateio do ADM Geral) ÷ " +
+              ? "Taxa completa = (mão de obra dos participantes + estrutura mensal + custos adicionais + consumo de embalagem) ÷ " +
                 formatNumber(monthlyArea, 3) + " m². Informe os salários da equipe e complete os custos adicionais; campos vazios ficam pendentes, não viram custo zero."
               : !packagingCostValid
                 ? "Informe um consumo mensal de embalagem válido para concluir a taxa por m²."
@@ -5518,8 +5583,8 @@
               ? processRoster.monthlyCost
               : processRoster && processRoster.salaryComplete ? processRoster.salarySubtotal : NaN;
             var allocatedCost = hasEmployeeRoster()
-              ? processRoster && processRoster.hasAssignments && processRoster.allocationValid && Number.isFinite(processLaborCost) && centerAdditionalCosts.complete && Number.isFinite(processAdditionalShare) && Number.isFinite(centerCostInfo.adminAllocation)
-                ? (processLaborCost + (centerAdditionalCosts.monthlyCost + centerCostInfo.adminAllocation) * processAdditionalShare) * state.months.length
+              ? processRoster && processRoster.hasAssignments && processRoster.allocationValid && Number.isFinite(processLaborCost) && centerAdditionalCosts.complete && Number.isFinite(processAdditionalShare)
+                ? (processLaborCost + centerAdditionalCosts.monthlyCost * processAdditionalShare) * state.months.length
                 : NaN
               : !processPending && Number.isFinite(periodCost) ? periodCost * process.share / 100 : NaN;
             var costPerUnit = Number.isFinite(allocatedCost) && Number.isFinite(quantity) && quantity > 0
@@ -5620,11 +5685,11 @@
               " pessoa(s) simultânea(s) na mesma unidade = " + formatNumber(clockMinutes, 4) +
               " min de relógio teóricos. Esse cenário não muda o custo nem a parcela de capacidade.";
             row.querySelector('[data-memory-cost]').textContent = hasEmployeeRoster()
-              ? processRoster && processRoster.hasAssignments && processRoster.allocationValid && Number.isFinite(processLaborCost) && centerAdditionalCosts.complete && Number.isFinite(processAdditionalShare) && Number.isFinite(centerCostInfo.adminAllocation)
-                ? "Custo do processo no período = mão de obra mensal " + (processLaborCostUsesSalary ? "pelos salários cadastrados " : "") + formatCurrency(processLaborCost) + " + (adicionais do centro " + formatCurrency(centerAdditionalCosts.monthlyCost) + " + rateio do ADM Geral " + formatCurrency(centerCostInfo.adminAllocation) + ") × participação de FTE do processo " + formatNumber(processAdditionalShare * 100, 1) + "%; total × " + state.months.length + " mês(es) = " + formatCurrency(allocatedCost) +
+              ? processRoster && processRoster.hasAssignments && processRoster.allocationValid && Number.isFinite(processLaborCost) && centerAdditionalCosts.complete && Number.isFinite(processAdditionalShare)
+                ? "Custo do processo no período = mão de obra mensal " + (processLaborCostUsesSalary ? "pelos salários cadastrados " : "") + formatCurrency(processLaborCost) + " + custos adicionais do centro " + formatCurrency(centerAdditionalCosts.monthlyCost) + " × participação de FTE do processo " + formatNumber(processAdditionalShare * 100, 1) + "%; total × " + state.months.length + " mês(es) = " + formatCurrency(allocatedCost) +
                   (Number.isFinite(costPerUnit) ? "; custo por " + process.driver + " = " + formatCurrency(allocatedCost) + " ÷ " + formatNumber(quantity, 2) + " = " + formatCurrency(costPerUnit, 4) + "." : "; informe o volume do processo para obter custo por unidade.") + costPerHourMemory
                 : processRoster && processRoster.hasAssignments
-                  ? "Custo pendente: corrija o rateio, informe o salário dos participantes e complete os adicionais do centro e o custo do ADM Geral."
+                   ? "Custo pendente: corrija o rateio, informe o salário dos participantes e complete os custos adicionais do centro."
                   : "Custo pendente: nenhum colaborador ativo está alocado a este processo."
               : Number.isFinite(allocatedCost)
                 ? "Custo do processo = " + formatCurrency(periodCost) + " do centro no período × " + formatNumber(process.share, 2) + "% = " +
@@ -5681,7 +5746,7 @@
         updateCenterEmployeeManagers();
         updateCenterCostManager();
         updateCostCenterPortfolioSummary();
-        updateRevenueIncidenceOutputs();
+        updateAdministrativePricingOutputs();
       }
 
       function fieldValue(input) {
@@ -5743,21 +5808,19 @@
           var referenceFeedback = root.querySelector("#profit-reference-feedback");
           input.setAttribute("aria-invalid", String(!referenceValid));
           referenceFeedback.textContent = referenceValid ? "" : "Informe um percentual entre 0 e 100.";
-          if (referenceValid) saveState();
+          if (referenceValid) {
+            saveState();
+            updateMethodologyPolicySummary();
+          }
           return;
         }
-        if (input.matches("[data-cost-incidence-field]")) {
-          var incidenceField = input.getAttribute("data-cost-incidence-field");
-          state.revenueIncidence[incidenceField] = input.value;
-          if (incidenceField === "grossMonthlyRevenue") {
-            state.revenueIncidence.source = input.value.trim() ? "manual" : "official";
-            state.revenueIncidence.period = "";
-            state.revenueIncidence.monthsCount = 0;
-            updateRevenueReferenceNote();
-          }
+        if (input.matches('[data-pricing-policy-field="annualRevenue"]')) {
+          var policyValid = setPricingPolicyAnnualRevenue(state.pricingPolicy, input.validity.badInput ? "invalid" : input.value);
+          input.setAttribute("aria-invalid", String(!policyValid));
+          if (!policyValid) return;
           saveState();
-          updateRevenueIncidenceOutputs();
-          if (incidenceField === "grossMonthlyRevenue" && !input.value.trim()) loadOfficialRevenueReference();
+          updateAdministrativePricingOutputs();
+          if (!input.value.trim()) loadOfficialAnnualRevenueReference();
           return;
         }
         if (input.matches("[data-center-employee-search]")) {
@@ -6017,7 +6080,7 @@
 
         if (action === "select-pricing-tab") {
           var selectedPricingTab = button.getAttribute("data-pricing-tab");
-          activePricingTab = ["processes", "costs", "margins"].includes(selectedPricingTab) ? selectedPricingTab : "processes";
+          activePricingTab = ["processes", "costs", "margins", "methodology"].includes(selectedPricingTab) ? selectedPricingTab : "processes";
           updatePricingTabs();
           return;
         }
@@ -6432,7 +6495,7 @@
       });
 
       render();
-      loadOfficialRevenueReference();
+      loadOfficialAnnualRevenueReference();
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }

@@ -6,7 +6,7 @@ const html = readFileSync(new URL("../assets/cpq-tempos-processos.html", import.
 
 function referenceContext() {
   const context = vm.createContext({});
-  for (const name of ["numberValue", "defaultProfitReference", "profitReferencePercent", "cleanProfitReference", "setProfitReferenceValue"]) {
+  for (const name of ["numberValue", "textValue", "defaultProfitReference", "profitReferencePercent", "cleanProfitReference", "setProfitReferenceValue", "defaultPricingPolicy", "cleanPricingPolicy", "setPricingPolicyAnnualRevenue"]) {
     const start = html.indexOf("      function " + name + "(");
     const end = html.indexOf("\n      function ", start + 1);
     if (start < 0 || end < 0) throw new Error("Função ausente: " + name);
@@ -15,7 +15,7 @@ function referenceContext() {
   return context;
 }
 
-describe("referências independentes de margens de lucro", () => {
+describe("bases para futura formação de preço no CPQ", () => {
   it("inicia com imposto de 10%, comissão de 3,6% e as sete faixas solicitadas", () => {
     const reference = vm.runInContext("cleanProfitReference(undefined)", referenceContext());
     expect(reference.taxPercent).toBe("10");
@@ -47,13 +47,31 @@ describe("referências independentes de margens de lucro", () => {
     expect(vm.runInContext("setProfitReferenceValue(reference, 'tier', 0, 'unknown', '20')", context)).toBe(false);
   });
 
-  it("edita apenas o bloco de referência sem alterar comissão, imposto ou custos dos cálculos", () => {
+  it("aceita faturamento anual acima de 100 e preserva fonte manual sem limitar o valor a um percentual", () => {
     const context = referenceContext();
-    vm.runInContext("state = { profitReference: defaultProfitReference(), revenueIncidence: { taxPercent: '17', commissionPercent: '3' }, centers: [{ monthlyCost: '1234' }], expedition: { monthlyPackagingCost: '456' } }; before = JSON.stringify(state); setProfitReferenceValue(state.profitReference, 'taxPercent', 0, null, '8'); setProfitReferenceValue(state.profitReference, 'tier', 0, 'basic', '21')", context);
+    vm.runInContext("policy = defaultPricingPolicy(); setPricingPolicyAnnualRevenue(policy, '1850000.75'); cleanedPolicy = cleanPricingPolicy(JSON.parse(JSON.stringify(policy)))", context);
+    expect(context.cleanedPolicy.annualRevenue).toBe("1850000.75");
+    expect(context.cleanedPolicy.source).toBe("manual");
+    expect(vm.runInContext("setPricingPolicyAnnualRevenue(policy, 'invalid')", context)).toBe(false);
+    expect(context.policy.annualRevenue).toBe("1850000.75");
+  });
+
+  it("mantém as bases do CPQ separadas dos custos operacionais atuais", () => {
+    const context = referenceContext();
+    vm.runInContext("state = { profitReference: defaultProfitReference(), pricingPolicy: defaultPricingPolicy(), centers: [{ monthlyCost: '1234' }], expedition: { monthlyPackagingCost: '456' } }; before = JSON.stringify(state); setProfitReferenceValue(state.profitReference, 'taxPercent', 0, null, '8'); setProfitReferenceValue(state.profitReference, 'tier', 0, 'basic', '21'); setPricingPolicyAnnualRevenue(state.pricingPolicy, '1000000')", context);
     const before = JSON.parse(context.before);
-    expect(context.state.revenueIncidence).toEqual(before.revenueIncidence);
     expect(context.state.centers).toEqual(before.centers);
     expect(context.state.expedition).toEqual(before.expedition);
     expect(context.state.profitReference.taxPercent).toBe("8");
+    expect(context.state.pricingPolicy.annualRevenue).toBe("1000000");
+  });
+
+  it("exibe a quarta aba com a metodologia divisora e os parâmetros dinâmicos das margens", () => {
+    expect(html).toContain('data-pricing-tab="methodology"');
+    expect(html).toContain('data-pricing-panel="methodology"');
+    expect(html).toContain("Preço final = base direta ÷ [1 − (ADM% + impostos% + comissão% + margem%)]");
+    expect(html).toContain("base direta ÷ [1 − (ADM% + impostos% + comissão%)]");
+    expect(html).toContain("data-profit-reference-summary");
+    expect(html).toContain("bloquear percentuais negativos ou cuja soma seja igual ou superior a 100%");
   });
 });

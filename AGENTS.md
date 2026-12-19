@@ -99,14 +99,21 @@ valores conhecidos mesmo quando faltar a remuneração de parte da equipe, com
 a indicação `parcial` e a pendência identificada. Esse subtotal é apenas uma
 visualização; não substitui o custo definitivo usado pelos processos. Sem
 capacidade útil válida, mantenha o custo por hora pendente.
-O custo mensal do ADM Geral é dividido em partes iguais entre todos os demais
-centros cadastrados, incluindo Expedição, independentemente de equipe ou horas
-úteis. A parcela é somada ao custo do centro e destacada com a divisão usada;
-o total consolidado exclui a origem ADM para evitar contagem dupla.
-A terceira aba da Precificação, `Margens de lucro`, guarda somente referências
-editáveis em `state.profitReference` (faixas de margem, imposto inicial de 10%
-e comissão inicial de 3,6%). Esse bloco não alimenta custos, preços, propostas
-nem os parâmetros de incidência das outras abas.
+O custo mensal do ADM Geral fica centralizado e não é rateado nos custos por
+hora ou por m² dos setores. O resumo mensal da operação inclui o ADM uma única
+vez como custo de origem. Na aba `Margens de lucro`, a participação do ADM é
+calculada como custo mensal do ADM × 12 dividido pelo faturamento oficial dos
+últimos 12 meses fechados; meses faltantes ficam explícitos e permitem informar
+um faturamento anual confirmado manualmente. As margens, o imposto inicial de
+10% e a comissão inicial de 3,6% são salvos em `state.profitReference`; o
+faturamento anual e a origem ficam em `state.pricingPolicy`. Esses parâmetros
+preparam a base para o futuro CPQ, sem alterar o cálculo atual de orçamentos ou
+propostas. A base prevista é matéria-prima + processos + embalagem. Se ADM,
+impostos, comissão e margem forem parcelas do preço de venda, o futuro CPQ
+calcula `preço = base direta ÷ (1 − soma dos percentuais)` e bloqueia soma igual
+ou superior a 100%. Exemplos e rótulos precisam deixar claro se cada taxa usa o
+preço de venda; validar alíquotas efetivas e bases tributárias antes de
+integrar o cálculo do CPQ.
 
 ## Gerenciador de pacotes
 

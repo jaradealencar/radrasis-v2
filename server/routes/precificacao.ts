@@ -9,6 +9,7 @@ import {
   ehObjetoJson,
 } from "../services/estudioConfigCompartilhada";
 import { lerRegistroPrecificacaoCompartilhada } from "../services/precificacaoCompartilhada";
+import { calcularFaturamentoAnualReferencia } from "../services/precificacaoBase";
 import { listarOSMubiSys, type MubiSysOS } from "../integrations/mubisys-client";
 import { auth } from "../_core/auth";
 import { getDb } from "../db/db";
@@ -116,6 +117,18 @@ export function registrarRotaCalculadoraPrecificacao(app: Express): void {
       const agora = new Date();
       const mesAtual = agora.getUTCFullYear() * 12 + agora.getUTCMonth();
       const anoAtual = agora.getUTCFullYear();
+      const faturamentosPorMes = new Map<number, { mes: number; ano: number; faturamento: number | null; origem: "Painel Financeiro" | "MubiSys" }>();
+      linhas.forEach((linha) => {
+        if (!Number.isInteger(linha.mes) || linha.mes < 1 || linha.mes > 12 || !Number.isInteger(linha.ano)) return;
+        const faturamento = linha.faturamento == null ? null : Number(linha.faturamento);
+        if (faturamento !== null && (!Number.isFinite(faturamento) || faturamento < 0)) return;
+        faturamentosPorMes.set(linha.ano * 12 + linha.mes - 1, {
+          mes: linha.mes,
+          ano: linha.ano,
+          faturamento,
+          origem: "Painel Financeiro",
+        });
+      });
       const mesesAnoCorrente: ReceitaReferenciaMes[] = linhas
         .map((linha) => ({
           mes: linha.mes,
@@ -146,6 +159,12 @@ export function registrarRotaCalculadoraPrecificacao(app: Express): void {
                 origem: "MubiSys",
                 indiceMes: anoAtual * 12 + mesMaisRecenteFechado - 1,
               });
+              faturamentosPorMes.set(anoAtual * 12 + mesMaisRecenteFechado - 1, {
+                mes: mesMaisRecenteFechado,
+                ano: anoAtual,
+                faturamento: vendaMubiSys.faturamento,
+                origem: "MubiSys",
+              });
               mesesAnoCorrente.sort((a, b) => a.indiceMes - b.indiceMes);
             } else if (!vendaMubiSys) {
               avisoMubiSys = "Consulta do MubiSys incompleta; a média considera somente os meses lançados no Painel Financeiro.";
@@ -170,6 +189,10 @@ export function registrarRotaCalculadoraPrecificacao(app: Express): void {
           ? `${nomesMeses[primeiroMes.mes - 1]}–${nomesMeses[ultimoMes.mes - 1]}/${ultimoMes.ano}`
           : `${nomesMeses[primeiroMes.mes - 1]}/${primeiroMes.ano}–${nomesMeses[ultimoMes.mes - 1]}/${ultimoMes.ano}`
         : "";
+      const faturamentoAnual = calcularFaturamentoAnualReferencia(
+        [...faturamentosPorMes.values()],
+        agora,
+      );
 
       res.setHeader("Cache-Control", "private, no-store");
       res.setHeader("Vary", "Cookie");
@@ -180,6 +203,12 @@ export function registrarRotaCalculadoraPrecificacao(app: Express): void {
         avisoMubiSys,
         quantidadeMeses: mesesAnoCorrente.length,
         meses: mesesAnoCorrente.map(({ mes, ano, faturamento, origem }) => ({ mes, ano, faturamento, origem })),
+        faturamentoAnual: faturamentoAnual.faturamentoAnual,
+        mesesAnuaisEsperados: faturamentoAnual.mesesEsperados,
+        mesesAnuaisDisponiveis: faturamentoAnual.mesesDisponiveis,
+        mesesAnuaisFaltantes: faturamentoAnual.mesesFaltantes,
+        periodoAnual: faturamentoAnual.periodo,
+        fonteAnual: faturamentoAnual.fonte,
       });
     } catch {
       return res.status(503).json({ erro: "Não foi possível consultar o faturamento oficial." });

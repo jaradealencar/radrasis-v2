@@ -41,8 +41,8 @@ describe("totais conhecidos dos centros de custo", () => {
   });
   it("mostra subtotal e custo-hora parciais sem liberar o custo definitivo quando falta salário", () => {
     const result = calculator();
-    expect(result.summary.totalLabel).toBe("7941.67 (parcial)");
-    expect(result.summary.hourlyLabel).toBe("25.8518 / hora-pessoa (parcial)");
+    expect(result.summary.totalLabel).toBe("2050.00 (parcial)");
+    expect(result.summary.hourlyLabel).toBe("6.6732 / hora-pessoa (parcial)");
     expect(result.summary.note).toContain("colaborador pendente");
     expect(result.cost.complete).toBe(false);
     expect(Number.isNaN(result.cost.monthlyCost)).toBe(true);
@@ -51,8 +51,8 @@ describe("totais conhecidos dos centros de custo", () => {
 
   it("recalcula o total completo com encargos quando a equipe está preenchida", () => {
     const result = calculator({ employeeCenterCost: () => ({ hasAssignments: true, allocationValid: true, salaryKnownCount: 2, assigned: [{}, {}], salarySubtotal: 3300, costComplete: true, monthlyCost: 5000 }) });
-    expect(result.cost.monthlyCost).toBeCloseTo(11291.67);
-    expect(result.summary.totalLabel).toBe("11291.67");
+    expect(result.cost.monthlyCost).toBeCloseTo(5400);
+    expect(result.summary.totalLabel).toBe("5400.00");
     expect(result.summary.hourlyLabel).not.toContain("parcial");
   });
 
@@ -64,16 +64,16 @@ describe("totais conhecidos dos centros de custo", () => {
     }
   });
 
-  it("não estima total sem ADM e não calcula custo-hora sem capacidade", () => {
+  it("não depende do preenchimento do ADM para custear um setor e deixa horas pendentes sem capacidade", () => {
     const withoutAdmin = calculator({ administrativeCostAllocationForCenter: () => ({ complete: false, monthlyCost: NaN }) });
-    expect(withoutAdmin.summary.totalLabel).toBe("Pendente");
+    expect(withoutAdmin.summary.totalLabel).toBe("2050.00 (parcial)");
     const withoutHours = calculator({ centerCapacityHours: () => 0 });
-    expect(withoutHours.summary.totalLabel).toContain("7941.67");
+    expect(withoutHours.summary.totalLabel).toContain("2050.00");
     expect(withoutHours.summary.hourlyLabel).toBe("Horas úteis pendentes");
   });
 });
 
-describe("rateio igual do ADM Geral", () => {
+describe("ADM Geral fora do custo dos setores", () => {
   function distribution(adminCost: unknown = "1200") {
     const context = vm.createContext({
       state: { centers: [
@@ -83,38 +83,37 @@ describe("rateio igual do ADM Geral", () => {
       ] },
       hasEmployeeRoster: () => false,
       numberValue: (value: unknown) => value == null || String(value).trim() === "" ? NaN : Number(value),
-      centerCapacityHours: () => { throw new Error("Horas não devem afetar o rateio igual"); },
-      expeditionCapacityHours: () => { throw new Error("Expedição participa mesmo sem horas cadastradas"); },
       formatCurrency: (value: number) => value.toFixed(2),
     });
-    loadFunctions(context, ["monthlyCostItemsInfo", "centerDirectMonthlyCostInfo", "administrativeCostDistributionInfo", "administrativeCostAllocationForCenter", "administrativeCostAllocationDetail", "centerMonthlyCostInfo"]);
+    loadFunctions(context, ["monthlyCostItemsInfo", "centerDirectMonthlyCostInfo", "administrativeCostAllocationForCenter", "administrativeCostAllocationDetail", "centerMonthlyCostInfo"]);
     return context;
   }
 
-  it("divide igualmente entre todos os demais centros e Expedição sem exigir capacidade", () => {
+  it("não distribui o custo administrativo aos setores, mesmo quando o valor do ADM ainda está pendente", () => {
     const context = distribution();
     const result = vm.runInContext("['Montagem', 'Pintura', 'Expedição'].map(administrativeCostAllocationForCenter)", context);
-    expect(result.map((item: { monthlyCost: number }) => item.monthlyCost)).toEqual([400, 400, 400]);
-    expect(result.reduce((sum: number, item: { monthlyCost: number }) => sum + item.monthlyCost, 0)).toBe(1200);
+    expect(result.map((item: { monthlyCost: number }) => item.monthlyCost)).toEqual([0, 0, 0]);
     expect(vm.runInContext("administrativeCostAllocationForCenter('ADM Geral').monthlyCost", context)).toBe(0);
-    expect(vm.runInContext("administrativeCostAllocationDetail(administrativeCostAllocationForCenter('Montagem'))", context)).toContain("1200.00 ÷ 3 centros");
+    expect(vm.runInContext("administrativeCostAllocationForCenter('Montagem').complete", context)).toBe(true);
+    expect(vm.runInContext("administrativeCostAllocationDetail(administrativeCostAllocationForCenter('Montagem'))", context)).toContain("percentual anual");
   });
 
-  it("soma a parcela ao custo próprio e preserva a origem sem duplicá-la", () => {
+  it("mantém o custo mensal de cada setor separado do custo do ADM Geral", () => {
     const context = distribution();
     const totals = vm.runInContext("state.centers.map(centerMonthlyCostInfo)", context);
-    expect(totals.map((cost: { monthlyCost: number }) => cost.monthlyCost)).toEqual([1200, 730, 1060]);
+    expect(totals.map((cost: { monthlyCost: number }) => cost.monthlyCost)).toEqual([1200, 330, 660]);
   });
 
-  it("recalcula a parcela ao adicionar um centro e conta Expedição uma única vez", () => {
+  it("não altera o custo de outros setores ao adicionar um centro", () => {
     const context = distribution();
-    vm.runInContext("state.centers.push({name: 'Projetos'}, {name: 'Expedição'})", context);
-    expect(vm.runInContext("administrativeCostAllocationForCenter('Projetos').monthlyCost", context)).toBe(300);
-    expect(vm.runInContext("administrativeCostDistributionInfo().recipientCount", context)).toBe(4);
+    vm.runInContext("state.centers.push({name: 'Projetos', monthlyCost: '500', monthlyCosts: []})", context);
+    expect(vm.runInContext("administrativeCostAllocationForCenter('Projetos').monthlyCost", context)).toBe(0);
+    expect(vm.runInContext("centerMonthlyCostInfo(state.centers[1]).monthlyCost", context)).toBe(330);
   });
 
-  it("mantém o rateio pendente quando falta o custo administrativo e aceita zero explícito", () => {
-    expect(vm.runInContext("administrativeCostAllocationForCenter('Montagem').complete", distribution(""))).toBe(false);
-    expect(vm.runInContext("administrativeCostAllocationForCenter('Montagem').monthlyCost", distribution("0"))).toBe(0);
+  it("não bloqueia custo dos setores quando o custo do ADM está pendente", () => {
+    const context = distribution("");
+    expect(vm.runInContext("administrativeCostAllocationForCenter('Montagem').complete", context)).toBe(true);
+    expect(vm.runInContext("centerMonthlyCostInfo(state.centers[1]).monthlyCost", context)).toBe(330);
   });
 });
