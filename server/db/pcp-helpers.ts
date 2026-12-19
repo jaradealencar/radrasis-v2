@@ -138,6 +138,7 @@ interface MubiSysOS {
   };
   descricao?: string;
   dataCriacao: string;
+  dataFaturamento?: string | null;
   itens?: Array<{
     descricao: string;
     material?: string;
@@ -157,6 +158,7 @@ export async function buscarOSMubiSys(osNumero: string): Promise<MubiSysOS | nul
       cliente: { nome: os.cliente, id: String(os.cliente_id) },
       descricao: os.nome_trabalho || os.observacao_geral || "",
       dataCriacao: os.data_cadastro,
+      dataFaturamento: os.data_faturamento,
       itens: (os.itens || []).map((item) => ({
         descricao: item.descricao || item.item,
         material: item.item,
