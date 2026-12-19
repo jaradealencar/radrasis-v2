@@ -430,7 +430,9 @@
       gap: 1rem;
       align-items: start;
     }
-    #cpq-tempos-processos .expedition-team-setup { display: grid; gap: .65rem; }
+    #cpq-tempos-processos .expedition-team-setup { display: grid; gap: .65rem; padding: .9rem; border: 1px solid var(--cpq-border); border-radius: .75rem; background: var(--cpq-surface); }
+    #cpq-tempos-processos .expedition-cost-editor { display: grid; gap: .55rem; margin-top: .75rem; padding: .75rem; border: 1px solid var(--cpq-border); border-radius: .65rem; background: var(--cpq-tint); }
+    #cpq-tempos-processos .expedition-cost-editor h4 { margin: 0; font-size: 1rem; }
     #cpq-tempos-processos .expedition-layout > section,
     #cpq-tempos-processos .expedition-quote { display: grid; gap: .65rem; min-width: 0; }
     #cpq-tempos-processos .expedition-fields {
@@ -769,14 +771,21 @@
             </div>
             <p class="text-small text-muted" data-expedition-roster-note>O custo e o FTE da equipe são calculados pelo rateio individual no painel de colaboradores; as parcelas individuais já incluem a dedicação à Expedição. A estrutura deve ser informada já alocada à Expedição.</p>
             <p class="text-small expedition-note" data-expedition-staff-note>A base anterior cita 3 colaboradores e uma anotação posterior cita 2. Cadastre na equipe acima apenas quem realmente atende o centro; o sistema calcula a parcela de custo e capacidade pela alocação informada.</p>
+            <section id="cpq-expedition-cost-editor" class="expedition-cost-editor" aria-labelledby="cpq-expedition-additional-costs-title">
+              <h4 id="cpq-expedition-additional-costs-title">Outros custos mensais da Expedição</h4>
+              <p class="text-small text-muted">Cadastre custos recorrentes que não estejam em estrutura ou embalagem. Eles entram no total mensal e no custo por m².</p>
+              <div class="center-cost-rows" data-expedition-monthly-cost-rows></div>
+              <button type="button" class="btn center-cost-add" data-action="add-monthly-cost" data-cost-type="expedition" data-center-index="-1">Adicionar custo mensal</button>
+            </section>
             <div class="center-summary">
               <div class="card viz-stat"><span class="text-muted">Capacidade estimada no trimestre</span><strong class="viz-stat-value tabular-nums" data-expedition-capacity aria-live="polite">—</strong></div>
               <div class="card viz-stat"><span class="text-muted">Rateio de capacidade por área conhecida</span><strong class="viz-stat-value tabular-nums" data-expedition-minutes-per-area aria-live="polite">—</strong></div>
               <div class="card viz-stat"><span class="text-muted">Embalagem por m²</span><strong class="viz-stat-value tabular-nums" data-expedition-packaging-rate aria-live="polite">—</strong></div>
               <div class="card viz-stat"><span class="text-muted">Equipe alocada por m²</span><strong class="viz-stat-value tabular-nums" data-expedition-team-rate aria-live="polite">Pendente</strong></div>
               <div class="card viz-stat"><span class="text-muted">Estrutura + adicionais por m²</span><strong class="viz-stat-value tabular-nums" data-expedition-structure-rate aria-live="polite">Pendente</strong></div>
-              <div class="card viz-stat"><span class="text-muted">Taxa completa da Expedição</span><strong class="viz-stat-value tabular-nums" data-expedition-full-rate aria-live="polite">Pendente</strong></div>
-              <div class="card viz-stat"><span class="text-muted">Custo completo do centro por m² expedido</span><strong class="viz-stat-value tabular-nums" data-expedition-center-cost-sqm aria-live="polite">Pendente</strong></div>
+              <div class="card viz-stat"><span class="text-muted">Taxa para o orçamento por m²</span><strong class="viz-stat-value tabular-nums" data-expedition-full-rate aria-live="polite">Pendente</strong></div>
+              <div class="card viz-stat"><span class="text-muted">Total mensal do centro</span><strong class="viz-stat-value tabular-nums" data-expedition-monthly-total aria-live="polite">Pendente</strong></div>
+              <div class="card viz-stat"><span class="text-muted">Custo completo do centro por m² embalado</span><strong class="viz-stat-value tabular-nums" data-expedition-center-cost-sqm aria-live="polite">Pendente</strong></div>
             </div>
             <p class="text-small text-muted" data-expedition-capacity-note aria-live="polite"></p>
           </section>
@@ -4258,12 +4267,6 @@
         var centerCards = state.centers.map(function (center, index) {
           return renderCenterCostCard(center, index);
         }).join("");
-        var expeditionCostItems = renderMonthlyCostItems(
-          state.expedition.monthlyCosts,
-          "expedition",
-          -1,
-          "Expedição"
-        );
         list.innerHTML = centerCards +
           '<details class="center-cost-card center-tone-expedicao" data-expedition-cost-card>' +
             '<summary>' +
@@ -4274,14 +4277,12 @@
               '<div><span class="text-small text-muted">Custos adicionais</span><strong data-expedition-cost-additional>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Rateio do ADM Geral</span><strong data-expedition-cost-admin>Pendente</strong></div>' +
               '<div><span class="text-small text-muted">Total mensal do centro</span><strong data-expedition-cost-center-total>Pendente</strong></div>' +
-              '<div><span class="text-small text-muted">Custo completo por m² expedido</span><strong data-expedition-cost-sqm>Pendente</strong></div>' +
-              '<div><span class="text-small text-muted">Custo por hora útil</span><strong data-expedition-cost-hour>Pendente</strong></div>' +
-              '<div><span class="text-small text-muted">Total mensal na taxa</span><strong data-expedition-cost-total>Pendente</strong></div>' +
+              '<div><span class="text-small text-muted">Custo completo por m² embalado</span><strong data-expedition-cost-sqm>Pendente</strong></div>' +
+              '<div><span class="text-small text-muted">Total mensal da taxa no orçamento</span><strong data-expedition-cost-total>Pendente</strong></div>' +
             '</div>' +
             '</summary>' +
-            '<div class="center-cost-content"><p class="text-small center-cost-note">O custo completo por m² divide o total mensal da Expedição pela área média conhecida. A área conta uma medida geral por O.S.; materiais da mesma ordem não são somados.</p>' +
-              '<div class="center-cost-rows" data-center-cost-rows>' + expeditionCostItems + '</div>' +
-              '<button type="button" class="btn center-cost-add" data-action="add-monthly-cost" data-cost-type="expedition" data-center-index="-1">Adicionar custo mensal</button>' +
+            '<div class="center-cost-content"><p class="text-small center-cost-note">O custo completo por m² divide o total mensal da equipe e dos custos alocados à Expedição pela área média conhecida. A área conta uma medida geral por O.S.; materiais da mesma ordem não são somados. Edite os custos adicionais no painel da Expedição.</p>' +
+              '<a href="#cpq-expedition-cost-editor">Editar custos adicionais da Expedição</a>' +
             '</div>' +
           '</details>';
         list.querySelectorAll("[data-center-cost-card]").forEach(function (card) {
@@ -4662,6 +4663,7 @@
         });
         root.querySelector("#cpq-month-rows").innerHTML = state.months.map(renderMonth).join("");
         root.querySelector("[data-expedition-month-rows]").innerHTML = state.expedition.months.map(renderExpeditionMonth).join("");
+        root.querySelector("[data-expedition-monthly-cost-rows]").innerHTML = renderMonthlyCostItems(state.expedition.monthlyCosts, "expedition", -1, "Expedição");
         renderEmployeePanel();
         root.querySelector("[data-expedition-employee-manager]").innerHTML = renderCenterEmployeeManager("Expedição");
         root.querySelector("[data-expedition-process-manager]").innerHTML = renderProcessEmployeeManager("Expedição", "Taxa única por m²");
@@ -4884,9 +4886,6 @@
         var centerMonthlyTotalCost = Number.isFinite(centerTeamCost) && Number.isFinite(centerOtherMonthlyCost) && adminAllocation.complete
           ? centerTeamCost + centerOtherMonthlyCost + adminAllocation.monthlyCost
           : NaN;
-        var centerCostPerHour = Number.isFinite(centerMonthlyTotalCost) && Number.isFinite(capacityMinutes) && capacityMinutes > 0
-          ? centerMonthlyTotalCost * state.months.length / (capacityMinutes / 60)
-          : NaN;
         var centerCostPerSquareMeter = Number.isFinite(centerMonthlyTotalCost) && Number.isFinite(monthlyArea) && monthlyArea > 0
           ? centerMonthlyTotalCost / monthlyArea
           : NaN;
@@ -4962,11 +4961,13 @@
         root.querySelector("[data-expedition-full-rate]").textContent = Number.isFinite(fullRate)
           ? formatCurrency(fullRate) + " / m²"
           : "Pendente";
+        root.querySelector("[data-expedition-monthly-total]").textContent = Number.isFinite(latestExpeditionCostSummary.monthlyCost)
+          ? formatCurrency(latestExpeditionCostSummary.monthlyCost)
+          : "Pendente";
         root.querySelector("[data-expedition-cost-team]").textContent = Number.isFinite(latestExpeditionCostSummary.laborSubtotal) ? formatCurrency(latestExpeditionCostSummary.laborSubtotal) : "Pendente";
         root.querySelector("[data-expedition-cost-admin]").textContent = Number.isFinite(latestExpeditionCostSummary.adminAllocation) ? formatCurrency(latestExpeditionCostSummary.adminAllocation) : "Pendente";
         root.querySelector("[data-expedition-cost-center-total]").textContent = Number.isFinite(latestExpeditionCostSummary.monthlyCost) ? formatCurrency(latestExpeditionCostSummary.monthlyCost) : "Pendente";
         root.querySelector("[data-expedition-center-cost-sqm]").textContent = Number.isFinite(latestExpeditionCostSummary.costPerSquareMeter) ? formatCurrency(latestExpeditionCostSummary.costPerSquareMeter, 4) + " / m²" : "Área ou custos pendentes";
-        root.querySelector("[data-expedition-cost-hour]").textContent = Number.isFinite(centerCostPerHour) ? formatCurrency(centerCostPerHour, 4) + " / hora-pessoa" : "Horas úteis pendentes";
         root.querySelector("[data-expedition-cost-base]").textContent = structureCostValid && packagingCostValid
           ? formatCurrency(structureAndAdditionalCost + packagingCost)
           : "Pendente";
