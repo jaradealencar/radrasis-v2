@@ -947,6 +947,7 @@
             commissionPercent: "3",
             taxPercent: "10",
             source: "official",
+            referenceSource: "Painel Financeiro",
             period: "",
             monthsCount: 0
           },
@@ -2390,6 +2391,7 @@
             commissionPercent: textValue(savedRevenueIncidence.commissionPercent, initial.revenueIncidence.commissionPercent),
             taxPercent: textValue(savedRevenueIncidence.taxPercent, initial.revenueIncidence.taxPercent),
             source: revenueIncidenceSource,
+            referenceSource: textValue(savedRevenueIncidence.referenceSource, initial.revenueIncidence.referenceSource),
             period: textValue(savedRevenueIncidence.period, initial.revenueIncidence.period),
             monthsCount: numberValue(savedRevenueIncidence.monthsCount) || initial.revenueIncidence.monthsCount
           },
@@ -4436,12 +4438,12 @@
           return;
         }
         if (state.revenueIncidence.source === "manual") {
-          note.textContent = "Faturamento bruto editado manualmente; a fonte original e a média calculada foram o Painel Financeiro.";
+          note.textContent = "Faturamento bruto editado manualmente; referência automática: " + state.revenueIncidence.referenceSource + ".";
         } else if (state.revenueIncidence.period) {
-          note.textContent = "Fonte: Painel Financeiro. Média real desde janeiro, em " + state.revenueIncidence.monthsCount +
+          note.textContent = "Fonte: " + state.revenueIncidence.referenceSource + ". Média real desde janeiro, em " + state.revenueIncidence.monthsCount +
             " mês(es) com faturamento: " + state.revenueIncidence.period + ".";
         } else {
-          note.textContent = "Aguardando a media real do Painel Financeiro.";
+          note.textContent = "Aguardando a média real do Painel Financeiro e do MubiSys.";
         }
       }
 
@@ -4451,7 +4453,7 @@
           updateRevenueReferenceNote();
           return;
         }
-        updateRevenueReferenceNote("Consultando faturamento no Painel Financeiro...");
+        updateRevenueReferenceNote("Consultando faturamento no Painel Financeiro e no MubiSys...");
         fetch("/api/precificacao/faturamento-referencia", {
           credentials: "same-origin",
           cache: "no-store",
@@ -4470,18 +4472,25 @@
               state.revenueIncidence.monthsCount = 0;
               var missingRevenueInput = root.querySelector('[data-cost-incidence-field="grossMonthlyRevenue"]');
               if (missingRevenueInput) missingRevenueInput.value = "";
-              updateRevenueReferenceNote("Sem faturamento oficial lançado desde janeiro neste ano. Informe a base bruta para calcular.");
+              updateRevenueReferenceNote(data && data.avisoMubiSys
+                ? String(data.avisoMubiSys)
+                : "Sem faturamento lançado desde janeiro neste ano. Informe a base bruta para calcular.");
               saveState();
               updateRevenueIncidenceOutputs();
               return;
             }
             state.revenueIncidence.grossMonthlyRevenue = String(Math.round(average * 100) / 100);
             state.revenueIncidence.source = "official";
+            state.revenueIncidence.referenceSource = String(data.fonte || "Painel Financeiro").slice(0, 80);
             state.revenueIncidence.period = String(data.periodo || "").slice(0, 80);
             state.revenueIncidence.monthsCount = Number(data.quantidadeMeses) || 0;
             var revenueInput = root.querySelector('[data-cost-incidence-field="grossMonthlyRevenue"]');
             if (revenueInput) revenueInput.value = state.revenueIncidence.grossMonthlyRevenue;
             updateRevenueReferenceNote();
+            if (data.avisoMubiSys) {
+              var revenueNote = root.querySelector("[data-cost-incidence-source]");
+              if (revenueNote) revenueNote.textContent += " " + String(data.avisoMubiSys).slice(0, 160);
+            }
             saveState();
             updateRevenueIncidenceOutputs();
             if (window.parent !== window) {
@@ -4490,8 +4499,8 @@
           })
           .catch(function () {
             updateRevenueReferenceNote(state.revenueIncidence.period
-              ? "Consulta do faturamento falhou; exibindo a última média oficial carregada (" + state.revenueIncidence.period + ")."
-              : "Não foi possível consultar o faturamento oficial. Informe a base bruta para calcular.");
+              ? "Consulta do faturamento falhou; exibindo a última média carregada (" + state.revenueIncidence.period + ")."
+              : "Não foi possível consultar o faturamento. Informe a base bruta para calcular.");
             updateRevenueIncidenceOutputs();
           });
       }
