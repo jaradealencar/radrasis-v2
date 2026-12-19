@@ -824,6 +824,9 @@
       var root = document.getElementById("cpq-tempos-processos");
       if (!root) return;
       var consumptionUnits = ["m²", "metro linear", "unidade", "pedido", "projeto", "perímetro", "Objetos"];
+      // Registros que o usuário já havia excluído, mas o estado antigo não preservou.
+      var colaboradoresExcluidosDoCadastroInicial = ["employee-026", "employee-028"];
+      var migracaoDeExclusaoIniciada = false;
 
       function defaultEmployeeRoster() {
         var roster = [
@@ -890,9 +893,10 @@
 
       function defaultState() {
         var employees = defaultEmployeeRoster();
+        var deletedEmployeeIds = colaboradoresExcluidosDoCadastroInicial.slice();
         return {
-          modelVersion: 22,
-          deletedEmployeeIds: [],
+          modelVersion: 23,
+          deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: employees.map(function (employee) { return String(employee.number); }),
           orderValue: "",
           hoursPerWeek: "42",
@@ -922,7 +926,7 @@
               { label: "Novembro 2026", orders: "137", area: "258.221" }
             ]
           },
-          employees: employees,
+          employees: employees.filter(function (employee) { return deletedEmployeeIds.indexOf(employee.id) < 0; }),
           employeeAdminAllocationInitialized: true,
           centers: [{
             name: "Montagem de Letreiros",
@@ -1418,6 +1422,13 @@
         var deletedEmployeeIds = Array.isArray(saved.deletedEmployeeIds)
           ? Array.from(new Set(saved.deletedEmployeeIds.map(function (id) { return String(id || "").trim(); }).filter(Boolean)))
           : [];
+        var savedModelVersion = Number(saved.modelVersion);
+        var needsVersionTwentyThreeMigration = !Number.isFinite(savedModelVersion) || savedModelVersion < 23;
+        if (needsVersionTwentyThreeMigration) {
+          colaboradoresExcluidosDoCadastroInicial.forEach(function (id) {
+            if (deletedEmployeeIds.indexOf(id) < 0) deletedEmployeeIds.push(id);
+          });
+        }
         var needsVersionTwoMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 2;
         var needsVersionFourMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 4;
         var needsVersionFiveMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 5;
@@ -2311,7 +2322,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 22,
+          modelVersion: 23,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           orderValue: textValue(saved.orderValue, initial.orderValue),
@@ -5798,8 +5809,22 @@
       document.addEventListener("openai:set_globals", function (event) {
         var snapshot = event.detail && event.detail.globals && event.detail.globals.widgetState;
         if (snapshot && snapshot.modelContent) {
+          var needsVersionTwentyThreeMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 23;
           state = cleanState(snapshot.modelContent);
           render();
+          if (needsVersionTwentyThreeMigration && !migracaoDeExclusaoIniciada) {
+            migracaoDeExclusaoIniciada = true;
+            var cleanup = window.openai && typeof window.openai.deleteEmployee === "function"
+              ? window.openai.deleteEmployee({ employeeId: colaboradoresExcluidosDoCadastroInicial[0], employeeNumber: "26", modelContent: state })
+              : null;
+            if (cleanup && typeof cleanup.catch === "function") {
+              cleanup.catch(function (error) {
+                window.alert("Não foi possível salvar a remoção dos colaboradores iniciais. Recarregue a página para tentar novamente. " + String(error && error.message || ""));
+              });
+            } else if (!cleanup) {
+              saveState(true);
+            }
+          }
         }
       });
 
@@ -5820,7 +5845,7 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 22)) saveState();
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 23)) saveState(true);
     })();
   </script>
 </div>
