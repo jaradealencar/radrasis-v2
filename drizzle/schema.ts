@@ -3525,12 +3525,30 @@ export const producaoOrdens = pgTable("producao_ordens", {
   temLed: boolean("temLed").default(false).notNull(),
   temAdesivo: boolean("temAdesivo").default(false).notNull(),
   temGabarito: boolean("temGabarito").default(false).notNull(),
+  dataFaturamento: date("dataFaturamento", { mode: "date" }),
+  despachoStatus: varchar("despachoStatus", { length: 32 }).default("aguardando_nf").notNull(),
+  despachoAutomatico: boolean("despachoAutomatico").default(false).notNull(),
+  despachadoEm: timestamp("despachadoEm"),
+  despachadoPorId: varchar("despachadoPorId", { length: 128 }),
+  despachadoPorNome: varchar("despachadoPorNome", { length: 160 }),
   criadoPor: varchar("criadoPor", { length: 128 }),
   criadoEm: timestamp("criadoEm").defaultNow().notNull(),
   atualizadoEm: timestamp("atualizadoEm").defaultNow().notNull(),
 });
 export type ProducaoOrdem = typeof producaoOrdens.$inferSelect;
 export type InsertProducaoOrdem = typeof producaoOrdens.$inferInsert;
+
+/** Progresso durável do backfill histórico e da sincronização automática do PCP. */
+export const pcpSincronizacao = pgTable("pcp_sincronizacao", {
+  id: integer("id").primaryKey(),
+  implantadoEm: timestamp("implantadoEm").defaultNow().notNull(),
+  proximaDataBackfill: date("proximaDataBackfill", { mode: "date" }).default(sql`'2000-01-01'::date`).notNull(),
+  backfillConcluidoEm: timestamp("backfillConcluidoEm"),
+  ultimaExecucaoEm: timestamp("ultimaExecucaoEm"),
+  ultimaFalha: text("ultimaFalha"),
+  ordensUltimaExecucao: integer("ordensUltimaExecucao").default(0).notNull(),
+});
+export type PcpSincronizacao = typeof pcpSincronizacao.$inferSelect;
 
 export const producaoSetores = pgTable("producao_setores", {
   id: serial("id").primaryKey(),

@@ -1,4 +1,4 @@
-import { and, eq, gte, lte, desc } from "drizzle-orm";
+import { and, eq, gte, lte, desc, inArray, ne } from "drizzle-orm";
 import { getDb as getApplicationDb } from "./db";
 import { safeErrorType } from "./db-connection";
 import {
@@ -280,30 +280,41 @@ export async function criarSetoresOrdem(
   dataEntrada: Date
 ): Promise<ProducaoSetor[]> {
   const db = await getDb();
-  const setoresCriados: ProducaoSetor[] = [];
-  const setoresAtivos: string[] = [];
+  const setoresAtivosCandidatos: string[] = [];
 
   // Determinar quais setores serão criados
-  if (setoresConfig.temProjeto) setoresAtivos.push("projeto");
-  if (setoresConfig.temCorteLaser) setoresAtivos.push("corte_laser");
-  if (setoresConfig.temCorteRouter) setoresAtivos.push("corte_router");
-  if (setoresConfig.temCorteLaserCO2) setoresAtivos.push("corte_laser_co2");
-  if (setoresConfig.temImpressaoAdesivo) setoresAtivos.push("impressao_adesivo");
-  if (setoresConfig.temImpressaoGabarito) setoresAtivos.push("impressao_gabarito");
-  if (setoresConfig.temImpressao3D) setoresAtivos.push("impressao_3d");
-  if (setoresConfig.temDobra) setoresAtivos.push("dobra_perfil");
-  if (setoresConfig.temSolda) setoresAtivos.push("solda");
-  if (setoresConfig.temPintura) setoresAtivos.push("pintura");
-  if (setoresConfig.temMontagem) setoresAtivos.push("montagem");
-  if (setoresConfig.temExpedicao) setoresAtivos.push("expedicao");
+  if (setoresConfig.temProjeto) setoresAtivosCandidatos.push("projeto");
+  if (setoresConfig.temCorteLaser) setoresAtivosCandidatos.push("corte_laser");
+  if (setoresConfig.temCorteRouter) setoresAtivosCandidatos.push("corte_router");
+  if (setoresConfig.temCorteLaserCO2) setoresAtivosCandidatos.push("corte_laser_co2");
+  if (setoresConfig.temImpressaoAdesivo) setoresAtivosCandidatos.push("impressao_adesivo");
+  if (setoresConfig.temImpressaoGabarito) setoresAtivosCandidatos.push("impressao_gabarito");
+  if (setoresConfig.temImpressao3D) setoresAtivosCandidatos.push("impressao_3d");
+  if (setoresConfig.temDobra) setoresAtivosCandidatos.push("dobra_perfil");
+  if (setoresConfig.temSolda) setoresAtivosCandidatos.push("solda");
+  if (setoresConfig.temPintura) setoresAtivosCandidatos.push("pintura");
+  if (setoresConfig.temMontagem) setoresAtivosCandidatos.push("montagem");
+  if (setoresConfig.temExpedicao) setoresAtivosCandidatos.push("expedicao");
+
+  const existentes = await db.select().from(producaoSetores).where(eq(producaoSetores.ordemId, ordemId));
+  const existentesPorNome = new Map(existentes.map((setor) => [setor.setorNome, setor]));
+  const setoresAtivos = setoresAtivosCandidatos.filter((setor) => !existentesPorNome.has(setor));
 
   // Distribuir dias úteis entre setores
   // Começar um dia após entrada
   let dataAtual = new Date(dataEntrada);
   dataAtual.setDate(dataAtual.getDate() + 1);
   
-  let sequencia = 1;
+  let sequencia = Math.max(0, ...existentes.map((setor) => setor.sequencia)) + 1;
   const setoresMap: Record<string, { dataInicio: Date; dataFim: Date; dias: number }> = {};
+
+  for (const setor of existentes) {
+    setoresMap[setor.setorNome] = {
+      dataInicio: setor.dataInicio ?? new Date(dataAtual),
+      dataFim: setor.dataFimPrevista,
+      dias: setor.diasAlocados,
+    };
+  }
 
   // Primeira passada: calcular datas respeitando dependências
   for (const setor of setoresAtivos) {
@@ -327,34 +338,217 @@ export async function criarSetoresOrdem(
     setoresMap[setor] = { dataInicio, dataFim, dias: config.dias };
   }
 
-  // Segunda passada: inserir no banco de dados
+  // Segunda passada: inserir todos os setores novos em uma chamada.
+  const valoresSetores: InsertProducaoSetor[] = [];
   for (const setor of setoresAtivos) {
     const config = SETORES_CONFIG[setor];
     if (!config || !setoresMap[setor]) continue;
 
     const { dataInicio, dataFim, dias } = setoresMap[setor];
 
-    const [resultado] = await db.insert(producaoSetores).values({
+    valoresSetores.push({
       ordemId,
       setorNome: setor,
       sequencia,
       status: "nao_iniciado",
       diasAlocados: dias,
+      dataInicio,
       dataFimPrevista: dataFim,
       dependeDe: config.dependeDe.length > 0 ? JSON.stringify(config.dependeDe) : null,
-    }).returning();
-
-    if (resultado) {
-      setoresCriados.push(resultado);
-    }
+    });
 
     sequencia++;
   }
 
-  return setoresCriados;
+  if (valoresSetores.length === 0) return [];
+  return db.insert(producaoSetores).values(valoresSetores).returning();
 }
 
 // ─── CRUD de Ordens ─────────────────────────────────────────────────────────
+
+function dataErp(data: string | null | undefined): Date | null {
+  const match = data?.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return null;
+  const [, ano, mes, dia] = match;
+  return new Date(Date.UTC(Number(ano), Number(mes) - 1, Number(dia), 12));
+}
+
+function diasDesde(data: Date, referencia = new Date()): number {
+  const dataUtc = Date.UTC(data.getUTCFullYear(), data.getUTCMonth(), data.getUTCDate());
+  const referenciaUtc = Date.UTC(referencia.getUTCFullYear(), referencia.getUTCMonth(), referencia.getUTCDate());
+  return Math.floor((referenciaUtc - dataUtc) / 86_400_000);
+}
+
+function ordemPcpInput(os: MubiSysOSReal) {
+  const descricao = os.nome_trabalho || os.observacao_geral || "";
+  return {
+    id: String(os.id),
+    numero: String(os.sequencial_ordem),
+    cliente: { nome: os.cliente || "Cliente Desconhecido", id: String(os.cliente_id) },
+    descricao,
+    dataCriacao: os.data_cadastro,
+    itens: (os.itens || []).map((item) => ({
+      descricao: [item.item, item.modelo, item.variacao, item.descricao].filter(Boolean).join(" "),
+      material: item.item,
+    })),
+  };
+}
+
+async function atualizarSetorExpedicao(ordemId: number, concluido: boolean, dataReferencia: Date): Promise<void> {
+  const db = await getDb();
+  const [expedicao] = await db.select().from(producaoSetores).where(and(
+    eq(producaoSetores.ordemId, ordemId),
+    eq(producaoSetores.setorNome, "expedicao"),
+  )).limit(1);
+  if (!expedicao) return;
+
+  const finalizado = expedicao.status === "concluido" || concluido;
+  await db.update(producaoSetores).set({
+    status: finalizado ? "concluido" : "em_andamento",
+    dataInicio: expedicao.dataInicio ?? dataReferencia,
+    dataFim: finalizado ? (expedicao.dataFim ?? dataReferencia) : null,
+    atualizadoEm: new Date(),
+  }).where(eq(producaoSetores.id, expedicao.id));
+}
+
+/** Cria ou reconcilia uma OS do MubiSys sem duplicar centros ou apagar andamento. */
+export async function sincronizarOrdemPcp(
+  os: MubiSysOSReal,
+  implantadoEm: Date,
+  criadoPor = "MubiSys",
+): Promise<{ ordem: ProducaoOrdem | null; criada: boolean; ignorada: boolean }> {
+  if (!os.sequencial_ordem || os.status?.toLowerCase().includes("cancel")) {
+    return { ordem: null, criada: false, ignorada: true };
+  }
+
+  const db = await getDb();
+  const osNumero = String(os.sequencial_ordem);
+  const osInterna = ordemPcpInput(os);
+  const setoresConfig = identificarSetores(osInterna);
+  const dataEntrada = dataErp(os.data_cadastro) ?? dataErp(os.data_aprovacao) ?? new Date();
+  const dataFaturamento = dataErp(os.data_faturamento);
+  const { dataPrazo, diasUteisTotais } = await calcularPrazoEntrega(
+    dataEntrada,
+    setoresConfig.temPintura,
+    setoresConfig.temPvcExpandido ?? false,
+    setoresConfig.temAcrilico ?? false,
+  );
+  const ordemAnterior = await getOrdemProducaoPorOS(osNumero);
+  const dataCadastro = dataErp(os.data_cadastro);
+  // As datas do ERP vêm sem hora: compara dias de calendário no corte da implantação.
+  const legado = !!dataCadastro && diasDesde(dataCadastro, implantadoEm) > 0;
+  const faturamentoLegadoAntigo = !!dataFaturamento && legado && diasDesde(dataFaturamento, implantadoEm) > 5;
+
+  let ordem: ProducaoOrdem;
+  let criada = false;
+  if (ordemAnterior) {
+    const despachoJaConcluido = ordemAnterior.despachoStatus === "despachado";
+    const despachoStatus = despachoJaConcluido
+      ? "despachado"
+      : faturamentoLegadoAntigo
+        ? "despachado"
+        : dataFaturamento
+          ? "aguardando_despacho"
+          : ordemAnterior.despachoStatus;
+    const despachoAutomatico = despachoJaConcluido
+      ? ordemAnterior.despachoAutomatico
+      : faturamentoLegadoAntigo;
+
+    await db.update(producaoOrdens).set({
+      clienteNome: os.cliente || ordemAnterior.clienteNome,
+      clienteId: String(os.cliente_id || ordemAnterior.clienteId || ""),
+      descricaoPedido: os.nome_trabalho || os.observacao_geral || ordemAnterior.descricaoPedido,
+      temPintura: setoresConfig.temPintura,
+      temPvcExpandido: setoresConfig.temPvcExpandido ?? false,
+      temAcrilico: setoresConfig.temAcrilico ?? false,
+      temGalvanizado: setoresConfig.temGalvanizado ?? false,
+      temInox: setoresConfig.temInox ?? false,
+      temPerfil: setoresConfig.temPerfil ?? false,
+      temLed: setoresConfig.temLed ?? false,
+      temAdesivo: setoresConfig.temAdesivo ?? false,
+      temGabarito: setoresConfig.temGabarito ?? false,
+      dataFaturamento: dataFaturamento ?? ordemAnterior.dataFaturamento,
+      despachoStatus,
+      despachoAutomatico,
+      despachadoEm: faturamentoLegadoAntigo && !despachoJaConcluido
+        ? dataFaturamento
+        : ordemAnterior.despachadoEm,
+      atualizadoEm: new Date(),
+    }).where(eq(producaoOrdens.id, ordemAnterior.id));
+    await criarSetoresOrdem(ordemAnterior.id, setoresConfig, ordemAnterior.dataPrazo, ordemAnterior.diasUteisTotais, ordemAnterior.dataEntrada);
+    ordem = (await getOrdemProducaoById(ordemAnterior.id)) ?? ordemAnterior;
+  } else {
+    const despachoStatus = !dataFaturamento
+      ? "aguardando_nf"
+      : faturamentoLegadoAntigo
+        ? "despachado"
+        : "aguardando_despacho";
+    const [inserida] = await db.insert(producaoOrdens).values({
+      osNumero,
+      clienteNome: os.cliente || "Cliente Desconhecido",
+      clienteId: os.cliente_id ? String(os.cliente_id) : null,
+      descricaoPedido: os.nome_trabalho || os.observacao_geral || null,
+      dataEntrada,
+      dataPrazo,
+      diasUteisTotais,
+      statusGeral: "nao_iniciado",
+      temPintura: setoresConfig.temPintura,
+      temPvcExpandido: setoresConfig.temPvcExpandido ?? false,
+      temAcrilico: setoresConfig.temAcrilico ?? false,
+      temGalvanizado: setoresConfig.temGalvanizado ?? false,
+      temInox: setoresConfig.temInox ?? false,
+      temPerfil: setoresConfig.temPerfil ?? false,
+      temLed: setoresConfig.temLed ?? false,
+      temAdesivo: setoresConfig.temAdesivo ?? false,
+      temGabarito: setoresConfig.temGabarito ?? false,
+      dataFaturamento,
+      despachoStatus,
+      despachoAutomatico: faturamentoLegadoAntigo,
+      despachadoEm: faturamentoLegadoAntigo ? dataFaturamento : null,
+      criadoPor,
+    }).onConflictDoNothing({ target: producaoOrdens.osNumero }).returning();
+
+    if (!inserida) {
+      // Outra execução/importação ganhou a corrida pela chave única da OS.
+      const concorrente = await getOrdemProducaoPorOS(osNumero);
+      if (!concorrente) throw new Error("Não foi possível gravar a OS sincronizada no PCP");
+      return sincronizarOrdemPcp(os, implantadoEm, criadoPor);
+    }
+
+    criada = true;
+    await criarSetoresOrdem(inserida.id, setoresConfig, dataPrazo, diasUteisTotais, dataEntrada);
+    ordem = (await getOrdemProducaoById(inserida.id)) ?? inserida;
+  }
+
+  if (dataFaturamento) {
+    await atualizarSetorExpedicao(ordem.id, ordem.despachoStatus === "despachado", ordem.despachadoEm ?? dataFaturamento);
+  }
+  return { ordem, criada, ignorada: false };
+}
+
+/** Registra a saída do PCP com usuário e data; a autorização é imposta no router. */
+export async function marcarOrdemComoDespachada(
+  ordemId: number,
+  usuario: { id: string; nome: string },
+): Promise<ProducaoOrdem> {
+  const db = await getDb();
+  const ordem = await getOrdemProducaoById(ordemId);
+  if (!ordem) throw new Error("Ordem de produção não encontrada");
+  if (!ordem.dataFaturamento) throw new Error("A ordem só pode ser despachada após a emissão da NF");
+  if (ordem.despachoStatus === "despachado") return ordem;
+
+  const agora = new Date();
+  await db.update(producaoOrdens).set({
+    despachoStatus: "despachado",
+    despachoAutomatico: false,
+    despachadoEm: agora,
+    despachadoPorId: usuario.id,
+    despachadoPorNome: usuario.nome,
+    atualizadoEm: agora,
+  }).where(eq(producaoOrdens.id, ordemId));
+  await atualizarSetorExpedicao(ordemId, true, agora);
+  return (await getOrdemProducaoById(ordemId)) ?? ordem;
+}
 
 export async function criarOrdemProducao(input: InsertProducaoOrdem): Promise<ProducaoOrdem | null> {
   const db = await getDb();
@@ -389,15 +583,24 @@ export async function getOrdemProducaoPorOS(osNumero: string): Promise<ProducaoO
   }
 }
 
-export async function listarOrdensProducao(filtro?: { status?: string; cliente?: string }): Promise<ProducaoOrdem[]> {
+export async function listarOrdensProducao(filtro?: { status?: string; cliente?: string }): Promise<Array<ProducaoOrdem & { setores: ProducaoSetor[] }>> {
   const db = await getDb();
   try {
     const conditions: any[] = [];
     if (filtro?.status) conditions.push(eq(producaoOrdens.statusGeral, filtro.status as any));
     if (filtro?.cliente) conditions.push(eq(producaoOrdens.clienteNome, filtro.cliente));
-    const baseQuery = db.select().from(producaoOrdens);
-    const finalQuery = conditions.length > 0 ? (baseQuery as any).where(and(...conditions)) : baseQuery;
-    return await finalQuery.orderBy(desc(producaoOrdens.criadoEm));
+    conditions.push(ne(producaoOrdens.despachoStatus, "despachado"));
+    const ordens = await db.select().from(producaoOrdens).where(and(...conditions)).orderBy(desc(producaoOrdens.criadoEm));
+    if (ordens.length === 0) return [];
+
+    const setores = await db.select().from(producaoSetores).where(inArray(producaoSetores.ordemId, ordens.map((ordem) => ordem.id)));
+    const setoresPorOrdem = new Map<number, ProducaoSetor[]>();
+    for (const setor of setores) {
+      const lista = setoresPorOrdem.get(setor.ordemId) ?? [];
+      lista.push(setor);
+      setoresPorOrdem.set(setor.ordemId, lista);
+    }
+    return ordens.map((ordem) => ({ ...ordem, setores: setoresPorOrdem.get(ordem.id) ?? [] }));
   } catch (error) {
     console.error("[PCP] Erro ao listar ordens:", safeErrorType(error));
     return [];
@@ -506,4 +709,4 @@ export async function deletarOrdemProducao(ordemId: number): Promise<boolean> {
     return false;
   }
 }
-import { buscarOSPorNumero, listarOSMubiSys, type MubiSysOS as MubiSysOSReal } from "../integrations/mubisys-client";
+import { buscarOSPorNumero, type MubiSysOS as MubiSysOSReal } from "../integrations/mubisys-client";

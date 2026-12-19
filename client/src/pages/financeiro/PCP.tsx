@@ -13,6 +13,7 @@ import {
   ArrowRight, Loader2, ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/useAuth";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -32,6 +33,11 @@ interface OrdemProducao {
   dataPrazo: Date;
   statusGeral: string;
   diasUteisTotais: number;
+  dataFaturamento: Date | null;
+  despachoStatus: "aguardando_nf" | "aguardando_despacho" | "despachado";
+  despachoAutomatico: boolean;
+  despachadoEm: Date | null;
+  despachadoPorNome: string | null;
   setores?: SetorStatus[];
 }
 
@@ -61,12 +67,15 @@ const MUBISYS_STATUS_COLORS: Record<string, string> = {
 };
 
 function nomeSetor(setorNome: string) {
+  if (setorNome === "expedicao") return "Despacho";
   return setorNome === "impressao_3d" ? "Impressão 3D" : setorNome.replace(/_/g, " ");
 }
 
 // ─── Componente Principal ────────────────────────────────────────────────────
 
 export default function PCPPage() {
+  const { user } = useAuth();
+  const podeDespachar = user?.role === "admin" || user?.role === "master";
   const [activeTab, setActiveTab] = useState("producao");
   const [osNumero, setOsNumero] = useState("");
   const [ordens, setOrdens] = useState<OrdemProducao[]>([]);
@@ -86,7 +95,8 @@ export default function PCPPage() {
 
   // ─── Queries ──────────────────────────────────────────────────────────────
 
-  const listarOrdensQuery = trpc.pcp.listar.useQuery({});
+  const listarOrdensQuery = trpc.pcp.listar.useQuery({}, { refetchInterval: 60_000 });
+  const sincronizacaoQuery = trpc.pcp.sincronizacaoStatus.useQuery(undefined, { refetchInterval: 60_000 });
 
   const osMubiSysQuery = trpc.pcp.listarOSMubiSys.useQuery(
     {
@@ -110,6 +120,14 @@ export default function PCPPage() {
   const importarOSMutation = trpc.pcp.importarOSMubiSys.useMutation();
   const verificarAtrasosM = trpc.pcp.verificarAtrasos.useMutation();
   const inicializarMutation = trpc.pcp.inicializar.useMutation();
+  const marcarDespachadoMutation = trpc.pcp.marcarDespachado.useMutation({
+    onSuccess: async () => {
+      toast.success("Despacho confirmado. A ordem saiu do fluxo ativo do PCP.");
+      setSelectedOrdem(null);
+      await listarOrdensQuery.refetch();
+    },
+    onError: (error) => toast.error(error.message || "Não foi possível confirmar o despacho"),
+  });
 
   useEffect(() => {
     inicializarMutation.mutate(undefined);
@@ -228,6 +246,26 @@ export default function PCPPage() {
         </div>
       </div>
 
+      <Card className="mb-5 flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
+        <div className="flex items-center gap-2">
+          {sincronizacaoQuery.data?.ultimaFalha ? (
+            <WifiOff size={16} className="text-red-600" />
+          ) : (
+            <RefreshCw size={16} className="text-green-600" />
+          )}
+          <span className="font-medium">Sincronização automática MubiSys: a cada 5 minutos</span>
+        </div>
+        <span className="text-gray-600">
+          {sincronizacaoQuery.data?.ultimaFalha
+            ? "Último ciclo incompleto; o sistema tentará novamente."
+            : sincronizacaoQuery.data?.backfillConcluidoEm
+              ? "Carga histórica concluída."
+              : sincronizacaoQuery.data
+                ? `Importando histórico desde ${new Date(sincronizacaoQuery.data.proximaDataBackfill).toLocaleDateString("pt-BR")}.`
+                : "Aguardando a primeira execução."}
+        </span>
+      </Card>
+
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="mb-6">
@@ -293,6 +331,16 @@ export default function PCPPage() {
                         <span className={`px-2 py-1 rounded text-xs font-semibold ${STATUS_COLORS[ordem.statusGeral]}`}>
                           {STATUS_LABELS[ordem.statusGeral]}
                         </span>
+                        {ordem.despachoStatus === "aguardando_despacho" && (
+                          <span className="px-2 py-1 rounded text-xs font-semibold bg-violet-100 text-violet-800">
+                            Despacho — aguardando confirmação
+                          </span>
+                        )}
+                        {ordem.despachoStatus === "aguardando_nf" && (
+                          <span className="px-2 py-1 rounded text-xs font-semibold bg-gray-100 text-gray-700">
+                            Aguardando NF
+                          </span>
+                        )}
                       </div>
                       <p className="text-sm text-gray-600 mt-1">{ordem.clienteNome}</p>
                     </div>
@@ -338,6 +386,20 @@ export default function PCPPage() {
                       <AlertCircle size={14} />
                       Verificar Atrasos
                     </Button>
+                    {ordem.despachoStatus === "aguardando_despacho" && podeDespachar && (
+                      <Button
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          marcarDespachadoMutation.mutate({ ordemId: ordem.id });
+                        }}
+                        disabled={marcarDespachadoMutation.isPending}
+                        className="gap-1 bg-violet-700 hover:bg-violet-800"
+                      >
+                        <CheckCircle2 size={14} />
+                        Despachado
+                      </Button>
+                    )}
                   </div>
                 </Card>
               ))
@@ -608,6 +670,31 @@ export default function PCPPage() {
                   <p className="font-semibold">{selectedOrdem.diasUteisTotais} dias</p>
                 </div>
               </div>
+              <div className="rounded-lg border p-3">
+                <p className="text-sm text-gray-500">Despacho</p>
+                <p className="font-semibold">
+                  {selectedOrdem.despachoStatus === "aguardando_despacho"
+                    ? "Aguardando confirmação"
+                    : selectedOrdem.despachoStatus === "despachado"
+                      ? selectedOrdem.despachoAutomatico
+                        ? "Concluído pela regra de carga histórica"
+                        : `Concluído${selectedOrdem.despachadoPorNome ? ` por ${selectedOrdem.despachadoPorNome}` : ""}`
+                      : "Aguardando NF"}
+                </p>
+                {selectedOrdem.dataFaturamento && (
+                  <p className="text-xs text-gray-500">NF em {new Date(selectedOrdem.dataFaturamento).toLocaleDateString("pt-BR")}</p>
+                )}
+              </div>
+              {selectedOrdem.despachoStatus === "aguardando_despacho" && podeDespachar && (
+                <Button
+                  onClick={() => marcarDespachadoMutation.mutate({ ordemId: selectedOrdem.id })}
+                  disabled={marcarDespachadoMutation.isPending}
+                  className="w-full bg-violet-700 hover:bg-violet-800"
+                >
+                  <CheckCircle2 size={16} className="mr-2" />
+                  Confirmar como Despachado
+                </Button>
+              )}
               {selectedOrdem.setores && selectedOrdem.setores.length > 0 && (
                 <div>
                   <p className="text-sm font-semibold text-gray-700 mb-2">Setores de Produção</p>

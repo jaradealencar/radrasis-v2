@@ -5,6 +5,7 @@ import { createApp } from "./app";
 import { serveStatic, setupVite } from "./vite";
 import { startCrmReferralTracking } from "../services/crmReferralTracking";
 import { startCrmAbertosScheduler } from "../sync/crm-abertos-scheduler";
+import { startPcpAutomatico } from "../sync/pcp-automatico";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -51,6 +52,7 @@ async function startServer() {
     console.log(`Server running on http://localhost:${port}/`);
     if (process.env.NODE_ENV === "production") startCrmReferralTracking();
     startCrmAbertosScheduler();
+    startPcpAutomatico();
   });
 }
 
