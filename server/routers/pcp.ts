@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
+import { router, protectedProcedure, publicProcedure, adminProcedure } from "../_core/trpc";
 import { safeErrorType } from "../db/db-connection";
 import {
   buscarOSMubiSys,
@@ -15,12 +15,21 @@ import {
   seedFeriados,
   seedMotivosAtraso,
   deletarOrdemProducao,
+  sincronizarOrdemPcp,
+  marcarOrdemComoDespachada,
+  listarCapacidadesPcp,
+  salvarCapacidadePcp,
+  salvarCargaManualPcp,
+  reagendarSetorPcp,
+  editarOrdemPcp,
 } from "../db/pcp-helpers";
 import {
   listarOSMubiSys,
   buscarOSPorId,
+  buscarOSPorNumero,
   verificarConexaoMubiSys,
 } from "../integrations/mubisys-client";
+import { obterStatusSincronizacaoPcp } from "../sync/pcp-automatico";
 
 function temDataFaturamento(data: string | null | undefined): boolean {
   const valor = data?.trim();
@@ -52,11 +61,29 @@ export const pcpRouter = router({
       try {
         // Verificar se já existe
         const existente = await getOrdemProducaoPorOS(input.osNumero);
-        if (existente) {
-          throw new Error("Ordem de produção já existe para esta OS");
-        }
+        if (existente) return { success: true, ordem: existente, setoresConfig: {} };
 
         // Buscar dados no MubiSys
+        const osCompleta = await buscarOSPorNumero(input.osNumero);
+        if (osCompleta) {
+          const syncStatus = await obterStatusSincronizacaoPcp();
+          const resultado = await sincronizarOrdemPcp(
+            osCompleta,
+            syncStatus.implantadoEm,
+            ctx.user.name ?? ctx.user.email ?? "sistema",
+          );
+          if (!resultado.ordem) throw new Error("OS cancelada ou indisponível para o PCP");
+          await verificarAtrasos(resultado.ordem.id);
+          return { success: true, ordem: resultado.ordem, setoresConfig: identificarSetores({
+            id: String(osCompleta.id),
+            numero: String(osCompleta.sequencial_ordem),
+            cliente: { nome: osCompleta.cliente, id: String(osCompleta.cliente_id) },
+            descricao: osCompleta.nome_trabalho || osCompleta.observacao_geral || "",
+            dataCriacao: osCompleta.data_cadastro,
+            itens: (osCompleta.itens || []).map((item) => ({ descricao: item.descricao || item.item, material: item.item })),
+          }) };
+        }
+
         let osMubisys = await buscarOSMubiSys(input.osNumero);
         
         // Se não encontrar no MubiSys, usar dados fornecidos ou criar com valores padrão
@@ -141,6 +168,79 @@ export const pcpRouter = router({
     }).optional())
     .query(async ({ input }) => {
       return listarOrdensProducao(input);
+    }),
+
+  reclassificarOrdem: protectedProcedure
+    .input(z.object({ ordemId: z.number().int().positive() }).strict())
+    .mutation(async ({ input, ctx }) => {
+      const ordem = await getOrdemProducaoById(input.ordemId);
+      if (!ordem) throw new Error("O.S. não encontrada no PCP.");
+      const os = ordem.mubisysOsId
+        ? await buscarOSPorId(ordem.mubisysOsId)
+        : await buscarOSPorNumero(ordem.osNumero);
+      if (!os) throw new Error("O MubiSys não retornou essa O.S. para reclassificação.");
+      const syncStatus = await obterStatusSincronizacaoPcp();
+      await sincronizarOrdemPcp(os, syncStatus.implantadoEm, ctx.user.name ?? ctx.user.email ?? "sistema");
+      return { success: true };
+    }),
+
+  editarOrdem: protectedProcedure
+    .input(z.object({
+      ordemId: z.number().int().positive(),
+      dataPrazo: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      setores: z.array(z.object({
+        setorNome: z.string().min(1).max(128),
+        ativo: z.boolean(),
+        status: z.enum(["nao_iniciado", "em_andamento", "concluido", "atrasado", "bloqueado"]),
+      }).strict()).max(20),
+    }).strict())
+    .mutation(async ({ input, ctx }) => {
+      await editarOrdemPcp(input.ordemId, input.dataPrazo, input.setores, {
+        id: ctx.user.id,
+        nome: ctx.user.name ?? ctx.user.email ?? "Usuário",
+      });
+      return { success: true };
+    }),
+
+  listarCapacidades: protectedProcedure.query(async () => listarCapacidadesPcp()),
+
+  atualizarCapacidade: protectedProcedure
+    .input(z.object({ setorNome: z.string().min(1).max(128), capacidadeDia: z.number().finite().min(0).max(1_000_000) }).strict())
+    .mutation(async ({ input, ctx }) => salvarCapacidadePcp(
+      input.setorNome,
+      input.capacidadeDia,
+      ctx.user.name ?? ctx.user.email ?? ctx.user.id,
+    )),
+
+  atualizarCarga: protectedProcedure
+    .input(z.object({ setorId: z.number().int().positive(), carga: z.number().finite().min(0).max(1_000_000) }).strict())
+    .mutation(async ({ input, ctx }) => salvarCargaManualPcp(input.setorId, input.carga, {
+      id: ctx.user.id,
+      nome: ctx.user.name ?? ctx.user.email ?? "Usuário",
+    })),
+
+  reagendarSetor: protectedProcedure
+    .input(z.object({ setorId: z.number().int().positive(), dataInicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).strict())
+    .mutation(async ({ input, ctx }) => reagendarSetorPcp(input.setorId, input.dataInicio, {
+      id: ctx.user.id,
+      nome: ctx.user.name ?? ctx.user.email ?? "Usuário",
+    })),
+
+  sincronizacaoStatus: protectedProcedure.query(async () => obterStatusSincronizacaoPcp()),
+
+  marcarDespachado: adminProcedure
+    .input(z.object({ ordemId: z.number().int().positive() }))
+    .mutation(async ({ input, ctx }) => {
+      try {
+        const ordem = await marcarOrdemComoDespachada(input.ordemId, {
+          id: ctx.user.id,
+          nome: ctx.user.name ?? ctx.user.email ?? "Admin",
+        });
+        return { success: true, ordem };
+      } catch (error) {
+        console.error("[PCP] Erro ao confirmar despacho:", safeErrorType(error));
+        throw error;
+      }
     }),
 
   // Obter detalhes de uma ordem
@@ -228,9 +328,7 @@ export const pcpRouter = router({
       try {
         // Verificar se já existe
         const existente = await getOrdemProducaoPorOS(input.osNumero);
-        if (existente) {
-          throw new Error(`OS ${input.osNumero} já foi importada para o PCP`);
-        }
+        if (existente) return { success: true, ordem: existente, setoresConfig: {} };
 
         // Buscar dados completos no MubiSys
         const osMubisys = await buscarOSPorId(input.osId);
@@ -241,57 +339,16 @@ export const pcpRouter = router({
           throw new Error("Esta O.S. já possui NF emitida e não pode ser incluída como nova ordem de produção.");
         }
 
-        // Montar objeto interno
-        const osInterna = {
-          id: String(osMubisys.id),
-          numero: String(osMubisys.sequencial_ordem),
-          cliente: { nome: osMubisys.cliente, id: String(osMubisys.cliente_id) },
-          descricao: osMubisys.nome_trabalho || osMubisys.observacao_geral || "",
-          dataCriacao: osMubisys.data_cadastro,
-          itens: (osMubisys.itens || []).map((item) => ({
-            descricao: item.descricao || item.item,
-            material: item.item,
-          })),
-        };
-
-        // Identificar setores e calcular prazo
-        const setoresConfig = identificarSetores(osInterna);
-        const dataEntrada = input.dataEntrada || new Date();
-        const { dataPrazo, diasUteisTotais } = await calcularPrazoEntrega(
-          dataEntrada,
-          setoresConfig.temPintura,
-          setoresConfig.temPvcExpandido ?? false,
-          setoresConfig.temAcrilico ?? false
+        const syncStatus = await obterStatusSincronizacaoPcp();
+        const resultado = await sincronizarOrdemPcp(
+          osMubisys,
+          syncStatus.implantadoEm,
+          ctx.user.name ?? ctx.user.email ?? "sistema",
         );
+        if (!resultado.ordem) throw new Error("OS cancelada ou indisponÃ­vel para o PCP");
+        await verificarAtrasos(resultado.ordem.id);
+        return { success: true, ordem: resultado.ordem, setoresConfig: {} };
 
-        // Criar ordem de produção
-        const ordem = await criarOrdemProducao({
-          osNumero: input.osNumero,
-          clienteNome: osMubisys.cliente,
-          clienteId: String(osMubisys.cliente_id),
-          descricaoPedido: osMubisys.nome_trabalho,
-          dataEntrada,
-          dataPrazo,
-          diasUteisTotais,
-          statusGeral: "nao_iniciado",
-          temPintura: setoresConfig.temPintura,
-          temPvcExpandido: setoresConfig.temPvcExpandido,
-          temAcrilico: setoresConfig.temAcrilico,
-          temGalvanizado: setoresConfig.temGalvanizado,
-          temInox: setoresConfig.temInox,
-          temPerfil: setoresConfig.temPerfil,
-          temLed: setoresConfig.temLed,
-          temAdesivo: setoresConfig.temAdesivo,
-          temGabarito: setoresConfig.temGabarito,
-          criadoPor: ctx.user.name ?? ctx.user.email ?? "sistema",
-        });
-
-        if (!ordem) throw new Error("Falha ao criar ordem de produção");
-
-        await criarSetoresOrdem(ordem.id, setoresConfig, dataPrazo, diasUteisTotais, dataEntrada);
-        await verificarAtrasos(ordem.id);
-
-        return { success: true, ordem, setoresConfig };
       } catch (error) {
         console.error("[PCP] Erro ao importar OS:", safeErrorType(error));
         throw error;

@@ -3509,6 +3509,7 @@ export type InsertMotivoAtraso = typeof motivosAtraso.$inferInsert;
 export const producaoOrdens = pgTable("producao_ordens", {
   id: serial("id").primaryKey(),
   osNumero: varchar("osNumero", { length: 32 }).notNull().unique(),
+  mubisysOsId: integer("mubisysOsId"),
   clienteNome: varchar("clienteNome", { length: 256 }).notNull(),
   clienteId: varchar("clienteId", { length: 64 }),
   descricaoPedido: text("descricaoPedido"),
@@ -3525,6 +3526,12 @@ export const producaoOrdens = pgTable("producao_ordens", {
   temLed: boolean("temLed").default(false).notNull(),
   temAdesivo: boolean("temAdesivo").default(false).notNull(),
   temGabarito: boolean("temGabarito").default(false).notNull(),
+  dataFaturamento: date("dataFaturamento", { mode: "date" }),
+  despachoStatus: varchar("despachoStatus", { length: 32 }).default("aguardando_nf").notNull(),
+  despachoAutomatico: boolean("despachoAutomatico").default(false).notNull(),
+  despachadoEm: timestamp("despachadoEm"),
+  despachadoPorId: varchar("despachadoPorId", { length: 128 }),
+  despachadoPorNome: varchar("despachadoPorNome", { length: 160 }),
   criadoPor: varchar("criadoPor", { length: 128 }),
   criadoEm: timestamp("criadoEm").defaultNow().notNull(),
   atualizadoEm: timestamp("atualizadoEm").defaultNow().notNull(),
@@ -3532,22 +3539,51 @@ export const producaoOrdens = pgTable("producao_ordens", {
 export type ProducaoOrdem = typeof producaoOrdens.$inferSelect;
 export type InsertProducaoOrdem = typeof producaoOrdens.$inferInsert;
 
+/** Progresso durável do backfill histórico e da sincronização automática do PCP. */
+export const pcpSincronizacao = pgTable("pcp_sincronizacao", {
+  id: integer("id").primaryKey(),
+  implantadoEm: timestamp("implantadoEm").defaultNow().notNull(),
+  proximaDataBackfill: date("proximaDataBackfill", { mode: "date" }).default(sql`'2000-01-01'::date`).notNull(),
+  backfillConcluidoEm: timestamp("backfillConcluidoEm"),
+  ultimaExecucaoEm: timestamp("ultimaExecucaoEm"),
+  ultimaFalha: text("ultimaFalha"),
+  ordensUltimaExecucao: integer("ordensUltimaExecucao").default(0).notNull(),
+});
+export type PcpSincronizacao = typeof pcpSincronizacao.$inferSelect;
+
 export const producaoSetores = pgTable("producao_setores", {
   id: serial("id").primaryKey(),
   ordemId: integer("ordemId").notNull().references(() => producaoOrdens.id, { onDelete: "cascade" }),
   setorNome: varchar("setorNome", { length: 128 }).notNull(),
   sequencia: integer("sequencia").notNull(),
   status: producaoSetorStatusEnum("status").default("nao_iniciado").notNull(),
+  ativo: boolean("ativo").notNull().default(true),
+  configManual: boolean("configManual").notNull().default(false),
+  cronogramaManual: boolean("cronogramaManual").notNull().default(false),
   diasAlocados: integer("diasAlocados").notNull(),
   dataInicio: date("dataInicio", { mode: "date" }),
   dataFim: date("dataFim", { mode: "date" }),
   dataFimPrevista: date("dataFimPrevista", { mode: "date" }).notNull(),
+  cargaPrevista: decimal("cargaPrevista", { precision: 14, scale: 4 }).notNull().default("0"),
+  cargaUnidade: varchar("cargaUnidade", { length: 24 }).notNull().default("un"),
+  cargaFonte: varchar("cargaFonte", { length: 32 }).notNull().default("pendente"),
+  cargaManual: boolean("cargaManual").notNull().default(false),
   emRisco: boolean("emRisco").default(false).notNull(),
   dependeDe: varchar("dependeDe", { length: 256 }),
   atualizadoEm: timestamp("atualizadoEm").defaultNow().notNull(),
 });
 export type ProducaoSetor = typeof producaoSetores.$inferSelect;
 export type InsertProducaoSetor = typeof producaoSetores.$inferInsert;
+
+export const producaoCapacidadesSetor = pgTable("producao_capacidades_setor", {
+  id: serial("id").primaryKey(),
+  setorNome: varchar("setorNome", { length: 128 }).notNull().unique(),
+  capacidadeDia: decimal("capacidadeDia", { precision: 14, scale: 4 }).notNull().default("0"),
+  unidade: varchar("unidade", { length: 24 }).notNull(),
+  atualizadoPor: varchar("atualizadoPor", { length: 128 }),
+  atualizadoEm: timestamp("atualizadoEm").defaultNow().notNull(),
+});
+export type ProducaoCapacidadeSetor = typeof producaoCapacidadesSetor.$inferSelect;
 
 export const producaoAlertas = pgTable("producao_alertas", {
   id: serial("id").primaryKey(),
