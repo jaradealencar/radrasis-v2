@@ -103,6 +103,10 @@ O custo mensal do ADM Geral é dividido em partes iguais entre todos os demais
 centros cadastrados, incluindo Expedição, independentemente de equipe ou horas
 úteis. A parcela é somada ao custo do centro e destacada com a divisão usada;
 o total consolidado exclui a origem ADM para evitar contagem dupla.
+A terceira aba da Precificação, `Margens de lucro`, guarda somente referências
+editáveis em `state.profitReference` (faixas de margem, imposto inicial de 10%
+e comissão inicial de 3,6%). Esse bloco não alimenta custos, preços, propostas
+nem os parâmetros de incidência das outras abas.
 
 ## Gerenciador de pacotes
 

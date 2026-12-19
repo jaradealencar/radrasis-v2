@@ -523,6 +523,31 @@
     #cpq-tempos-processos .pricing-tab:focus-visible { outline: 3px solid rgb(40 95 143 / 28%); outline-offset: 2px; }
     #cpq-tempos-processos .pricing-panel { display: grid; gap: 1rem; }
     #cpq-tempos-processos [data-pricing-panel][hidden] { display: none !important; }
+    #cpq-tempos-processos .profit-reference-rates { display: grid; grid-template-columns: repeat(2, minmax(0, 18rem)); gap: 1rem; }
+    #cpq-tempos-processos .profit-reference-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    #cpq-tempos-processos .profit-reference-table th,
+    #cpq-tempos-processos .profit-reference-table td { padding: .75rem; border-bottom: 1px solid var(--cpq-border); text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
+    #cpq-tempos-processos .profit-reference-table thead th { vertical-align: top; }
+    #cpq-tempos-processos .profit-reference-table th:first-child { width: 31%; }
+    #cpq-tempos-processos .profit-reference-table .profit-basic { --profit-ink: #174c96; --profit-bg: #edf4ff; }
+    #cpq-tempos-processos .profit-reference-table .profit-intermediate { --profit-ink: #17644e; --profit-bg: #e9f7ef; }
+    #cpq-tempos-processos .profit-reference-table .profit-special { --profit-ink: #97450e; --profit-bg: #fff0e5; }
+    #cpq-tempos-processos .profit-reference-table [class^="profit-"] { background: var(--profit-bg); color: var(--profit-ink); }
+    #cpq-tempos-processos .profit-reference-table .form-control { color: var(--profit-ink); font-weight: 700; text-align: center; }
+    #cpq-tempos-processos .profit-reference-table small { display: block; margin-top: .25rem; font-weight: 400; }
+    #cpq-tempos-processos .profit-reference-percent { display: flex; align-items: center; gap: .35rem; }
+    #cpq-tempos-processos .profit-reference-table td::before { display: none; }
+    #cpq-tempos-processos .profit-reference-mobile-legend { display: none; }
+    #cpq-tempos-processos .profit-reference-feedback { min-height: 1.5em; color: #873d12; }
+    @media (max-width: 640px) {
+      #cpq-tempos-processos .profit-reference-rates { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .profit-reference-table thead { display: none; }
+      #cpq-tempos-processos .profit-reference-table tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: .75rem; border: 1px solid var(--cpq-border); }
+      #cpq-tempos-processos .profit-reference-table tbody th:first-child { width: auto; grid-column: 1 / -1; }
+      #cpq-tempos-processos .profit-reference-mobile-legend { display: block; }
+      #cpq-tempos-processos .profit-reference-table td { padding: .5rem; }
+      #cpq-tempos-processos .profit-reference-table td::before { content: attr(data-label); display: block; font-size: .8rem; font-weight: 650; margin-bottom: .35rem; }
+    }
     #cpq-tempos-processos .center-cost-list { display: grid; gap: .75rem; }
     #cpq-tempos-processos .center-cost-card { display: block; padding: 0; overflow: hidden; border: 1px solid var(--cpq-border); border-radius: .75rem; background: var(--cpq-surface); }
     #cpq-tempos-processos .center-cost-card > summary { display: grid; grid-template-columns: minmax(12rem, .85fr) minmax(0, 2fr) 1rem; gap: .75rem; align-items: center; padding: .85rem 1rem; list-style: none; cursor: pointer; }
@@ -631,6 +656,7 @@
   <nav class="pricing-tabs" role="tablist" aria-label="Seções da Precificação">
     <button type="button" id="pricing-tab-processes" class="pricing-tab" role="tab" aria-selected="true" aria-controls="pricing-panel-processes" tabindex="0" data-action="select-pricing-tab" data-pricing-tab="processes">Equipe e processos</button>
     <button type="button" id="pricing-tab-costs" class="pricing-tab" role="tab" aria-selected="false" aria-controls="pricing-panel-costs" tabindex="-1" data-action="select-pricing-tab" data-pricing-tab="costs">Custos por centro</button>
+    <button type="button" id="pricing-tab-margins" class="pricing-tab" role="tab" aria-selected="false" aria-controls="pricing-panel-margins" tabindex="-1" data-action="select-pricing-tab" data-pricing-tab="margins">Margens de lucro</button>
   </nav>
 
   <div id="pricing-panel-processes" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-processes" data-pricing-panel="processes">
@@ -867,6 +893,34 @@
     </div>
   </section>
 
+  <section id="pricing-panel-margins" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-margins" data-pricing-panel="margins" hidden>
+    <div>
+      <h2>Margens de lucro, impostos e comissão</h2>
+      <p class="text-small text-muted">Tabela de referência independente. Os valores são salvos nesta página e não alteram preços, custos, propostas ou cálculos de outras abas.</p>
+    </div>
+    <div class="profit-reference-rates">
+      <label class="form-label">Impostos (%)
+        <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="taxPercent" aria-describedby="profit-reference-feedback">
+      </label>
+      <label class="form-label">Comissão de vendas (%)
+        <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="commissionPercent" aria-describedby="profit-reference-feedback">
+      </label>
+    </div>
+    <p class="text-small">Escolha a família conforme o material e a complexidade de fabricação. Edite os percentuais de cada faixa; as alterações são salvas automaticamente.</p>
+    <p class="text-small profit-reference-mobile-legend">Básica: PVC simples. Intermediária: ACM, galvanizado e PVC pintado. Especial: inox, latão, projetos complexos e pintura poliéster.</p>
+    <table class="profit-reference-table">
+      <caption class="text-small text-muted">Margens por ticket de referência antes do lucro</caption>
+      <thead><tr>
+        <th scope="col">Ticket de referência antes do lucro</th>
+        <th scope="col" class="profit-basic">Margem básica<small>PVC simples</small></th>
+        <th scope="col" class="profit-intermediate">Margem intermediária<small>ACM, galvanizado, PVC pintado</small></th>
+        <th scope="col" class="profit-special">Margem especial<small>Inox, latão, projetos complexos, pintura poliéster</small></th>
+      </tr></thead>
+      <tbody data-profit-reference-rows></tbody>
+    </table>
+    <p id="profit-reference-feedback" class="text-small profit-reference-feedback" role="status" aria-live="polite"></p>
+  </section>
+
   <script>
     (function () {
       var root = document.getElementById("cpq-tempos-processos");
@@ -875,6 +929,69 @@
       // Registros que o usuário já havia excluído, mas o estado antigo não preservou.
       var colaboradoresExcluidosDoCadastroInicial = ["employee-026", "employee-028"];
       var migracaoDeExclusaoIniciada = false;
+
+      // Referência comercial independente dos parâmetros usados nos cálculos.
+      function defaultProfitReference() {
+        return {
+          taxPercent: "10",
+          commissionPercent: "3.6",
+          tiers: [
+            { basic: "16", intermediate: "18", special: "20" },
+            { basic: "15", intermediate: "17", special: "19" },
+            { basic: "14", intermediate: "16", special: "18" },
+            { basic: "13", intermediate: "15", special: "17" },
+            { basic: "12", intermediate: "14", special: "16" },
+            { basic: "11", intermediate: "13", special: "15" },
+            { basic: "10", intermediate: "12", special: "14" }
+          ]
+        };
+      }
+
+      function profitReferencePercent(value, fallback) {
+        if (value === "") return "";
+        if (typeof value !== "number" && typeof value !== "string") return fallback;
+        var parsed = numberValue(value);
+        return Number.isFinite(parsed) && parsed >= 0 && parsed <= 100 ? String(parsed) : fallback;
+      }
+
+      function cleanProfitReference(saved) {
+        var defaults = defaultProfitReference();
+        saved = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+        return {
+          taxPercent: profitReferencePercent(saved.taxPercent, defaults.taxPercent),
+          commissionPercent: profitReferencePercent(saved.commissionPercent, defaults.commissionPercent),
+          tiers: defaults.tiers.map(function (tier, index) {
+            var entry = Array.isArray(saved.tiers) && saved.tiers[index] || {};
+            return {
+              basic: profitReferencePercent(entry.basic, tier.basic),
+              intermediate: profitReferencePercent(entry.intermediate, tier.intermediate),
+              special: profitReferencePercent(entry.special, tier.special)
+            };
+          })
+        };
+      }
+
+      function setProfitReferenceValue(reference, field, tierIndex, group, value) {
+        var cleaned = profitReferencePercent(value, null);
+        if (cleaned === null) return false;
+        if (field === "taxPercent" || field === "commissionPercent") reference[field] = cleaned;
+        else if (field === "tier" && Number.isInteger(tierIndex) && reference.tiers[tierIndex] && ["basic", "intermediate", "special"].includes(group)) reference.tiers[tierIndex][group] = cleaned;
+        else return false;
+        return true;
+      }
+
+      function renderProfitReference() {
+        var labels = ["Até R$ 1.500", "Acima de R$ 1.500 até R$ 3.000", "Acima de R$ 3.000 até R$ 6.000", "Acima de R$ 6.000 até R$ 10.000", "Acima de R$ 10.000 até R$ 20.000", "Acima de R$ 20.000 até R$ 35.000", "Acima de R$ 35.000"];
+        var groups = [{ key: "basic", label: "Básica" }, { key: "intermediate", label: "Intermediária" }, { key: "special", label: "Especial" }];
+        root.querySelectorAll('[data-profit-reference-field="taxPercent"], [data-profit-reference-field="commissionPercent"]').forEach(function (input) {
+          input.value = state.profitReference[input.getAttribute("data-profit-reference-field")];
+        });
+        root.querySelector("[data-profit-reference-rows]").innerHTML = state.profitReference.tiers.map(function (tier, index) {
+          return '<tr><th scope="row">' + labels[index] + '</th>' + groups.map(function (group) {
+            return '<td class="profit-' + group.key + '" data-label="' + group.label + '"><span class="profit-reference-percent"><input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="tier" data-profit-tier-index="' + index + '" data-profit-group="' + group.key + '" value="' + escapeHtml(tier[group.key]) + '" aria-label="Margem ' + group.label.toLocaleLowerCase() + ' — ' + labels[index] + ' (%)" aria-describedby="profit-reference-feedback"><span aria-hidden="true">%</span></span></td>';
+          }).join("") + '</tr>';
+        }).join("");
+      }
 
       function defaultEmployeeRoster() {
         var roster = [
@@ -945,6 +1062,7 @@
         return {
           modelVersion: 23,
           deletedEmployeeIds: deletedEmployeeIds,
+          profitReference: defaultProfitReference(),
           usedEmployeeNumbers: employees.map(function (employee) { return String(employee.number); }),
           revenueIncidence: {
             grossMonthlyRevenue: "",
@@ -2388,6 +2506,7 @@
           modelVersion: 23,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
+          profitReference: cleanProfitReference(saved.profitReference),
           revenueIncidence: {
             grossMonthlyRevenue: revenueIncidenceSource === "official" && savedGrossMonthlyRevenue === "100000"
               ? initial.revenueIncidence.grossMonthlyRevenue
@@ -4794,6 +4913,7 @@
           return renderCenter(entry.center, entry.index);
         }).join("");
         renderCenterCostManager();
+        renderProfitReference();
         updatePricingTabs();
         openCenterIndexes.forEach(function (centerIndex) {
           var centerNode = centersRoot.querySelector('[data-center-index="' + centerIndex + '"]');
@@ -5614,6 +5734,14 @@
 
       root.addEventListener("input", function (event) {
         var input = event.target;
+        if (input.matches("[data-profit-reference-field]")) {
+          var referenceValid = setProfitReferenceValue(state.profitReference, input.getAttribute("data-profit-reference-field"), Number(input.getAttribute("data-profit-tier-index")), input.getAttribute("data-profit-group"), input.validity.badInput ? "invalid" : input.value);
+          var referenceFeedback = root.querySelector("#profit-reference-feedback");
+          input.setAttribute("aria-invalid", String(!referenceValid));
+          referenceFeedback.textContent = referenceValid ? "" : "Informe um percentual entre 0 e 100.";
+          if (referenceValid) saveState();
+          return;
+        }
         if (input.matches("[data-cost-incidence-field]")) {
           var incidenceField = input.getAttribute("data-cost-incidence-field");
           state.revenueIncidence[incidenceField] = input.value;
@@ -5884,7 +6012,8 @@
         var processIndexToOpen = null;
 
         if (action === "select-pricing-tab") {
-          activePricingTab = button.getAttribute("data-pricing-tab") === "costs" ? "costs" : "processes";
+          var selectedPricingTab = button.getAttribute("data-pricing-tab");
+          activePricingTab = ["processes", "costs", "margins"].includes(selectedPricingTab) ? selectedPricingTab : "processes";
           updatePricingTabs();
           return;
         }
