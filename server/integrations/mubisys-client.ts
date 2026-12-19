@@ -177,6 +177,31 @@ export class MubiSysError extends Error {
   }
 }
 
+function obterAtrasoRetryAfter(response: Response): number | undefined {
+  const valor = response.headers.get("retry-after")?.trim();
+  if (!valor) return undefined;
+
+  if (/^\d+(?:\.\d+)?$/.test(valor)) return Math.ceil(Number(valor) * 1000);
+  const data = Date.parse(valor);
+  return Number.isFinite(data) ? Math.max(0, data - Date.now()) : undefined;
+}
+
+async function fetchMubiSysComRetry(url: string, token: string, timeoutMs: number): Promise<Response> {
+  for (let tentativa = 0; ; tentativa++) {
+    const response = await fetch(url, {
+      headers: { "Access-Token": token, Accept: "application/json" },
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (response.status !== 429 || tentativa >= 3) return response;
+
+    const indicado = obterAtrasoRetryAfter(response);
+    if (response.body) await response.body.cancel().catch(() => undefined);
+    const atraso = Math.min(Math.max(indicado ?? 2_000 * (tentativa + 1), 1_000), 30_000);
+    const variacao = Math.floor(Math.random() * 500);
+    await new Promise((resolve) => setTimeout(resolve, atraso + variacao));
+  }
+}
+
 /** Timeout padrão. A listagem de OS é lenta (~25 s/mês) — ver TIMEOUT_LISTA_MS. */
 const TIMEOUT_PADRAO_MS = 30_000;
 
@@ -219,10 +244,7 @@ async function mubisysGetOrNull<T>(
 
   let response: Response;
   try {
-    response = await fetch(url.toString(), {
-      headers: { "Access-Token": token, Accept: "application/json" },
-      signal: AbortSignal.timeout(opts?.timeoutMs ?? TIMEOUT_PADRAO_MS),
-    });
+    response = await fetchMubiSysComRetry(url.toString(), token, opts?.timeoutMs ?? TIMEOUT_PADRAO_MS);
   } catch (erro: any) {
     // AbortSignal.timeout() lança TimeoutError; falha de rede lança TypeError.
     throw new MubiSysError(`MubiSys inacessível (${erro?.name ?? "erro"}): ${path}`, 0);
@@ -520,17 +542,6 @@ export interface MubiSysClientePagina {
 
 /** GET /cliente?page=N — 100 por página, ~1s cada (5,5 mil clientes = 56 páginas). */
 export async function listarClientesPagina(pagina: number): Promise<MubiSysClientePagina> {
-  // A API limita requisições por janela (429 medido em 04/10/2026 na página 31 de uma varredura seguida):
-  // espera e tenta de novo em vez de derrubar o lote inteiro.
-  let r: MubiSysClientePagina | null = null;
-  for (let tentativa = 0; ; tentativa++) {
-    try {
-      r = await mubisysGetOrNull<MubiSysClientePagina>("cliente", { page: String(pagina) }, { timeoutMs: TIMEOUT_PONTUAL_MS * 2 });
-      break;
-    } catch (erro) {
-      if (!(erro instanceof MubiSysError) || erro.status !== 429 || tentativa >= 3) throw erro;
-      await new Promise(res => setTimeout(res, 2000 * (tentativa + 1)));
-    }
-  }
+  const r = await mubisysGetOrNull<MubiSysClientePagina>("cliente", { page: String(pagina) }, { timeoutMs: TIMEOUT_PONTUAL_MS * 2 });
   return r ?? { pagination: { current_page: pagina, last_page: pagina, per_page: 100, total: 0 }, data: [] };
 }

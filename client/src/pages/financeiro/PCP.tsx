@@ -86,11 +86,6 @@ export default function PCPPage() {
 
   // ─── Queries ──────────────────────────────────────────────────────────────
 
-  const conexaoQuery = trpc.pcp.verificarConexaoMubiSys.useQuery(undefined, {
-    refetchOnWindowFocus: false,
-    staleTime: 60_000,
-  });
-
   const listarOrdensQuery = trpc.pcp.listar.useQuery({});
 
   const osMubiSysQuery = trpc.pcp.listarOSMubiSys.useQuery(
@@ -104,8 +99,10 @@ export default function PCPPage() {
       enabled: activeTab === "mubisys",
       refetchOnWindowFocus: false,
       staleTime: 30_000,
+      retry: false,
     }
   );
+  const erroLimiteMubiSys = osMubiSysQuery.error?.message.includes("429") ?? false;
 
   // ─── Mutations ────────────────────────────────────────────────────────────
 
@@ -198,23 +195,29 @@ export default function PCPPage() {
           <p className="text-gray-600 mt-1">Monitore o fluxo produtivo em tempo real</p>
         </div>
         <div className="flex items-center gap-3">
-          {/* Status da conexão MubiSys */}
+          {/* O status vem da própria consulta de O.S. para evitar uma chamada de health check concorrente. */}
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg border text-sm">
-            {conexaoQuery.isLoading ? (
+            {activeTab !== "mubisys" ? (
+              <>
+                <Wifi size={14} className="text-gray-400" />
+                <span className="text-gray-600 font-medium">MubiSys sob demanda</span>
+              </>
+            ) : osMubiSysQuery.isLoading ? (
               <Loader2 size={14} className="animate-spin text-gray-400" />
-            ) : conexaoQuery.data?.ok ? (
+            ) : osMubiSysQuery.isSuccess ? (
               <>
                 <Wifi size={14} className="text-green-500" />
                 <span className="text-green-700 font-medium">MubiSys conectado</span>
-                <span className="text-gray-400">·</span>
-                {typeof conexaoQuery.data.latenciaMs === "number" && (
-                  <span className="text-gray-600">{conexaoQuery.data.latenciaMs} ms</span>
-                )}
+              </>
+            ) : erroLimiteMubiSys ? (
+              <>
+                <WifiOff size={14} className="text-amber-500" />
+                <span className="text-amber-700 font-medium">Limite temporário do MubiSys</span>
               </>
             ) : (
               <>
                 <WifiOff size={14} className="text-red-500" />
-                <span className="text-red-700 font-medium">MubiSys offline</span>
+                <span className="text-red-700 font-medium">MubiSys indisponível</span>
               </>
             )}
           </div>
@@ -422,9 +425,15 @@ export default function PCPPage() {
             </div>
           ) : osMubiSysQuery.error ? (
             <Card className="p-8 text-center">
-              <WifiOff className="mx-auto mb-3 text-red-400" size={32} />
-              <p className="text-red-600 font-medium">Erro ao conectar com o MubiSys</p>
-              <p className="text-sm text-gray-500 mt-1">{osMubiSysQuery.error.message}</p>
+              <WifiOff className="mx-auto mb-3 text-amber-500" size={32} />
+              <p className="text-amber-700 font-medium">
+                {erroLimiteMubiSys ? "O MubiSys limitou temporariamente as consultas" : "Erro ao conectar com o MubiSys"}
+              </p>
+              <p className="text-sm text-gray-500 mt-1">
+                {erroLimiteMubiSys
+                  ? "O sistema já tentou novamente. Aguarde um pouco e clique em Buscar."
+                  : osMubiSysQuery.error.message}
+              </p>
             </Card>
           ) : osFiltradas.length === 0 ? (
             <Card className="p-8 text-center">
