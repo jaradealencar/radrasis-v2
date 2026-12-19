@@ -711,7 +711,9 @@
     </div>
   </details>
 
-  <section id="cpq-employees-section" class="employee-section" aria-labelledby="cpq-employees-title">
+  <details id="cpq-employees-section" class="disclosure" aria-labelledby="cpq-employees-summary">
+    <summary id="cpq-employees-summary">Cadastro de colaboradores <span class="text-small text-muted" data-employees-compact-count></span> <span class="text-small text-muted">· Clique para abrir ou recolher</span></summary>
+    <div class="disclosure-body employee-section">
     <div>
       <h2 id="cpq-employees-title">Colaboradores e custo efetivo da mão de obra</h2>
       <p class="text-small text-muted">Cadastre aqui uma única ficha salarial por pessoa. Primeiro, distribua o custo dentro dos centros de custo; depois, escolha os participantes de cada processo no próprio centro.</p>
@@ -735,7 +737,8 @@
       </table>
     </div>
     <p class="text-small employee-callout">Premissas gerenciais: 13º provisionado como remuneração ÷ 12; férias com 1/3 provisionadas como remuneração × 4/3 ÷ 12; FGTS inicia em 8% e é editável. O complemento pago habitualmente como salário entra na base estimada das verbas CLT e deve ser refletido corretamente na folha. A ajuda de custo de R$ 160 entra no custo interno, mas fica fora dessa base; o tratamento depende da finalidade e da forma real do pagamento. Informe encargos patronais e reservas conforme a folha e o enquadramento da empresa. Passivo já acumulado usa os avos informados mais o valor manual; é uma estimativa para controle, não cálculo de rescisão ou parecer trabalhista. <a href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452compilado.htm" target="_blank" rel="noreferrer">CLT, art. 457</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/l4090.htm" target="_blank" rel="noreferrer">Lei do 13º</a> · <a href="https://www4.planalto.gov.br/legislacao/legis-federal/constituicao" target="_blank" rel="noreferrer">Constituição, art. 7º</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/l8036compilada.htm" target="_blank" rel="noreferrer">Lei do FGTS</a>.</p>
-  </section>
+    </div>
+  </details>
 
   <section aria-labelledby="cpq-centers-title">
     <h2 id="cpq-centers-title">Centros de custo</h2>
@@ -5247,6 +5250,7 @@
         var cltCount = state.employees.filter(function (employee) { return employee.contractType === "CLT"; }).length;
         var pjCount = state.employees.filter(function (employee) { return employee.contractType === "PJ"; }).length;
         root.querySelector("[data-employees-count]").textContent = formatNumber(state.employees.length, 0);
+        root.querySelector("[data-employees-compact-count]").textContent = "· " + formatNumber(state.employees.length, 0) + " pessoa(s) cadastrada(s)";
         root.querySelector("[data-employees-clt]").textContent = formatNumber(cltCount, 0);
         root.querySelector("[data-employees-pj]").textContent = formatNumber(pjCount, 0);
         root.querySelector("[data-employees-contract-pending]").textContent = formatNumber(state.employees.filter(function (employee) { return employee.contractType === "Não informado"; }).length, 0);
