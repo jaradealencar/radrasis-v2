@@ -6,7 +6,7 @@ const html = readFileSync(new URL("../assets/cpq-tempos-processos.html", import.
 
 function referenceContext() {
   const context = vm.createContext({});
-  for (const name of ["numberValue", "calculatePricingExample", "textValue", "defaultProfitReference", "profitReferencePercent", "cleanProfitReference", "setProfitReferenceValue", "defaultPricingPolicy", "cleanPricingPolicy", "defaultCommercialPricing", "cleanCommercialPricingNumber", "cleanCommercialPricing", "commercialRateFactor", "calculateFinishAddOnPrice", "calculateDirectSalePrice", "administrativePricingMonthlyAmount", "administrativePricingCalculation", "administrativePricingEstimateNote"]) {
+  for (const name of ["numberValue", "calculatePricingExample", "textValue", "defaultProfitReference", "profitReferencePercent", "cleanProfitReference", "setProfitReferenceValue", "defaultPricingPolicy", "cleanPricingPolicy", "defaultCommercialPricing", "cleanCommercialPricingNumber", "cleanCommercialPricing", "commercialRateFactor", "calculateFinishAddOnPrice", "administrativePricingMonthlyAmount", "administrativePricingCalculation", "administrativePricingEstimateNote"]) {
     const start = html.indexOf("      function " + name + "(");
     const end = html.indexOf("\n      function ", start + 1);
     if (start < 0 || end < 0) throw new Error("Função ausente: " + name);
@@ -184,10 +184,10 @@ describe("bases para futura formação de preço no CPQ", () => {
     ]);
     expect(defaults.finishServices.every((service: Record<string, string>) => service.materialCostPerUnit === "" && service.reworkReservePerUnit === "")).toBe(true);
     context.saved = defaults;
-    const reloaded = vm.runInContext("saved.finishServices[0].laborCostPerUnit = '12.5'; saved.finishServices[0].targetContributionPercent = '35'; saved.directSaleItems[0].landedCostPerUnit = '100'; cleanCommercialPricing(JSON.parse(JSON.stringify(saved)))", context);
+    const reloaded = vm.runInContext("saved.finishServices[0].laborCostPerUnit = '12.5'; saved.finishServices[0].targetContributionPercent = '35'; saved.directSaleItems = [{ landedCostPerUnit: '100' }]; cleanCommercialPricing(JSON.parse(JSON.stringify(saved)))", context);
     expect(reloaded.finishServices[0].laborCostPerUnit).toBe("12.5");
     expect(reloaded.finishServices[0].targetContributionPercent).toBe("35");
-    expect(reloaded.directSaleItems[0].landedCostPerUnit).toBe("100");
+    expect(reloaded.directSaleItems).toBeUndefined();
   });
 
   it("calcula preço do acabamento com setup separado e inclui embalagem e retrabalho medidos", () => {
@@ -206,27 +206,13 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(context.invalid.error).toBe("rates-exceed-price");
   });
 
-  it("calcula preço mínimo de revenda e exibe que dobrar o custo dá 50% antes das taxas", () => {
-    const context = referenceContext();
-    vm.runInContext("result = calculateDirectSalePrice({ landedCostPerUnit: '100', handlingWarrantyPerUnit: '8', taxPercent: '10', paymentFeePercent: '3', commissionPercent: '2', targetContributionPercent: '25', currentPricePerUnit: '160' }, 5)", context);
-    expect(context.result.directCost).toBe(108);
-    expect(context.result.minimumPrice).toBeCloseTo(108 / 0.55, 10);
-    expect(context.result.targetMultiplier).toBeCloseTo(1 / 0.55, 10);
-    expect(context.result.currentMultiplier).toBeCloseTo(160 / 108, 10);
-    expect(context.result.currentGrossMarginPercent).toBe(32.5);
-    expect(context.result.scenarios[2].price).toBe(216);
-    expect(context.result.scenarios[2].grossMarginPercent).toBe(50);
-    const missingRates = vm.runInContext("calculateDirectSalePrice({ landedCostPerUnit: '100', handlingWarrantyPerUnit: '0', taxPercent: '', paymentFeePercent: '3', commissionPercent: '2', targetContributionPercent: '25' }, 5)", context);
-    expect(missingRates.error).toBe("missing-rate");
-  });
-
-  it("documenta classes pela base e tabelas próprias de adicionais e venda direta", () => {
+  it("documenta classes pela base e tabela própria de adicionais", () => {
     expect(html).toContain("Três classes de letreiro base e uma exceção");
     expect(html).toContain("Tabela especial de acabamentos");
     expect(html).toContain("Colagem de acrílico");
     expect(html).toContain("Fixação de LED");
-    expect(html).toContain("Itens de venda direta: fontes e LED");
-    expect(html).toContain("data-action=\"direct-sale-add-item\"");
+    expect(html).not.toContain("Itens de venda direta: fontes e LED");
+    expect(html).not.toContain("directSaleItems");
     expect(html).toContain("Acabamentos têm preço próprio");
   });
 });
