@@ -1251,6 +1251,60 @@ function SecaoConversaoPorFaixaTicket() {
   );
 }
 
+function SecaoPerfisConversaoTicket() {
+  const { data, isLoading, isError, refetch } = trpc.performanceComercial.getConversaoPorFaixaTicketPerfis.useQuery();
+  if (isLoading) return <div className="bg-white rounded-xl border border-slate-200 h-52 animate-pulse" />;
+  if (isError || !data) return (
+    <div className="bg-white rounded-xl border border-red-200 p-5 text-center">
+      <p className="text-sm text-red-600">Não foi possível carregar os perfis de conversão.</p>
+      <button type="button" onClick={() => void refetch()} className="mt-2 text-xs text-blue-600 underline">Tentar novamente</button>
+    </div>
+  );
+
+  const titulos: Record<string, string> = {
+    primeira_compra: "Primeira compra",
+    recompra: "Recompra",
+    acabamento: "Com acabamento",
+    sem_acabamento: "Sem acabamento",
+  };
+  const perfisCliente = data.filter(item => item.perfil === "primeira_compra" || item.perfil === "recompra");
+  const perfisAcabamento = data.filter(item => item.perfil === "acabamento" || item.perfil === "sem_acabamento");
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="p-4 border-b border-slate-100">
+        <h3 className="text-sm font-bold text-slate-700">Comparativo de conversão por perfil e tíquete</h3>
+        <p className="text-xs text-slate-500 mt-1">Cliente novo = nenhuma O.S. válida anterior ao orçamento; recompra = uma ou mais. Acabamento usa apenas os itens descritos na composição do orçamento. Orçamentos sem composição legível ficam fora dessas duas taxas.</p>
+      </div>
+      <div className="grid xl:grid-cols-2 gap-0">
+        {[{ label: "Perfil do cliente", rows: perfisCliente }, { label: "Acabamento", rows: perfisAcabamento }].map(grupo => (
+          <section key={grupo.label} className="p-4 border-b xl:border-b-0 xl:border-r last:border-r-0 border-slate-100">
+            <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-3">{grupo.label}</h4>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {grupo.rows.map(perfil => (
+                <div key={perfil.perfil} className="rounded-lg border border-slate-200 overflow-hidden">
+                  <div className="px-3 py-2 bg-slate-50 border-b border-slate-100">
+                    <p className="text-xs font-bold text-slate-700">{titulos[perfil.perfil]}</p>
+                    <p className="text-[10px] text-slate-500">{perfil.totalClassificado} decisões classificadas{perfil.totalSemEvidencia ? ` · ${perfil.totalSemEvidencia} sem evidência de composição` : ""}{perfil.totalSemPerfilCliente ? ` · ${perfil.totalSemPerfilCliente} sem data/cliente para classificar` : ""}</p>
+                  </div>
+                  <div className="divide-y divide-slate-100">
+                    {perfil.faixas.map(faixa => (
+                      <div key={faixa.faixa} className="flex items-center justify-between px-3 py-1.5 text-[11px]">
+                        <span className="text-slate-600">{faixa.faixa}</span>
+                        <span className="font-semibold text-slate-800">{faixa.taxaConversaoPct !== null ? fmtPct(faixa.taxaConversaoPct) : "—"}</span>
+                        <span className="text-slate-400">{faixa.ganhos}G / {faixa.perdidos}P</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const JANELA_MAXIMA_DIAS_LABEL = 90;
 
 function VistaFunil() {
@@ -1702,6 +1756,7 @@ export default function InteligenteClientes({ periodo, onPeriodoChange }: Inteli
       {vista === "clientes" && (
         <div className="space-y-5">
           <SecaoConversaoPorFaixaTicket />
+          <SecaoPerfisConversaoTicket />
           <VistaClientes dataInicial={dataInicial} dataFinal={dataFinal} />
         </div>
       )}

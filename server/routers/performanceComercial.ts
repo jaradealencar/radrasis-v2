@@ -11,6 +11,7 @@ import {
   construirBaseClientes, calcularVisaoGeral, analisarCliente, calcularCandidatosAcao,
   calcularFunilOrcamentos, calcularPrevisaoComercial, calcularRecompraNovosReativados, calcularTempoOrcamentoPedido,
   calcularConversaoPorFaixaTicket, calcularEvolucaoConversaoPorFaixaTicket, calcularFunilMensal,
+  calcularConversaoPorFaixaTicketPerfil,
   montarContextoAssistenteClientes, PROMPT_ASSISTENTE_CLIENTES_V1, VERSAO_PROMPT_ASSISTENTE_CLIENTES,
   DICIONARIO_METRICAS, DIAS_COOLDOWN_ACAO_RESOLVIDA, VERSAO_REGRA_ATUAL, parseDataFlexivel, STATUS_ABERTO,
   type AnaliseCliente,
@@ -3605,6 +3606,32 @@ export const performanceComercialRouter = router({
         validade: historicoOrcamentos.validade,
       }).from(historicoOrcamentos);
       return calcularConversaoPorFaixaTicket(rows as any, new Date());
+    }),
+
+  getConversaoPorFaixaTicketPerfis: publicProcedure
+    .query(async () => {
+      const db = await getDb();
+      if (!db) throw new Error("DB indisponível");
+      const [orcamentos, osRows] = await Promise.all([
+        db.select({ status: historicoOrcamentos.status, total: historicoOrcamentos.total, dataCadastro: historicoOrcamentos.dataCadastro, validade: historicoOrcamentos.validade, empresa: historicoOrcamentos.empresa, itensJson: historicoOrcamentos.itensJson }).from(historicoOrcamentos),
+        db.select({ empresa: historicoOs.empresa, dataAprovacao: historicoOs.dataAprovacao, mes: historicoOs.mes, ano: historicoOs.ano, tipoOs: historicoOs.tipoOs, status: historicoOs.status }).from(historicoOs),
+      ]);
+      const primeiraCompra = new Map<string, Date>();
+      for (const os of osRows) {
+        if (!isOsNormalDb(os)) continue;
+        const key = normalizeEmpresaKey(os.empresa ?? "");
+        const data = parseDataFlexivel(os.dataAprovacao);
+        if (!key || !data) continue;
+        const atual = primeiraCompra.get(key);
+        if (!atual || data < atual) primeiraCompra.set(key, data);
+      }
+      const perfilRows = orcamentos.map(orc => {
+        const key = normalizeEmpresaKey(orc.empresa ?? "");
+        const data = parseDataFlexivel(orc.dataCadastro);
+        const primeira = primeiraCompra.get(key);
+        return { ...orc, perfilCliente: data && key ? (primeira && primeira < data ? "recompra" as const : "primeira_compra" as const) : null };
+      });
+      return calcularConversaoPorFaixaTicketPerfil(perfilRows as any, new Date());
     }),
 
   /** Evolução mensal da conversão por faixa de tíquete, com orçamentos abertos separados. */

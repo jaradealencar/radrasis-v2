@@ -96,7 +96,7 @@ const HISTORICO_OS_COLS = [
 
 export const HISTORICO_ORC_COLS = [
   'orcNumero', 'empresa', 'trabalho', 'dataCadastro', 'validade', 'vendedor', 'status', 'motivoCancelamento',
-  'total', 'custosTotal', 'margemLiquida', 'clienteId', 'mes', 'ano', 'cidade', 'estado',
+  'total', 'custosTotal', 'margemLiquida', 'clienteId', 'itensJson', 'mes', 'ano', 'cidade', 'estado',
 ];
 
 function osParaLinha(os: MubiSysOS, mes: number, ano: number): Record<string, unknown> {
@@ -159,6 +159,12 @@ export function orcParaLinha(orc: MubiSysOrcamento, mes: number, ano: number): R
     custosTotal: (Number((orc as any).valor_custo) || 0).toFixed(2),
     margemLiquida: (Number((orc as any).valor_margem) || 0).toFixed(2),
     clienteId: Number.isInteger(orc.cliente_id) && orc.cliente_id > 0 ? orc.cliente_id : null,
+    itensJson: JSON.stringify(Array.isArray(orc.itens) ? orc.itens.map(item => ({
+      item: typeof item.item === 'string' ? item.item : null,
+      descricao: typeof item.descricao === 'string' ? item.descricao : null,
+      quantidade: Number.isFinite(Number(item.quantidade)) ? Number(item.quantidade) : null,
+      valor_total: Number.isFinite(Number(item.valor_total)) ? Number(item.valor_total) : null,
+    })) : []),
     mes,
     ano,
     cidade: endereco.cidade,

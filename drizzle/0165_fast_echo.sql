@@ -1,0 +1,1 @@
+ALTER TABLE "historico_orcamentos" ADD COLUMN "itensJson" jsonb;
