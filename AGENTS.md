@@ -97,20 +97,25 @@ se a persistência for reorganizada.
 A quinta aba da Precificação, **Portfólio e classes de margem**, documenta as
 famílias de produtos e a meta gerencial de R$ 400 mil/mês com 10% de lucro.
 A referência de margens (`profitReference.version = 2`) mantém três classes
-principais (básica, intermediária e especial) e uma exceção muito especial para
-latão e projetos fora do padrão. A mesma tabela editável alimenta as abas
-Margens de lucro, Metodologia do CPQ e Portfólio; a atualização preserva
-percentuais personalizados e substitui as células antigas ainda no padrão. O
-simulador evita reduzir o preço ao cruzar uma faixa de ticket e exibe a margem
-efetiva quando aplica essa proteção. Acabamentos não mudam sozinhos a classe da
-base semiacabada; colagem de acrílico, fixação de LED e pintura têm cálculo
-adicional próprio. Fontes chaveadas, módulos e fitas de LED têm piso por SKU,
-calculado a partir do custo posto e de percentuais comerciais informados. Os
-campos de custo permanecem vazios enquanto não houver medição; nunca presumir
-rework ou embalagem iguais a zero. A configuração salva esses dados em
-`state.commercialPricing` e atualiza `modelVersion` para 24; a chave reservada
-de precificação compartilhada continua preservando campos desconhecidos. Os
-valores são hipóteses comerciais e não alteram o preço de propostas emitidas.
+para a base do letreiro (básica, intermediária e especial) e uma quarta margem
+para acabamentos e projetos complexos, incluindo latão e exceções técnicas. A
+mesma tabela editável alimenta as abas Margens de lucro, Metodologia do CPQ e
+Portfólio; a atualização preserva percentuais personalizados e substitui as
+células antigas ainda no padrão. O simulador evita reduzir o preço ao cruzar
+uma faixa de ticket e exibe a margem efetiva quando aplica essa proteção.
+Pintura, colagem de acrílico e fixação de LED são adicionais com preço próprio,
+que usam a quarta coluna pela faixa do pedido completo. Acrílico é cobrado por
+metro de perímetro, LED por módulo e pintura por m² líquido; a mão de obra
+adicional considera objetos atendidos e objetos menores que 11 cm. A embalagem
+fica na base e é rateada por m² na Expedição, fora dos três adicionais. Tempos
+e custos sem medição ficam vazios; 2 min por objeto e 1 min extra para peças
+menores de 11 cm são hipótese inicial informada para fixação de LED e precisam
+ser validados. Fontes chaveadas, módulos e fitas de LED têm piso por SKU,
+calculado a partir do custo posto e de percentuais comerciais informados. A
+configuração salva esses dados em `state.commercialPricing` e atualiza
+`modelVersion` para 25; a chave reservada de precificação compartilhada
+continua preservando campos desconhecidos. Os valores são hipóteses comerciais
+e não alteram o preço de propostas emitidas.
 
 No resumo de custos por centro, exiba o subtotal mensal e o custo por hora dos
 valores conhecidos mesmo quando faltar a remuneração de parte da equipe, com
