@@ -4,7 +4,7 @@ import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
 import { getDb, insertAuditLogCustoMarketing, listAuditLogsCustoMarketing } from "../db/db";
 import { financeiroMensal, custoMarketing, custoMarketingItens, custosFixos, dividasParcelamentos, dreMensal, historicoOs } from "../../drizzle/schema";
 import { eq, and } from "drizzle-orm";
-import { perguntarSobreFinanceiro, type MensagemChat } from "../integrations/assistentes-ia";
+import { mensagemErroAssistente, perguntarSobreFinanceiro, type MensagemChat } from "../integrations/assistentes-ia";
 import { listarContasFinanceirasMubiSys, type MubiSysContaFinanceira } from "../integrations/mubisys-client";
 import { criarLimitador, mensagemLimiteAtingido } from "../services/iaEconomia";
 import { isOsNormalDb } from "./performanceComercial";
@@ -310,7 +310,7 @@ export async function calcularRadarMargens(db: Db) {
   return { meses, vendedores, statusPorAno };
 }
 
-/** Monta o contexto de dados financeiros (texto) enviado como system message ao Claude.
+/** Monta o contexto de dados financeiros (texto) enviado como system message à OpenAI.
  *  Reconstruído a cada pergunta para refletir o estado mais recente do banco. */
 async function montarContextoFinanceiro(db: NonNullable<Awaited<ReturnType<typeof getDb>>>): Promise<string> {
   const [mensal, dre, fixosAtivos, marketingRows, dividasAtivas, radar] = await Promise.all([
@@ -1145,7 +1145,7 @@ export const financeiroRouter = router({
   perguntarIA: protectedProcedure
     .input(z.object({
       pergunta: z.string().trim().min(1).max(1500),
-      // A tela manda a conversa inteira e as respostas do Claude passam de 8 mil caracteres: os limites daqui
+      // A tela manda a conversa inteira e as respostas da IA podem passar de 8 mil caracteres: os limites daqui
       // só barram abuso; quem enxuga a conversa (últimas 6 mensagens) é o limitarHistorico, no assistentes-ia.
       historico: z.array(z.object({
         role: z.enum(["user", "assistant"]),
@@ -1160,7 +1160,12 @@ export const financeiroRouter = router({
 
       const contexto = await montarContextoFinanceiro(db);
       const historico: MensagemChat[] = input.historico;
-      const resposta = await perguntarSobreFinanceiro(contexto, historico, input.pergunta);
-      return { resposta };
+      try {
+        const resposta = await perguntarSobreFinanceiro(contexto, historico, input.pergunta);
+        return { resposta };
+      } catch (error) {
+        console.error("[ia:financeiro] chamada indisponível", error instanceof Error ? error.name : "UnknownError");
+        throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: mensagemErroAssistente(error) });
+      }
     }),
 });

@@ -123,7 +123,7 @@ function AskRadarCard() {
           Pergunte sobre seus números
         </CardTitle>
         <p className="text-xs text-muted-foreground">
-          Um chat com o Claude, com os dados financeiros — incluindo o Radar de Margens — como contexto.
+          Um chat com a OpenAI, com os dados financeiros — incluindo o Radar de Margens — como contexto.
           Ex.: "qual vendedor tem a pior margem?" ou "por que a margem melhorou este ano?"
         </p>
       </CardHeader>

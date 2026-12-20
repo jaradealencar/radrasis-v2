@@ -52,7 +52,7 @@ Sem `SERPAPI_KEY` (ver `.env.example`), a configuração fica pronta e
 editável, mas o botão "Buscar sinais agora" erra com uma mensagem clara em
 vez de simular dados — nunca inventa sinal sem fonte real, conforme exigido
 pelo prompt de origem. Sem nenhuma chave de IA (`GEMINI_API_KEY`
-ou `LLM_API_KEY`) o mesmo vale para a etapa de
+ou `OPENAI_API_KEY`) o mesmo vale para a etapa de
 extração — erra cedo, antes de gastar chamadas de busca.
 
 ## Limitações conhecidas

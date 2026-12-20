@@ -1,5 +1,4 @@
 import { ENV } from "./env";
-import { configGateway, modeloNoGateway } from "./llmGateway";
 
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
@@ -60,7 +59,7 @@ export type InvokeParams = {
   tool_choice?: ToolChoice;
   maxTokens?: number;
   max_tokens?: number;
-  /** Modelo no gateway ("fornecedor/modelo"); sem ele vale LLM_MODEL. */
+  /** Modelo da OpenAI; sem ele vale LLM_MODEL. O prefixo legado `openai/` é aceito. */
   model?: string;
   /** Quanto "pensar" antes de responder — mais baixo = mais rápido e barato. Sem ele vale LLM_REASONING_EFFORT. */
   reasoningEffort?: "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
@@ -213,13 +212,52 @@ const normalizeToolChoice = (
   return toolChoice;
 };
 
-// Monta o content part de arquivo (PDF etc.) pro invokeLLM, em base64 inline (os gateways não têm a
-// Files API da OpenAI).
+const OPENAI_API_BASE_URL = "https://api.openai.com/v1";
+
+function assertOpenAiApiKey(): void {
+  if (!ENV.openaiApiKey.trim()) {
+    throw new Error("OPENAI_API_KEY não configurada.");
+  }
+}
+
+/** Aceita temporariamente o antigo formato de gateway (`openai/modelo`) nas variáveis do Coolify. */
+function modeloOpenAi(modelo: string): string {
+  const nome = modelo.trim();
+  return nome.startsWith("openai/") ? nome.slice("openai/".length) : nome;
+}
+
+// Base64 infla o arquivo em ~33%; acima disso o request combinado passa perto do teto da OpenAI,
+// então usamos a Files API em vez de manter o arquivo inline.
+const MAX_INLINE_FILE_BYTES = 20 * 1024 * 1024;
+
+async function uploadFileToOpenAI(buffer: Buffer, filename: string): Promise<string> {
+  assertOpenAiApiKey();
+  const form = new FormData();
+  form.append("purpose", "user_data");
+  form.append("file", new Blob([new Uint8Array(buffer)]), filename);
+  const response = await fetch(`${OPENAI_API_BASE_URL}/files`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${ENV.openaiApiKey}` },
+    body: form,
+  });
+  if (!response.ok) {
+    throw new Error(`OpenAI file upload failed: ${response.status} ${response.statusText} – ${await response.text()}`);
+  }
+  const data = (await response.json()) as { id?: string };
+  if (!data.id) throw new Error("OpenAI file upload response missing id");
+  return data.id;
+}
+
+// Monta o content part de arquivo (PDF etc.) pro invokeLLM. Arquivos grandes vão para a Files API.
 export async function buildFileContent(
   base64: string,
   mimeType: string,
   filename: string
 ): Promise<FileContent> {
+  const buffer = Buffer.from(base64, "base64");
+  if (buffer.byteLength > MAX_INLINE_FILE_BYTES) {
+    return { type: "file", file: { file_id: await uploadFileToOpenAI(buffer, filename) } };
+  }
   return {
     type: "file",
     file: { filename, file_data: `data:${mimeType};base64,${base64}` },
@@ -295,54 +333,18 @@ export type ImageEditParams = {
 
 export type ImageEditResult = {
   buffer: Buffer;
-  /** Vercel: a chamada força PNG. OpenRouter: o formato que o modelo devolver. */
+  /** A chamada força a saída em PNG. */
   mimeType: string;
 };
 
-/**
- * Edita uma imagem existente a partir de um prompt textual.
- * - Vercel AI Gateway: endpoint de edição no formato da OpenAI (`/v1/images/edits`, multipart/form-data,
- *   resposta em base64) — verificado com openai/gpt-image-2 em 02/12/2026.
- * - OpenRouter: não tem esse endpoint; a edição vai pelo chat completions com `modalities: ["image", "text"]`
- *   e a imagem volta em `message.images` (qualidade, fundo e fidelidade não se aplicam).
- */
+/** Edita imagens pela API direta da OpenAI (`/v1/images/edits`). */
 export async function generateImageEdit(params: ImageEditParams): Promise<ImageEditResult> {
-  const { gateway, apiKey, baseUrl } = configGateway();
-  const model = modeloNoGateway(params.model ?? ENV.llmImageModel);
+  assertOpenAiApiKey();
+  const model = modeloOpenAi(params.model ?? ENV.llmImageModel);
   const imagens = [
     { buffer: params.imageBuffer, mimeType: params.imageMimeType, filename: params.imageFilename },
     ...(params.imagensExtras ?? []),
   ];
-
-  if (gateway === "openrouter") {
-    const response = await fetch(`${baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model,
-        modalities: ["image", "text"],
-        messages: [{
-          role: "user",
-          content: [
-            { type: "text", text: params.prompt },
-            ...imagens.map(img => ({
-              type: "image_url",
-              image_url: { url: `data:${img.mimeType};base64,${img.buffer.toString("base64")}` },
-            })),
-          ],
-        }],
-      }),
-      signal: AbortSignal.timeout(180_000),
-    });
-    if (!response.ok) {
-      throw new Error(`Image edit failed: ${response.status} ${response.statusText} – ${await response.text()}`);
-    }
-    const data = (await response.json()) as { choices?: Array<{ message?: { images?: Array<{ image_url?: { url?: string } }> } }> };
-    const url = data.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? "";
-    const match = /^data:([^;]+);base64,(.+)$/s.exec(url);
-    if (!match) throw new Error("Image edit response missing message.images[0]");
-    return { buffer: Buffer.from(match[2], "base64"), mimeType: match[1] };
-  }
 
   const form = new FormData();
   form.append("model", model);
@@ -356,9 +358,9 @@ export async function generateImageEdit(params: ImageEditParams): Promise<ImageE
     form.append("image[]", new Blob([new Uint8Array(img.buffer)], { type: img.mimeType }), img.filename);
   }
 
-  const response = await fetch(`${baseUrl}/images/edits`, {
+  const response = await fetch(`${OPENAI_API_BASE_URL}/images/edits`, {
     method: "POST",
-    headers: { authorization: `Bearer ${apiKey}` },
+    headers: { authorization: `Bearer ${ENV.openaiApiKey}` },
     body: form,
     signal: AbortSignal.timeout(180_000),
   });
@@ -380,7 +382,7 @@ export async function generateImageEdit(params: ImageEditParams): Promise<ImageE
 }
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  const { gateway, apiKey, baseUrl } = configGateway();
+  assertOpenAiApiKey();
 
   const {
     messages,
@@ -394,7 +396,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   } = params;
 
   const payload: Record<string, unknown> = {
-    model: modeloNoGateway(params.model ?? ENV.llmModel),
+    model: modeloOpenAi(params.model ?? ENV.llmModel),
     messages: messages.map(normalizeMessage),
   };
 
@@ -402,11 +404,7 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.tools = tools;
   }
   const reasoningEffort = params.reasoningEffort ?? ENV.llmReasoningEffort;
-  if (reasoningEffort) {
-    // O OpenRouter usa o formato unificado `reasoning`; o Vercel aceita o `reasoning_effort` da OpenAI.
-    if (gateway === "openrouter") payload.reasoning = { effort: reasoningEffort };
-    else payload.reasoning_effort = reasoningEffort;
-  }
+  if (reasoningEffort) payload.reasoning_effort = reasoningEffort;
   if (params.maxCompletionTokens) payload.max_completion_tokens = params.maxCompletionTokens;
 
   const normalizedToolChoice = normalizeToolChoice(
@@ -428,11 +426,11 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.response_format = normalizedResponseFormat;
   }
 
-  const response = await fetch(`${baseUrl}/chat/completions`, {
+  const response = await fetch(`${OPENAI_API_BASE_URL}/chat/completions`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${apiKey}`,
+      authorization: `Bearer ${ENV.openaiApiKey}`,
     },
     body: JSON.stringify(payload),
   });

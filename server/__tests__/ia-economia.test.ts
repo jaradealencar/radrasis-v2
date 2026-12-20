@@ -2,14 +2,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   extrairTextoChat, limitarHistorico, mensagemLimiteAtingido, NOTA_RESPOSTA_CORTADA, MAX_MENSAGENS_HISTORICO,
 } from "../services/iaEconomia";
-import { perguntarSobreClientes, perguntarSobreFinanceiro } from "../integrations/assistentes-ia";
+import { mensagemErroAssistente, perguntarSobreClientes, perguntarSobreFinanceiro } from "../integrations/assistentes-ia";
 import {
   resumirRfmParaAssistente, montarContextoAssistenteClientes, type RfmCliente, type VisaoGeralClientes,
 } from "../services/inteligenciaClientes";
 
-// A chamada ao gateway de LLM é trocada por uma falsa: os testes conferem o que seria enviado, sem gastar nada.
-const { invocarGateway } = vi.hoisted(() => ({ invocarGateway: vi.fn() }));
-vi.mock("../_core/llm", () => ({ invokeLLM: invocarGateway }));
+// A chamada à OpenAI é trocada por uma falsa: os testes conferem o que seria enviado, sem gastar nada.
+const { invocarOpenAi } = vi.hoisted(() => ({ invocarOpenAi: vi.fn() }));
+vi.mock("../_core/llm", () => ({ invokeLLM: invocarOpenAi }));
 
 const respostaChat = (content: unknown, finish_reason: string | null = "stop") => ({ model: "openai/modelo-teste", choices: [{ message: { content }, finish_reason }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
 
@@ -37,17 +37,26 @@ describe("mensagemLimiteAtingido", () => {
   });
 });
 
+describe("mensagemErroAssistente", () => {
+  it("traduz cobrança e configuração sem vazar o payload do provedor", () => {
+    const cobranca = mensagemErroAssistente(new Error('LLM invoke failed: 402 Payment Required – {"type":"insufficient_funds","url":"https://vercel.com/segredo"}'));
+    expect(cobranca).toBe("A OpenAI está sem créditos disponíveis. Verifique o faturamento da API e tente novamente.");
+    expect(cobranca).not.toContain("vercel.com");
+    expect(mensagemErroAssistente(new Error("OPENAI_API_KEY não configurada."))).toContain("não está configurada");
+  });
+});
+
 describe("chats analíticos (Assistente de Clientes e Painel Financeiro)", () => {
   beforeEach(() => {
-    invocarGateway.mockReset();
-    invocarGateway.mockResolvedValue(respostaChat("resposta"));
+    invocarOpenAi.mockReset();
+    invocarOpenAi.mockResolvedValue(respostaChat("resposta"));
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
   afterEach(() => vi.restoreAllMocks());
 
   it("economia: prompt e DADOS vão primeiro, iguais entre perguntas, para o cache de prompt valer", async () => {
     expect(await perguntarSobreClientes("PROMPT", "DADOS GRANDES", "pergunta?")).toBe("resposta");
-    const envio = invocarGateway.mock.calls[0][0];
+    const envio = invocarOpenAi.mock.calls[0][0];
     expect(envio.messages).toEqual([
       { role: "system", content: "PROMPT" },
       { role: "system", content: "DADOS GRANDES" },
@@ -61,7 +70,7 @@ describe("chats analíticos (Assistente de Clientes e Painel Financeiro)", () =>
   it("economia: só as últimas mensagens da conversa seguem junto com a pergunta", async () => {
     const conversa = Array.from({ length: 20 }, (_, i) => ({ role: (i % 2 === 0 ? "user" : "assistant") as "user" | "assistant", texto: `m${i}` }));
     await perguntarSobreFinanceiro("DADOS", conversa, "nova pergunta");
-    const conversaEnviada = invocarGateway.mock.calls[0][0].messages.slice(2);
+    const conversaEnviada = invocarOpenAi.mock.calls[0][0].messages.slice(2);
     expect(conversaEnviada.length).toBeLessThanOrEqual(MAX_MENSAGENS_HISTORICO + 1);
     expect(conversaEnviada[0].role).toBe("user");
     expect(conversaEnviada[conversaEnviada.length - 1]).toEqual({ role: "user", content: "nova pergunta" });
@@ -72,7 +81,7 @@ describe("chats analíticos (Assistente de Clientes e Painel Financeiro)", () =>
     await perguntarSobreClientes("P", "D", "q");
     expect(String((console.log as ReturnType<typeof vi.fn>).mock.calls[0][0])).toMatch(/\[ia:clientes\] modelo=openai\/modelo-teste esforco=\S+ uso=\{.*\} stop=stop ms=\d+/);
 
-    invocarGateway.mockResolvedValue(respostaChat("", "length"));
+    invocarOpenAi.mockResolvedValue(respostaChat("", "length"));
     await expect(perguntarSobreFinanceiro("D", [], "q")).rejects.toThrow(/finish_reason=length/);
   });
 });
