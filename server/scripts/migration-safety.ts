@@ -1,4 +1,4 @@
-export type MigrationTarget = "local" | "ci" | "staging" | "production";
+export type MigrationTarget = "local" | "development" | "ci" | "staging" | "production";
 
 export type DatabaseIdentity = {
   host: string;
@@ -117,6 +117,23 @@ function validateEnvironment(target: MigrationTarget, identity: DatabaseIdentity
         return fail("CI migrations are allowed only on a local database named for CI or tests.");
       }
       break;
+    case "development":
+      if (appEnvironment !== "development" || nodeEnvironment !== "development") {
+        return fail("A development migration requires APP_ENV=development and NODE_ENV=development.");
+      }
+      if (environment.VERCEL) {
+        return fail("A development migration is blocked in Vercel.");
+      }
+      if (isLocal(identity)) {
+        return fail("A development target must use its isolated remote database, not a loopback host.");
+      }
+      for (const variable of ["PRODUCTION_DATABASE_URL", "STAGING_DATABASE_URL"] as const) {
+        const protectedUrl = environment[variable];
+        if (protectedUrl && sameDatabase(identity, databaseIdentity(protectedUrl))) {
+          return fail("A development target cannot match a protected production or staging database.");
+        }
+      }
+      break;
     case "staging":
       if (appEnvironment !== "staging" || nodeEnvironment !== "production") {
         return fail("A staging migration requires APP_ENV=staging and NODE_ENV=production.");
@@ -141,8 +158,8 @@ export function assertMigrationTarget(environment: Environment = process.env): {
   identity: DatabaseIdentity;
 } {
   const rawTarget = environment.DB_MIGRATION_TARGET;
-  if (!rawTarget || !["local", "ci", "staging", "production"].includes(rawTarget)) {
-    return fail("DB_MIGRATION_TARGET must be local, ci, staging, or production.");
+  if (!rawTarget || !["local", "development", "ci", "staging", "production"].includes(rawTarget)) {
+    return fail("DB_MIGRATION_TARGET must be local, development, ci, staging, or production.");
   }
   const target = rawTarget as MigrationTarget;
   const identity = databaseIdentity(environment.DATABASE_URL);

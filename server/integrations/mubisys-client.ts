@@ -119,12 +119,13 @@ export interface MubiSysOrcamento {
   valor_custo?: number | string | null;
   valor_margem?: number | string | null;
   vendedor: string;
-  itens: Array<{
-    item: string;
-    descricao: string;
-    quantidade: number;
-    valor_total: number;
-  }>;
+  itens?: Array<{
+    item?: string | null;
+    descricao?: string | null;
+    quantidade?: number | null;
+    valor_total?: number | null;
+    [key: string]: unknown;
+  }> | null;
 }
 
 export interface MubiSysCliente {

@@ -40,6 +40,19 @@ function migrationEnvironment(target: MigrationTarget, overrides: Record<string,
     Object.assign(environment, overrides);
   }
 
+  if (target === "development") {
+    Object.assign(environment, {
+      DATABASE_URL: "postgresql://db_user:db_password@dev-db.example:5432/radrasys_dev",
+      DB_MIGRATION_EXPECTED_HOST: "dev-db.example",
+      DB_MIGRATION_EXPECTED_DATABASE: "radrasys_dev",
+      DB_MIGRATION_CONFIRMATION: "MIGRATE:development:dev-db.example:5432/radrasys_dev",
+      APP_ENV: "development",
+      NODE_ENV: "development",
+      CI: "false",
+    });
+    Object.assign(environment, overrides);
+  }
+
   return environment;
 }
 
@@ -59,7 +72,7 @@ describe("migration target safety", () => {
   it("rejects unknown migration targets", () => {
     expect(() =>
       assertMigrationTarget({ DB_MIGRATION_TARGET: "unknown" }),
-    ).toThrow("DB_MIGRATION_TARGET must be local, ci, staging, or production");
+    ).toThrow("DB_MIGRATION_TARGET must be local, development, ci, staging, or production");
   });
 
   it("allows a CI migration only on a named local CI database", () => {
@@ -80,6 +93,15 @@ describe("migration target safety", () => {
     ).toThrow(
       "DATABASE_URL identity 127.0.0.1:5433/radrasys_ci_test does not match declared target identity 127.0.0.1:5432/radrasys_ci_test.",
     );
+  });
+
+  it("allows a confirmed development migration only to its isolated remote database", () => {
+    expect(assertMigrationTarget(migrationEnvironment("development"))).toEqual({
+      target: "development",
+      identity: { host: "dev-db.example", port: 5432, database: "radrasys_dev" },
+    });
+    expect(() => assertMigrationTarget(migrationEnvironment("development", { NODE_ENV: "production" }))).toThrow("NODE_ENV=development");
+    expect(() => assertMigrationTarget(migrationEnvironment("development", { DATABASE_URL: "postgresql://db_user:db_password@127.0.0.1:5432/radrasys_dev" }))).toThrow("does not match declared target identity");
   });
 
   it("requires target-specific confirmation", () => {
