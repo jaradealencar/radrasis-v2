@@ -1235,10 +1235,11 @@
     </section>
     <section class="center-cost-portfolio" aria-labelledby="direct-sale-pricing-title">
       <h3 id="direct-sale-pricing-title">Itens de venda direta: fontes e LED</h3>
-      <p class="text-small">Cadastre uma linha para cada SKU, potência, tensão, cor e formato. O preço mínimo parte do custo posto no estoque, soma manuseio, embalagem e provisão de garantia e divide pelo que resta depois de ADM, imposto, taxa de pagamento, comissão e margem de lucro desejada.</p>
+      <p class="text-small">Esta regra vale para toda matéria-prima e todo produto vendido sem processamento. Use uma linha por SKU, potência, tensão, cor e formato. A margem alvo padrão é 30% sobre o preço de venda; o preço mínimo soma custo posto, manuseio, embalagem e garantia e inclui ADM, imposto, taxa de pagamento e comissão informados para cada item.</p>
       <p class="text-small text-muted">Dobrar o custo total da unidade gera 50% de margem bruta antes dos percentuais de venda. É uma comparação, não um preço recomendado por si só. O piso calculado mostra se 1,5×, 1,75× ou 2× cobrem os custos informados e a margem escolhida.</p>
       <div class="section-actions"><button type="button" class="btn btn-secondary" data-action="direct-sale-add-item">Adicionar SKU</button></div>
       <div class="commercial-pricing-grid" data-direct-sale-pricing-items></div>
+      <p class="text-small commercial-pricing-note">Regra padrão para todas as matérias-primas e produtos vendidos sem processamento: margem alvo de 30% sobre o preço de venda, com ADM, imposto, pagamento e comissão somados separadamente. Ajuste a margem por SKU apenas como exceção comercial aprovada.</p>
       <p class="text-small commercial-pricing-note">Preço mínimo = (custo posto + manuseio/embalagem/garantia) ÷ (1 − ADM% − imposto% − taxa de pagamento% − comissão% − margem de lucro desejada%). O ADM é aplicado automaticamente. Confirme a alíquota de cada produto com a contabilidade e compare o piso com preços de mercado e conversão.</p>
     </section>
     <section class="center-cost-portfolio" aria-labelledby="portfolio-operations-title">
@@ -1347,9 +1348,9 @@
             { id: "painting", name: "Pintura", unit: "m²", quantity: "", materialCostPerUnit: "", laborCostPerUnit: "", extraPackagingCostPerUnit: "", reworkReservePerUnit: "", setupCostPerOrder: "", targetContributionPercent: "" }
           ],
           directSaleItems: [
-            { id: "direct-1", name: "Fonte chaveada", sku: "", landedCostPerUnit: "", handlingWarrantyPerUnit: "", taxPercent: "", paymentFeePercent: "", commissionPercent: "", targetContributionPercent: "", currentPricePerUnit: "" },
-            { id: "direct-2", name: "Módulo de LED", sku: "", landedCostPerUnit: "", handlingWarrantyPerUnit: "", taxPercent: "", paymentFeePercent: "", commissionPercent: "", targetContributionPercent: "", currentPricePerUnit: "" },
-            { id: "direct-3", name: "Fita de LED", sku: "", landedCostPerUnit: "", handlingWarrantyPerUnit: "", taxPercent: "", paymentFeePercent: "", commissionPercent: "", targetContributionPercent: "", currentPricePerUnit: "" }
+            { id: "direct-1", name: "Fonte chaveada", sku: "", landedCostPerUnit: "", handlingWarrantyPerUnit: "", taxPercent: "", paymentFeePercent: "", commissionPercent: "", targetContributionPercent: "30", currentPricePerUnit: "" },
+            { id: "direct-2", name: "Módulo de LED", sku: "", landedCostPerUnit: "", handlingWarrantyPerUnit: "", taxPercent: "", paymentFeePercent: "", commissionPercent: "", targetContributionPercent: "30", currentPricePerUnit: "" },
+            { id: "direct-3", name: "Fita de LED", sku: "", landedCostPerUnit: "", handlingWarrantyPerUnit: "", taxPercent: "", paymentFeePercent: "", commissionPercent: "", targetContributionPercent: "30", currentPricePerUnit: "" }
           ],
           nextDirectSaleId: 4
         };
@@ -1360,6 +1361,12 @@
         if (typeof value !== "number" && typeof value !== "string") return fallback;
         var parsed = numberValue(value);
         return Number.isFinite(parsed) && parsed >= 0 && parsed <= 100000000 ? String(parsed) : fallback;
+      }
+
+      function directSaleMarginPercent(value) {
+        return value == null || String(value).trim() === ""
+          ? "30"
+          : profitReferencePercent(value, "30");
       }
 
       function cleanCommercialPricing(saved) {
@@ -1395,7 +1402,7 @@
             taxPercent: profitReferencePercent(entry.taxPercent, ""),
             paymentFeePercent: profitReferencePercent(entry.paymentFeePercent, ""),
             commissionPercent: profitReferencePercent(entry.commissionPercent, ""),
-            targetContributionPercent: profitReferencePercent(entry.targetContributionPercent, ""),
+            targetContributionPercent: directSaleMarginPercent(entry.targetContributionPercent),
             currentPricePerUnit: cleanCommercialPricingNumber(entry.currentPricePerUnit, "")
           };
         });
@@ -3377,7 +3384,7 @@
           renderCommercialPricingInput("Imposto sobre a venda (%)", item.taxPercent, "taxPercent", item.id, "direct", true),
           renderCommercialPricingInput("Taxa de pagamento (%)", item.paymentFeePercent, "paymentFeePercent", item.id, "direct", true),
           renderCommercialPricingInput("Comissão (%)", item.commissionPercent, "commissionPercent", item.id, "direct", true),
-          renderCommercialPricingInput("Margem de lucro desejada (%)", item.targetContributionPercent, "targetContributionPercent", item.id, "direct", true)
+          renderCommercialPricingInput("Margem alvo sobre a venda (%)", item.targetContributionPercent, "targetContributionPercent", item.id, "direct", true)
         ].join("");
         var removeButton = item.id.indexOf("direct-custom-") === 0
           ? '<button type="button" class="btn btn-secondary" data-action="direct-sale-remove-item" data-direct-sale-id="' + escapeHtml(item.id) + '">Remover SKU</button>' : '';
@@ -6875,7 +6882,7 @@
             taxPercent: "",
             paymentFeePercent: "",
             commissionPercent: "",
-            targetContributionPercent: "",
+            targetContributionPercent: "30",
             currentPricePerUnit: ""
           });
           renderCommercialPricing();
