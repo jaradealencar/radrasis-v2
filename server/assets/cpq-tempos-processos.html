@@ -541,8 +541,50 @@
     #cpq-tempos-processos .profit-reference-table td::before { display: none; }
     #cpq-tempos-processos .profit-reference-mobile-legend { display: none; }
     #cpq-tempos-processos .profit-reference-feedback { min-height: 1.5em; color: #873d12; }
+    #cpq-tempos-processos .pricing-infographic { display: grid; gap: .75rem; padding: 1rem; border: 1px solid var(--cpq-border); border-radius: .85rem; background: linear-gradient(135deg, #fff, var(--cpq-tint)); }
+    #cpq-tempos-processos .pricing-infographic h3 { margin: 0; }
+    #cpq-tempos-processos .pricing-infographic-flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; counter-reset: pricing-step; }
+    #cpq-tempos-processos .pricing-infographic-step { position: relative; display: grid; align-content: start; gap: .35rem; min-width: 0; padding: .85rem; border: 1px solid var(--cpq-border); border-radius: .7rem; background: var(--cpq-surface); counter-increment: pricing-step; }
+    #cpq-tempos-processos .pricing-infographic-step::before { content: counter(pricing-step); display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; color: #fff; background: var(--cpq-primary); font-weight: 750; }
+    #cpq-tempos-processos .pricing-infographic-step strong { color: var(--cpq-ink); }
+    #cpq-tempos-processos .pricing-infographic-step span { color: var(--cpq-muted); font-size: .92rem; }
+    #cpq-tempos-processos .pricing-example { display: grid; gap: 1rem; padding: 1rem; border: 1px solid var(--cpq-border); border-radius: .85rem; background: var(--cpq-surface); }
+    #cpq-tempos-processos .pricing-example h3,
+    #cpq-tempos-processos .pricing-example h4 { margin: 0; }
+    #cpq-tempos-processos .pricing-example-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(18rem, .85fr); gap: 1rem; align-items: start; }
+    #cpq-tempos-processos .pricing-example-inputs { display: grid; gap: .75rem; min-width: 0; }
+    #cpq-tempos-processos .pricing-example-cost-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+    #cpq-tempos-processos .pricing-example-processes { display: grid; gap: .55rem; }
+    #cpq-tempos-processos .pricing-example-process-row { display: grid; grid-template-columns: minmax(8rem, .9fr) minmax(7rem, 1fr) auto; gap: .5rem; align-items: end; }
+    #cpq-tempos-processos .pricing-example-process-row .form-label { min-width: 0; }
+    #cpq-tempos-processos .pricing-example-families { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+    #cpq-tempos-processos .pricing-example-family { display: grid; gap: .2rem; min-height: 4.5rem; padding: .6rem; border: 1px solid var(--cpq-border); border-radius: .65rem; background: var(--cpq-surface); color: var(--cpq-ink); text-align: left; font: inherit; cursor: pointer; }
+    #cpq-tempos-processos .pricing-example-family small { color: var(--cpq-muted); }
+    #cpq-tempos-processos .pricing-example-family[aria-pressed="true"] { border-color: var(--cpq-primary); box-shadow: 0 0 0 2px rgb(40 95 143 / 14%); }
+    #cpq-tempos-processos .pricing-example-family-fieldset { display: grid; gap: .5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+    #cpq-tempos-processos .pricing-example-family-fieldset legend { margin-bottom: .35rem; font-weight: 650; }
+    #cpq-tempos-processos .pricing-example-results { display: grid; gap: .55rem; padding: .85rem; border-radius: .75rem; background: var(--cpq-tint); }
+    #cpq-tempos-processos .pricing-example-results > div { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; }
+    #cpq-tempos-processos .pricing-example-results strong { text-align: right; }
+    #cpq-tempos-processos .pricing-example-final { padding-top: .6rem; border-top: 1px solid var(--cpq-border); font-size: 1.15rem; }
+    #cpq-tempos-processos .pricing-example-breakdown { display: grid; gap: .35rem; padding-top: .6rem; border-top: 1px solid var(--cpq-border); }
+    #cpq-tempos-processos .pricing-example-breakdown > div { display: flex; justify-content: space-between; gap: .75rem; }
+    #cpq-tempos-processos .pricing-example-status { min-height: 1.3em; color: var(--cpq-muted); }
+    #cpq-tempos-processos .pricing-example-status[data-state="error"] { color: #873d12; font-weight: 650; }
+    #cpq-tempos-processos .pricing-example-note { padding: .65rem .8rem; border-left: 3px solid var(--cpq-primary); background: var(--cpq-tint); }
+    #cpq-tempos-processos .pricing-example .btn { min-height: 2.4rem; }
+    #cpq-tempos-processos .pricing-example .btn-secondary { color: var(--cpq-primary); background: var(--cpq-surface); }
+    @media (max-width: 800px) {
+      #cpq-tempos-processos .pricing-infographic-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .pricing-example-layout { grid-template-columns: 1fr; }
+    }
     @media (max-width: 640px) {
       #cpq-tempos-processos .profit-reference-rates { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .pricing-infographic-flow { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .pricing-example-cost-grid { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .pricing-example-process-row { grid-template-columns: minmax(0, 1fr) auto; }
+      #cpq-tempos-processos .pricing-example-process-row .pricing-example-process-name { grid-column: 1 / -1; }
+      #cpq-tempos-processos .pricing-example-families { grid-template-columns: 1fr; }
       #cpq-tempos-processos .profit-reference-table thead { display: none; }
       #cpq-tempos-processos .profit-reference-table tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: .75rem; border: 1px solid var(--cpq-border); }
       #cpq-tempos-processos .profit-reference-table tbody th:first-child { width: auto; grid-column: 1 / -1; }
@@ -924,6 +966,19 @@
       <h2>Metodologia de precificação para o CPQ</h2>
       <p class="text-small text-muted">Um guia passo a passo para você e o programador. Aqui o sistema calcula a participação do ADM e guarda as alíquotas e margens; ainda não calcula o preço de propostas.</p>
     </div>
+    <section class="pricing-infographic" aria-labelledby="pricing-infographic-title">
+      <div>
+        <h3 id="pricing-infographic-title">O caminho do custo até o preço</h3>
+        <p class="text-small text-muted">Leia da esquerda para a direita. Cada etapa explica uma parte do preço de venda.</p>
+      </div>
+      <div class="pricing-infographic-flow">
+        <div class="pricing-infographic-step"><strong>Some os custos do pedido</strong><span>Matéria-prima + processos de fabricação + embalagem = base direta.</span></div>
+        <div class="pricing-infographic-step"><strong>Separe as fatias percentuais</strong><span>ADM + impostos + comissão são partes do preço de venda.</span></div>
+        <div class="pricing-infographic-step"><strong>Descubra a faixa do pedido</strong><span>Divida a base direta pelo que sobra após ADM, impostos e comissão. Esse ticket escolhe a faixa.</span></div>
+        <div class="pricing-infographic-step"><strong>Escolha a margem e calcule</strong><span>Escolha uma das três tabelas. Divida a base pelo que resta depois de todas as fatias.</span></div>
+      </div>
+      <p class="pricing-example-note text-small"><strong>Fórmula:</strong> preço final = base direta ÷ [1 − (ADM% + impostos% + comissão% + margem%)]. A soma das porcentagens precisa ser menor que 100%.</p>
+    </section>
     <section class="admin-pricing-policy" aria-labelledby="methodology-current-rates-title">
       <h3 id="methodology-current-rates-title">Comece por estes percentuais</h3>
       <p class="text-small">Pense no preço de venda como uma pizza de 100 pedaços. Estes percentuais dizem quantos pedaços vão para cada custo.</p>
@@ -941,6 +996,52 @@
         <div><span class="text-small text-muted">Parte do preço destinada ao ADM (automática)</span><strong data-method-admin-percent>Pendente</strong><span class="text-small" data-method-admin-formula></span></div>
       </div>
       <p class="text-small admin-pricing-policy-status" data-method-revenue-source aria-live="polite">Consultando o faturamento de 2026.</p>
+    </section>
+
+    <section class="pricing-example" aria-labelledby="pricing-example-title">
+      <div>
+        <h3 id="pricing-example-title">Monte um exemplo de pedido</h3>
+        <p class="text-small text-muted">Preencha valores de teste e veja como a base, a faixa de margem e as alíquotas formam o preço.</p>
+      </div>
+      <div class="pricing-example-layout">
+        <div class="pricing-example-inputs">
+          <div class="pricing-example-cost-grid">
+            <label class="form-label"><span>Matéria-prima (R$)</span><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 100,00" data-pricing-example-field="material" aria-label="Custo de matéria-prima para o exemplo"></label>
+            <label class="form-label"><span>Embalagem (R$)</span><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 20,00" data-pricing-example-field="packaging" aria-label="Custo de embalagem para o exemplo"></label>
+          </div>
+          <div>
+            <h4>Processos do pedido</h4>
+            <p class="text-small text-muted">Adicione quantos processos precisar. Informe o custo total de cada um.</p>
+            <div class="pricing-example-processes" data-pricing-example-processes></div>
+            <button type="button" class="btn btn-secondary" data-action="pricing-example-add-process">+ Adicionar processo</button>
+          </div>
+          <fieldset class="pricing-example-family-fieldset">
+            <legend>Qual tabela de margem combina com o produto?</legend>
+            <div class="pricing-example-families">
+              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="basic" aria-pressed="false"><strong>Básica</strong><small>PVC simples</small></button>
+              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="intermediate" aria-pressed="true"><strong>Intermediária</strong><small>ACM, galvanizado, PVC pintado</small></button>
+              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="special" aria-pressed="false"><strong>Especial</strong><small>Inox, latão, projetos complexos</small></button>
+            </div>
+          </fieldset>
+        </div>
+        <div class="pricing-example-results" aria-live="polite" aria-atomic="true">
+          <h4>Resultado do exemplo</h4>
+          <div><span>Base direta</span><strong data-pricing-example-base>—</strong></div>
+          <div><span>Ticket antes do lucro</span><strong data-pricing-example-ticket>—</strong></div>
+          <div><span>Faixa da tabela</span><strong data-pricing-example-tier>—</strong></div>
+          <div><span>Margem escolhida</span><strong data-pricing-example-margin>—</strong></div>
+          <div><span>Fator que sobra</span><strong data-pricing-example-factor>—</strong></div>
+          <div class="pricing-example-final"><span>Preço final sugerido</span><strong data-pricing-example-final>—</strong></div>
+          <div class="pricing-example-breakdown">
+            <div><span>ADM no preço</span><strong data-pricing-example-admin>—</strong></div>
+            <div><span>Impostos no preço</span><strong data-pricing-example-tax>—</strong></div>
+            <div><span>Comissão no preço</span><strong data-pricing-example-commission>—</strong></div>
+            <div><span>Lucro no preço</span><strong data-pricing-example-profit>—</strong></div>
+          </div>
+          <p class="pricing-example-status text-small" data-pricing-example-status role="status">Preencha pelo menos um custo para iniciar a simulação.</p>
+        </div>
+      </div>
+      <p class="pricing-example-note text-small">Este simulador é apenas didático: os valores digitados aqui ficam temporários nesta tela, não são salvos e não alteram produtos, propostas ou vendas.</p>
     </section>
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-margin-title">
@@ -1169,6 +1270,89 @@
               ? "Atenção: a maior soma cadastrada chega a " + formatNumber(totalMarginal, 2) + "%. O futuro CPQ deve bloquear combinações iguais ou maiores que 100%."
               : "Tudo certo: mesmo na maior margem cadastrada, a soma é " + formatNumber(totalMarginal, 2) + "%. Ela precisa ficar abaixo de 100%.";
         }
+      }
+
+      function renderPricingExampleProcesses() {
+        var container = root.querySelector("[data-pricing-example-processes]");
+        if (!container) return;
+        container.innerHTML = pricingExample.processes.map(function (process, index) {
+          return '<div class="pricing-example-process-row" data-pricing-example-process-id="' + process.id + '">' +
+            '<label class="form-label pricing-example-process-name"><span>Nome do processo ' + (index + 1) + '</span><input class="form-control" type="text" maxlength="80" value="' + escapeHtml(process.name) + '" data-pricing-example-process-field="name" data-process-id="' + process.id + '" aria-label="Nome do processo ' + (index + 1) + '"></label>' +
+            '<label class="form-label"><span>Custo do processo (R$)</span><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 30,00" value="' + escapeHtml(process.cost) + '" data-pricing-example-process-field="cost" data-process-id="' + process.id + '" aria-label="Custo do processo ' + (index + 1) + '"></label>' +
+            '<button type="button" class="btn btn-secondary" data-action="pricing-example-remove-process" data-process-id="' + process.id + '" aria-label="Remover processo ' + (index + 1) + '">Remover</button>' +
+            '</div>';
+        }).join("");
+      }
+
+      function updatePricingExample() {
+        var outputNames = ["base", "ticket", "tier", "margin", "factor", "final", "admin", "tax", "commission", "profit"];
+        outputNames.forEach(function (name) {
+          var output = root.querySelector('[data-pricing-example-' + name + ']');
+          if (output) output.textContent = "—";
+        });
+        root.querySelectorAll("[data-action='pricing-example-select-family']").forEach(function (button) {
+          button.setAttribute("aria-pressed", String(button.getAttribute("data-margin-group") === pricingExample.marginGroup));
+        });
+        var status = root.querySelector("[data-pricing-example-status]");
+        if (!status) return;
+        var inputCost = function (input, emptyIsZero) {
+          if (!input || input.validity && input.validity.badInput) return NaN;
+          return String(input.value).trim() === "" ? emptyIsZero ? 0 : NaN : numberValue(input.value);
+        };
+        var materialInput = root.querySelector('[data-pricing-example-field="material"]');
+        var packagingInput = root.querySelector('[data-pricing-example-field="packaging"]');
+        var processCosts = pricingExample.processes.map(function (process) {
+          var processInput = root.querySelector('[data-pricing-example-process-field="cost"][data-process-id="' + process.id + '"]');
+          return inputCost(processInput, false);
+        });
+        var adminCenter = state.centers.find(function (center) { return center.name === "ADM Geral"; });
+        var adminCost = adminCenter ? centerDirectMonthlyCostInfo(adminCenter) : { complete: false, laborEffectiveComplete: false, monthlyCost: NaN };
+        var adminPercent = administrativePricingCalculation(adminCost, state.pricingPolicy.averageMonthlyRevenue2026).percent;
+        var taxPercent = numberValue(state.profitReference.taxPercent);
+        var commissionPercent = numberValue(state.profitReference.commissionPercent);
+        var result = calculatePricingExample({
+          materialCost: inputCost(materialInput, true),
+          processCosts: processCosts,
+          packagingCost: inputCost(packagingInput, true),
+          adminPercent: adminPercent,
+          taxPercent: taxPercent,
+          commissionPercent: commissionPercent,
+          marginGroup: pricingExample.marginGroup,
+          tiers: state.profitReference.tiers
+        });
+        var errorMessages = {
+          "invalid-cost": "Preencha todos os custos visíveis com valores iguais ou maiores que zero. Remova os processos que não fazem parte do pedido.",
+          "empty-cost": "Preencha pelo menos um custo maior que zero para iniciar a simulação.",
+          "missing-rate": !Number.isFinite(adminPercent)
+            ? "A participação do ADM ainda está pendente. Complete os dados das páginas 1 e 2 e o faturamento de 2026."
+            : "Informe percentuais válidos para impostos e comissão na própria página.",
+          "missing-margin": "Não há margem válida na tabela escolhida para esta faixa de ticket.",
+          "percentages-exceed-price": "A soma de ADM, impostos, comissão e margem precisa ser menor que 100%."
+        };
+        if (result.error) {
+          status.textContent = errorMessages[result.error] || "Confira os valores informados.";
+          status.setAttribute("data-state", "error");
+          return;
+        }
+        var tierLabels = ["Até R$ 1.500", "Acima de R$ 1.500 até R$ 3.000", "Acima de R$ 3.000 até R$ 6.000", "Acima de R$ 6.000 até R$ 10.000", "Acima de R$ 10.000 até R$ 20.000", "Acima de R$ 20.000 até R$ 35.000", "Acima de R$ 35.000"];
+        var displayValues = {
+          base: formatCurrency(result.directBase),
+          ticket: formatCurrency(result.ticketBeforeProfit),
+          tier: tierLabels[result.tierIndex],
+          margin: formatNumber(result.marginPercent, 2) + "%",
+          factor: formatNumber(result.factor * 100, 2) + "%",
+          final: formatCurrency(result.finalPrice),
+          admin: formatCurrency(result.adminAmount) + " (" + formatNumber(adminPercent, 2) + "%)",
+          tax: formatCurrency(result.taxAmount) + " (" + formatNumber(taxPercent, 2) + "%)",
+          commission: formatCurrency(result.commissionAmount) + " (" + formatNumber(commissionPercent, 2) + "%)",
+          profit: formatCurrency(result.profitAmount) + " (" + formatNumber(result.marginPercent, 2) + "%)"
+        };
+        Object.keys(displayValues).forEach(function (name) {
+          var output = root.querySelector('[data-pricing-example-' + name + ']');
+          if (output) output.textContent = displayValues[name];
+        });
+        status.textContent = "Cálculo atualizado com as porcentagens e a margem da tabela selecionada. O ticket antes do lucro definiu a faixa aplicada.";
+        status.removeAttribute("data-state");
       }
 
       function defaultEmployeeRoster() {
@@ -2759,6 +2943,7 @@
       });
       if (!Array.isArray(state.expedition.monthlyCosts)) state.expedition.monthlyCosts = [];
       var activePricingTab = "processes";
+      var pricingExample = { marginGroup: "intermediate", nextProcessId: 2, processes: [{ id: 1, name: "Processo 1", cost: "" }] };
       var latestExpeditionCostSummary = { laborCost: NaN, laborSubtotal: NaN, salaryKnownCount: 0, salaryMissingCount: 0, laborEffectiveComplete: false, otherCost: NaN, adminAllocation: NaN, monthlyCost: NaN, costPerSquareMeter: NaN };
       window.__radrasysPrecificacaoGetState = function () { return state; };
 
@@ -2774,6 +2959,49 @@
       function numberValue(value) {
         if (value == null || String(value).trim() === "") return NaN;
         return Number(String(value).replace(",", "."));
+      }
+
+      function calculatePricingExample(input) {
+        input = input && typeof input === "object" ? input : {};
+        var processCosts = Array.isArray(input.processCosts) ? input.processCosts : [];
+        var costs = [input.materialCost, input.packagingCost].concat(processCosts);
+        if (costs.some(function (cost) { return !Number.isFinite(cost) || cost < 0; })) return { error: "invalid-cost" };
+        var directBase = costs.reduce(function (total, cost) { return total + cost; }, 0);
+        if (!(directBase > 0)) return { error: "empty-cost" };
+
+        var adminPercent = input.adminPercent;
+        var taxPercent = input.taxPercent;
+        var commissionPercent = input.commissionPercent;
+        var rates = [adminPercent, taxPercent, commissionPercent];
+        if (rates.some(function (rate) { return !Number.isFinite(rate) || rate < 0 || rate > 100; })) return { error: "missing-rate" };
+        var beforeProfitFactor = 1 - rates.reduce(function (total, rate) { return total + rate; }, 0) / 100;
+        if (!(beforeProfitFactor > 0)) return { error: "percentages-exceed-price" };
+
+        var ticketBeforeProfit = directBase / beforeProfitFactor;
+        var thresholds = [1500, 3000, 6000, 10000, 20000, 35000];
+        var tierIndex = thresholds.findIndex(function (threshold) { return ticketBeforeProfit <= threshold; });
+        if (tierIndex < 0) tierIndex = thresholds.length;
+        var marginGroup = input.marginGroup;
+        var tier = Array.isArray(input.tiers) && input.tiers[tierIndex];
+        var marginPercent = tier && ["basic", "intermediate", "special"].includes(marginGroup) ? numberValue(tier[marginGroup]) : NaN;
+        if (!Number.isFinite(marginPercent) || marginPercent < 0 || marginPercent > 100) return { error: "missing-margin" };
+        var totalRate = adminPercent + taxPercent + commissionPercent + marginPercent;
+        var factor = 1 - totalRate / 100;
+        if (!(factor > 0)) return { error: "percentages-exceed-price" };
+        var finalPrice = directBase / factor;
+        return {
+          directBase: directBase,
+          ticketBeforeProfit: ticketBeforeProfit,
+          tierIndex: tierIndex,
+          marginPercent: marginPercent,
+          factor: factor,
+          totalRate: totalRate,
+          finalPrice: finalPrice,
+          adminAmount: finalPrice * adminPercent / 100,
+          taxAmount: finalPrice * taxPercent / 100,
+          commissionAmount: finalPrice * commissionPercent / 100,
+          profitAmount: finalPrice * marginPercent / 100
+        };
       }
 
       function normalizedEmployeeNumber(value) {
@@ -4790,6 +5018,7 @@
               : "Não foi possível calcular a participação do ADM Geral.";
         root.querySelectorAll("[data-pricing-policy-formula], [data-method-admin-formula]").forEach(function (node) { node.textContent = formulaText; });
         updateMethodologyPolicySummary();
+        updatePricingExample();
       }
 
       function loadOfficial2026RevenueReference() {
@@ -5869,6 +6098,16 @@
 
       root.addEventListener("input", function (event) {
         var input = event.target;
+        if (input.matches("[data-pricing-example-field]")) {
+          updatePricingExample();
+          return;
+        }
+        if (input.matches("[data-pricing-example-process-field]")) {
+          var exampleProcess = pricingExample.processes.find(function (process) { return String(process.id) === input.getAttribute("data-process-id"); });
+          if (exampleProcess) exampleProcess[input.getAttribute("data-pricing-example-process-field") === "name" ? "name" : "cost"] = input.value;
+          updatePricingExample();
+          return;
+        }
         if (input.matches("[data-profit-reference-field]")) {
           var referenceValid = setProfitReferenceValue(state.profitReference, input.getAttribute("data-profit-reference-field"), Number(input.getAttribute("data-profit-tier-index")), input.getAttribute("data-profit-group"), input.validity.badInput ? "invalid" : input.value);
           input.setAttribute("aria-invalid", String(!referenceValid));
@@ -5890,6 +6129,7 @@
             });
             saveState();
             updateMethodologyPolicySummary();
+            updatePricingExample();
           }
           return;
         }
@@ -6152,6 +6392,33 @@
           var selectedPricingTab = button.getAttribute("data-pricing-tab");
           activePricingTab = ["processes", "costs", "margins", "methodology"].includes(selectedPricingTab) ? selectedPricingTab : "processes";
           updatePricingTabs();
+          return;
+        }
+
+        if (action === "pricing-example-select-family") {
+          var selectedMarginGroup = button.getAttribute("data-margin-group");
+          if (["basic", "intermediate", "special"].includes(selectedMarginGroup)) {
+            pricingExample.marginGroup = selectedMarginGroup;
+            updatePricingExample();
+          }
+          return;
+        }
+
+        if (action === "pricing-example-add-process") {
+          var newExampleProcessId = pricingExample.nextProcessId++;
+          pricingExample.processes.push({ id: newExampleProcessId, name: "Processo " + newExampleProcessId, cost: "" });
+          renderPricingExampleProcesses();
+          updatePricingExample();
+          var newExampleProcessName = root.querySelector('[data-pricing-example-process-field="name"][data-process-id="' + newExampleProcessId + '"]');
+          if (newExampleProcessName) newExampleProcessName.focus();
+          return;
+        }
+
+        if (action === "pricing-example-remove-process") {
+          var removedExampleProcessId = button.getAttribute("data-process-id");
+          pricingExample.processes = pricingExample.processes.filter(function (process) { return String(process.id) !== removedExampleProcessId; });
+          renderPricingExampleProcesses();
+          updatePricingExample();
           return;
         }
 
@@ -6565,6 +6832,8 @@
       });
 
       render();
+      renderPricingExampleProcesses();
+      updatePricingExample();
       loadOfficial2026RevenueReference();
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);

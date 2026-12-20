@@ -6,7 +6,7 @@ const html = readFileSync(new URL("../assets/cpq-tempos-processos.html", import.
 
 function referenceContext() {
   const context = vm.createContext({});
-  for (const name of ["numberValue", "textValue", "defaultProfitReference", "profitReferencePercent", "cleanProfitReference", "setProfitReferenceValue", "defaultPricingPolicy", "cleanPricingPolicy", "administrativePricingMonthlyAmount", "administrativePricingCalculation", "administrativePricingEstimateNote"]) {
+  for (const name of ["numberValue", "calculatePricingExample", "textValue", "defaultProfitReference", "profitReferencePercent", "cleanProfitReference", "setProfitReferenceValue", "defaultPricingPolicy", "cleanPricingPolicy", "administrativePricingMonthlyAmount", "administrativePricingCalculation", "administrativePricingEstimateNote"]) {
     const start = html.indexOf("      function " + name + "(");
     const end = html.indexOf("\n      function ", start + 1);
     if (start < 0 || end < 0) throw new Error("Função ausente: " + name);
@@ -82,6 +82,26 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(vm.runInContext("Number.isNaN(administrativePricingMonthlyAmount(cost).monthlyCost)", context)).toBe(true);
   });
 
+  it("simula matéria-prima, vários processos, embalagem e porcentagens na tabela escolhida", () => {
+    const context = referenceContext();
+    vm.runInContext("tiers = defaultProfitReference().tiers; result = calculatePricingExample({ materialCost: 100, processCosts: [50], packagingCost: 10, adminPercent: 5, taxPercent: 10, commissionPercent: 3.6, marginGroup: 'intermediate', tiers: tiers })", context);
+    expect(context.result.error).toBeUndefined();
+    expect(context.result.directBase).toBe(160);
+    expect(context.result.tierIndex).toBe(0);
+    expect(context.result.marginPercent).toBe(18);
+    expect(context.result.factor).toBeCloseTo(0.634, 10);
+    expect(context.result.finalPrice).toBeCloseTo(160 / 0.634, 10);
+    expect(context.result.adminAmount + context.result.taxAmount + context.result.commissionAmount + context.result.profitAmount + context.result.directBase).toBeCloseTo(context.result.finalPrice, 10);
+  });
+
+  it("seleciona a faixa pelo ticket antes do lucro e bloqueia fatores inválidos", () => {
+    const context = referenceContext();
+    vm.runInContext("tiers = defaultProfitReference().tiers; atLimit = calculatePricingExample({ materialCost: 1296, processCosts: [], packagingCost: 0, adminPercent: 0, taxPercent: 10, commissionPercent: 3.6, marginGroup: 'basic', tiers: tiers }); overLimit = calculatePricingExample({ materialCost: 1296.01, processCosts: [], packagingCost: 0, adminPercent: 0, taxPercent: 10, commissionPercent: 3.6, marginGroup: 'basic', tiers: tiers }); invalid = calculatePricingExample({ materialCost: 100, processCosts: [], packagingCost: 0, adminPercent: 80, taxPercent: 10, commissionPercent: 10, marginGroup: 'basic', tiers: tiers })", context);
+    expect(context.atLimit.tierIndex).toBe(0);
+    expect(context.overLimit.tierIndex).toBe(1);
+    expect(context.invalid.error).toBe("percentages-exceed-price");
+  });
+
   it("mantém as bases do CPQ separadas dos custos operacionais atuais", () => {
     const context = referenceContext();
     vm.runInContext("state = { profitReference: defaultProfitReference(), pricingPolicy: defaultPricingPolicy(), centers: [{ monthlyCost: '1234' }], expedition: { monthlyPackagingCost: '456' } }; before = JSON.stringify(state); setProfitReferenceValue(state.profitReference, 'taxPercent', 0, null, '8'); setProfitReferenceValue(state.profitReference, 'tier', 0, 'basic', '21'); state.pricingPolicy.averageMonthlyRevenue2026 = '1000000'", context);
@@ -103,5 +123,11 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(html).toContain("data-method-revenue-2026");
     expect(html).toContain("custo mensal do ADM ÷ faturamento médio mensal de 2026 × 100");
     expect(html).toContain("bloquear percentuais negativos ou cuja soma seja igual ou superior a 100%");
+    expect(html).toContain('class="pricing-infographic-flow"');
+    expect(html).toContain('data-pricing-example-field="material"');
+    expect(html).toContain('data-pricing-example-processes');
+    expect(html).toContain('data-action="pricing-example-select-family"');
+    expect(html).toContain('data-pricing-example-final');
+    expect(html).toContain("os valores digitados aqui ficam temporários nesta tela, não são salvos");
   });
 });
