@@ -530,10 +530,31 @@
     #cpq-tempos-processos .profit-reference-table th,
     #cpq-tempos-processos .profit-reference-table td { padding: .75rem; border-bottom: 1px solid var(--cpq-border); text-align: left; vertical-align: middle; overflow-wrap: anywhere; }
     #cpq-tempos-processos .profit-reference-table thead th { vertical-align: top; }
-    #cpq-tempos-processos .profit-reference-table th:first-child { width: 31%; }
+    #cpq-tempos-processos .profit-reference-table th:first-child { width: 28%; }
     #cpq-tempos-processos .profit-reference-table .profit-basic { --profit-ink: #174c96; --profit-bg: #edf4ff; }
     #cpq-tempos-processos .profit-reference-table .profit-intermediate { --profit-ink: #17644e; --profit-bg: #e9f7ef; }
     #cpq-tempos-processos .profit-reference-table .profit-special { --profit-ink: #97450e; --profit-bg: #fff0e5; }
+    #cpq-tempos-processos .profit-reference-table .profit-premium { --profit-ink: #6c397f; --profit-bg: #f4eafa; }
+    #cpq-tempos-processos .portfolio-family-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; }
+    #cpq-tempos-processos .portfolio-family-table { width: 100%; min-width: 44rem; border-collapse: collapse; }
+    #cpq-tempos-processos .portfolio-family-table caption { text-align: left; padding-bottom: .5rem; }
+    #cpq-tempos-processos .portfolio-family-table th,
+    #cpq-tempos-processos .portfolio-family-table td { padding: .65rem .75rem; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--cpq-border); }
+    #cpq-tempos-processos .portfolio-family-table thead th { background: var(--cpq-tint); font-weight: 700; }
+    #cpq-tempos-processos .portfolio-family-table th[scope="row"] { width: 40%; font-weight: 650; }
+    #cpq-tempos-processos .portfolio-family-table :is(th, td):nth-child(n+3) { text-align: right; font-variant-numeric: tabular-nums; }
+    #cpq-tempos-processos .portfolio-class { display: inline-block; padding: .3rem .55rem; border-radius: .4rem; font-size: .86rem; font-weight: 700; white-space: nowrap; }
+    #cpq-tempos-processos .portfolio-class.profit-basic { color: #174c96; background: #edf4ff; }
+    #cpq-tempos-processos .portfolio-class.profit-intermediate { color: #17644e; background: #e9f7ef; }
+    #cpq-tempos-processos .portfolio-class.profit-special { color: #97450e; background: #fff0e5; }
+    #cpq-tempos-processos .portfolio-class.profit-premium { color: #6c397f; background: #f4eafa; }
+    #cpq-tempos-processos .portfolio-class-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .7rem; }
+    #cpq-tempos-processos .portfolio-class-card { display: grid; align-content: start; gap: .5rem; padding: .85rem; border: 1px solid var(--cpq-border); border-radius: .65rem; background: var(--cpq-surface); }
+    #cpq-tempos-processos .portfolio-class-card p { margin: 0; }
+    #cpq-tempos-processos .portfolio-table-actions { display: flex; gap: .7rem; flex-wrap: wrap; align-items: center; }
+    #cpq-tempos-processos .portfolio-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .7rem; }
+    #cpq-tempos-processos .portfolio-meta-grid .card { padding: .8rem; }
+    #cpq-tempos-processos .portfolio-meta-grid .viz-stat-value { font-size: 1.3rem; font-weight: 750; }
     #cpq-tempos-processos .profit-reference-table [class^="profit-"] { background: var(--profit-bg); color: var(--profit-ink); }
     #cpq-tempos-processos .profit-reference-table .form-control { color: var(--profit-ink); font-weight: 700; text-align: center; }
     #cpq-tempos-processos .profit-reference-table small { display: block; margin-top: .25rem; font-weight: 400; }
@@ -557,7 +578,7 @@
     #cpq-tempos-processos .pricing-example-processes { display: grid; gap: .55rem; }
     #cpq-tempos-processos .pricing-example-process-row { display: grid; grid-template-columns: minmax(8rem, .9fr) minmax(7rem, 1fr) auto; gap: .5rem; align-items: end; }
     #cpq-tempos-processos .pricing-example-process-row .form-label { min-width: 0; }
-    #cpq-tempos-processos .pricing-example-families { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+    #cpq-tempos-processos .pricing-example-families { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
     #cpq-tempos-processos .pricing-example-family { display: grid; gap: .2rem; min-height: 4.5rem; padding: .6rem; border: 1px solid var(--cpq-border); border-radius: .65rem; background: var(--cpq-surface); color: var(--cpq-ink); text-align: left; font: inherit; cursor: pointer; }
     #cpq-tempos-processos .pricing-example-family small { color: var(--cpq-muted); }
     #cpq-tempos-processos .pricing-example-family[aria-pressed="true"] { border-color: var(--cpq-primary); box-shadow: 0 0 0 2px rgb(40 95 143 / 14%); }
@@ -586,7 +607,7 @@
       #cpq-tempos-processos .pricing-example-process-row .pricing-example-process-name { grid-column: 1 / -1; }
       #cpq-tempos-processos .pricing-example-families { grid-template-columns: 1fr; }
       #cpq-tempos-processos .profit-reference-table thead { display: none; }
-      #cpq-tempos-processos .profit-reference-table tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: .75rem; border: 1px solid var(--cpq-border); }
+      #cpq-tempos-processos .profit-reference-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: .75rem; border: 1px solid var(--cpq-border); }
       #cpq-tempos-processos .profit-reference-table tbody th:first-child { width: auto; grid-column: 1 / -1; }
       #cpq-tempos-processos .profit-reference-mobile-legend { display: block; }
       #cpq-tempos-processos .profit-reference-table td { padding: .5rem; }
@@ -706,6 +727,7 @@
     <button type="button" id="pricing-tab-costs" class="pricing-tab" role="tab" aria-selected="false" aria-controls="pricing-panel-costs" tabindex="-1" data-action="select-pricing-tab" data-pricing-tab="costs">Custos por centro</button>
     <button type="button" id="pricing-tab-margins" class="pricing-tab" role="tab" aria-selected="false" aria-controls="pricing-panel-margins" tabindex="-1" data-action="select-pricing-tab" data-pricing-tab="margins">Margens de lucro</button>
     <button type="button" id="pricing-tab-methodology" class="pricing-tab" role="tab" aria-selected="false" aria-controls="pricing-panel-methodology" tabindex="-1" data-action="select-pricing-tab" data-pricing-tab="methodology">Metodologia do CPQ</button>
+    <button type="button" id="pricing-tab-portfolio" class="pricing-tab" role="tab" aria-selected="false" aria-controls="pricing-panel-portfolio" tabindex="-1" data-action="select-pricing-tab" data-pricing-tab="portfolio">Portfólio e classes de margem</button>
   </nav>
 
   <div id="pricing-panel-processes" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-processes" data-pricing-panel="processes">
@@ -947,14 +969,15 @@
       </label>
     </div>
     <p class="text-small">Escolha a família conforme o material e a complexidade de fabricação. Edite os percentuais de cada faixa; as alterações são salvas automaticamente.</p>
-    <p class="text-small profit-reference-mobile-legend">Básica: PVC simples. Intermediária: ACM, galvanizado e PVC pintado. Especial: inox, latão, projetos complexos e pintura poliéster.</p>
+    <p class="text-small profit-reference-mobile-legend">Básica: PVC cru/colorido, galvanizado cru e 3D. Intermediária: pintura, ACM, inox cru e acabamento parcial. Especial: conjuntos completos. Muito especial: latão e projetos fora do padrão.</p>
     <table class="profit-reference-table">
       <caption class="text-small text-muted">Margens por ticket de referência antes do lucro</caption>
       <thead><tr>
         <th scope="col">Ticket de referência antes do lucro</th>
-        <th scope="col" class="profit-basic">Margem básica<small>PVC simples</small></th>
-        <th scope="col" class="profit-intermediate">Margem intermediária<small>ACM, galvanizado, PVC pintado</small></th>
-        <th scope="col" class="profit-special">Margem especial<small>Inox, latão, projetos complexos, pintura poliéster</small></th>
+        <th scope="col" class="profit-basic">Margem básica<small>PVC cru/colorido, galvanizado cru, 3D</small></th>
+        <th scope="col" class="profit-intermediate">Margem intermediária<small>Pintura, ACM, inox cru, acabamento parcial</small></th>
+        <th scope="col" class="profit-special">Margem especial<small>Inox com acrílico e LED; galvanizado completo</small></th>
+        <th scope="col" class="profit-premium">Margem muito especial<small>Latão e projetos muito especiais</small></th>
       </tr></thead>
       <tbody data-profit-reference-rows></tbody>
     </table>
@@ -975,7 +998,7 @@
         <div class="pricing-infographic-step"><strong>Some os custos do pedido</strong><span>Matéria-prima + processos de fabricação + embalagem = base direta.</span></div>
         <div class="pricing-infographic-step"><strong>Separe as fatias percentuais</strong><span>ADM + impostos + comissão são partes do preço de venda.</span></div>
         <div class="pricing-infographic-step"><strong>Descubra a faixa do pedido</strong><span>Divida a base direta pelo que sobra após ADM, impostos e comissão. Esse ticket escolhe a faixa.</span></div>
-        <div class="pricing-infographic-step"><strong>Escolha a margem e calcule</strong><span>Escolha uma das três tabelas. Divida a base pelo que resta depois de todas as fatias.</span></div>
+        <div class="pricing-infographic-step"><strong>Escolha a margem e calcule</strong><span>Escolha uma das quatro classes de margem. Divida a base pelo que resta depois de todas as fatias.</span></div>
       </div>
       <p class="pricing-example-note text-small"><strong>Fórmula:</strong> preço final = base direta ÷ [1 − (ADM% + impostos% + comissão% + margem%)]. A soma das porcentagens precisa ser menor que 100%.</p>
     </section>
@@ -1018,9 +1041,10 @@
           <fieldset class="pricing-example-family-fieldset">
             <legend>Qual tabela de margem combina com o produto?</legend>
             <div class="pricing-example-families">
-              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="basic" aria-pressed="false"><strong>Básica</strong><small>PVC simples</small></button>
-              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="intermediate" aria-pressed="true"><strong>Intermediária</strong><small>ACM, galvanizado, PVC pintado</small></button>
-              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="special" aria-pressed="false"><strong>Especial</strong><small>Inox, latão, projetos complexos</small></button>
+              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="basic" aria-pressed="false"><strong>Básica</strong><small>PVC cru/colorido, galvanizado cru, 3D</small></button>
+              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="intermediate" aria-pressed="true"><strong>Intermediária</strong><small>Pintura, ACM, inox cru, acabamento parcial</small></button>
+              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="special" aria-pressed="false"><strong>Especial</strong><small>Inox iluminado e galvanizado completo</small></button>
+              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="premium" aria-pressed="false"><strong>Muito especial</strong><small>Latão e projetos fora do padrão</small></button>
             </div>
           </fieldset>
         </div>
@@ -1046,16 +1070,17 @@
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-margin-title">
       <h3 id="methodology-margin-title">Escolha e edite a margem de lucro</h3>
-      <p class="text-small">Cada linha é o valor do pedido antes de colocar o lucro. Escolha a coluna que combina com o produto. Os números são editáveis e ficam iguais à tabela da aba “Margens de lucro”.</p>
-      <p class="text-small profit-reference-mobile-legend">Básica: PVC simples. Intermediária: ACM, galvanizado e PVC pintado. Especial: inox, latão, projetos complexos e pintura poliéster.</p>
+      <p class="text-small">Cada linha é o valor do pedido antes de colocar o lucro. Escolha a coluna que combina com o produto. Os números são editáveis e ficam iguais às tabelas das abas “Margens de lucro” e “Portfólio e classes de margem”.</p>
+      <p class="text-small profit-reference-mobile-legend">Básica: crus e 3D. Intermediária: pintura, ACM, inox cru e acabamento parcial. Especial: conjuntos completos. Muito especial: latão e projetos excepcionais.</p>
       <div class="table-responsive">
         <table class="profit-reference-table">
           <caption class="text-small text-muted">Digite as margens desejadas. Cada percentual é uma parte do preço de venda.</caption>
           <thead><tr>
             <th scope="col">Valor do pedido antes do lucro</th>
-            <th scope="col" class="profit-basic">Margem básica<small>PVC simples</small></th>
-            <th scope="col" class="profit-intermediate">Margem intermediária<small>ACM, galvanizado, PVC pintado</small></th>
-            <th scope="col" class="profit-special">Margem especial<small>Inox, latão, projetos complexos, pintura poliéster</small></th>
+            <th scope="col" class="profit-basic">Margem básica<small>PVC cru/colorido, galvanizado cru, 3D</small></th>
+            <th scope="col" class="profit-intermediate">Margem intermediária<small>Pintura, ACM, inox cru, acabamento parcial</small></th>
+            <th scope="col" class="profit-special">Margem especial<small>Inox com acrílico e LED; galvanizado completo</small></th>
+            <th scope="col" class="profit-premium">Margem muito especial<small>Latão e projetos muito especiais</small></th>
           </tr></thead>
           <tbody data-methodology-profit-reference-rows></tbody>
         </table>
@@ -1097,8 +1122,8 @@
       </div>
       <p><strong>Preço final = base direta ÷ [1 − (ADM% + impostos% + comissão% + margem%)]</strong></p>
       <p class="text-small">Primeiro, descubra o valor do pedido antes do lucro. Some ADM, imposto e comissão; subtraia essa soma de 100%; depois divida a base direta pelo que sobrou. A conta é: <strong>valor antes do lucro = base direta ÷ [1 − (ADM% + impostos% + comissão%)]</strong>. Use esse valor para encontrar a faixa da tabela. Por fim, escolha a margem e faça a divisão outra vez.</p>
-      <p class="text-small">Escolher uma família conforme material e complexidade: <strong>Básica</strong> (PVC simples), <strong>Intermediária</strong> (ACM, galvanizado, PVC pintado) ou <strong>Especial</strong> (inox, latão, projeto complexo e pintura poliéster).</p>
-      <p class="text-small text-muted">Use a tabela editável “Escolha e edite a margem de lucro” acima. Os valores aparecem também na aba “Margens de lucro”.</p>
+      <p class="text-small">Escolha a família conforme material e complexidade: <strong>Básica</strong> (PVC cru/colorido, galvanizado cru, 3D), <strong>Intermediária</strong> (pintura, ACM, inox cru e acabamento parcial), <strong>Especial</strong> (conjuntos completos) ou <strong>Muito especial</strong> (latão e projetos fora do padrão).</p>
+      <p class="text-small text-muted">Use a tabela editável acima. Os valores aparecem também nas abas “Margens de lucro” e “Portfólio e classes de margem”. Na passagem de faixa, o simulador impede uma queda de preço.</p>
       <div class="center-cost-portfolio-grid">
         <div><span class="text-small text-muted">Exemplo sem ADM</span><strong>R$ 100 ÷ 0,564 = R$ 177,30</strong><span class="text-small">Imposto 10% + comissão 3,6% + lucro 30%. Sobram 56,4% do preço.</span></div>
         <div><span class="text-small text-muted">Exemplo com ADM de 5%</span><strong>R$ 100 ÷ 0,514 = R$ 194,55</strong><span class="text-small">ADM 5% + imposto 10% + comissão 3,6% + lucro 30%. Sobram 51,4% do preço.</span></div>
@@ -1116,6 +1141,80 @@
     </section>
   </section>
 
+  <section id="pricing-panel-portfolio" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-portfolio" data-pricing-panel="portfolio" hidden>
+    <div>
+      <h2>Classificação do portfólio e política de margens</h2>
+      <p class="text-small text-muted">Escolha a classe pelo acabamento e pela complexidade da entrega. A nova referência considera vendas, custos e margens do MubiSys.</p>
+    </div>
+    <section class="center-cost-portfolio" aria-labelledby="portfolio-target-title">
+      <h3 id="portfolio-target-title">Meta financeira mensal</h3>
+      <div class="portfolio-meta-grid">
+        <div class="card viz-stat"><span class="text-small text-muted">Faturamento</span><strong class="viz-stat-value">R$ 400 mil</strong></div>
+        <div class="card viz-stat"><span class="text-small text-muted">Contribuição</span><strong class="viz-stat-value">57%</strong></div>
+        <div class="card viz-stat"><span class="text-small text-muted">Teto de despesas fixas</span><strong class="viz-stat-value">R$ 188 mil</strong></div>
+        <div class="card viz-stat"><span class="text-small text-muted">Lucro líquido alvo</span><strong class="viz-stat-value">R$ 40 mil (10%)</strong></div>
+      </div>
+      <p class="text-small text-muted">Fechamentos de janeiro a outubro de 2026: contribuição de 54,36% e despesas fixas médias de R$ 209.367. A meta pressupõe melhoria da contribuição e redução de cerca de R$ 21.367/mês nas despesas fixas. A margem de lucro do pedido depende também dos custos alocados.</p>
+    </section>
+    <section class="center-cost-portfolio" aria-labelledby="portfolio-class-title">
+      <h3 id="portfolio-class-title">Quatro classes por acabamento</h3>
+      <div class="portfolio-class-grid">
+        <div class="portfolio-class-card"><p><span class="portfolio-class profit-basic">Básica</span></p><strong>Crus e fabricação simples</strong><p class="text-small">PVC cru ou colorido, galvanizado cru e letreiro 3D simples. Competitividade e padronização.</p></div>
+        <div class="portfolio-class-card"><p><span class="portfolio-class profit-intermediate">Intermediária</span></p><strong>Acabamento ou material de maior exigência</strong><p class="text-small">PVC pintado, galvanizado pintado, inox cru, ACM e galvanizado com acrílico ou LED sem pintura.</p></div>
+        <div class="portfolio-class-card"><p><span class="portfolio-class profit-special">Especial</span></p><strong>Conjuntos completos</strong><p class="text-small">Inox com acrílico e LED; galvanizado com pintura, acrílico e LED no mesmo letreiro.</p></div>
+        <div class="portfolio-class-card"><p><span class="portfolio-class profit-premium">Muito especial</span></p><strong>Especialidade e risco técnico</strong><p class="text-small">Latão e projetos muito especiais, fora do padrão de fabricação. Revisar engenharia e capacidade antes de cotar.</p></div>
+      </div>
+      <p class="text-small">A pintura eleva o letreiro cru à classe intermediária. Pintura, acrílico e LED juntos elevam o galvanizado à classe especial. Latão e projetos excepcionais têm classe própria. Em pedidos mistos, classifique cada configuração e aproprie os custos compartilhados uma única vez.</p>
+      <div class="table-responsive portfolio-family-scroll" tabindex="0" aria-label="Histórico das famílias de produto">
+        <table class="table portfolio-family-table">
+          <caption class="text-small text-muted">Histórico MubiSys de setembro a novembro de 2026. Foram analisadas 497 O.S. faturadas. Margem ponderada sobre a venda; ticket antes do lucro é o custo total registrado.</caption>
+          <thead><tr><th scope="col">Família</th><th scope="col">Classe</th><th scope="col">O.S.</th><th scope="col">Ticket antes do lucro</th><th scope="col">Margem histórica</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">PVC cru e colorido</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>82</td><td>R$ 340</td><td>26,1%</td></tr>
+            <tr><th scope="row">Galvanizado cru</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>71</td><td>R$ 1.733</td><td>26,4%</td></tr>
+            <tr><th scope="row">Letreiro 3D simples</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>—</td><td>—</td><td>Sem amostra</td></tr>
+            <tr><th scope="row">PVC pintado</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>6</td><td>R$ 972</td><td>30,0%</td></tr>
+            <tr><th scope="row">Galvanizado pintado</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>31</td><td>R$ 2.411</td><td>27,8%</td></tr>
+            <tr><th scope="row">Inox cru (polido ou escovado)</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>79</td><td>R$ 1.349</td><td>26,4%</td></tr>
+            <tr><th scope="row">Letreiros ACM</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>6</td><td>R$ 3.509</td><td>21,9%</td></tr>
+            <tr><th scope="row">Galvanizado com acrílico e/ou LED, sem pintura</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>41</td><td>R$ 2.966</td><td>19,0%</td></tr>
+            <tr><th scope="row">Inox com acrílico e LED</th><td><span class="portfolio-class profit-special">Especial</span></td><td>1</td><td>R$ 3.561</td><td>33,1%</td></tr>
+            <tr><th scope="row">Galvanizado com pintura, acrílico e LED</th><td><span class="portfolio-class profit-special">Especial</span></td><td>34</td><td>R$ 5.423</td><td>22,8%</td></tr>
+            <tr><th scope="row">Latão</th><td><span class="portfolio-class profit-premium">Muito especial</span></td><td>9</td><td>R$ 2.584</td><td>17,2%</td></tr>
+            <tr><th scope="row">Letreiro muito especial sob medida</th><td><span class="portfolio-class profit-premium">Muito especial</span></td><td>—</td><td>—</td><td>Revisão individual</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="text-small text-muted">Pedidos mistos ou sem identificação confiável não receberam uma margem por família. ACM, PVC pintado, latão e inox iluminado têm amostras pequenas. Os valores históricos orientam a revisão; a resposta dos clientes aos preços ainda precisa ser medida.</p>
+    </section>
+    <section class="center-cost-portfolio" aria-labelledby="portfolio-margin-title">
+      <h3 id="portfolio-margin-title">Nova tabela de margens de lucro</h3>
+      <p class="text-small">Hipótese inicial para testar sobre a base de custos do MubiSys. As três primeiras classes começam em 30%, 33% e 36%. A classe muito especial adiciona dois pontos à especial, considerando a baixa margem observada no latão e a complexidade de projetos excepcionais. As taxas decrescem um ponto por faixa.</p>
+      <div class="portfolio-table-actions"><button type="button" class="btn btn-secondary" data-action="apply-portfolio-margins">Aplicar tabela proposta</button><span class="text-small text-muted">Substitui os valores das quatro colunas. Preserva impostos e comissão.</span></div>
+      <p class="text-small profit-reference-mobile-legend">Básica: crus e 3D. Intermediária: pintura, ACM, inox cru e acabamento parcial. Especial: conjuntos completos. Muito especial: latão e projetos excepcionais.</p>
+      <div class="table-responsive">
+        <table class="profit-reference-table">
+          <caption class="text-small text-muted">Margens editáveis sobre o preço de venda. Uma única referência nas três abas.</caption>
+          <thead><tr>
+            <th scope="col">Ticket antes do lucro</th>
+            <th scope="col" class="profit-basic">Básica<small>Crus e 3D</small></th>
+            <th scope="col" class="profit-intermediate">Intermediária<small>Pintura, ACM, inox cru</small></th>
+            <th scope="col" class="profit-special">Especial<small>Conjuntos completos</small></th>
+            <th scope="col" class="profit-premium">Muito especial<small>Latão e projetos excepcionais</small></th>
+          </tr></thead>
+          <tbody data-portfolio-profit-reference-rows></tbody>
+        </table>
+      </div>
+      <p id="portfolio-profit-reference-feedback" class="text-small profit-reference-feedback" data-profit-reference-feedback role="status" aria-live="polite"></p>
+      <p class="pricing-example-note text-small">Compare o preço proposto com o praticado. Valide eventuais reduções de preço e revise custo e conversão individualmente nos projetos maiores e especiais. A faixa não deve causar queda de preço ao cruzar seu limite.</p>
+      <p class="text-small text-muted">Referência para simulação. Recalibre após concluir o rateio real dos centros de custo e acompanhar a conversão. A meta financeira pressupõe a contribuição do mix e a redução efetiva dos custos fixos.</p>
+    </section>
+    <section class="center-cost-portfolio" aria-labelledby="portfolio-operations-title">
+      <h3 id="portfolio-operations-title">Gestão do portfólio a R$ 400 mil</h3>
+      <p class="text-small">Dos 497 pedidos do trimestre, 183 tinham venda de até R$ 750, correspondendo a 36,8% das O.S. e 5,2% da receita. Teste cobrança mínima de setup e padronização desses pedidos. Planeje equipe e capacidade pela contribuição por hora de trabalho de cada centro. Os dados de tempos ainda precisam de medição para dimensionar a equipe.</p>
+    </section>
+  </section>
+
   <script>
     (function () {
       var root = document.getElementById("cpq-tempos-processos");
@@ -1128,16 +1227,17 @@
       // Referência comercial independente dos parâmetros usados nos cálculos.
       function defaultProfitReference() {
         return {
+          version: 2,
           taxPercent: "10",
           commissionPercent: "3.6",
           tiers: [
-            { basic: "16", intermediate: "18", special: "20" },
-            { basic: "15", intermediate: "17", special: "19" },
-            { basic: "14", intermediate: "16", special: "18" },
-            { basic: "13", intermediate: "15", special: "17" },
-            { basic: "12", intermediate: "14", special: "16" },
-            { basic: "11", intermediate: "13", special: "15" },
-            { basic: "10", intermediate: "12", special: "14" }
+            { basic: "30", intermediate: "33", special: "36", premium: "38" },
+            { basic: "29", intermediate: "32", special: "35", premium: "37" },
+            { basic: "28", intermediate: "31", special: "34", premium: "36" },
+            { basic: "27", intermediate: "30", special: "33", premium: "35" },
+            { basic: "26", intermediate: "29", special: "32", premium: "34" },
+            { basic: "25", intermediate: "28", special: "31", premium: "33" },
+            { basic: "24", intermediate: "27", special: "30", premium: "32" }
           ]
         };
       }
@@ -1153,15 +1253,20 @@
         var defaults = defaultProfitReference();
         saved = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
         return {
+          version: defaults.version,
           taxPercent: profitReferencePercent(saved.taxPercent, defaults.taxPercent),
           commissionPercent: profitReferencePercent(saved.commissionPercent, defaults.commissionPercent),
           tiers: defaults.tiers.map(function (tier, index) {
             var entry = Array.isArray(saved.tiers) && saved.tiers[index] || {};
-            return {
-              basic: profitReferencePercent(entry.basic, tier.basic),
-              intermediate: profitReferencePercent(entry.intermediate, tier.intermediate),
-              special: profitReferencePercent(entry.special, tier.special)
-            };
+            // Atualiza as antigas células padrão e preserva os valores personalizados.
+            var legacy = { basic: 16 - index, intermediate: 18 - index, special: 20 - index };
+            var result = {};
+            Object.keys(tier).forEach(function (group) {
+              var value = profitReferencePercent(entry[group], tier[group]);
+              result[group] = saved.version !== defaults.version && legacy[group] !== undefined && value === String(legacy[group])
+                ? tier[group] : value;
+            });
+            return result;
           })
         };
       }
@@ -1205,14 +1310,14 @@
         var cleaned = profitReferencePercent(value, null);
         if (cleaned === null) return false;
         if (field === "taxPercent" || field === "commissionPercent") reference[field] = cleaned;
-        else if (field === "tier" && Number.isInteger(tierIndex) && reference.tiers[tierIndex] && ["basic", "intermediate", "special"].includes(group)) reference.tiers[tierIndex][group] = cleaned;
+        else if (field === "tier" && Number.isInteger(tierIndex) && reference.tiers[tierIndex] && ["basic", "intermediate", "special", "premium"].includes(group)) reference.tiers[tierIndex][group] = cleaned;
         else return false;
         return true;
       }
 
       function renderProfitReference() {
         var labels = ["Até R$ 1.500", "Acima de R$ 1.500 até R$ 3.000", "Acima de R$ 3.000 até R$ 6.000", "Acima de R$ 6.000 até R$ 10.000", "Acima de R$ 10.000 até R$ 20.000", "Acima de R$ 20.000 até R$ 35.000", "Acima de R$ 35.000"];
-        var groups = [{ key: "basic", label: "Básica" }, { key: "intermediate", label: "Intermediária" }, { key: "special", label: "Especial" }];
+        var groups = [{ key: "basic", label: "Básica" }, { key: "intermediate", label: "Intermediária" }, { key: "special", label: "Especial" }, { key: "premium", label: "Muito especial" }];
         root.querySelectorAll('[data-profit-reference-field="taxPercent"], [data-profit-reference-field="commissionPercent"]').forEach(function (input) {
           input.value = state.profitReference[input.getAttribute("data-profit-reference-field")];
         });
@@ -1225,8 +1330,10 @@
         }
         var referenceRows = root.querySelector("[data-profit-reference-rows]");
         var methodologyRows = root.querySelector("[data-methodology-profit-reference-rows]");
+        var portfolioRows = root.querySelector("[data-portfolio-profit-reference-rows]");
         if (referenceRows) referenceRows.innerHTML = buildEditableRows("profit-reference-feedback");
         if (methodologyRows) methodologyRows.innerHTML = buildEditableRows("methodology-profit-reference-feedback");
+        if (portfolioRows) portfolioRows.innerHTML = buildEditableRows("portfolio-profit-reference-feedback");
         updateMethodologyPolicySummary();
       }
 
@@ -1255,7 +1362,7 @@
         var totalMarginal = 0;
         var marginsComplete = true;
         state.profitReference.tiers.forEach(function (tier) {
-          [tier.basic, tier.intermediate, tier.special].forEach(function (value) {
+          [tier.basic, tier.intermediate, tier.special, tier.premium].forEach(function (value) {
             var margin = numberValue(value);
             if (Number.isFinite(margin) && Number.isFinite(tax) && Number.isFinite(commission) && Number.isFinite(adminPercent)) {
               totalMarginal = Math.max(totalMarginal, adminPercent + tax + commission + margin);
@@ -1326,7 +1433,7 @@
           "missing-rate": !Number.isFinite(adminPercent)
             ? "A participação do ADM ainda está pendente. Complete os dados das páginas 1 e 2 e o faturamento de 2026."
             : "Informe percentuais válidos para impostos e comissão na própria página.",
-          "missing-margin": "Não há margem válida na tabela escolhida para esta faixa de ticket.",
+          "missing-margin": "Preencha a margem da faixa escolhida e das faixas anteriores para manter o preço crescente.",
           "percentages-exceed-price": "A soma de ADM, impostos, comissão e margem precisa ser menor que 100%."
         };
         if (result.error) {
@@ -1339,19 +1446,21 @@
           base: formatCurrency(result.directBase),
           ticket: formatCurrency(result.ticketBeforeProfit),
           tier: tierLabels[result.tierIndex],
-          margin: formatNumber(result.marginPercent, 2) + "%",
+          margin: formatNumber(result.marginPercent, 2) + "%" + (result.continuityApplied ? " · efetiva: " + formatNumber(result.effectiveMarginPercent, 2) + "%" : ""),
           factor: formatNumber(result.factor * 100, 2) + "%",
           final: formatCurrency(result.finalPrice),
           admin: formatCurrency(result.adminAmount) + " (" + formatNumber(adminPercent, 2) + "%)",
           tax: formatCurrency(result.taxAmount) + " (" + formatNumber(taxPercent, 2) + "%)",
           commission: formatCurrency(result.commissionAmount) + " (" + formatNumber(commissionPercent, 2) + "%)",
-          profit: formatCurrency(result.profitAmount) + " (" + formatNumber(result.marginPercent, 2) + "%)"
+          profit: formatCurrency(result.profitAmount) + " (" + formatNumber(result.effectiveMarginPercent, 2) + "%)"
         };
         Object.keys(displayValues).forEach(function (name) {
           var output = root.querySelector('[data-pricing-example-' + name + ']');
           if (output) output.textContent = displayValues[name];
         });
-        status.textContent = "Cálculo atualizado com as porcentagens e a margem da tabela selecionada. O ticket antes do lucro definiu a faixa aplicada.";
+        status.textContent = result.continuityApplied
+          ? "Preço mantido no limite da faixa anterior para que um pedido maior não fique mais barato. A margem efetiva aparece no resultado."
+          : "Cálculo atualizado com as porcentagens e a margem da tabela selecionada. O ticket antes do lucro definiu a faixa aplicada.";
         status.removeAttribute("data-state");
       }
 
@@ -2983,24 +3092,41 @@
         if (tierIndex < 0) tierIndex = thresholds.length;
         var marginGroup = input.marginGroup;
         var tier = Array.isArray(input.tiers) && input.tiers[tierIndex];
-        var marginPercent = tier && ["basic", "intermediate", "special"].includes(marginGroup) ? numberValue(tier[marginGroup]) : NaN;
+        var marginPercent = tier && ["basic", "intermediate", "special", "premium"].includes(marginGroup) ? numberValue(tier[marginGroup]) : NaN;
         if (!Number.isFinite(marginPercent) || marginPercent < 0 || marginPercent > 100) return { error: "missing-margin" };
         var totalRate = adminPercent + taxPercent + commissionPercent + marginPercent;
         var factor = 1 - totalRate / 100;
         if (!(factor > 0)) return { error: "percentages-exceed-price" };
         var finalPrice = directBase / factor;
+        var priceBeforeContinuity = finalPrice;
+        // Preserva a continuidade do preço quando as margens diminuem nas faixas seguintes.
+        for (var priorIndex = 0; priorIndex < tierIndex; priorIndex++) {
+          var priorTier = input.tiers[priorIndex];
+          var priorMargin = priorTier ? numberValue(priorTier[marginGroup]) : NaN;
+          if (!Number.isFinite(priorMargin) || priorMargin < 0 || priorMargin > 100) return { error: "missing-margin" };
+          var priorFactor = beforeProfitFactor - priorMargin / 100;
+          if (!(priorFactor > 0)) return { error: "percentages-exceed-price" };
+          var boundaryPrice = thresholds[priorIndex] * beforeProfitFactor / priorFactor;
+          finalPrice = Math.max(finalPrice, boundaryPrice);
+        }
+        var continuityApplied = finalPrice > priceBeforeContinuity + 0.000001;
+        var effectiveMarginPercent = (beforeProfitFactor - directBase / finalPrice) * 100;
+        factor = directBase / finalPrice;
+        totalRate = (1 - factor) * 100;
         return {
           directBase: directBase,
           ticketBeforeProfit: ticketBeforeProfit,
           tierIndex: tierIndex,
           marginPercent: marginPercent,
+          effectiveMarginPercent: effectiveMarginPercent,
+          continuityApplied: continuityApplied,
           factor: factor,
           totalRate: totalRate,
           finalPrice: finalPrice,
           adminAmount: finalPrice * adminPercent / 100,
           taxAmount: finalPrice * taxPercent / 100,
           commissionAmount: finalPrice * commissionPercent / 100,
-          profitAmount: finalPrice * marginPercent / 100
+          profitAmount: finalPrice * effectiveMarginPercent / 100
         };
       }
 
@@ -6390,14 +6516,27 @@
 
         if (action === "select-pricing-tab") {
           var selectedPricingTab = button.getAttribute("data-pricing-tab");
-          activePricingTab = ["processes", "costs", "margins", "methodology"].includes(selectedPricingTab) ? selectedPricingTab : "processes";
+          activePricingTab = ["processes", "costs", "margins", "methodology", "portfolio"].includes(selectedPricingTab) ? selectedPricingTab : "processes";
           updatePricingTabs();
+          return;
+        }
+
+        if (action === "apply-portfolio-margins") {
+          var proposed = defaultProfitReference();
+          state.profitReference.tiers = proposed.tiers;
+          state.profitReference.version = proposed.version;
+          renderProfitReference();
+          updatePricingExample();
+          root.querySelectorAll("[data-profit-reference-feedback]").forEach(function (feedback) {
+            feedback.textContent = "Tabela proposta aplicada.";
+          });
+          saveState();
           return;
         }
 
         if (action === "pricing-example-select-family") {
           var selectedMarginGroup = button.getAttribute("data-margin-group");
-          if (["basic", "intermediate", "special"].includes(selectedMarginGroup)) {
+          if (["basic", "intermediate", "special", "premium"].includes(selectedMarginGroup)) {
             pricingExample.marginGroup = selectedMarginGroup;
             updatePricingExample();
           }

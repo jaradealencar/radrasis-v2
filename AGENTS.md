@@ -94,6 +94,16 @@ concedido a cada usuário, e não cria a linha global se ela estiver ausente.
 Essas regras permitem compartilhar o estado da página sem migration; mantenha-as
 se a persistência for reorganizada.
 
+A quinta aba da Precificação, **Portfólio e classes de margem**, documenta as
+famílias de produtos e a meta gerencial de R$ 400 mil/mês com 10% de lucro.
+A referência de margens (`profitReference.version = 2`) tem quatro classes
+(básica, intermediária, especial e muito especial). A mesma tabela editável
+alimenta as abas Margens de lucro, Metodologia do CPQ e Portfólio; a atualização
+preserva percentuais personalizados e substitui as células antigas ainda no
+padrão. O simulador evita reduzir o preço ao cruzar uma faixa de ticket e
+exibe a margem efetiva quando aplica essa proteção. A tabela é uma hipótese
+comercial e não altera o preço de propostas emitidas.
+
 No resumo de custos por centro, exiba o subtotal mensal e o custo por hora dos
 valores conhecidos mesmo quando faltar a remuneração de parte da equipe, com
 a indicação `parcial` e a pendência identificada. Esse subtotal é apenas uma
