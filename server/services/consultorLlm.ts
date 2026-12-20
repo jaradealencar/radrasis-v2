@@ -2,9 +2,8 @@
  * Camada de IA do Consultor da Meta: fala com mais de um provedor e cai para o
  * próximo quando um falha (sem crédito, limite gratuito, chave ausente...).
  *
- * Ordem padrão: Gemini (tem plano gratuito) → gateway de LLM (Vercel AI Gateway ou
- * OpenRouter, ver server/_core/llmGateway.ts), cada um só se a chave estiver
- * configurada no servidor. CONSULTOR_IA_PROVEDOR força um só.
+ * Ordem padrão: Gemini (tem plano gratuito) → OpenAI direta, cada um só se a chave
+ * estiver configurada no servidor. CONSULTOR_IA_PROVEDOR força um só.
  *
  * A lógica de escolha/queda (`conversarComFallback`) é pura e testável; as
  * chamadas reais ficam em `chamadasReais`.
@@ -15,9 +14,9 @@ import { invokeLLM } from "../_core/llm";
 import { type MensagemConsultor } from "./consultorMeta";
 import { extrairTextoChat } from "./iaEconomia";
 
-export type Provedor = "gemini" | "gateway";
+export type Provedor = "gemini" | "openai";
 
-export const NOME_PROVEDOR: Record<Provedor, string> = { gemini: "Gemini", gateway: "IA" };
+export const NOME_PROVEDOR: Record<Provedor, string> = { gemini: "Gemini", openai: "OpenAI" };
 
 export interface PedidoIA {
   /** Prompt do consultor + contexto com os números (parte estável, cacheável). */
@@ -48,9 +47,9 @@ export class ErroIA extends Error {
 
 /** Provedores com chave configurada, na ordem de tentativa. */
 export function provedoresDisponiveis(): Provedor[] {
-  const tem: Record<Provedor, boolean> = { gemini: !!ENV.geminiApiKey, gateway: !!ENV.llmApiKey };
+  const tem: Record<Provedor, boolean> = { gemini: !!ENV.geminiApiKey, openai: !!ENV.openaiApiKey };
   const forcado = ENV.consultorProvedor as Provedor | "";
-  const ordem: Provedor[] = forcado && forcado in tem ? [forcado] : ["gemini", "gateway"];
+  const ordem: Provedor[] = forcado && forcado in tem ? [forcado] : ["gemini", "openai"];
   return ordem.filter(p => tem[p]);
 }
 
@@ -59,7 +58,7 @@ export function motivoAmigavel(provedor: Provedor, erro: unknown): string {
   const texto = String((erro as Error)?.message ?? erro);
   const nome = NOME_PROVEDOR[provedor];
   if (/não retornou texto/i.test(texto)) return `${nome}: resposta vazia`;
-  if (/insufficient_quota|credit|billing|balance/i.test(texto)) return `${nome}: sem créditos`;
+  if (/\b402\b|payment required|insufficient_funds|insufficient_quota|credit|billing|balance/i.test(texto)) return `${nome}: sem créditos`;
   if (/429|quota|rate.?limit|RESOURCE_EXHAUSTED/i.test(texto)) return `${nome}: limite de uso atingido`;
   if (/401|403|api.?key|permission|unauthorized|API_KEY_INVALID/i.test(texto)) return `${nome}: chave inválida ou sem permissão`;
   if (/overloaded|\b(500|502|503|529)\b/i.test(texto)) return `${nome}: serviço sobrecarregado`;
@@ -75,7 +74,7 @@ export async function conversarComFallback(
   aoFalhar?: (provedor: Provedor, erro: unknown) => void,
 ): Promise<RespostaIA> {
   if (provedores.length === 0) {
-    throw new ErroIA("SEM_PROVEDOR", "O consultor de IA ainda não está configurado: falta uma chave de IA no servidor (GEMINI_API_KEY — gratuita — ou LLM_API_KEY).");
+    throw new ErroIA("SEM_PROVEDOR", "O consultor de IA ainda não está configurado: falta uma chave de IA no servidor (GEMINI_API_KEY — gratuita — ou OPENAI_API_KEY).");
   }
   const falhas: string[] = [];
   for (const provedor of provedores) {
@@ -117,9 +116,9 @@ async function chamarGemini(p: PedidoIA): Promise<RespostaIA> {
   return { texto, provedor: "gemini", modelo, uso: json.usageMetadata };
 }
 
-async function chamarGateway(p: PedidoIA): Promise<RespostaIA> {
+async function chamarOpenAi(p: PedidoIA): Promise<RespostaIA> {
   // A parte estável (prompt + dados do painel) vai primeiro e a variável depois: o cache automático de prompt
-  // do provedor reaproveita o começo igual entre perguntas.
+  // da OpenAI reaproveita o começo igual entre perguntas.
   const r = await invokeLLM({
     maxCompletionTokens: MAX_TOKENS_RESPOSTA,
     messages: [
@@ -129,10 +128,10 @@ async function chamarGateway(p: PedidoIA): Promise<RespostaIA> {
       { role: "user" as const, content: p.pergunta },
     ],
   });
-  return { texto: extrairTextoChat(r), provedor: "gateway", modelo: r.model, uso: r.usage };
+  return { texto: extrairTextoChat(r), provedor: "openai", modelo: r.model, uso: r.usage };
 }
 
-export const chamadasReais: Record<Provedor, ChamadaIA> = { gemini: chamarGemini, gateway: chamarGateway };
+export const chamadasReais: Record<Provedor, ChamadaIA> = { gemini: chamarGemini, openai: chamarOpenAi };
 
 export function conversarComIA(pedido: PedidoIA, aoFalhar?: (provedor: Provedor, erro: unknown) => void): Promise<RespostaIA> {
   return conversarComFallback(pedido, provedoresDisponiveis(), chamadasReais, aoFalhar);

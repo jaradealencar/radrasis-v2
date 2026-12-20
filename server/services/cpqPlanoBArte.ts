@@ -108,7 +108,7 @@ export const PROMPT_LIMPAR_FUNDO = [
   "Entregue a arte em cores chapadas, sem degradês, com bordas nítidas, sobre fundo branco liso (#FFFFFF), sem borda nem moldura.",
 ].join("\n");
 
-/** Devolve o PNG limpo (arte sobre branco liso). A chamada consome créditos do gateway de LLM (LLM_IMAGE_MODEL). */
+/** Devolve o PNG limpo (arte sobre branco liso). A chamada consome créditos da OpenAI (LLM_IMAGE_MODEL). */
 export async function limparFundoComGpt(params: { imageBuffer: Buffer; mimeType: "image/png" | "image/jpeg" }): Promise<Buffer> {
   const { buffer } = await generateImageEdit({
     imageBuffer: params.imageBuffer,

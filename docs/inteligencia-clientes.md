@@ -481,12 +481,12 @@ Assistente de Inteligência de Clientes: **a IA não calcula, só interpreta**.
   mensagens, papéis alternados começando por "user") e limitador de uso (40
   perguntas/hora por usuário, em memória por instância).
 - `server/services/consultorLlm.ts`: tenta os provedores **com chave configurada**
-  na ordem **Gemini (tem plano gratuito) → gateway de LLM** e cai para o próximo
+  na ordem **Gemini (tem plano gratuito) → OpenAI direta** e cai para o próximo
   se um falhar (sem crédito, limite, chave inválida). `CONSULTOR_IA_PROVEDOR`
-  (`gemini` | `gateway`) força um só. Variáveis: `GEMINI_API_KEY`, `GEMINI_MODEL` (padrão
-  `gemini-2.5-flash`), `LLM_API_KEY`, `LLM_MODEL`, `LLM_REASONING_EFFORT`. A chamada ao Gemini só foi testada com
-  `fetch` simulado (sem chave real). Até 02/12/2026 o Claude e a OpenAI eram chamados direto, com chaves
-  próprias; desde então os dois passam pelo gateway (Vercel AI Gateway ou OpenRouter).
+  (`gemini` | `openai`) força um só. Variáveis: `GEMINI_API_KEY`, `GEMINI_MODEL` (padrão
+  `gemini-2.5-flash`), `OPENAI_API_KEY`, `LLM_MODEL`, `LLM_REASONING_EFFORT`. A chamada ao Gemini só foi testada com
+  `fetch` simulado (sem chave real). Entre 02/12/2026 e a saída definitiva da Vercel, as chamadas passaram pelo
+  Vercel AI Gateway ou OpenRouter; esse resíduo foi removido e a OpenAI voltou a ser chamada diretamente.
 - Endpoint `performanceComercial.perguntarConsultorMeta` (**exige login**): o
   contexto é reconstruído do banco a cada pergunta; do navegador só vêm a
   pergunta, o histórico e o cenário do simulador (ids/valores validados por
@@ -506,20 +506,15 @@ Assistente de Inteligência de Clientes: **a IA não calcula, só interpreta**.
   Consultor chama o Claude com `thinking: disabled` (os cálculos já vêm prontos
   no contexto), junta todos os blocos de texto e, se ainda vier vazio, o erro
   traz o `stop_reason`.
-- **Estado em 26/09/2026:** a Vercel de produção só tinha `OPENAI_API_KEY` (a
-  conta estava sem créditos — erro `credit_balance_exhausted`). Ainda em
-  26/09/2026 o dono adicionou `ANTHROPIC_API_KEY` (Production, tipo Secret) pelo
-  painel da Vercel; variável nova só vale em deploy novo. Com ela o consultor
-  responde via Claude, e o Assistente da aba anterior e o chat do Painel
-  Financeiro (que usam Claude direto, modelo `claude-opus-5`, mais caro por
-  pergunta) voltam a funcionar. A chave do OpenAI continua sem saldo. Conferir
-  com `npx --yes vercel@59.23.2 env ls production` (só nomes; valores ocultos).
+- **Histórico de 26/09/2026:** na hospedagem antiga da Vercel, a OpenAI estava sem
+  créditos e os chats foram direcionados temporariamente à Anthropic. Essa configuração
+  não é mais vigente: o app roda no Coolify e chama a OpenAI diretamente.
 
 ### Economia de IA (os três chats)
 
-Três chats gastam a chave paga da Anthropic: o **Consultor da Meta** (Sonnet 5), o
-**Assistente de Inteligência de Clientes** e o **chat do Painel Financeiro** (estes dois,
-Opus 5). O custo de uma pergunta vem de quatro coisas: o **contexto** que vai junto, a
+Três chats podem gastar a chave paga da OpenAI: o **Consultor da Meta**, o
+**Assistente de Inteligência de Clientes** e o **chat do Painel Financeiro**. O custo de
+uma pergunta vem de quatro coisas: o **contexto** que vai junto, a
 **conversa anterior** (reenviada a cada pergunta), o **tamanho da resposta** (o mais caro por
 token) e o **raciocínio** do modelo (também cobrado como resposta). Regras aplicadas — parte
 pura em `server/services/iaEconomia.ts`, testes em `server/__tests__/ia-economia.test.ts`:
@@ -537,16 +532,15 @@ pura em `server/services/iaEconomia.ts`, testes em `server/__tests__/ia-economia
 | **Login + limite por usuário/hora** (Consultor 40, Assistente 30, Financeiro 30) e tamanho máximo da pergunta (1.500 caracteres). | Routers | `financeiro.perguntarIA` era **público e sem limite** (qualquer um com a URL gastava a chave); agora exige login |
 | **Uso nos logs**, para conferir o gasto real. | `[consultor-meta] ... uso=` e `[ia:clientes\|financeiro] ... uso=` | ver abaixo |
 
-**Ajustar sem mexer no código** (variáveis de ambiente): desde 02/12/2026 todos os chats usam o
-gateway de LLM, com `LLM_MODEL` (padrão `openai/gpt-6-luna`) e `LLM_REASONING_EFFORT` (padrão `max`).
+**Ajustar sem mexer no código** (variáveis de ambiente): todos os chats usam a API direta da
+OpenAI, com `OPENAI_API_KEY`, `LLM_MODEL` (padrão `gpt-6-luna`) e `LLM_REASONING_EFFORT` (padrão `max`).
+O prefixo legado `openai/` nas variáveis do Coolify ainda é aceito e removido antes da chamada.
 As medições acima foram feitas com a API direta da Anthropic (marca `cache_control`, Opus/Sonnet,
-`ASSISTENTES_ANTHROPIC_*` e `CONSULTOR_ANTHROPIC_MODEL`, que não existem mais); pelo gateway o cache
-de prompt é o automático do provedor, que reaproveita o começo igual da mensagem (prompt + dados).
+`ASSISTENTES_ANTHROPIC_*` e `CONSULTOR_ANTHROPIC_MODEL`, que não existem mais); na OpenAI, o cache
+de prompt é automático e reaproveita o começo igual da mensagem (prompt + dados).
 
-**Conferir o gasto:** nos logs da Vercel, cada chamada mostra `input_tokens` (preço cheio),
-`cache_creation_input_tokens` (1ª vez, um pouco mais caro que o normal), `cache_read_input_tokens`
-(bem mais barato) e `output_tokens` (o mais caro por token). Boa leitura: `cache_read` alto nas
-perguntas seguidas. O valor em R$ está no console da Anthropic (Usage).
+**Conferir o gasto:** os logs do app no Coolify mostram o uso devolvido pela OpenAI para cada chamada.
+O valor monetário deve ser conferido no painel Usage da OpenAI.
 
 **Não feito, de propósito:** trocar para um modelo menor (Haiku) por padrão (perde qualidade
 analítica; o ajuste acima já permite), cache de respostas idênticas (pouca repetição de perguntas),
