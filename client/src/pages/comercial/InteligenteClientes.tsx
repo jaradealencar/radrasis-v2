@@ -331,19 +331,36 @@ function FichaClienteModal({ empresaKey, onClose }: { empresaKey: string | null;
 
 function VistaVisaoGeral({ dataInicial, dataFinal }: { dataInicial: string; dataFinal: string }) {
   const [showDicionario, setShowDicionario] = useState(false);
-  const { data, isLoading } = trpc.performanceComercial.getVisaoGeralClientes.useQuery({ dataInicial, dataFinal });
+  const { data, isLoading, isError, refetch } = trpc.performanceComercial.getVisaoGeralClientes.useQuery({ dataInicial, dataFinal });
   const vg = data?.visaoGeral;
 
   if (isLoading) {
     return <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{[...Array(8)].map((_, i) => <div key={i} className="bg-white rounded-xl border border-slate-200 h-24 animate-pulse" />)}</div>;
   }
-  if (!vg || vg.clientesCompradoresPeriodo === 0) {
+  if (isError || !vg) {
+    return (
+      <div className="bg-white rounded-xl border border-red-200 shadow-sm p-10 text-center">
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><AlertTriangle /></EmptyMedia>
+            <EmptyTitle>Não foi possível carregar a visão geral</EmptyTitle>
+            <EmptyDescription>O histórico local de O.S. não respondeu. Tente carregar novamente.</EmptyDescription>
+          </EmptyHeader>
+          <button type="button" onClick={() => void refetch()} className="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Tentar novamente
+          </button>
+        </Empty>
+      </div>
+    );
+  }
+  if (vg.clientesCompradoresPeriodo === 0) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-10">
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon"><Users /></EmptyMedia>
             <EmptyTitle>Sem clientes compradores no período</EmptyTitle>
+            <EmptyDescription>Nenhuma O.S. válida foi encontrada no histórico local para o intervalo {dataInicial} a {dataFinal}.</EmptyDescription>
             <EmptyDescription>Escolha outro período de análise.</EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -377,8 +394,6 @@ function VistaVisaoGeral({ dataInicial, dataFinal }: { dataInicial: string; data
       </div>
 
       <SecaoTempoFollowUp />
-      <SecaoConversaoPorFaixaTicket />
-
       <SecaoRecompraNovosReativados dataInicial={dataInicial} dataFinal={dataFinal} />
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -567,7 +582,7 @@ function VistaClientes({ dataInicial, dataFinal }: { dataInicial: string; dataFi
   const [ordenarPorTicket, setOrdenarPorTicket] = useState(false);
   const [filtroVendedor, setFiltroVendedor] = useState("");
   const [contatandoCliente, setContatandoCliente] = useState<{ empresaKey: string; empresaExibicao: string } | null>(null);
-  const { data, isLoading } = trpc.performanceComercial.listarClientesInteligencia.useQuery({ dataInicial, dataFinal });
+  const { data, isLoading, isError, refetch } = trpc.performanceComercial.listarClientesInteligencia.useQuery({ dataInicial, dataFinal });
   const utils = trpc.useUtils();
   const { data: contatos } = trpc.performanceComercial.getContatosClientes.useQuery({ limite: 500 });
   const registrarContatoMut = trpc.performanceComercial.registrarContatoCliente.useMutation({
@@ -626,10 +641,32 @@ function VistaClientes({ dataInicial, dataFinal }: { dataInicial: string; dataFi
   }, [filtrados]);
 
   if (isLoading) return <div className="bg-white rounded-xl border border-slate-200 h-64 animate-pulse" />;
-  if (!data || data.length === 0) {
+  if (isError || !data) {
+    return (
+      <div className="bg-white rounded-xl border border-red-200 shadow-sm p-10 text-center">
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><AlertTriangle /></EmptyMedia>
+            <EmptyTitle>Não foi possível carregar os clientes</EmptyTitle>
+            <EmptyDescription>A consulta ao histórico local de O.S. falhou. Tente novamente.</EmptyDescription>
+          </EmptyHeader>
+          <button type="button" onClick={() => void refetch()} className="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Tentar novamente
+          </button>
+        </Empty>
+      </div>
+    );
+  }
+  if (data.length === 0) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-10">
-        <Empty><EmptyHeader><EmptyMedia variant="icon"><Users /></EmptyMedia><EmptyTitle>Sem clientes no período</EmptyTitle></EmptyHeader></Empty>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><Users /></EmptyMedia>
+            <EmptyTitle>Sem clientes no período</EmptyTitle>
+            <EmptyDescription>Nenhuma O.S. válida com cliente e data de aprovação foi encontrada entre {dataInicial} e {dataFinal} no histórico local.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </div>
     );
   }
@@ -1140,11 +1177,28 @@ function SecaoTempoFollowUp() {
 }
 
 function SecaoConversaoPorFaixaTicket() {
-  const { data, isLoading } = trpc.performanceComercial.getConversaoPorFaixaTicket.useQuery();
+  const { data, isLoading, isError, refetch } = trpc.performanceComercial.getConversaoPorFaixaTicket.useQuery();
   if (isLoading) return <div className="bg-white rounded-xl border border-slate-200 h-40 animate-pulse" />;
-  if (!data) return null;
+  if (isError || !data) {
+    return (
+      <div className="bg-white rounded-xl border border-red-200 shadow-sm p-6 text-center">
+        <h3 className="text-sm font-bold text-slate-700">Conversão por faixa de tíquete</h3>
+        <p className="mt-2 text-sm text-red-600">Não foi possível carregar os orçamentos. Tente novamente.</p>
+        <button type="button" onClick={() => void refetch()} className="mt-3 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+          Tentar novamente
+        </button>
+      </div>
+    );
+  }
   const totalDecidido = data.reduce((s, f) => s + f.ganhos + f.perdidos, 0);
-  if (totalDecidido === 0) return null;
+  if (totalDecidido === 0) {
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <h3 className="text-sm font-bold text-slate-700">Conversão por faixa de tíquete</h3>
+        <p className="mt-1 text-xs text-slate-500">Ainda não há orçamentos ganhos ou perdidos suficientes para calcular a conversão por faixa de valor.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1645,7 +1699,12 @@ export default function InteligenteClientes({ periodo, onPeriodoChange }: Inteli
 
       {vista === "visao-geral" && <VistaVisaoGeral dataInicial={dataInicial} dataFinal={dataFinal} />}
       {vista === "crescimento" && isAdmin && <MarketingFinanceiro anoSel={anoSelecionado} dataInicial={dataInicial} dataFinal={dataFinal} abrirCACRequest={abrirCACRequest} />}
-      {vista === "clientes" && <VistaClientes dataInicial={dataInicial} dataFinal={dataFinal} />}
+      {vista === "clientes" && (
+        <div className="space-y-5">
+          <SecaoConversaoPorFaixaTicket />
+          <VistaClientes dataInicial={dataInicial} dataFinal={dataFinal} />
+        </div>
+      )}
       {vista === "fila" && <VistaFilaAcoes />}
       {vista === "retencao" && <VistaRetencao />}
       {vista === "funil" && <VistaFunil />}
