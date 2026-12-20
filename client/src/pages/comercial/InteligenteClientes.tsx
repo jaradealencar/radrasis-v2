@@ -1252,7 +1252,19 @@ function SecaoConversaoPorFaixaTicket() {
 }
 
 function SecaoPerfisConversaoTicket() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin" || user?.role === "master";
   const { data, isLoading, isError, refetch } = trpc.performanceComercial.getConversaoPorFaixaTicketPerfis.useQuery();
+  const statusBackfill = trpc.performanceComercial.composicaoOrcamentosBackfillStatus.useQuery(undefined, {
+    enabled: isAdmin,
+    refetchInterval: query => query.state.data?.running ? 5000 : false,
+  });
+  const iniciarBackfill = trpc.performanceComercial.iniciarBackfillComposicaoOrcamentos.useMutation({
+    onSuccess: () => { void statusBackfill.refetch(); },
+  });
+  useEffect(() => {
+    if (statusBackfill.data && !statusBackfill.data.running && statusBackfill.data.total > 0) void refetch();
+  }, [statusBackfill.data?.running, statusBackfill.data?.total]);
   if (isLoading) return <div className="bg-white rounded-xl border border-slate-200 h-52 animate-pulse" />;
   if (isError || !data) return (
     <div className="bg-white rounded-xl border border-red-200 p-5 text-center">
@@ -1273,7 +1285,27 @@ function SecaoPerfisConversaoTicket() {
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="p-4 border-b border-slate-100">
         <h3 className="text-sm font-bold text-slate-700">Comparativo de conversão por perfil e tíquete</h3>
-        <p className="text-xs text-slate-500 mt-1">Cliente novo = nenhuma O.S. válida anterior ao orçamento; recompra = uma ou mais. Acabamento usa apenas os itens descritos na composição do orçamento. Orçamentos sem composição legível ficam fora dessas duas taxas.</p>
+        <p className="text-xs text-slate-500 mt-1">Cliente novo = nenhuma O.S. válida anterior ao orçamento; recompra = uma ou mais. Pintura, colagem de acrílico e instalação de módulos de LED contam como acabamento. Orçamentos confirmados sem itens entram em “Sem acabamento”; composições ainda indisponíveis no MubiSys ficam identificadas à parte.</p>
+        {isAdmin && statusBackfill.data && statusBackfill.data.pendentes > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2">
+            <p className="text-xs text-blue-800">
+              {statusBackfill.data.running
+                ? `Carregando composição histórica: ${statusBackfill.data.consultados} de ${statusBackfill.data.total} consultas; ${statusBackfill.data.gravados} gravadas.`
+                : `${fmtNum(statusBackfill.data.pendentes)} orçamentos ainda precisam ter a composição consultada no MubiSys.`}
+              {(statusBackfill.data.semDetalhe > 0 || statusBackfill.data.falhas > 0) && ` ${statusBackfill.data.semDetalhe} sem detalhe e ${statusBackfill.data.falhas} falhas; o processo pode ser retomado.`}
+            </p>
+            {!statusBackfill.data.running && (
+              <button
+                type="button"
+                disabled={iniciarBackfill.isPending}
+                onClick={() => iniciarBackfill.mutate()}
+                className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                {iniciarBackfill.isPending ? "Iniciando…" : "Carregar composição histórica"}
+              </button>
+            )}
+          </div>
+        )}
       </div>
       <div className="grid xl:grid-cols-2 gap-0">
         {[{ label: "Perfil do cliente", rows: perfisCliente }, { label: "Acabamento", rows: perfisAcabamento }].map(grupo => (

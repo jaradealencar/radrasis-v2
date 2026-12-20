@@ -1,4 +1,4 @@
-import { router, publicProcedure, protectedProcedure } from "../_core/trpc";
+import { router, publicProcedure, protectedProcedure, adminProcedure } from "../_core/trpc";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { ENV } from "../_core/env";
@@ -6,7 +6,7 @@ import { listarOSMubiSys, listarOrcamentosMubiSys, urlOrcamentoMubiSys, buscarOr
 import { getDb } from "../db/db";
 import { safeErrorType } from "../db/db-connection";
 import { sinaisMercado, financeiroMensal, custoMarketing, crmMetas, metasComerciais, historicoOs, historicoOrcamentos, crmProbabilidadePrevisoes, crmContatos, clienteOverrides, faturamento, inteligenciaAcoesClientes, performanceAuditada, mubisysApiCache, clienteNovosContato, performancePropostasFollowup, performancePropostasContatado, inteligenciaClientesContatos, crmAtividadeLog } from "../../drizzle/schema";
-import { eq, and, desc, gte, lte, inArray, sql } from "drizzle-orm";
+import { eq, and, desc, gte, lte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import {
   construirBaseClientes, calcularVisaoGeral, analisarCliente, calcularCandidatosAcao,
   calcularFunilOrcamentos, calcularPrevisaoComercial, calcularRecompraNovosReativados, calcularTempoOrcamentoPedido,
@@ -38,6 +38,90 @@ import { resolverDesfechoMonitorado, type SituacaoDesfechoMonitorado } from "../
 // TTL: 60 minutos para mês atual, 6 horas para meses históricos (dados não mudam).
 // Vive só enquanto a instância serverless estiver quente — não é o cache que
 // resolve reinicialização, ver CACHE_TTL_HISTORICO_PERSISTENTE_MS abaixo.
+type BackfillComposicaoEstado = {
+  running: boolean;
+  total: number;
+  consultados: number;
+  gravados: number;
+  vaziosConfirmados: number;
+  semDetalhe: number;
+  falhas: number;
+};
+
+const backfillComposicaoEstado: BackfillComposicaoEstado = {
+  running: false, total: 0, consultados: 0, gravados: 0, vaziosConfirmados: 0, semDetalhe: 0, falhas: 0,
+};
+let backfillComposicaoTask: Promise<void> | null = null;
+
+function esperar(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function contarComposicoesPendentes(db: NonNullable<Awaited<ReturnType<typeof getDb>>>): Promise<number> {
+  const [resultado] = await db.select({ total: sql<number>`count(*)::int` })
+    .from(historicoOrcamentos)
+    .where(and(
+      or(isNull(historicoOrcamentos.itensJson), sql`jsonb_typeof(${historicoOrcamentos.itensJson}) = 'array'`),
+      isNotNull(historicoOrcamentos.orcNumero),
+    ));
+  return resultado?.total ?? 0;
+}
+
+async function executarBackfillComposicao(): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Banco indisponível");
+  const pendentes = await db.select({ orcNumero: historicoOrcamentos.orcNumero })
+    .from(historicoOrcamentos)
+    .where(and(
+      or(isNull(historicoOrcamentos.itensJson), sql`jsonb_typeof(${historicoOrcamentos.itensJson}) = 'array'`),
+      isNotNull(historicoOrcamentos.orcNumero),
+    ))
+    .orderBy(historicoOrcamentos.ano, historicoOrcamentos.mes, historicoOrcamentos.orcNumero);
+
+  Object.assign(backfillComposicaoEstado, {
+    running: true,
+    total: pendentes.length,
+    consultados: 0,
+    gravados: 0,
+    vaziosConfirmados: 0,
+    semDetalhe: 0,
+    falhas: 0,
+  });
+
+  for (const { orcNumero } of pendentes) {
+    if (!orcNumero) continue;
+    try {
+      const orcamento = await buscarOrcamentoPorNumero(orcNumero);
+      backfillComposicaoEstado.consultados++;
+      if (!orcamento || String(orcamento.sequencial_orcamento) !== orcNumero || !Array.isArray(orcamento.itens)) {
+        backfillComposicaoEstado.semDetalhe++;
+      } else {
+        const itens = orcamento.itens.map(item => ({
+          item: typeof item.item === "string" ? item.item : null,
+          modelo: typeof item.modelo === "string" ? item.modelo : null,
+          variacao: typeof item.variacao === "string" ? item.variacao : null,
+          descricao: typeof item.descricao === "string" ? item.descricao : null,
+          quantidade: Number.isFinite(Number(item.quantidade)) ? Number(item.quantidade) : null,
+          valor_total: Number.isFinite(Number(item.valor_total)) ? Number(item.valor_total) : null,
+        }));
+        const atualizadas = await db.update(historicoOrcamentos)
+          .set({ itensJson: { origem: "mubisys_detalhe", confirmado: true, itens } })
+          .where(and(
+            eq(historicoOrcamentos.orcNumero, orcNumero),
+            or(isNull(historicoOrcamentos.itensJson), sql`jsonb_typeof(${historicoOrcamentos.itensJson}) = 'array'`),
+          ))
+          .returning({ id: historicoOrcamentos.id });
+        backfillComposicaoEstado.gravados += atualizadas.length;
+        if (itens.length === 0) backfillComposicaoEstado.vaziosConfirmados++;
+      }
+    } catch {
+      backfillComposicaoEstado.falhas++;
+    }
+    await esperar(150);
+  }
+  backfillComposicaoEstado.running = false;
+}
+
 const apiCache = new Map<string, { data: any; ts: number }>();
 const CACHE_TTL_ATUAL_MS = 60 * 60 * 1000;      // 60 minutos (evita rebusca frequente na API)
 const CACHE_TTL_HISTORICO_MS = 6 * 60 * 60 * 1000; // 6 horas
@@ -3632,6 +3716,27 @@ export const performanceComercialRouter = router({
         return { ...orc, perfilCliente: data && key ? (primeira && primeira < data ? "recompra" as const : "primeira_compra" as const) : null };
       });
       return calcularConversaoPorFaixaTicketPerfil(perfilRows as any, new Date());
+    }),
+
+  composicaoOrcamentosBackfillStatus: adminProcedure
+    .query(async () => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco indisponível" });
+      return { ...backfillComposicaoEstado, pendentes: await contarComposicoesPendentes(db) };
+    }),
+
+  iniciarBackfillComposicaoOrcamentos: adminProcedure
+    .mutation(async () => {
+      if (!backfillComposicaoTask) {
+        backfillComposicaoEstado.running = true;
+        backfillComposicaoTask = executarBackfillComposicao()
+          .catch(() => {
+            backfillComposicaoEstado.falhas++;
+            backfillComposicaoEstado.running = false;
+          })
+          .finally(() => { backfillComposicaoTask = null; });
+      }
+      return { ...backfillComposicaoEstado };
     }),
 
   /** Evolução mensal da conversão por faixa de tíquete, com orçamentos abertos separados. */

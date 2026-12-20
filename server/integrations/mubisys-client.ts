@@ -121,6 +121,8 @@ export interface MubiSysOrcamento {
   vendedor: string;
   itens?: Array<{
     item?: string | null;
+    modelo?: string | null;
+    variacao?: string | null;
     descricao?: string | null;
     quantidade?: number | null;
     valor_total?: number | null;

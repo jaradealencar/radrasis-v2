@@ -2342,7 +2342,11 @@ export const historicoOrcamentos = pgTable("historico_orcamentos", {
   clienteId: integer("clienteId"),
   // Itens como vieram do MubiSys; permite segmentar propostas por evidência
   // explícita de pintura, colagem de acrílico e LED, sem classificar pelo título.
-  itensJson: jsonb("itensJson").$type<Array<{ item?: string | null; descricao?: string | null; quantidade?: number | null; valor_total?: number | null }> | null>(),
+  itensJson: jsonb("itensJson").$type<{
+    origem: "mubisys_detalhe";
+    confirmado: true;
+    itens: Array<{ item?: string | null; modelo?: string | null; variacao?: string | null; descricao?: string | null; quantidade?: number | null; valor_total?: number | null }>;
+  } | null>(),
   telefone: varchar("telefone", { length: 32 }),
   mes: integer("mes").notNull(),
   ano: integer("ano").notNull(),

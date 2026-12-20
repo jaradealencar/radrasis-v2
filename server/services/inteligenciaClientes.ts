@@ -1134,12 +1134,20 @@ function textoNormalizadoAcabamento(valor: unknown): string {
   return String(valor ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
-/** Classifica somente a composição explícita do orçamento. Itens sem texto
- * suficiente permanecem sem evidência; não são confundidos com semiacabados. */
-export function classificarItensOrcamentoAcabamento(itens: Array<{ item?: string | null; descricao?: string | null }> | null | undefined): "acabamento" | "sem_acabamento" | "sem_evidencia" {
-  if (!itens?.length) return "sem_evidencia";
-  const textos = itens.flatMap(item => [item.item, item.descricao]).map(textoNormalizadoAcabamento).filter(Boolean);
-  if (!textos.length) return "sem_evidencia";
+type ItemComposicaoOrcamento = { item?: string | null; modelo?: string | null; variacao?: string | null; descricao?: string | null };
+type ComposicaoOrcamentoConfirmada = { origem: "mubisys_detalhe"; confirmado: true; itens: ItemComposicaoOrcamento[] };
+
+/** Dados da listagem antiga não comprovam ausência de acabamento. O marcador
+ * só é escrito após consultar o detalhe; lista confirmada vazia é sem acabamento. */
+export function classificarItensOrcamentoAcabamento(composicao: ComposicaoOrcamentoConfirmada | ItemComposicaoOrcamento[] | null | undefined): "acabamento" | "sem_acabamento" | "sem_evidencia" {
+  if (composicao == null) return "sem_evidencia";
+  const detalhe = !Array.isArray(composicao) && composicao.origem === "mubisys_detalhe" && composicao.confirmado === true ? composicao : null;
+  const confirmado = detalhe !== null;
+  const itens = detalhe?.itens ?? (Array.isArray(composicao) ? composicao : []);
+  if (confirmado && itens.length === 0) return "sem_acabamento";
+  if (!confirmado && itens.length === 0) return "sem_evidencia";
+  const textos = itens.flatMap(item => [item.item, item.modelo, item.variacao, item.descricao]).map(textoNormalizadoAcabamento).filter(Boolean);
+  if (!textos.length) return confirmado ? "sem_acabamento" : "sem_evidencia";
   const semPintura = (texto: string) => texto.replace(/\bsem (?:servico de )?pintura\b/g, " ").replace(/\bnao (?:recebe|possui|inclui|leva|tem|aplicar|aplica)[^.;|]{0,60}\b(?:pintura|tinta|verniz)\b/g, " ");
   const semLed = (texto: string) => texto.replace(/\bsem (?:instalacao de )?(?:modulos? de )?leds?\b/g, " ").replace(/\bsem iluminacao\b/g, " ").replace(/\bnao (?:recebe|possui|inclui|leva|tem|instalar|instala)[^.;|]{0,60}\b(?:leds?|iluminacao)\b/g, " ").replace(/\bpara modulos? leds?\b/g, " ").replace(/\bpreparad[oa] para leds?\b/g, " ");
   const positivo = textos.some(texto => {
@@ -1149,14 +1157,14 @@ export function classificarItensOrcamentoAcabamento(itens: Array<{ item?: string
     return pintura || acrilicoColado || led;
   });
   if (positivo) return "acabamento";
-  return "sem_acabamento";
+  return confirmado ? "sem_acabamento" : "sem_evidencia";
 }
 
 /** Perfil de conversão por faixa. Cada orçamento de cliente se encaixa em
  * primeira compra ou recompra pela quantidade de O.S. anteriores; o perfil de
  * acabamento usa exclusivamente a composição da própria proposta. */
 export function calcularConversaoPorFaixaTicketPerfil(
-  rows: Array<{ status: string | null; total: string | null; dataCadastro: string | null; validade: string | null; perfilCliente?: "primeira_compra" | "recompra" | null; itensJson?: Array<{ item?: string | null; descricao?: string | null }> | null }>,
+  rows: Array<{ status: string | null; total: string | null; dataCadastro: string | null; validade: string | null; perfilCliente?: "primeira_compra" | "recompra" | null; itensJson?: ComposicaoOrcamentoConfirmada | ItemComposicaoOrcamento[] | null }>,
   hoje: Date,
 ): ConversaoTicketPerfil[] {
   const resultado: ConversaoTicketPerfil[] = [];

@@ -159,12 +159,9 @@ export function orcParaLinha(orc: MubiSysOrcamento, mes: number, ano: number): R
     custosTotal: (Number((orc as any).valor_custo) || 0).toFixed(2),
     margemLiquida: (Number((orc as any).valor_margem) || 0).toFixed(2),
     clienteId: Number.isInteger(orc.cliente_id) && orc.cliente_id > 0 ? orc.cliente_id : null,
-    itensJson: JSON.stringify(Array.isArray(orc.itens) ? orc.itens.map(item => ({
-      item: typeof item.item === 'string' ? item.item : null,
-      descricao: typeof item.descricao === 'string' ? item.descricao : null,
-      quantidade: Number.isFinite(Number(item.quantidade)) ? Number(item.quantidade) : null,
-      valor_total: Number.isFinite(Number(item.valor_total)) ? Number(item.valor_total) : null,
-    })) : []),
+    // A listagem pode omitir a composição inteira. Só o endpoint de detalhe
+    // grava itensJson, marcado como confirmado pelo backfill.
+    itensJson: null,
     mes,
     ano,
     cidade: endereco.cidade,
@@ -179,9 +176,11 @@ export async function upsertEmLotes(table: string, cols: string[], linhas: Recor
   const preservarQuandoAusente = new Set(table === 'historico_orcamentos'
     ? ['cidade', 'estado', 'clienteId']
     : ['clienteId']);
-  const updateSet = cols.filter(c => c !== conflictCol).map(c => preservarQuandoAusente.has(c)
-    ? `"${c}" = COALESCE(EXCLUDED."${c}", "${table}"."${c}")`
-    : `"${c}" = EXCLUDED."${c}"`).join(', ');
+  const updateSet = cols.filter(c => c !== conflictCol).map(c => {
+    if (preservarQuandoAusente.has(c)) return `"${c}" = COALESCE(EXCLUDED."${c}", "${table}"."${c}")`;
+    if (table === 'historico_orcamentos' && c === 'itensJson') return `"itensJson" = COALESCE(EXCLUDED."itensJson", "historico_orcamentos"."itensJson")`;
+    return `"${c}" = EXCLUDED."${c}"`;
+  }).join(', ');
 
   let processadas = 0;
   for (let i = 0; i < linhas.length; i += batchSize) {
