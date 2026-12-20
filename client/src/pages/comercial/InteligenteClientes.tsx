@@ -1314,16 +1314,25 @@ function SecaoPerfisConversaoTicket() {
             <div className="grid sm:grid-cols-2 gap-3">
               {grupo.rows.map(perfil => (
                 <div key={perfil.perfil} className="rounded-lg border border-slate-200 overflow-hidden">
-                  <div className="px-3 py-2 bg-slate-50 border-b border-slate-100">
+                  <div className="min-h-20 px-3 py-2 bg-slate-50 border-b border-slate-100 flex flex-col justify-between gap-1">
                     <p className="text-xs font-bold text-slate-700">{titulos[perfil.perfil]}</p>
-                    <p className="text-[10px] text-slate-500">{perfil.totalClassificado} decisões classificadas{perfil.totalSemEvidencia ? ` · ${perfil.totalSemEvidencia} sem evidência de composição` : ""}{perfil.totalSemPerfilCliente ? ` · ${perfil.totalSemPerfilCliente} sem data/cliente para classificar` : ""}</p>
+                    <div className="space-y-0.5">
+                      <p className="text-[10px] leading-4 text-slate-500 tabular-nums">{fmtNum(perfil.totalClassificado)} decisões classificadas</p>
+                      {perfil.totalSemEvidencia > 0 && <p className="text-[10px] leading-4 text-amber-700 tabular-nums">{fmtNum(perfil.totalSemEvidencia)} sem evidência de composição</p>}
+                      {perfil.totalSemPerfilCliente > 0 && <p className="text-[10px] leading-4 text-slate-500 tabular-nums">{fmtNum(perfil.totalSemPerfilCliente)} sem data ou cliente para classificar</p>}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-[minmax(0,1fr)_4rem_5.5rem] items-center gap-x-2 border-b border-slate-100 bg-white px-3 py-1.5 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                    <span>Faixa</span>
+                    <span className="text-right">Conv.</span>
+                    <span className="text-right">G / P</span>
                   </div>
                   <div className="divide-y divide-slate-100">
                     {perfil.faixas.map(faixa => (
-                      <div key={faixa.faixa} className="flex items-center justify-between px-3 py-1.5 text-[11px]">
-                        <span className="text-slate-600">{faixa.faixa}</span>
-                        <span className="font-semibold text-slate-800">{faixa.taxaConversaoPct !== null ? fmtPct(faixa.taxaConversaoPct) : "—"}</span>
-                        <span className="text-slate-400">{faixa.ganhos}G / {faixa.perdidos}P</span>
+                      <div key={faixa.faixa} className="grid grid-cols-[minmax(0,1fr)_4rem_5.5rem] items-center gap-x-2 px-3 py-1.5 text-[11px] tabular-nums">
+                        <span className="min-w-0 text-slate-600">{faixa.faixa}</span>
+                        <span className="text-right font-semibold text-slate-800">{faixa.taxaConversaoPct !== null ? fmtPct(faixa.taxaConversaoPct) : "—"}</span>
+                        <span className="whitespace-nowrap text-right text-slate-400">{faixa.ganhos}G / {faixa.perdidos}P</span>
                       </div>
                     ))}
                   </div>
