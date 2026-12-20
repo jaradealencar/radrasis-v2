@@ -567,8 +567,6 @@
     #cpq-tempos-processos .commercial-pricing-result-main { padding-top: .4rem; border-top: 1px solid var(--cpq-border); font-size: 1.05rem; }
     #cpq-tempos-processos .commercial-pricing-status { min-height: 1.2em; margin: 0; color: var(--cpq-muted); }
     #cpq-tempos-processos .commercial-pricing-status[data-state="error"] { color: #873d12; font-weight: 650; }
-    #cpq-tempos-processos .direct-sale-scenarios { display: grid; gap: .25rem; padding-top: .45rem; border-top: 1px solid var(--cpq-border); }
-    #cpq-tempos-processos .direct-sale-scenario { display: flex; justify-content: space-between; gap: .6rem; }
     #cpq-tempos-processos .commercial-pricing-note { padding: .65rem .8rem; border-left: 3px solid var(--cpq-primary); background: var(--cpq-tint); }
     #cpq-tempos-processos .profit-reference-table [class^="profit-"] { background: var(--profit-bg); color: var(--profit-ink); }
     #cpq-tempos-processos .profit-reference-table .form-control { color: var(--profit-ink); font-weight: 700; text-align: center; }
@@ -1232,14 +1230,6 @@
       <div class="commercial-pricing-grid" data-finishing-pricing-services></div>
       <p class="text-small commercial-pricing-note">Tempo extra = objetos × minutos por objeto + objetos menores que 11 cm × minutos extras. Os menores que 11 cm fazem parte da contagem total. Na fixação de LED, 2 min por objeto e mais 1 min por objeto pequeno são uma referência inicial informada; valide com cronometragem. Acrílico e pintura têm campos próprios para os tempos medidos.</p>
     </section>
-    <section class="center-cost-portfolio" aria-labelledby="direct-sale-pricing-title">
-      <h3 id="direct-sale-pricing-title">Itens de venda direta: fontes e LED</h3>
-      <p class="text-small">Cadastre uma linha para cada SKU, potência, tensão, cor e formato. O preço mínimo parte do custo posto no estoque, soma manuseio, embalagem e provisão de garantia e divide pelo que resta depois de ADM, imposto, taxa de pagamento, comissão e margem de lucro desejada.</p>
-      <p class="text-small text-muted">Dobrar o custo total da unidade gera 50% de margem bruta antes dos percentuais de venda. É uma comparação, não um preço recomendado por si só. O piso calculado mostra se 1,5×, 1,75× ou 2× cobrem os custos informados e a margem escolhida.</p>
-      <div class="section-actions"><button type="button" class="btn btn-secondary" data-action="direct-sale-add-item">Adicionar SKU</button></div>
-      <div class="commercial-pricing-grid" data-direct-sale-pricing-items></div>
-      <p class="text-small commercial-pricing-note">Preço mínimo = (custo posto + manuseio/embalagem/garantia) ÷ (1 − ADM% − imposto% − taxa de pagamento% − comissão% − margem de lucro desejada%). O ADM é aplicado automaticamente. Confirme a alíquota de cada produto com a contabilidade e compare o piso com preços de mercado e conversão.</p>
-    </section>
     <section class="center-cost-portfolio" aria-labelledby="portfolio-operations-title">
       <h3 id="portfolio-operations-title">Gestão do portfólio a R$ 400 mil</h3>
       <p class="text-small">Dos 497 pedidos do trimestre, 183 tinham venda de até R$ 750, correspondendo a 36,8% das O.S. e 5,2% da receita. Teste cobrança mínima de setup e padronização desses pedidos. Planeje equipe e capacidade pela contribuição por hora de trabalho de cada centro. Os dados de tempos ainda precisam de medição para dimensionar a equipe.</p>
@@ -1343,18 +1333,12 @@
 
       function defaultCommercialPricing() {
         return {
-          version: 1,
+          version: 2,
           finishServices: [
             { id: "acrylic", name: "Colagem de acrílico", unit: "m de perímetro", quantity: "", objectsCount: "", smallObjectsCount: "", materialCostPerUnit: "", laborCostPerUnit: "", hourlyLaborCost: "", minutesPerObject: "", smallObjectExtraMinutes: "", reworkReservePerUnit: "", setupCostPerOrder: "", ticketBandIndex: "" },
             { id: "led-installation", name: "Fixação de LED", unit: "módulo", quantity: "", objectsCount: "", smallObjectsCount: "", materialCostPerUnit: "", laborCostPerUnit: "", hourlyLaborCost: "", minutesPerObject: "2", smallObjectExtraMinutes: "1", reworkReservePerUnit: "", setupCostPerOrder: "", ticketBandIndex: "" },
             { id: "painting", name: "Pintura", unit: "m² líquido", quantity: "", objectsCount: "", smallObjectsCount: "", materialCostPerUnit: "", laborCostPerUnit: "", hourlyLaborCost: "", minutesPerObject: "", smallObjectExtraMinutes: "", reworkReservePerUnit: "", setupCostPerOrder: "", ticketBandIndex: "" }
-          ],
-          directSaleItems: [
-            { id: "direct-1", name: "Fonte chaveada", sku: "", landedCostPerUnit: "", handlingWarrantyPerUnit: "", taxPercent: "", paymentFeePercent: "", commissionPercent: "", targetContributionPercent: "", currentPricePerUnit: "" },
-            { id: "direct-2", name: "Módulo de LED", sku: "", landedCostPerUnit: "", handlingWarrantyPerUnit: "", taxPercent: "", paymentFeePercent: "", commissionPercent: "", targetContributionPercent: "", currentPricePerUnit: "" },
-            { id: "direct-3", name: "Fita de LED", sku: "", landedCostPerUnit: "", handlingWarrantyPerUnit: "", taxPercent: "", paymentFeePercent: "", commissionPercent: "", targetContributionPercent: "", currentPricePerUnit: "" }
-          ],
-          nextDirectSaleId: 4
+          ]
         };
       }
 
@@ -1390,27 +1374,7 @@
               ? String(Number(entry.ticketBandIndex)) : ""
           };
         });
-        var itemDefaults = defaults.directSaleItems;
-        var savedItems = Array.isArray(saved.directSaleItems) ? saved.directSaleItems : itemDefaults;
-        var directSaleItems = savedItems.map(function (entry, index) {
-          entry = entry && typeof entry === "object" ? entry : {};
-          var fallback = itemDefaults[index];
-          return {
-            id: String(entry.id || (fallback ? fallback.id : "direct-custom-" + (index + 1))).slice(0, 80),
-            name: textValue(entry.name, fallback ? fallback.name : "Item de venda direta").slice(0, 100),
-            sku: textValue(entry.sku, "").slice(0, 120),
-            landedCostPerUnit: cleanCommercialPricingNumber(entry.landedCostPerUnit, ""),
-            handlingWarrantyPerUnit: cleanCommercialPricingNumber(entry.handlingWarrantyPerUnit, ""),
-            taxPercent: profitReferencePercent(entry.taxPercent, ""),
-            paymentFeePercent: profitReferencePercent(entry.paymentFeePercent, ""),
-            commissionPercent: profitReferencePercent(entry.commissionPercent, ""),
-            targetContributionPercent: profitReferencePercent(entry.targetContributionPercent, ""),
-            currentPricePerUnit: cleanCommercialPricingNumber(entry.currentPricePerUnit, "")
-          };
-        });
-        var nextDirectSaleId = Number(saved.nextDirectSaleId);
-        if (!Number.isSafeInteger(nextDirectSaleId) || nextDirectSaleId < 4) nextDirectSaleId = directSaleItems.length + 1;
-        return { version: defaults.version, finishServices: finishServices, directSaleItems: directSaleItems, nextDirectSaleId: nextDirectSaleId };
+        return { version: defaults.version, finishServices: finishServices };
       }
 
       function commercialRateFactor(rates) {
@@ -1468,41 +1432,6 @@
           totalRatesPercent: adminPercent + taxPercent + commissionPercent + marginPercent,
           adminPercent: adminPercent,
           marginPercent: marginPercent,
-          factor: factor
-        };
-      }
-
-      function calculateDirectSalePrice(input, adminPercent) {
-        input = input && typeof input === "object" ? input : {};
-        var landedCost = numberValue(input.landedCostPerUnit);
-        var handlingCost = numberValue(input.handlingWarrantyPerUnit);
-        if (!Number.isFinite(landedCost) || landedCost <= 0 || !Number.isFinite(handlingCost) || handlingCost < 0) return { error: "missing-cost" };
-        var taxPercent = numberValue(input.taxPercent);
-        var paymentFeePercent = numberValue(input.paymentFeePercent);
-        var commissionPercent = numberValue(input.commissionPercent);
-        var marginPercent = numberValue(input.targetContributionPercent);
-        var factor = commercialRateFactor([adminPercent, taxPercent, paymentFeePercent, commissionPercent, marginPercent]);
-        if (!Number.isFinite(factor)) return { error: "missing-rate" };
-        if (!(factor > 0)) return { error: "rates-exceed-price" };
-        var directCost = landedCost + handlingCost;
-        var minimumPrice = directCost / factor;
-        var hasCurrentPrice = input.currentPricePerUnit != null && String(input.currentPricePerUnit).trim() !== "";
-        var currentPrice = hasCurrentPrice ? numberValue(input.currentPricePerUnit) : NaN;
-        if (hasCurrentPrice && (!Number.isFinite(currentPrice) || currentPrice < 0)) return { error: "invalid-current-price" };
-        return {
-          landedCost: landedCost,
-          handlingCost: handlingCost,
-          directCost: directCost,
-          minimumPrice: minimumPrice,
-          targetMultiplier: minimumPrice / directCost,
-          adminPercent: adminPercent,
-          currentPrice: currentPrice,
-          currentMultiplier: Number.isFinite(currentPrice) ? currentPrice / directCost : NaN,
-          currentGrossMarginPercent: Number.isFinite(currentPrice) && currentPrice > 0 ? (currentPrice - directCost) / currentPrice * 100 : NaN,
-          scenarios: [1.5, 1.75, 2].map(function (multiplier) {
-            var price = directCost * multiplier;
-            return { multiplier: multiplier, price: price, grossMarginPercent: (price - directCost) / price * 100 };
-          }),
           factor: factor
         };
       }
@@ -3369,11 +3298,9 @@
         }).format(value);
       }
 
-      function renderCommercialPricingInput(label, value, field, itemId, context, percent, integer) {
+      function renderCommercialPricingInput(label, value, field, itemId, percent, integer) {
         var numeric = percent === true;
-        var selector = context === "finish" ? "data-finish-service-field" : "data-direct-sale-field";
-        var idSelector = context === "finish" ? "data-finish-service-id" : "data-direct-sale-id";
-        return '<label class="form-label"><span>' + escapeHtml(label) + '</span><input class="form-control" type="number" min="0"' + (numeric ? ' max="100" step="0.01"' : integer ? ' step="1"' : ' step="0.01"') + ' inputmode="decimal" value="' + escapeHtml(value) + '" ' + selector + '="' + escapeHtml(field) + '" ' + idSelector + '="' + escapeHtml(itemId) + '" aria-label="' + escapeHtml(label) + '"></label>';
+        return '<label class="form-label"><span>' + escapeHtml(label) + '</span><input class="form-control" type="number" min="0"' + (numeric ? ' max="100" step="0.01"' : integer ? ' step="1"' : ' step="0.01"') + ' inputmode="decimal" value="' + escapeHtml(value) + '" data-finish-service-field="' + escapeHtml(field) + '" data-finish-service-id="' + escapeHtml(itemId) + '" aria-label="' + escapeHtml(label) + '"></label>';
       }
 
       function renderFinishTicketBandSelect(item) {
@@ -3386,16 +3313,16 @@
 
       function renderFinishPricingCard(item) {
         var fields = [
-          renderCommercialPricingInput("Materiais e consumíveis por " + item.unit + " (R$)", item.materialCostPerUnit, "materialCostPerUnit", item.id, "finish"),
-          renderCommercialPricingInput("Mão de obra base por " + item.unit + " (R$, sem tempo extra por objeto)", item.laborCostPerUnit, "laborCostPerUnit", item.id, "finish"),
-          renderCommercialPricingInput("Quantidade de objetos com este serviço", item.objectsCount, "objectsCount", item.id, "finish", false, true),
-          renderCommercialPricingInput("Objetos menores que 11 cm", item.smallObjectsCount, "smallObjectsCount", item.id, "finish", false, true),
-          renderCommercialPricingInput("Custo da hora de mão de obra (R$)", item.hourlyLaborCost, "hourlyLaborCost", item.id, "finish"),
-          renderCommercialPricingInput("Minutos adicionais por objeto", item.minutesPerObject, "minutesPerObject", item.id, "finish"),
-          renderCommercialPricingInput("Minutos extras por objeto menor que 11 cm", item.smallObjectExtraMinutes, "smallObjectExtraMinutes", item.id, "finish"),
-          renderCommercialPricingInput("Reserva medida de retrabalho por " + item.unit + " (R$)", item.reworkReservePerUnit, "reworkReservePerUnit", item.id, "finish"),
-          renderCommercialPricingInput("Custo de preparação por O.S. (R$)", item.setupCostPerOrder, "setupCostPerOrder", item.id, "finish"),
-          renderCommercialPricingInput("Quantidade: " + item.unit, item.quantity, "quantity", item.id, "finish"),
+          renderCommercialPricingInput("Materiais e consumíveis por " + item.unit + " (R$)", item.materialCostPerUnit, "materialCostPerUnit", item.id),
+          renderCommercialPricingInput("Mão de obra base por " + item.unit + " (R$, sem tempo extra por objeto)", item.laborCostPerUnit, "laborCostPerUnit", item.id),
+          renderCommercialPricingInput("Quantidade de objetos com este serviço", item.objectsCount, "objectsCount", item.id, false, true),
+          renderCommercialPricingInput("Objetos menores que 11 cm", item.smallObjectsCount, "smallObjectsCount", item.id, false, true),
+          renderCommercialPricingInput("Custo da hora de mão de obra (R$)", item.hourlyLaborCost, "hourlyLaborCost", item.id),
+          renderCommercialPricingInput("Minutos adicionais por objeto", item.minutesPerObject, "minutesPerObject", item.id),
+          renderCommercialPricingInput("Minutos extras por objeto menor que 11 cm", item.smallObjectExtraMinutes, "smallObjectExtraMinutes", item.id),
+          renderCommercialPricingInput("Reserva medida de retrabalho por " + item.unit + " (R$)", item.reworkReservePerUnit, "reworkReservePerUnit", item.id),
+          renderCommercialPricingInput("Custo de preparação por O.S. (R$)", item.setupCostPerOrder, "setupCostPerOrder", item.id),
+          renderCommercialPricingInput("Quantidade: " + item.unit, item.quantity, "quantity", item.id),
           renderFinishTicketBandSelect(item)
         ].join("");
         return '<article class="commercial-pricing-card" data-finishing-price-card data-finish-service-id="' + escapeHtml(item.id) + '">' +
@@ -3414,39 +3341,9 @@
           '</div></article>';
       }
 
-      function renderDirectSaleCard(item) {
-        var fields = [
-          '<label class="form-label"><span>Descrição / tipo</span><input class="form-control" type="text" maxlength="100" value="' + escapeHtml(item.name) + '" data-direct-sale-field="name" data-direct-sale-id="' + escapeHtml(item.id) + '" aria-label="Descrição do item de venda direta"></label>',
-          '<label class="form-label"><span>SKU, potência, tensão ou formato</span><input class="form-control" type="text" maxlength="120" value="' + escapeHtml(item.sku) + '" data-direct-sale-field="sku" data-direct-sale-id="' + escapeHtml(item.id) + '" aria-label="SKU ou especificação do item"></label>',
-          renderCommercialPricingInput("Custo posto unitário (R$)", item.landedCostPerUnit, "landedCostPerUnit", item.id, "direct"),
-          renderCommercialPricingInput("Manuseio, embalagem e garantia por unidade (R$)", item.handlingWarrantyPerUnit, "handlingWarrantyPerUnit", item.id, "direct"),
-          renderCommercialPricingInput("Preço atual unitário (R$)", item.currentPricePerUnit, "currentPricePerUnit", item.id, "direct"),
-          renderCommercialPricingInput("Imposto sobre a venda (%)", item.taxPercent, "taxPercent", item.id, "direct", true),
-          renderCommercialPricingInput("Taxa de pagamento (%)", item.paymentFeePercent, "paymentFeePercent", item.id, "direct", true),
-          renderCommercialPricingInput("Comissão (%)", item.commissionPercent, "commissionPercent", item.id, "direct", true),
-          renderCommercialPricingInput("Margem de lucro desejada (%)", item.targetContributionPercent, "targetContributionPercent", item.id, "direct", true)
-        ].join("");
-        var removeButton = item.id.indexOf("direct-custom-") === 0
-          ? '<button type="button" class="btn btn-secondary" data-action="direct-sale-remove-item" data-direct-sale-id="' + escapeHtml(item.id) + '">Remover SKU</button>' : '';
-        return '<article class="commercial-pricing-card" data-direct-sale-price-card data-direct-sale-id="' + escapeHtml(item.id) + '">' +
-          '<h4>' + escapeHtml(item.name) + '</h4><div class="commercial-pricing-fields">' + fields + '</div>' + removeButton +
-          '<div class="commercial-pricing-results" aria-live="polite">' +
-            '<div><span>Custo completo por unidade</span><strong data-direct-sale-cost>—</strong></div>' +
-            '<div><span>ADM central aplicado</span><strong data-direct-sale-admin>—</strong></div>' +
-            '<div><span>Multiplicador do preço atual</span><strong data-direct-sale-current-multiple>—</strong></div>' +
-            '<div><span>Margem bruta atual antes de ADM e taxas</span><strong data-direct-sale-current-margin>—</strong></div>' +
-            '<div class="commercial-pricing-result-main"><span>Piso pela margem desejada</span><strong data-direct-sale-floor>—</strong></div>' +
-            '<div><span>Multiplicador mínimo sobre custo completo</span><strong data-direct-sale-floor-multiple>—</strong></div>' +
-            '<div class="direct-sale-scenarios" data-direct-sale-scenarios></div>' +
-            '<p class="commercial-pricing-status text-small" data-direct-sale-status role="status">Informe o custo e as taxas reais deste SKU para calcular.</p>' +
-          '</div></article>';
-      }
-
       function renderCommercialPricing() {
         var finishHost = root.querySelector("[data-finishing-pricing-services]");
         if (finishHost) finishHost.innerHTML = state.commercialPricing.finishServices.map(renderFinishPricingCard).join("");
-        var directHost = root.querySelector("[data-direct-sale-pricing-items]");
-        if (directHost) directHost.innerHTML = state.commercialPricing.directSaleItems.map(renderDirectSaleCard).join("");
         updateCommercialPricingOutputs();
       }
 
@@ -3490,29 +3387,6 @@
           };
           var finishStatus = card.querySelector("[data-finish-price-status]");
           setCommercialPricingStatus(finishStatus, result.error ? finishMessages[result.error] || "Revise os dados do adicional." : "Preço calculado com os custos informados." + (adminPricing.estimated ? " O ADM está baseado em subtotal estimado; valide antes de adotar." : ""), Boolean(result.error));
-        });
-        root.querySelectorAll("[data-direct-sale-price-card]").forEach(function (card) {
-          var item = state.commercialPricing.directSaleItems.find(function (entry) { return entry.id === card.getAttribute("data-direct-sale-id"); });
-          if (!item) return;
-          var result = calculateDirectSalePrice(item, adminPercent);
-          card.querySelector("[data-direct-sale-cost]").textContent = Number.isFinite(result.directCost) ? formatCurrency(result.directCost) : "Pendente";
-          card.querySelector("[data-direct-sale-admin]").textContent = Number.isFinite(result.adminPercent) ? formatNumber(result.adminPercent, 2) + "%" + (adminPricing.estimated ? " · estimado" : "") : "Pendente";
-          card.querySelector("[data-direct-sale-current-multiple]").textContent = Number.isFinite(result.currentMultiplier) ? formatNumber(result.currentMultiplier, 2) + "×" : "Pendente";
-          card.querySelector("[data-direct-sale-current-margin]").textContent = Number.isFinite(result.currentGrossMarginPercent) ? formatNumber(result.currentGrossMarginPercent, 2) + "%" : "Pendente";
-          card.querySelector("[data-direct-sale-floor]").textContent = Number.isFinite(result.minimumPrice) ? formatCurrency(result.minimumPrice) : "Pendente";
-          card.querySelector("[data-direct-sale-floor-multiple]").textContent = Number.isFinite(result.targetMultiplier) ? formatNumber(result.targetMultiplier, 2) + "×" : "Pendente";
-          var scenarioNode = card.querySelector("[data-direct-sale-scenarios]");
-          if (scenarioNode) scenarioNode.innerHTML = (Array.isArray(result.scenarios) ? result.scenarios : []).map(function (scenario) {
-            return '<div class="direct-sale-scenario"><span>' + formatNumber(scenario.multiplier, 2) + '× custo total · margem bruta ' + formatNumber(scenario.grossMarginPercent, 1) + '%</span><strong>' + formatCurrency(scenario.price) + '</strong></div>';
-          }).join("");
-          var directMessages = {
-            "missing-cost": "Pendente: informe custo posto e manuseio/embalagem/garantia.",
-            "missing-rate": "Pendente: complete o ADM automático, imposto, pagamento, comissão e margem desejada.",
-            "rates-exceed-price": "A soma dos percentuais precisa ficar abaixo de 100%.",
-            "invalid-current-price": "O preço atual não pode ser negativo."
-          };
-          var directStatus = card.querySelector("[data-direct-sale-status]");
-          setCommercialPricingStatus(directStatus, result.error ? directMessages[result.error] || "Revise os dados deste SKU." : "Piso calculado. Compare com o preço atual e a resposta do mercado." + (adminPricing.estimated ? " O ADM está baseado em subtotal estimado; valide antes de adotar." : ""), Boolean(result.error));
         });
       }
 
@@ -6598,28 +6472,6 @@
           }
           return;
         }
-        if (input.matches("[data-direct-sale-field]")) {
-          var directItem = state.commercialPricing.directSaleItems.find(function (item) { return item.id === input.getAttribute("data-direct-sale-id"); });
-          if (!directItem) return;
-          var directField = input.getAttribute("data-direct-sale-field");
-          var rawDirectValue = input.validity.badInput ? "invalid" : input.value;
-          var percentFields = ["taxPercent", "paymentFeePercent", "commissionPercent", "targetContributionPercent"];
-          var directValue = directField === "name" || directField === "sku"
-            ? String(rawDirectValue).slice(0, directField === "name" ? 100 : 120)
-            : percentFields.includes(directField)
-              ? profitReferencePercent(rawDirectValue, null)
-              : cleanCommercialPricingNumber(rawDirectValue, null);
-          var directValid = directValue !== null;
-          input.setAttribute("aria-invalid", String(!directValid));
-          if (directValid) {
-            directItem[directField] = directValue;
-            var directCard = input.closest("[data-direct-sale-price-card]");
-            if (directField === "name" && directCard) directCard.querySelector("h4").textContent = directValue || "Item de venda direta";
-            saveState();
-            updateCommercialPricingOutputs();
-          }
-          return;
-        }
         if (input.matches("[data-pricing-example-process-field]")) {
           var exampleProcess = pricingExample.processes.find(function (process) { return String(process.id) === input.getAttribute("data-process-id"); });
           if (exampleProcess) exampleProcess[input.getAttribute("data-pricing-example-process-field") === "name" ? "name" : "cost"] = input.value;
@@ -6911,39 +6763,6 @@
           var selectedPricingTab = button.getAttribute("data-pricing-tab");
           activePricingTab = ["processes", "costs", "margins", "methodology", "portfolio"].includes(selectedPricingTab) ? selectedPricingTab : "processes";
           updatePricingTabs();
-          return;
-        }
-
-        if (action === "direct-sale-add-item") {
-          var newDirectSaleId;
-          do {
-            newDirectSaleId = "direct-custom-" + state.commercialPricing.nextDirectSaleId++;
-          } while (state.commercialPricing.directSaleItems.some(function (item) { return item.id === newDirectSaleId; }));
-          state.commercialPricing.directSaleItems.push({
-            id: newDirectSaleId,
-            name: "Novo item de venda direta",
-            sku: "",
-            landedCostPerUnit: "",
-            handlingWarrantyPerUnit: "",
-            taxPercent: "",
-            paymentFeePercent: "",
-            commissionPercent: "",
-            targetContributionPercent: "",
-            currentPricePerUnit: ""
-          });
-          renderCommercialPricing();
-          saveState();
-          var newDirectSaleName = root.querySelector('[data-direct-sale-id="' + newDirectSaleId + '"][data-direct-sale-field="name"]');
-          if (newDirectSaleName) newDirectSaleName.focus();
-          return;
-        }
-
-        if (action === "direct-sale-remove-item") {
-          if (state.commercialPricing.directSaleItems.length <= 3) return;
-          var directSaleIdToRemove = button.getAttribute("data-direct-sale-id");
-          state.commercialPricing.directSaleItems = state.commercialPricing.directSaleItems.filter(function (item) { return item.id !== directSaleIdToRemove; });
-          renderCommercialPricing();
-          saveState();
           return;
         }
 
