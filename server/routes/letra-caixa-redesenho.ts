@@ -44,7 +44,7 @@ const inputSchema = z.object({
   elementosSelecionados: z.string().trim().max(500).optional(),
 });
 
-/** Edição de imagem autenticada; a chave do gateway de IA nunca sai do servidor. */
+/** Edição de imagem autenticada; a chave da OpenAI nunca sai do servidor. */
 export function registrarRotasRedesenhoLetraCaixa(app: Express): void {
   app.post("/api/letra-caixa/cotacoes/imagem/:tipo", (req, res) => {
     proposalImageBodyParser(req, res, parseError => {
@@ -345,8 +345,8 @@ async function executarRedesenho(req: Request, res: Response): Promise<void> {
     });
     return;
   }
-  if (!ENV.llmApiKey.trim()) {
-    res.status(503).json({ error: "A chave de IA (LLM_API_KEY) não está configurada no servidor." });
+  if (!ENV.openaiApiKey.trim()) {
+    res.status(503).json({ error: "A chave de IA (OPENAI_API_KEY) não está configurada no servidor." });
     return;
   }
 
@@ -409,14 +409,14 @@ function responderErroRedesenho(res: Response, error: unknown): void {
     )
   ) {
     res.status(429).json({
-      error: "O gateway de IA recusou a geração por limite de uso ou falta de crédito. Verifique o faturamento e tente novamente.",
+      error: "A OpenAI recusou a geração por limite de uso ou falta de crédito. Verifique o faturamento da API e tente novamente.",
     });
     return;
   }
   if (
-    /LLM_API_KEY|invalid_api_key|incorrect api key|\b401\b/i.test(detalhe)
+    /OPENAI_API_KEY|invalid_api_key|incorrect api key|\b401\b/i.test(detalhe)
   ) {
-    res.status(503).json({ error: "A chave de IA (LLM_API_KEY) não está configurada ou não é aceita pelo gateway." });
+    res.status(503).json({ error: "A chave OPENAI_API_KEY não está configurada ou não é aceita pela OpenAI." });
     return;
   }
   if (
@@ -464,13 +464,13 @@ async function autenticarImagemAprovada(req: Request, res: Response, mensagemSes
     res.status(409).json({ error: "Use o PNG exato retornado pela reconstrução por IA nesta sessão." });
     return null;
   }
-  if (!ENV.llmApiKey.trim()) { res.status(503).json({ error: "A chave de IA (LLM_API_KEY) não está configurada no servidor." }); return null; }
+  if (!ENV.openaiApiKey.trim()) { res.status(503).json({ error: "A chave de IA (OPENAI_API_KEY) não está configurada no servidor." }); return null; }
   return { userId: session.user.id, mimeType: mimeType as "image/png" | "image/jpeg", imagem: req.body as Buffer };
 }
 
 function erroOpenAi(detalhe: string, res: Response, padrao: string): void {
   if (/insufficient_quota|billing_hard_limit_reached|billing_not_active|rate_limit_exceeded|\b429\b/i.test(detalhe))
-    res.status(429).json({ error: "O gateway de IA recusou a chamada por limite de uso ou falta de crédito. Verifique o faturamento." });
+    res.status(429).json({ error: "A OpenAI recusou a chamada por limite de uso ou falta de crédito. Verifique o faturamento da API." });
   else if (/AbortError|TimeoutError|timed out/i.test(detalhe))
     res.status(504).json({ error: "O GPT demorou demais para responder. Tente novamente." });
   else res.status(502).json({ error: padrao });
@@ -530,7 +530,7 @@ async function executarRedesenhoComReferencias(req: Request, res: Response): Pro
   const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) }).catch(() => null);
   if (!session) { res.status(401).json({ error: "Entre no sistema para gerar a reconstrução com GPT." }); return; }
   if ((process.env.JWT_SECRET?.trim().length ?? 0) < 32) { res.status(503).json({ error: "Configure JWT_SECRET com pelo menos 32 caracteres para aprovar e vetorizar a reconstrução." }); return; }
-  if (!ENV.llmApiKey.trim()) { res.status(503).json({ error: "A chave de IA (LLM_API_KEY) não está configurada no servidor." }); return; }
+  if (!ENV.openaiApiKey.trim()) { res.status(503).json({ error: "A chave de IA (OPENAI_API_KEY) não está configurada no servidor." }); return; }
   let entrada: ReturnType<typeof prepararReferencias>;
   try {
     entrada = prepararReferencias(req.body);

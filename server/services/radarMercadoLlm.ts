@@ -1,7 +1,7 @@
 /**
  * Extração estruturada de sinais de mercado (Radar de Mercado) com fallback entre
  * provedores — mesmo princípio do Consultor da Meta (server/services/consultorLlm.ts):
- * tenta Gemini → gateway de LLM, na ordem dos que tiverem chave configurada, e cai
+ * tenta Gemini → OpenAI direta, na ordem dos que tiverem chave configurada, e cai
  * para o próximo quando um falha (sem crédito, limite gratuito, chave ausente...).
  *
  * Diferente do Consultor da Meta (conversa em texto livre), aqui a resposta precisa
@@ -85,7 +85,7 @@ async function chamarGemini(item: ItemBuscaMercado, termo: string): Promise<Sina
   return extrairJson(texto);
 }
 
-async function chamarGateway(item: ItemBuscaMercado, termo: string): Promise<SinalExtraido> {
+async function chamarOpenAi(item: ItemBuscaMercado, termo: string): Promise<SinalExtraido> {
   const resp = await invokeLLM({
     messages: [
       { role: "system", content: SYSTEM_PROMPT },
@@ -121,7 +121,7 @@ async function chamarGateway(item: ItemBuscaMercado, termo: string): Promise<Sin
 
 const CHAMADAS: Record<Provedor, (item: ItemBuscaMercado, termo: string) => Promise<SinalExtraido>> = {
   gemini: chamarGemini,
-  gateway: chamarGateway,
+  openai: chamarOpenAi,
 };
 
 /** Tenta extrair o sinal com cada provedor configurado, na ordem de provedoresDisponiveis(),
@@ -129,7 +129,7 @@ const CHAMADAS: Record<Provedor, (item: ItemBuscaMercado, termo: string) => Prom
 export async function extrairSinalMercado(item: ItemBuscaMercado, termo: string): Promise<SinalExtraido> {
   const provedores = provedoresDisponiveis();
   if (provedores.length === 0) {
-    throw new ErroIA("SEM_PROVEDOR", "Nenhuma chave de IA configurada no servidor (GEMINI_API_KEY ou LLM_API_KEY).");
+    throw new ErroIA("SEM_PROVEDOR", "Nenhuma chave de IA configurada no servidor (GEMINI_API_KEY ou OPENAI_API_KEY).");
   }
   const falhas: string[] = [];
   for (const provedor of provedores) {

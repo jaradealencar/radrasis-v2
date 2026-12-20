@@ -25,12 +25,30 @@ export interface MensagemChat {
   texto: string;
 }
 
+/** Traduz falhas do provedor sem devolver payloads, URLs ou detalhes internos ao navegador. */
+export function mensagemErroAssistente(error: unknown): string {
+  const detalhe = error instanceof Error ? error.message : String(error);
+  if (/\b402\b|payment required|insufficient_funds|insufficient_quota|billing|credit|balance/i.test(detalhe)) {
+    return "A OpenAI está sem créditos disponíveis. Verifique o faturamento da API e tente novamente.";
+  }
+  if (/OPENAI_API_KEY|\b(401|403)\b|invalid_api_key|incorrect api key|unauthorized|permission/i.test(detalhe)) {
+    return "A integração com a OpenAI não está configurada ou a chave não foi aceita.";
+  }
+  if (/\b429\b|rate.?limit|quota/i.test(detalhe)) {
+    return "A OpenAI atingiu o limite temporário de uso. Tente novamente em alguns minutos.";
+  }
+  if (/AbortError|TimeoutError|timed out|timeout/i.test(detalhe)) {
+    return "A análise demorou demais. Tente novamente.";
+  }
+  return "O Assistente Financeiro está temporariamente indisponível. Tente novamente em instantes.";
+}
+
 /** Teto da resposta, que nos modelos de raciocínio inclui os tokens de raciocínio (esforço alto pensa muito). */
 const MAX_TOKENS_ANALISE = 32_000;
 
 /**
- * Chamada comum aos dois chats analíticos (financeiro e clientes), pelo gateway de LLM (modelo e esforço de
- * raciocínio vêm de LLM_MODEL e LLM_REASONING_EFFORT). Pontos de economia daqui:
+ * Chamada comum aos dois chats analíticos (financeiro e clientes), pela API direta da OpenAI (modelo e esforço
+ * de raciocínio vêm de LLM_MODEL e LLM_REASONING_EFFORT). Pontos de economia daqui:
  * - o prompt e o bloco de DADOS vão primeiro e não mudam entre perguntas: o cache automático de prompt
  *   do provedor reaproveita esse começo e as perguntas seguidas pagam uma fração;
  * - a resposta sempre traz o motivo quando vem vazia (o raciocínio conta no teto de tokens);
