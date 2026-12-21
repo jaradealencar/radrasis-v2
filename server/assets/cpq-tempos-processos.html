@@ -1215,6 +1215,15 @@
           <tbody data-portfolio-profit-reference-rows></tbody>
         </table>
       </div>
+      <div class="pricing-example-note" aria-labelledby="portfolio-price-memory-title">
+        <h4 id="portfolio-price-memory-title">Memória de cálculo: impacto de cada classe no preço</h4>
+        <p class="text-small">Comparação para o mesmo ticket antes do lucro. Como a margem é uma parte do preço de venda, a diferença no preço final não é simplesmente a diferença em pontos de margem. Fórmula: preço final = ticket antes do lucro ÷ (1 − margem ÷ 100). O ticket antes do lucro já inclui ADM, impostos e comissão; por isso a comparação abaixo isola o efeito da margem do produto.</p>
+        <div class="table-responsive"><table class="table">
+          <thead><tr><th>Faixa do ticket antes do lucro</th><th>Básica<br><small>preço por R$ 100 de ticket</small></th><th>Intermediária<br><small>preço por R$ 100 de ticket</small></th><th>Avançada<br><small>preço por R$ 100 de ticket</small></th><th>Intermediária vs. básica</th><th>Avançada vs. intermediária</th></tr></thead>
+          <tbody data-portfolio-price-memory-rows></tbody>
+        </table></div>
+        <p class="text-small text-muted">Exemplo da primeira faixa: com margens de 30%, 33% e 36%, cada R$ 100 antes do lucro resulta em R$ 142,86 na classe básica, R$ 149,25 na intermediária e R$ 156,25 na avançada. A avançada custa 4,69% a mais que a intermediária nessa comparação. Os percentuais da tabela são recalculados quando as margens editáveis mudam. Acabamentos têm cálculo próprio; venda direta de componentes mantém margem de 30%.</p>
+      </div>
       <p id="portfolio-profit-reference-feedback" class="text-small profit-reference-feedback" data-profit-reference-feedback role="status" aria-live="polite"></p>
       <p class="pricing-example-note text-small">Compare o preço proposto com o praticado. Valide eventuais reduções de preço e revise custo e conversão individualmente nos projetos maiores e especiais. A faixa não deve causar queda de preço ao cruzar seu limite.</p>
       <p class="text-small text-muted">Referência para simulação. Recalibre após concluir o rateio real dos centros de custo e acompanhar a conversão. A meta financeira pressupõe a contribuição do mix e a redução efetiva dos custos fixos.</p>
@@ -1463,9 +1472,26 @@
         var referenceRows = root.querySelector("[data-profit-reference-rows]");
         var methodologyRows = root.querySelector("[data-methodology-profit-reference-rows]");
         var portfolioRows = root.querySelector("[data-portfolio-profit-reference-rows]");
+        var priceMemoryRows = root.querySelector("[data-portfolio-price-memory-rows]");
         if (referenceRows) referenceRows.innerHTML = buildEditableRows("profit-reference-feedback");
         if (methodologyRows) methodologyRows.innerHTML = buildEditableRows("methodology-profit-reference-feedback");
         if (portfolioRows) portfolioRows.innerHTML = buildEditableRows("portfolio-profit-reference-feedback");
+        if (priceMemoryRows) {
+          priceMemoryRows.innerHTML = state.profitReference.tiers.map(function (tier, index) {
+            var basic = numberValue(tier.basic);
+            var intermediate = numberValue(tier.intermediate);
+            var special = numberValue(tier.special);
+            function priceFor100(margin) { return Number.isFinite(margin) && margin < 100 ? 100 / (1 - margin / 100) : NaN; }
+            function changePercent(previous, next) {
+              var previousPrice = priceFor100(previous);
+              var nextPrice = priceFor100(next);
+              return Number.isFinite(previousPrice) && previousPrice > 0 && Number.isFinite(nextPrice)
+                ? formatNumber((nextPrice / previousPrice - 1) * 100, 2) + "%"
+                : "Pendente";
+            }
+            return "<tr><th scope=\"row\">" + labels[index] + "</th><td>" + formatCurrency(priceFor100(basic)) + "</td><td>" + formatCurrency(priceFor100(intermediate)) + "</td><td>" + formatCurrency(priceFor100(special)) + "</td><td>" + changePercent(basic, intermediate) + "</td><td>" + changePercent(intermediate, special) + "</td></tr>";
+          }).join("");
+        }
         updateMethodologyPolicySummary();
       }
 
