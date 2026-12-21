@@ -58,6 +58,12 @@ esses controles já estejam implementados.
   Ajustes manuais precisam de validação de margem; exceções abaixo do piso
   exigem aprovação identificável. Salvar um snapshot versionado dos dados,
   regras e decisões usados na proposta emitida.
+- Na formação do preço, ADM Geral e Marketing mantêm alíquotas separadas para
+  gestão, mas compõem uma incidência percentual única sobre a mesma base de
+  venda do pedido. Somar as alíquotas, aplicar a parcela uma vez e preservar
+  os percentuais individuais, a alíquota combinada e a base no snapshot da
+  proposta. A metodologia está registrada em
+  `docs/configurador-inteligente-vendas.md`.
 - Validar medidas e limites físicos do nesting, desperdício e compatibilidade
   entre peças, materiais, modelos e variações antes de liberar a proposta.
   Priorizar padrões úteis, importação de dados e um resumo claro do que falta

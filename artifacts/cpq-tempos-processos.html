@@ -574,7 +574,7 @@
 
   <section aria-labelledby="cpq-tempos-title">
     <h1 id="cpq-tempos-title">Tempos estimados por centro de custo</h1>
-    <p class="intro">O rateio de mão de obra parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas. Nos centros com compartilhamento de equipe, o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE; Solda usa custo por hora-pessoa com equipes exclusivas. ADM Geral e Marketing usam taxas percentuais sobre o pedido. Expedição usa uma taxa única por m², calculada pelo custo mensal total do centro dividido pela média mensal da área final das O.S. de 2026.</p>
+    <p class="intro">O rateio de mão de obra parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas. Nos centros com compartilhamento de equipe, o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE; Solda usa custo por hora-pessoa com equipes exclusivas. ADM Geral e Marketing mantêm alíquotas separadas para gestão e, na metodologia do CPQ, formam uma incidência percentual combinada sobre a mesma base do pedido. Expedição usa uma taxa única por m², calculada pelo custo mensal total do centro dividido pela média mensal da área final das O.S. de 2026.</p>
   </section>
 
   <details class="disclosure" aria-labelledby="cpq-jornada-title">
@@ -671,6 +671,7 @@
       </label>
       <p class="text-small text-muted">Base compartilhada para visualizar quanto cada percentual representa em um pedido. Deixe em branco quando não estiver simulando um valor de pedido.</p>
     </div>
+    <div class="employee-callout text-small"><strong>Metodologia do CPQ.</strong> ADM Geral e Marketing continuam separados no cadastro e nos indicadores gerenciais. Como ambos incidem sobre a mesma base de venda do pedido, o CPQ soma as alíquotas e aplica uma única parcela: base do pedido × (ADM% + Marketing%) ÷ 100. A memória da proposta deve guardar os dois percentuais, o total combinado e a base usada.</div>
     <p class="allocation-warning" role="status" aria-live="polite" data-allocation-warning hidden></p>
     <div id="cpq-centers"></div>
     <details id="cpq-expedition-center" class="center center-accordion center-tone-expedicao" aria-labelledby="cpq-expedition-title">
