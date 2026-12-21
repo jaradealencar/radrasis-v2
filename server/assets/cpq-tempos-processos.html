@@ -38,6 +38,40 @@
     #cpq-tempos-processos h2 { margin-bottom: .5rem; }
     #cpq-tempos-processos h3 { margin-bottom: .25rem; }
     #cpq-tempos-processos .intro { color: var(--cpq-muted); max-width: 72ch; }
+    #cpq-tempos-processos .pricing-overview { display: grid; gap: .75rem; }
+    #cpq-tempos-processos .pricing-rule-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .75rem;
+    }
+    #cpq-tempos-processos .pricing-rule {
+      display: grid;
+      align-content: start;
+      gap: .45rem;
+      min-width: 0;
+      padding: .85rem;
+      border: 1px solid var(--cpq-border);
+      border-radius: .75rem;
+      background: var(--cpq-surface);
+    }
+    #cpq-tempos-processos .pricing-rule-label {
+      color: var(--cpq-primary);
+      font-size: .73rem;
+      font-weight: 750;
+      letter-spacing: .045em;
+      text-transform: uppercase;
+    }
+    #cpq-tempos-processos .pricing-rule h2 { margin: 0; font-size: 1rem; line-height: 1.3; }
+    #cpq-tempos-processos .pricing-rule p { color: var(--cpq-muted); font-size: .875rem; line-height: 1.45; }
+    #cpq-tempos-processos .pricing-rule-formula {
+      padding: .5rem .6rem;
+      border-radius: .5rem;
+      background: var(--cpq-tint);
+      color: var(--cpq-ink) !important;
+      font-size: .82rem !important;
+      font-weight: 650;
+      overflow-wrap: anywhere;
+    }
     #cpq-tempos-processos .text-muted { color: var(--cpq-muted) !important; }
     #cpq-tempos-processos .form-label {
       display: grid;
@@ -735,6 +769,7 @@
       #cpq-tempos-processos .center-team-add .btn { grid-column: 1 / -1; }
     }
     @media (max-width: 720px) {
+      #cpq-tempos-processos .pricing-rule-grid { grid-template-columns: 1fr; }
       #cpq-tempos-processos .memory-capacity-step { grid-template-columns: 1fr; gap: .2rem; }
       #cpq-tempos-processos .global-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-header { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -775,9 +810,31 @@
     }
   </style>
 
-  <section aria-labelledby="cpq-tempos-title">
-    <h1 id="cpq-tempos-title">Tempos estimados por centro de custo</h1>
-    <p class="intro">O rateio de mão de obra parte de minutos-pessoa por unidade. A duração de relógio diminui quando mais pessoas trabalham juntas. Nos centros com compartilhamento de equipe, o custo por hora da equipe pode ser exibido pelo botão ao lado do FTE; Solda usa custo por hora-pessoa com equipes exclusivas. O ADM Geral fica centralizado e não entra no custo por hora ou por m² dos setores. Sua participação na média mensal do faturamento de 2026 será calculada automaticamente como referência percentual para a formação de preço no futuro CPQ. Expedição usa uma taxa única por m², calculada pelo custo mensal total do centro dividido pela média mensal da área final das O.S. de 2026.</p>
+  <section class="pricing-overview" aria-labelledby="cpq-tempos-title">
+    <div>
+      <h1 id="cpq-tempos-title">Tempos estimados por centro de custo</h1>
+      <p class="intro">Os custos entram na formação de preço por três critérios: hora-pessoa, área ou percentual sobre a venda.</p>
+    </div>
+    <div class="pricing-rule-grid" aria-label="Regras de incidência dos custos">
+      <article class="pricing-rule">
+        <span class="pricing-rule-label">Processos · por hora-pessoa</span>
+        <h2>Mão de obra</h2>
+        <p>O consumo é medido em minutos-pessoa por unidade. Mais pessoas trabalhando juntas reduzem o tempo de relógio. Em centros com equipe compartilhada, o botão ao lado do FTE mostra o custo por hora da equipe. Solda usa equipe exclusiva e custo por hora-pessoa.</p>
+      </article>
+      <article class="pricing-rule">
+        <span class="pricing-rule-label">Expedição · por m²</span>
+        <h2>Taxa da área final</h2>
+        <p>A taxa considera o custo mensal total da Expedição dividido pela média mensal da área final das O.S. de 2026. No CPQ, a regra prevista aplica a taxa uma vez à área final do nesting.</p>
+        <p class="pricing-rule-formula">Taxa por m² = custo mensal total ÷ área média mensal</p>
+      </article>
+      <article class="pricing-rule">
+        <span class="pricing-rule-label">ADM Geral + Marketing · percentual</span>
+        <h2>Sobre a venda</h2>
+        <p>Os centros mantêm alíquotas separadas para gestão, calculadas com o custo mensal de cada centro e o faturamento médio mensal de 2026.</p>
+        <p class="pricing-rule-formula">Alíquota individual = custo mensal ÷ faturamento médio × 100<br>Parcela do CPQ = base de venda × (ADM% + Marketing%) ÷ 100</p>
+        <p>A metodologia prevê guardar as alíquotas individuais e aplicar a soma uma vez sobre a mesma base do pedido.</p>
+      </article>
+    </div>
   </section>
 
   <nav class="pricing-tabs" role="tablist" aria-label="Seções da Precificação">
