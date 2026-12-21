@@ -1190,6 +1190,92 @@ export async function addPriceTableSection(
   return result.id;
 }
 
+/**
+ * Cria a Tabela Unificada 2027 como uma cópia independente das três páginas
+ * editáveis da Tabela Novo Cliente. As páginas 4–6 são compartilhadas pelas
+ * tabelas e continuam sendo exibidas diretamente, portanto não são duplicadas.
+ * A operação é idempotente: se as páginas 14–16 já existirem, nada é criado.
+ */
+export async function criarTabelaUnificada2027(autor?: string): Promise<{
+  created: boolean;
+  count: number;
+}> {
+  const db = await getDb();
+  if (!db) throw new Error("DB not available");
+
+  const destino = await db
+    .select({ page: priceTableSections.page })
+    .from(priceTableSections)
+    .where(or(
+      eq(priceTableSections.page, 14),
+      eq(priceTableSections.page, 15),
+      eq(priceTableSections.page, 16),
+    ));
+  if (destino.length > 0) return { created: false, count: destino.length };
+
+  const origem = await db
+    .select()
+    .from(priceTableSections)
+    .where(or(
+      eq(priceTableSections.page, 11),
+      eq(priceTableSections.page, 12),
+      eq(priceTableSections.page, 13),
+    ))
+    .orderBy(priceTableSections.page, priceTableSections.sectionOrder);
+  if (origem.length === 0) {
+    throw new Error("A Tabela Novo Cliente não possui seções para copiar.");
+  }
+
+  const todasSecoes = await db
+    .select({ contentJson: priceTableSections.contentJson })
+    .from(priceTableSections);
+  const copiados: Array<{ id: number; title: string }> = [];
+  const novosConteudos: Array<{ contentJson: string }> = [];
+  const paginaDestino = (page: number) => page + 3;
+
+  for (const secao of origem) {
+    const contentJson = normalizarIdsTabelaPrecos(
+      secao.contentJson,
+      [...todasSecoes, ...novosConteudos],
+    );
+    const [inserted] = await db
+      .insert(priceTableSections)
+      .values({
+        page: paginaDestino(secao.page),
+        sectionTitle: secao.sectionTitle,
+        contentJson,
+        notes: secao.notes,
+        sectionOrder: secao.sectionOrder,
+      })
+      .returning({ id: priceTableSections.id });
+    copiados.push({ id: inserted.id, title: secao.sectionTitle });
+    novosConteudos.push({ contentJson });
+  }
+
+  const meta = await getPriceTableMeta();
+  const current = parseInt(meta?.versao ?? "0", 10) || 0;
+  const nextVersao = String(current + 1).padStart(3, "0");
+  await incrementPriceTableVersion();
+  await db.insert(priceTableHistory).values(
+    copiados.map(secao => ({
+      versao: nextVersao,
+      sectionId: secao.id,
+      sectionTitle: secao.title,
+      autor: autor ?? "sistema",
+      campoAlterado: "secao_criada",
+      valorAnterior: "",
+      valorNovo: secao.title,
+    })),
+  );
+  await registrarMetricaTabelaPrecos(db, {
+    secao: "Tabela Unificada 2027",
+    observacao: `cópia da Tabela Novo Cliente criada (${copiados.length} seções)`,
+    qtd: copiados.length,
+    autor,
+  });
+  return { created: true, count: copiados.length };
+}
+
 export async function deletePriceTableSection(
   id: number,
   autor?: string
