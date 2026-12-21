@@ -16,27 +16,27 @@ function referenceContext() {
 }
 
 describe("bases para futura formação de preço no CPQ", () => {
-  it("inicia com imposto de 10%, comissão de 3,6% e as sete faixas de quatro classes", () => {
+  it("inicia com imposto de 10%, comissão de 3,6% e as sete faixas das três classes de produto", () => {
     const reference = vm.runInContext("cleanProfitReference(undefined)", referenceContext());
     expect(reference.taxPercent).toBe("10");
     expect(reference.commissionPercent).toBe("3.6");
     expect(reference.tiers.map((tier: Record<string, string>) => Object.values(tier))).toEqual([
-      ["30", "33", "36", "38"], ["29", "32", "35", "37"], ["28", "31", "34", "36"],
-      ["27", "30", "33", "35"], ["26", "29", "32", "34"], ["25", "28", "31", "33"], ["24", "27", "30", "32"],
+      ["30", "33", "36"], ["29", "32", "35"], ["28", "31", "34"],
+      ["27", "30", "33"], ["26", "29", "32"], ["25", "28", "31"], ["24", "27", "30"],
     ]);
   });
 
   it("atualiza margens padrão antigas e preserva edições existentes, inclusive depois de recarregar", () => {
     const context = referenceContext();
     const migrated = vm.runInContext("cleanProfitReference({ taxPercent: '9', tiers: [{ basic: '16', intermediate: '25', special: '20' }, { basic: '', intermediate: '17', special: '19' }] })", context);
-    expect(migrated.version).toBe(2);
+    expect(migrated.version).toBe(3);
     expect(migrated.taxPercent).toBe("9");
-    expect(migrated.tiers[0]).toEqual({ basic: "30", intermediate: "25", special: "36", premium: "38" });
+    expect(migrated.tiers[0]).toEqual({ basic: "30", intermediate: "25", special: "36" });
     expect(migrated.tiers[1].basic).toBe("");
     context.reference = migrated;
     const reloaded = vm.runInContext("setProfitReferenceValue(reference, 'tier', 0, 'basic', '16'); setProfitReferenceValue(reference, 'tier', 0, 'premium', '40'); cleanProfitReference(JSON.parse(JSON.stringify(reference)))", context);
     expect(reloaded.tiers[0].basic).toBe("16");
-    expect(reloaded.tiers[0].premium).toBe("40");
+    expect(reloaded.tiers[0].premium).toBeUndefined();
   });
 
   it("preserva alterações e campos vazios após serializar e recarregar", () => {
@@ -118,11 +118,11 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(context.invalid.error).toBe("percentages-exceed-price");
   });
 
-  it("aplica a margem muito especial e impede quedas nos limites de todas as classes", () => {
+  it("aplica a margem avançada e impede quedas nos limites das três classes", () => {
     const context = referenceContext();
     const results = vm.runInContext(`
       var tiers = defaultProfitReference().tiers;
-      ["basic", "intermediate", "special", "premium"].map(group =>
+      ["basic", "intermediate", "special"].map(group =>
         [1500, 3000, 6000, 10000, 20000, 35000].map(limit => {
           const input = { materialCost: limit, processCosts: [], packagingCost: 0, adminPercent: 0, taxPercent: 0, commissionPercent: 0, marginGroup: group, tiers };
           const before = calculatePricingExample(input);
@@ -132,9 +132,9 @@ describe("bases para futura formação de preço no CPQ", () => {
       )
     `, context);
     expect(results.flat().every(Boolean)).toBe(true);
-    const premium = vm.runInContext("calculatePricingExample({ materialCost: 100, processCosts: [], packagingCost: 0, adminPercent: 0, taxPercent: 10, commissionPercent: 3.6, marginGroup: 'premium', tiers: defaultProfitReference().tiers })", context);
-    expect(premium.marginPercent).toBe(38);
-    expect(premium.finalPrice).toBeCloseTo(100 / 0.484, 8);
+    const advanced = vm.runInContext("calculatePricingExample({ materialCost: 100, processCosts: [], packagingCost: 0, adminPercent: 0, taxPercent: 10, commissionPercent: 3.6, marginGroup: 'special', tiers: defaultProfitReference().tiers })", context);
+    expect(advanced.marginPercent).toBe(36);
+    expect(advanced.finalPrice).toBeCloseTo(100 / 0.504, 8);
   });
 
   it("mantém as bases do CPQ separadas dos custos operacionais atuais", () => {
@@ -171,8 +171,12 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(html).toContain('data-pricing-panel="portfolio"');
     expect(html).toContain("data-portfolio-profit-reference-rows");
     expect(html).toContain('data-action="apply-portfolio-margins"');
-    expect(html).toContain('data-margin-group="premium"');
-    expect(html).toContain("Galvanizado com pintura, acrílico e LED");
+    expect(html).toContain("Acrílico colorido montado");
+    expect(html).toContain("Instalação de LED");
+    expect(html).toContain("Módulos de LED</th><td>30%</td>");
+    expect(html).not.toContain("PVC pintado");
+    expect(html).not.toContain('data-margin-group="premium"');
+    expect(html).not.toContain("Margem muito especial");
     expect(html).toContain("R$ 188 mil");
   });
 
@@ -207,11 +211,12 @@ describe("bases para futura formação de preço no CPQ", () => {
   });
 
   it("documenta classes pela base e tabela própria de adicionais", () => {
-    expect(html).toContain("Três classes de letreiro base e uma exceção");
-    expect(html).toContain("Tabela especial de acabamentos");
+    expect(html).toContain("Produtos semiacabados: três classes");
+    expect(html).toContain("Tabela de serviços de acabamento");
     expect(html).toContain("Colagem de acrílico");
-    expect(html).toContain("Fixação de LED");
-    expect(html).not.toContain("Itens de venda direta: fontes e LED");
+    expect(html).toContain("Instalação de LED");
+    expect(html).toContain("Venda direta de componentes");
+    expect(html).toContain("Fontes</th><td>30%</td>");
     expect(html).not.toContain("directSaleItems");
     expect(html).toContain("Acabamentos têm preço próprio");
   });
