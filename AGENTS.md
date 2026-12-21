@@ -447,6 +447,7 @@ client/src/          frontend (Vite root = client/)
                        operacoes/Treinamento.tsx é a Escola Corporativa em /treinamento
                        comercial/NfCompraAuditoria.tsx confere NF-e de compra, vincula itens às matérias-primas, guarda a memória dos vínculos, permite atualizar o espelho do MubiSys e mostra o custo na unidade de destino somente quando o fator é válido
                        comercial/Precificacao.tsx exibe a calculadora privada de tempos e custos do CPQ com estado compartilhado, salvamento versionado e compartilhamento por conta do Radrasis
+client/public/precificacao-equipe-regras.js  regras puras e testáveis de custo de colaboradores usadas pelo painel de custos do CPQ
   components/         componentes compartilhados entre páginas
   hooks/               hooks do app, incluindo useAuth.ts (identidade/permissões)
   lib/                 trpc.ts, auth-client.ts (client do Better Auth)
