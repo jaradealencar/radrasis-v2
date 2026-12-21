@@ -1439,6 +1439,32 @@ function SecaoPerfisConversaoTicket() {
         </p>
         <p className="mt-2 text-[11px] font-medium text-amber-950">Próximo indicador: contribuição por pedido e por hora em cada centro, incluindo setup, materiais, acabamento e retrabalho.</p>
       </aside>
+      <section className="mt-4 rounded-xl border border-amber-200 bg-white p-4" aria-labelledby="pedidos-ate-750-title">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h4 id="pedidos-ate-750-title" className="text-sm font-bold text-slate-800">Pedidos faturados até R$ 750 - análise anual</h4>
+          <span className="text-[10px] text-slate-500">Data de faturamento; 2026 até 20/12</span>
+        </div>
+        <p className="mt-1 text-xs leading-5 text-slate-600">A faixa representa aproximadamente um terço das O.S. faturadas, mas responde por apenas 5% a 6% da receita anual. O volume merece acompanhamento por margem de contribuição e horas consumidas por centro de custo.</p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-baseline justify-between gap-2"><h5 className="font-bold text-slate-800">2025</h5><span className="text-[10px] text-slate-500">529 de 1.562 O.S.</span></div>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+              <div><span className="block text-slate-500">Participação nos pedidos</span><strong className="text-slate-800">33,9%</strong></div>
+              <div><span className="block text-slate-500">Faturamento da faixa</span><strong className="text-slate-800">R$ 184.194,06 (6,0%)</strong></div>
+              <div><span className="block text-slate-500">Ticket médio</span><strong className="text-slate-800">R$ 348</strong></div>
+            </div>
+          </div>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+            <div className="flex items-baseline justify-between gap-2"><h5 className="font-bold text-slate-800">2026</h5><span className="text-[10px] text-slate-500">571 de 1.659 O.S. até 20/12</span></div>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+              <div><span className="block text-slate-500">Participação nos pedidos</span><strong className="text-slate-800">34,4%</strong></div>
+              <div><span className="block text-slate-500">Faturamento da faixa</span><strong className="text-slate-800">R$ 199.440,63 (5,1%)</strong></div>
+              <div><span className="block text-slate-500">Ticket médio</span><strong className="text-slate-800">R$ 349</strong></div>
+            </div>
+          </div>
+        </div>
+        <p className="mt-2 text-[10px] leading-4 text-slate-500">Baixa receita por pedido não prova prejuízo por si só. O efeito econômico depende do custo variável, do tempo de atendimento e produção, do setup e do retrabalho.</p>
+      </section>
       <SimuladorPisoTicket />
       <p className="mt-3 text-[10px] leading-4 text-slate-400">A análise de até R$ 750 considera O.S. pela data de faturamento. A composição por acabamento considera O.S. entregues pela data de aprovação e usa o conceito operacional de acabamento.</p>
     </section>
