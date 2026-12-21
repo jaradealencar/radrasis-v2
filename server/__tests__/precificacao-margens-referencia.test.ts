@@ -163,6 +163,7 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(html).toContain('data-pricing-example-processes');
     expect(html).toContain('data-action="pricing-example-select-family"');
     expect(html).toContain('data-pricing-example-final');
+    expect(html).toContain('#cpq-tempos-processos .pricing-example-results > .pricing-example-breakdown { display: grid; }');
     expect(html).toContain("os valores digitados aqui ficam temporários nesta tela, não são salvos");
   });
 
