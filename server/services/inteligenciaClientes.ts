@@ -1121,6 +1121,75 @@ export function calcularConversaoPorFaixaTicket(
   });
 }
 
+export type PerfilConversaoTicket = "primeira_compra" | "recompra" | "acabamento" | "sem_acabamento";
+export interface ConversaoTicketPerfil {
+  perfil: PerfilConversaoTicket;
+  faixas: FaixaTicketConversao[];
+  totalClassificado: number;
+  totalSemEvidencia: number;
+  totalSemPerfilCliente: number;
+}
+
+function textoNormalizadoAcabamento(valor: unknown): string {
+  return String(valor ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+type ItemComposicaoOrcamento = { item?: string | null; modelo?: string | null; variacao?: string | null; descricao?: string | null };
+type ComposicaoOrcamentoConfirmada = { origem: "mubisys_detalhe"; confirmado: true; itens: ItemComposicaoOrcamento[] };
+
+/** Dados da listagem antiga não comprovam ausência de acabamento. O marcador
+ * só é escrito após consultar o detalhe; lista confirmada vazia é sem acabamento. */
+export function classificarItensOrcamentoAcabamento(composicao: ComposicaoOrcamentoConfirmada | ItemComposicaoOrcamento[] | null | undefined): "acabamento" | "sem_acabamento" | "sem_evidencia" {
+  if (composicao == null) return "sem_evidencia";
+  const detalhe = !Array.isArray(composicao) && composicao.origem === "mubisys_detalhe" && composicao.confirmado === true ? composicao : null;
+  const confirmado = detalhe !== null;
+  const itens = detalhe?.itens ?? (Array.isArray(composicao) ? composicao : []);
+  if (confirmado && itens.length === 0) return "sem_acabamento";
+  if (!confirmado && itens.length === 0) return "sem_evidencia";
+  const textos = itens.flatMap(item => [item.item, item.modelo, item.variacao, item.descricao]).map(textoNormalizadoAcabamento).filter(Boolean);
+  if (!textos.length) return confirmado ? "sem_acabamento" : "sem_evidencia";
+  const semPintura = (texto: string) => texto.replace(/\bsem (?:servico de )?pintura\b/g, " ").replace(/\bnao (?:recebe|possui|inclui|leva|tem|aplicar|aplica)[^.;|]{0,60}\b(?:pintura|tinta|verniz)\b/g, " ");
+  const semLed = (texto: string) => texto.replace(/\bsem (?:instalacao de )?(?:modulos? de )?leds?\b/g, " ").replace(/\bsem iluminacao\b/g, " ").replace(/\bnao (?:recebe|possui|inclui|leva|tem|instalar|instala)[^.;|]{0,60}\b(?:leds?|iluminacao)\b/g, " ").replace(/\bpara modulos? leds?\b/g, " ").replace(/\bpreparad[oa] para leds?\b/g, " ");
+  const positivo = textos.some(texto => {
+    const pintura = /\b(?:pintura|pintar|pintado|pintada|tinta|primer|laqueado|laqueada|eletrostatica|verniz)\b/.test(semPintura(texto));
+    const acrilicoColado = /\bcolagem.{0,30}acril|\bacril.{0,30}colagem/.test(texto);
+    const led = /\b(?:leds?|neon flex|modulo luminoso|fita luminosa|modulos? led)\b/.test(semLed(texto));
+    return pintura || acrilicoColado || led;
+  });
+  if (positivo) return "acabamento";
+  return confirmado ? "sem_acabamento" : "sem_evidencia";
+}
+
+/** Perfil de conversão por faixa. Cada orçamento de cliente se encaixa em
+ * primeira compra ou recompra pela quantidade de O.S. anteriores; o perfil de
+ * acabamento usa exclusivamente a composição da própria proposta. */
+export function calcularConversaoPorFaixaTicketPerfil(
+  rows: Array<{ status: string | null; total: string | null; dataCadastro: string | null; validade: string | null; perfilCliente?: "primeira_compra" | "recompra" | null; itensJson?: ComposicaoOrcamentoConfirmada | ItemComposicaoOrcamento[] | null }>,
+  hoje: Date,
+): ConversaoTicketPerfil[] {
+  const resultado: ConversaoTicketPerfil[] = [];
+  const semPerfilCliente = rows.filter(row => row.perfilCliente == null && calcularConversaoPorFaixaTicket([row], hoje).some(faixa => faixa.ganhos + faixa.perdidos > 0)).length;
+  for (const perfil of ["primeira_compra", "recompra", "acabamento", "sem_acabamento"] as const) {
+    let semEvidencia = 0;
+    const selecionados = rows.filter(row => {
+      const decidido = calcularConversaoPorFaixaTicket([row], hoje).some(faixa => faixa.ganhos + faixa.perdidos > 0);
+      if (perfil === "primeira_compra" || perfil === "recompra") return row.perfilCliente === perfil;
+      const acabamento = classificarItensOrcamentoAcabamento(row.itensJson);
+      if (acabamento === "sem_evidencia") { if (decidido) semEvidencia++; return false; }
+      return acabamento === perfil;
+    });
+    const faixas = calcularConversaoPorFaixaTicket(selecionados, hoje);
+    resultado.push({
+      perfil,
+      faixas,
+      totalClassificado: faixas.reduce((total, faixa) => total + faixa.ganhos + faixa.perdidos, 0),
+      totalSemEvidencia: perfil === "acabamento" || perfil === "sem_acabamento" ? semEvidencia : 0,
+      totalSemPerfilCliente: perfil === "primeira_compra" || perfil === "recompra" ? semPerfilCliente : 0,
+    });
+  }
+  return resultado;
+}
+
 // ─── Funil mensal (leads e conversão) ──────────────────────────────────────────
 // "Lead" aqui = orçamento emitido no mês (única entrada de funil que o ERP
 // exporta). Conversão = ganhos / (ganhos + perdidos), com a mesma regra de

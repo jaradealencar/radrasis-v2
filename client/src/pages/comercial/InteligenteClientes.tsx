@@ -331,19 +331,36 @@ function FichaClienteModal({ empresaKey, onClose }: { empresaKey: string | null;
 
 function VistaVisaoGeral({ dataInicial, dataFinal }: { dataInicial: string; dataFinal: string }) {
   const [showDicionario, setShowDicionario] = useState(false);
-  const { data, isLoading } = trpc.performanceComercial.getVisaoGeralClientes.useQuery({ dataInicial, dataFinal });
+  const { data, isLoading, isError, refetch } = trpc.performanceComercial.getVisaoGeralClientes.useQuery({ dataInicial, dataFinal });
   const vg = data?.visaoGeral;
 
   if (isLoading) {
     return <div className="grid grid-cols-2 md:grid-cols-4 gap-4">{[...Array(8)].map((_, i) => <div key={i} className="bg-white rounded-xl border border-slate-200 h-24 animate-pulse" />)}</div>;
   }
-  if (!vg || vg.clientesCompradoresPeriodo === 0) {
+  if (isError || !vg) {
+    return (
+      <div className="bg-white rounded-xl border border-red-200 shadow-sm p-10 text-center">
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><AlertTriangle /></EmptyMedia>
+            <EmptyTitle>Não foi possível carregar a visão geral</EmptyTitle>
+            <EmptyDescription>O histórico local de O.S. não respondeu. Tente carregar novamente.</EmptyDescription>
+          </EmptyHeader>
+          <button type="button" onClick={() => void refetch()} className="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Tentar novamente
+          </button>
+        </Empty>
+      </div>
+    );
+  }
+  if (vg.clientesCompradoresPeriodo === 0) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-10">
         <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon"><Users /></EmptyMedia>
             <EmptyTitle>Sem clientes compradores no período</EmptyTitle>
+            <EmptyDescription>Nenhuma O.S. válida foi encontrada no histórico local para o intervalo {dataInicial} a {dataFinal}.</EmptyDescription>
             <EmptyDescription>Escolha outro período de análise.</EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -377,8 +394,6 @@ function VistaVisaoGeral({ dataInicial, dataFinal }: { dataInicial: string; data
       </div>
 
       <SecaoTempoFollowUp />
-      <SecaoConversaoPorFaixaTicket />
-
       <SecaoRecompraNovosReativados dataInicial={dataInicial} dataFinal={dataFinal} />
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -567,7 +582,7 @@ function VistaClientes({ dataInicial, dataFinal }: { dataInicial: string; dataFi
   const [ordenarPorTicket, setOrdenarPorTicket] = useState(false);
   const [filtroVendedor, setFiltroVendedor] = useState("");
   const [contatandoCliente, setContatandoCliente] = useState<{ empresaKey: string; empresaExibicao: string } | null>(null);
-  const { data, isLoading } = trpc.performanceComercial.listarClientesInteligencia.useQuery({ dataInicial, dataFinal });
+  const { data, isLoading, isError, refetch } = trpc.performanceComercial.listarClientesInteligencia.useQuery({ dataInicial, dataFinal });
   const utils = trpc.useUtils();
   const { data: contatos } = trpc.performanceComercial.getContatosClientes.useQuery({ limite: 500 });
   const registrarContatoMut = trpc.performanceComercial.registrarContatoCliente.useMutation({
@@ -626,10 +641,32 @@ function VistaClientes({ dataInicial, dataFinal }: { dataInicial: string; dataFi
   }, [filtrados]);
 
   if (isLoading) return <div className="bg-white rounded-xl border border-slate-200 h-64 animate-pulse" />;
-  if (!data || data.length === 0) {
+  if (isError || !data) {
+    return (
+      <div className="bg-white rounded-xl border border-red-200 shadow-sm p-10 text-center">
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><AlertTriangle /></EmptyMedia>
+            <EmptyTitle>Não foi possível carregar os clientes</EmptyTitle>
+            <EmptyDescription>A consulta ao histórico local de O.S. falhou. Tente novamente.</EmptyDescription>
+          </EmptyHeader>
+          <button type="button" onClick={() => void refetch()} className="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Tentar novamente
+          </button>
+        </Empty>
+      </div>
+    );
+  }
+  if (data.length === 0) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-10">
-        <Empty><EmptyHeader><EmptyMedia variant="icon"><Users /></EmptyMedia><EmptyTitle>Sem clientes no período</EmptyTitle></EmptyHeader></Empty>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><Users /></EmptyMedia>
+            <EmptyTitle>Sem clientes no período</EmptyTitle>
+            <EmptyDescription>Nenhuma O.S. válida com cliente e data de aprovação foi encontrada entre {dataInicial} e {dataFinal} no histórico local.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       </div>
     );
   }
@@ -1140,11 +1177,28 @@ function SecaoTempoFollowUp() {
 }
 
 function SecaoConversaoPorFaixaTicket() {
-  const { data, isLoading } = trpc.performanceComercial.getConversaoPorFaixaTicket.useQuery();
+  const { data, isLoading, isError, refetch } = trpc.performanceComercial.getConversaoPorFaixaTicket.useQuery();
   if (isLoading) return <div className="bg-white rounded-xl border border-slate-200 h-40 animate-pulse" />;
-  if (!data) return null;
+  if (isError || !data) {
+    return (
+      <div className="bg-white rounded-xl border border-red-200 shadow-sm p-6 text-center">
+        <h3 className="text-sm font-bold text-slate-700">Conversão por faixa de tíquete</h3>
+        <p className="mt-2 text-sm text-red-600">Não foi possível carregar os orçamentos. Tente novamente.</p>
+        <button type="button" onClick={() => void refetch()} className="mt-3 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+          Tentar novamente
+        </button>
+      </div>
+    );
+  }
   const totalDecidido = data.reduce((s, f) => s + f.ganhos + f.perdidos, 0);
-  if (totalDecidido === 0) return null;
+  if (totalDecidido === 0) {
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <h3 className="text-sm font-bold text-slate-700">Conversão por faixa de tíquete</h3>
+        <p className="mt-1 text-xs text-slate-500">Ainda não há orçamentos ganhos ou perdidos suficientes para calcular a conversão por faixa de valor.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1192,6 +1246,101 @@ function SecaoConversaoPorFaixaTicket() {
             ))}
           </TableBody>
         </Table>
+      </div>
+    </div>
+  );
+}
+
+function SecaoPerfisConversaoTicket() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin" || user?.role === "master";
+  const { data, isLoading, isError, refetch } = trpc.performanceComercial.getConversaoPorFaixaTicketPerfis.useQuery();
+  const statusBackfill = trpc.performanceComercial.composicaoOrcamentosBackfillStatus.useQuery(undefined, {
+    enabled: isAdmin,
+    refetchInterval: query => query.state.data?.running ? 5000 : false,
+  });
+  const iniciarBackfill = trpc.performanceComercial.iniciarBackfillComposicaoOrcamentos.useMutation({
+    onSuccess: () => { void statusBackfill.refetch(); },
+  });
+  useEffect(() => {
+    if (statusBackfill.data && !statusBackfill.data.running && statusBackfill.data.total > 0) void refetch();
+  }, [statusBackfill.data?.running, statusBackfill.data?.total]);
+  if (isLoading) return <div className="bg-white rounded-xl border border-slate-200 h-52 animate-pulse" />;
+  if (isError || !data) return (
+    <div className="bg-white rounded-xl border border-red-200 p-5 text-center">
+      <p className="text-sm text-red-600">Não foi possível carregar os perfis de conversão.</p>
+      <button type="button" onClick={() => void refetch()} className="mt-2 text-xs text-blue-600 underline">Tentar novamente</button>
+    </div>
+  );
+
+  const titulos: Record<string, string> = {
+    primeira_compra: "Primeira compra",
+    recompra: "Recompra",
+    acabamento: "Com acabamento",
+    sem_acabamento: "Sem acabamento",
+  };
+  const perfisCliente = data.filter(item => item.perfil === "primeira_compra" || item.perfil === "recompra");
+  const perfisAcabamento = data.filter(item => item.perfil === "acabamento" || item.perfil === "sem_acabamento");
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="p-4 border-b border-slate-100">
+        <h3 className="text-sm font-bold text-slate-700">Comparativo de conversão por perfil e tíquete</h3>
+        <p className="text-xs text-slate-500 mt-1">Cliente novo = nenhuma O.S. válida anterior ao orçamento; recompra = uma ou mais. Pintura, colagem de acrílico e instalação de módulos de LED contam como acabamento. Orçamentos confirmados sem itens entram em “Sem acabamento”; composições ainda indisponíveis no MubiSys ficam identificadas à parte.</p>
+        {isAdmin && statusBackfill.data && statusBackfill.data.pendentes > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2">
+            <p className="text-xs text-blue-800">
+              {statusBackfill.data.running
+                ? `Carregando composição histórica: ${statusBackfill.data.consultados} de ${statusBackfill.data.total} consultas; ${statusBackfill.data.gravados} gravadas.`
+                : `${fmtNum(statusBackfill.data.pendentes)} orçamentos ainda precisam ter a composição consultada no MubiSys.`}
+              {(statusBackfill.data.semDetalhe > 0 || statusBackfill.data.falhas > 0) && ` ${statusBackfill.data.semDetalhe} sem detalhe e ${statusBackfill.data.falhas} falhas; o processo pode ser retomado.`}
+            </p>
+            {!statusBackfill.data.running && (
+              <button
+                type="button"
+                disabled={iniciarBackfill.isPending}
+                onClick={() => iniciarBackfill.mutate()}
+                className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                {iniciarBackfill.isPending ? "Iniciando…" : "Carregar composição histórica"}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="grid xl:grid-cols-2 gap-0">
+        {[{ label: "Perfil do cliente", rows: perfisCliente }, { label: "Acabamento", rows: perfisAcabamento }].map(grupo => (
+          <section key={grupo.label} className="p-4 border-b xl:border-b-0 xl:border-r last:border-r-0 border-slate-100">
+            <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-3">{grupo.label}</h4>
+            <div className="grid sm:grid-cols-2 gap-3">
+              {grupo.rows.map(perfil => (
+                <div key={perfil.perfil} className="rounded-lg border border-slate-200 overflow-hidden">
+                  <div className="min-h-20 px-3 py-2 bg-slate-50 border-b border-slate-100 flex flex-col justify-between gap-1">
+                    <p className="text-xs font-bold text-slate-700">{titulos[perfil.perfil]}</p>
+                    <div className="space-y-0.5">
+                      <p className="text-[10px] leading-4 text-slate-500 tabular-nums">{fmtNum(perfil.totalClassificado)} decisões classificadas</p>
+                      {perfil.totalSemEvidencia > 0 && <p className="text-[10px] leading-4 text-amber-700 tabular-nums">{fmtNum(perfil.totalSemEvidencia)} sem evidência de composição</p>}
+                      {perfil.totalSemPerfilCliente > 0 && <p className="text-[10px] leading-4 text-slate-500 tabular-nums">{fmtNum(perfil.totalSemPerfilCliente)} sem data ou cliente para classificar</p>}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-[minmax(0,1fr)_4rem_5.5rem] items-center gap-x-2 border-b border-slate-100 bg-white px-3 py-1.5 text-[9px] font-semibold uppercase tracking-wide text-slate-400">
+                    <span>Faixa</span>
+                    <span className="text-right">Conv.</span>
+                    <span className="text-right">G / P</span>
+                  </div>
+                  <div className="divide-y divide-slate-100">
+                    {perfil.faixas.map(faixa => (
+                      <div key={faixa.faixa} className="grid grid-cols-[minmax(0,1fr)_4rem_5.5rem] items-center gap-x-2 px-3 py-1.5 text-[11px] tabular-nums">
+                        <span className="min-w-0 text-slate-600">{faixa.faixa}</span>
+                        <span className="text-right font-semibold text-slate-800">{faixa.taxaConversaoPct !== null ? fmtPct(faixa.taxaConversaoPct) : "—"}</span>
+                        <span className="whitespace-nowrap text-right text-slate-400">{faixa.ganhos}G / {faixa.perdidos}P</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   );
@@ -1645,7 +1794,13 @@ export default function InteligenteClientes({ periodo, onPeriodoChange }: Inteli
 
       {vista === "visao-geral" && <VistaVisaoGeral dataInicial={dataInicial} dataFinal={dataFinal} />}
       {vista === "crescimento" && isAdmin && <MarketingFinanceiro anoSel={anoSelecionado} dataInicial={dataInicial} dataFinal={dataFinal} abrirCACRequest={abrirCACRequest} />}
-      {vista === "clientes" && <VistaClientes dataInicial={dataInicial} dataFinal={dataFinal} />}
+      {vista === "clientes" && (
+        <div className="space-y-5">
+          <SecaoConversaoPorFaixaTicket />
+          <SecaoPerfisConversaoTicket />
+          <VistaClientes dataInicial={dataInicial} dataFinal={dataFinal} />
+        </div>
+      )}
       {vista === "fila" && <VistaFilaAcoes />}
       {vista === "retencao" && <VistaRetencao />}
       {vista === "funil" && <VistaFunil />}

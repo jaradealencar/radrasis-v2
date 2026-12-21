@@ -2340,6 +2340,13 @@ export const historicoOrcamentos = pgTable("historico_orcamentos", {
   margemLiquida: decimal("margemLiquida", { precision: 14, scale: 2 }),
   // id do cliente no MubiSys (gravado pela sync) e telefone do cadastro dele (gravado só pelo backfill).
   clienteId: integer("clienteId"),
+  // Itens como vieram do MubiSys; permite segmentar propostas por evidência
+  // explícita de pintura, colagem de acrílico e LED, sem classificar pelo título.
+  itensJson: jsonb("itensJson").$type<{
+    origem: "mubisys_detalhe";
+    confirmado: true;
+    itens: Array<{ item?: string | null; modelo?: string | null; variacao?: string | null; descricao?: string | null; quantidade?: number | null; valor_total?: number | null }>;
+  } | null>(),
   telefone: varchar("telefone", { length: 32 }),
   mes: integer("mes").notNull(),
   ano: integer("ano").notNull(),

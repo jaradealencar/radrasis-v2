@@ -534,6 +534,7 @@
     #cpq-tempos-processos .profit-reference-table .profit-basic { --profit-ink: #174c96; --profit-bg: #edf4ff; }
     #cpq-tempos-processos .profit-reference-table .profit-intermediate { --profit-ink: #17644e; --profit-bg: #e9f7ef; }
     #cpq-tempos-processos .profit-reference-table .profit-special { --profit-ink: #97450e; --profit-bg: #fff0e5; }
+    #cpq-tempos-processos .profit-reference-table .profit-premium { --profit-ink: #6c397f; --profit-bg: #f4eafa; }
     #cpq-tempos-processos .portfolio-family-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; }
     #cpq-tempos-processos .portfolio-family-table { width: 100%; min-width: 44rem; border-collapse: collapse; }
     #cpq-tempos-processos .portfolio-family-table caption { text-align: left; padding-bottom: .5rem; }
@@ -546,6 +547,7 @@
     #cpq-tempos-processos .portfolio-class.profit-basic { color: #174c96; background: #edf4ff; }
     #cpq-tempos-processos .portfolio-class.profit-intermediate { color: #17644e; background: #e9f7ef; }
     #cpq-tempos-processos .portfolio-class.profit-special { color: #97450e; background: #fff0e5; }
+    #cpq-tempos-processos .portfolio-class.profit-premium { color: #6c397f; background: #f4eafa; }
     #cpq-tempos-processos .portfolio-class-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .7rem; }
     #cpq-tempos-processos .portfolio-class-card { display: grid; align-content: start; gap: .5rem; padding: .85rem; border: 1px solid var(--cpq-border); border-radius: .65rem; background: var(--cpq-surface); }
     #cpq-tempos-processos .portfolio-class-card p { margin: 0; }
@@ -982,14 +984,14 @@
       </label>
     </div>
     <p class="text-small">Escolha a família conforme o material e a complexidade de fabricação. Edite os percentuais de cada faixa; as alterações são salvas automaticamente.</p>
-    <p class="text-small profit-reference-mobile-legend">Básica: PVC cru ou colorido de fábrica, galvanizado cru e 3D simples. Intermediária: inox, acrílicos e ACM. Avançada: latão, acrílico montado e bases com alta complexidade. Acabamentos têm tabela própria.</p>
+    <p class="text-small profit-reference-mobile-legend">Básica: PVC cru/colorido de fábrica e galvanizado cru. Intermediária: inox, latão, acrílicos e ACM. Avançada: acrílico montado e fabricação complexa. Acabamentos têm margem própria.</p>
     <table class="profit-reference-table">
       <caption class="text-small text-muted">Margens por ticket de referência antes do lucro</caption>
       <thead><tr>
         <th scope="col">Ticket de referência antes do lucro</th>
-        <th scope="col" class="profit-basic">Margem básica<small>PVC cru/colorido, galvanizado cru, 3D</small></th>
+        <th scope="col" class="profit-basic">Margem básica<small>Base de PVC, galvanizado e 3D; pintura à parte</small></th>
         <th scope="col" class="profit-intermediate">Margem intermediária<small>ACM, inox cru e base mais exigente</small></th>
-        <th scope="col" class="profit-special">Margem avançada<small>Latão e bases com alta complexidade</small></th>
+        <th scope="col" class="profit-special">Margem avançada<small>Montagem ou projeto complexo</small></th>
       </tr></thead>
       <tbody data-profit-reference-rows></tbody>
     </table>
@@ -1010,7 +1012,7 @@
         <div class="pricing-infographic-step"><strong>Some os custos do pedido</strong><span>Matéria-prima + processos de fabricação + embalagem = base direta.</span></div>
         <div class="pricing-infographic-step"><strong>Separe as fatias percentuais</strong><span>ADM + impostos + comissão são partes do preço de venda.</span></div>
         <div class="pricing-infographic-step"><strong>Descubra a faixa do pedido</strong><span>Divida a base direta pelo que sobra após ADM, impostos e comissão. Esse ticket escolhe a faixa.</span></div>
-        <div class="pricing-infographic-step"><strong>Escolha a margem e calcule</strong><span>Escolha a classe do produto base: básica, intermediária ou avançada. Acabamentos e venda direta usam suas próprias regras.</span></div>
+        <div class="pricing-infographic-step"><strong>Escolha a margem e calcule</strong><span>A base usa uma das três classes de produto; os serviços de acabamento têm margem própria.</span></div>
       </div>
       <p class="pricing-example-note text-small"><strong>Fórmula:</strong> preço final = base direta ÷ [1 − (ADM% + impostos% + comissão% + margem%)]. A soma das porcentagens precisa ser menor que 100%.</p>
     </section>
@@ -1042,7 +1044,7 @@
         <div class="pricing-example-inputs">
           <div class="pricing-example-cost-grid">
             <label class="form-label"><span>Matéria-prima (R$)</span><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 100,00" data-pricing-example-field="material" aria-label="Custo de matéria-prima para o exemplo"></label>
-            <label class="form-label"><span>Embalagem (R$)</span><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 20,00" data-pricing-example-field="packaging" aria-label="Custo de embalagem para o exemplo"></label>
+            <label class="form-label"><span>Embalagem da base por m² (R$)</span><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 20,00" data-pricing-example-field="packaging" aria-label="Custo de embalagem da base, calculado pela área"></label>
           </div>
           <div>
             <h4>Processos da base semiacabada</h4>
@@ -1053,9 +1055,9 @@
           <fieldset class="pricing-example-family-fieldset">
             <legend>Qual classe combina com o letreiro base?</legend>
             <div class="pricing-example-families">
-              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="basic" aria-pressed="false"><strong>Básica</strong><small>PVC cru/colorido, galvanizado cru, 3D</small></button>
+              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="basic" aria-pressed="false"><strong>Básica</strong><small>PVC e galvanizado; pintura cobrada à parte; 3D</small></button>
               <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="intermediate" aria-pressed="true"><strong>Intermediária</strong><small>ACM, inox cru e fabricação mais exigente</small></button>
-              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="special" aria-pressed="false"><strong>Avançada</strong><small>Latão, acrílico montado ou base de alta complexidade</small></button>
+              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="special" aria-pressed="false"><strong>Especial</strong><small>Estrutura, geometria ou engenharia complexa</small></button>
             </div>
           </fieldset>
         </div>
@@ -1081,16 +1083,16 @@
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-margin-title">
       <h3 id="methodology-margin-title">Escolha e edite a margem de lucro</h3>
-      <p class="text-small">Cada linha é o valor do pedido antes de colocar o lucro. Escolha a coluna pelo material e pela complexidade da base semiacabada. Colagem de acrílico, instalação de LED e pintura são precificadas à parte na quinta aba.</p>
-      <p class="text-small profit-reference-mobile-legend">Básica: PVC cru/colorido de fábrica, galvanizado cru e 3D. Intermediária: inox, acrílicos e ACM. Avançada: latão, acrílico montado e bases complexas. Acabamentos e venda direta têm regras próprias.</p>
+      <p class="text-small">Cada linha é o valor do pedido antes de colocar o lucro. Escolha a coluna pelo material e pela complexidade da base semiacabada. Colagem de acrílico, fixação de LED e pintura são precificadas à parte na quinta aba.</p>
+      <p class="text-small profit-reference-mobile-legend">Básica: PVC cru/colorido de fábrica e galvanizado cru. Intermediária: inox, latão, acrílicos e ACM. Avançada: acrílico montado e fabricação complexa. Acabamentos têm margem própria.</p>
       <div class="table-responsive">
         <table class="profit-reference-table">
           <caption class="text-small text-muted">Digite as margens desejadas. Cada percentual é uma parte do preço de venda.</caption>
           <thead><tr>
             <th scope="col">Valor do pedido antes do lucro</th>
-            <th scope="col" class="profit-basic">Margem básica<small>PVC cru/colorido, galvanizado cru, 3D</small></th>
+            <th scope="col" class="profit-basic">Margem básica<small>Base de PVC, galvanizado e 3D; pintura à parte</small></th>
             <th scope="col" class="profit-intermediate">Margem intermediária<small>ACM, inox cru e base mais exigente</small></th>
-            <th scope="col" class="profit-special">Margem avançada<small>Latão e bases com alta complexidade</small></th>
+            <th scope="col" class="profit-special">Margem avançada<small>Montagem ou projeto complexo</small></th>
           </tr></thead>
           <tbody data-methodology-profit-reference-rows></tbody>
         </table>
@@ -1107,7 +1109,7 @@
       <ul>
         <li><strong>Material:</strong> tudo que vai ser usado para fabricar o produto.</li>
         <li><strong>Trabalho da base:</strong> os processos para fabricar o corpo semiacabado, como corte, solda e dobra. Pintura, colagem de acrílico e instalação de LED são adicionais calculados separadamente.</li>
-        <li><strong>Embalagem padrão:</strong> o que será usado para proteger e despachar a base. A mão de obra e o material extras por acabamento são calculados uma única vez na tabela de adicionais.</li>
+        <li><strong>Embalagem padrão:</strong> o que será usado para proteger e despachar a base. O custo é rateado pela área do letreiro em m² e entra uma única vez na base; não faz parte dos serviços de acabamento.</li>
       </ul>
       <p class="text-small text-muted">Essa soma é a <strong>base direta semiacabada</strong>. Exemplo: R$ 50 de material + R$ 30 de trabalho da base + R$ 20 de embalagem normal = R$ 100. O ADM e os adicionais de acabamento ficam separados; evite contabilizá-los duas vezes.</p>
     </section>
@@ -1132,7 +1134,7 @@
       </div>
       <p><strong>Preço final = base direta ÷ [1 − (ADM% + impostos% + comissão% + margem%)]</strong></p>
       <p class="text-small">Primeiro, descubra o valor do letreiro semiacabado antes do lucro. Some ADM, imposto e comissão; subtraia essa soma de 100%; depois divida a base direta pelo que sobrou. A conta é: <strong>valor antes do lucro = base direta semiacabada ÷ [1 − (ADM% + impostos% + comissão%)]</strong>. Use esse valor para encontrar a faixa da tabela. Os acabamentos entram depois, cada um com custo e margem de lucro próprios.</p>
-      <p class="text-small">Escolha a classe da base pelo material e pela complexidade de fabricação: <strong>Básica</strong> (PVC cru ou colorido de fábrica, galvanizado cru e 3D simples), <strong>Intermediária</strong> (inox, acrílicos e ACM) ou <strong>Avançada</strong> (latão, acrílico montado e bases de alta complexidade). Pintura, colagem de acrílico e instalação de LED são serviços de acabamento cobrados à parte.</p>
+      <p class="text-small">Classifique o letreiro base como <strong>Básico</strong> (PVC e galvanizado crus ou pintados, e 3D simples), <strong>Intermediário</strong> (ACM e inox cru) ou <strong>Especial</strong> (base com fabricação complexa). Pintura, colagem de acrílico e instalação de LED usam a margem de <strong>Acabamentos e projetos complexos</strong>, pela faixa do pedido completo.</p>
       <p class="text-small text-muted">Use a tabela editável acima. Os valores aparecem também nas abas “Margens de lucro” e “Portfólio e classes de margem”. Na passagem de faixa, o simulador impede uma queda de preço.</p>
       <div class="center-cost-portfolio-grid">
         <div><span class="text-small text-muted">Exemplo sem ADM</span><strong>R$ 100 ÷ 0,564 = R$ 177,30</strong><span class="text-small">Imposto 10% + comissão 3,6% + lucro 30%. Sobram 56,4% do preço.</span></div>
@@ -1154,7 +1156,7 @@
   <section id="pricing-panel-portfolio" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-portfolio" data-pricing-panel="portfolio" hidden>
     <div>
       <h2>Letreiro base, acabamentos e política de preço</h2>
-      <p class="text-small text-muted">Classifique a base semiacabada pelo material e pela complexidade de fabricação. Colagem de acrílico, instalação de LED e pintura têm preço adicional próprio e margem superior à do produto; a referência ERP de pedidos completos não comprova o custo real desses serviços.</p>
+      <p class="text-small text-muted">Classifique a base semiacabada pelo material e pela complexidade de fabricação. Colagem de acrílico, fixação de LED e pintura têm preço adicional próprio; a referência ERP de pedidos completos não comprova o custo real desses serviços.</p>
     </div>
     <section class="center-cost-portfolio" aria-labelledby="portfolio-target-title">
       <h3 id="portfolio-target-title">Meta financeira mensal</h3>
@@ -1167,67 +1169,48 @@
       <p class="text-small text-muted">Fechamentos de janeiro a outubro de 2026: contribuição de 54,36% e despesas fixas médias de R$ 209.367. A meta pressupõe melhoria da contribuição e redução de cerca de R$ 21.367/mês nas despesas fixas. A margem de lucro do pedido depende também dos custos alocados.</p>
     </section>
     <section class="center-cost-portfolio" aria-labelledby="portfolio-class-title">
-      <h3 id="portfolio-class-title">Produtos semiacabados: três classes</h3>
+      <h3 id="portfolio-class-title">Produtos semiacabados: três classes de complexidade</h3>
       <div class="portfolio-class-grid">
-        <div class="portfolio-class-card"><p><span class="portfolio-class profit-basic">Básica</span></p><strong>Corpo simples e padronizado</strong><p class="text-small">PVC cru, PVC colorido de fábrica, galvanizado cru e letreiro 3D simples.</p></div>
-        <div class="portfolio-class-card"><p><span class="portfolio-class profit-intermediate">Intermediária</span></p><strong>Material ou fabricação mais exigente</strong><p class="text-small">Inox cru polido ou escovado, acrílicos espelhados ou coloridos e ACM. Inox pode ser fornecido pronto para instalação.</p></div>
-        <div class="portfolio-class-card"><p><span class="portfolio-class profit-special">Avançada</span></p><strong>Corpo montado ou de alta complexidade</strong><p class="text-small">Latão pronto para instalação, acrílico colorido montado e bases cuja geometria ou engenharia aumente comprovadamente a complexidade.</p></div>
+        <div class="portfolio-class-card"><p><span class="portfolio-class profit-basic">Básica</span></p><strong>Produto semiacabado simples</strong><p class="text-small">PVC cru, PVC colorido de fábrica e galvanizado cru.</p></div>
+        <div class="portfolio-class-card"><p><span class="portfolio-class profit-intermediate">Intermediária</span></p><strong>Material ou composição mais exigente</strong><p class="text-small">Inox cru, acrílico espelhado ou colorido, ACM e latão. Latão e inox podem sair prontos para instalação.</p></div>
+        <div class="portfolio-class-card"><p><span class="portfolio-class profit-special">Avançada</span></p><strong>Montagem ou projeto mais complexo</strong><p class="text-small">Acrílico colorido montado e bases cuja fabricação exija mais etapas. Avalie projetos especiais individualmente.</p></div>
       </div>
-      <p class="text-small">A tabela de produto precifica somente a base semiacabada. Pintura, colagem de acrílico e instalação de LED são serviços de acabamento em tabela própria. Em pedidos mistos, classifique cada base e cobre cada acabamento separadamente; embalagem padrão fica na base.</p>
-      <div class="table-responsive portfolio-family-scroll" tabindex="0" aria-label="Produtos semiacabados por classe">
-        <table class="table portfolio-family-table">
-          <caption class="text-small text-muted">Portfólio de produtos semiacabados e classificação inicial por complexidade.</caption>
-          <thead><tr><th scope="col">Produto base</th><th scope="col">Classe</th><th scope="col">Situação de fornecimento</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">PVC cru</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>Semiacabado</td></tr>
-            <tr><th scope="row">PVC colorido de fábrica</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>Semiacabado</td></tr>
-            <tr><th scope="row">Galvanizado cru</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>Semiacabado</td></tr>
-            <tr><th scope="row">Letreiro 3D simples</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>Semiacabado</td></tr>
-            <tr><th scope="row">Inox cru, polido ou escovado</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>Pode ser fornecido pronto para instalação</td></tr>
-            <tr><th scope="row">Acrílico espelhado</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>Semiacabado</td></tr>
-            <tr><th scope="row">Acrílico colorido</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>Semiacabado</td></tr>
-            <tr><th scope="row">Letreiro em ACM</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>Semiacabado</td></tr>
-            <tr><th scope="row">Latão</th><td><span class="portfolio-class profit-special">Avançada</span></td><td>Pronto para instalação</td></tr>
-            <tr><th scope="row">Acrílico colorido montado</th><td><span class="portfolio-class profit-special">Avançada</span></td><td>Semiacabado montado</td></tr>
-            <tr><th scope="row">Projeto de alta complexidade</th><td><span class="portfolio-class profit-special">Avançada</span></td><td>Revisão de engenharia e custo</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <p class="text-small">Pintura, colagem de acrílico e instalação de LED são serviços separados, com tabela e margem próprias. Em pedidos mistos, classifique cada produto e conte cada adicional uma única vez.</p>
       <div class="table-responsive portfolio-family-scroll" tabindex="0" aria-label="Histórico das famílias de produto">
         <table class="table portfolio-family-table">
-          <caption class="text-small text-muted">Histórico MubiSys de setembro a novembro de 2026, 497 O.S. faturadas. Os números abaixo são do pacote vendido, não da margem isolada do produto base.</caption>
-          <thead><tr><th scope="col">Pacote histórico</th><th scope="col">Classe do produto base</th><th scope="col">Acabamentos no pacote</th><th scope="col">O.S.</th><th scope="col">Ticket antes do lucro</th><th scope="col">Margem do pacote no ERP</th></tr></thead>
+          <caption class="text-small text-muted">Histórico MubiSys de setembro a novembro de 2026. Foram analisadas 497 O.S. faturadas. A margem histórica é do pacote registrado, que pode incluir acabamentos; ela não isola a rentabilidade da base semiacabada.</caption>
+          <thead><tr><th scope="col">Configuração histórica</th><th scope="col">Classe da base proposta</th><th scope="col">O.S.</th><th scope="col">Ticket antes do lucro</th><th scope="col">Margem do pacote no ERP</th></tr></thead>
           <tbody>
-            <tr><th scope="row">PVC cru ou colorido de fábrica</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>—</td><td>82</td><td>R$ 340</td><td>26,1%</td></tr>
-            <tr><th scope="row">Galvanizado cru</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>—</td><td>71</td><td>R$ 1.733</td><td>26,4%</td></tr>
-            <tr><th scope="row">Letreiro 3D simples</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>—</td><td>—</td><td>—</td><td>Sem amostra</td></tr>
-            <tr><th scope="row">PVC cru ou colorido de fábrica</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>Pintura</td><td>6</td><td>R$ 972</td><td>30,0%</td></tr>
-            <tr><th scope="row">Galvanizado cru</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>Pintura</td><td>31</td><td>R$ 2.411</td><td>27,8%</td></tr>
-            <tr><th scope="row">Inox cru, polido ou escovado</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>—</td><td>79</td><td>R$ 1.349</td><td>26,4%</td></tr>
-            <tr><th scope="row">Letreiro em ACM</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>—</td><td>6</td><td>R$ 3.509</td><td>21,9%</td></tr>
-            <tr><th scope="row">Galvanizado cru</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>Colagem de acrílico e/ou instalação de LED</td><td>41</td><td>R$ 2.966</td><td>19,0%</td></tr>
-            <tr><th scope="row">Inox cru</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>Colagem de acrílico e instalação de LED</td><td>1</td><td>R$ 3.561</td><td>33,1%</td></tr>
-            <tr><th scope="row">Galvanizado cru</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>Pintura, colagem de acrílico e instalação de LED</td><td>34</td><td>R$ 5.423</td><td>22,8%</td></tr>
-            <tr><th scope="row">Latão</th><td><span class="portfolio-class profit-special">Avançada</span></td><td>—</td><td>9</td><td>R$ 2.584</td><td>17,2%</td></tr>
-            <tr><th scope="row">Projeto de alta complexidade sob medida</th><td><span class="portfolio-class profit-special">Avançada</span></td><td>Revisão individual</td><td>—</td><td>—</td><td>Revisão individual</td></tr>
+            <tr><th scope="row">PVC cru e colorido</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>82</td><td>R$ 340</td><td>26,1%</td></tr>
+            <tr><th scope="row">Galvanizado cru</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>71</td><td>R$ 1.733</td><td>26,4%</td></tr>
+            <tr><th scope="row">Letreiro 3D simples</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>—</td><td>—</td><td>Sem amostra</td></tr>
+            <tr><th scope="row">PVC cru ou colorido de fábrica</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>6</td><td>R$ 972</td><td>30,0%</td></tr>
+            <tr><th scope="row">Galvanizado pintado</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>31</td><td>R$ 2.411</td><td>27,8%</td></tr>
+            <tr><th scope="row">Inox cru (polido ou escovado)</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>79</td><td>R$ 1.349</td><td>26,4%</td></tr>
+            <tr><th scope="row">Letreiros ACM</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>6</td><td>R$ 3.509</td><td>21,9%</td></tr>
+            <tr><th scope="row">Galvanizado com acrílico e/ou LED, sem pintura</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>41</td><td>R$ 2.966</td><td>19,0%</td></tr>
+            <tr><th scope="row">Inox com acrílico e LED</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>1</td><td>R$ 3.561</td><td>33,1%</td></tr>
+            <tr><th scope="row">Galvanizado com pintura, acrílico e LED</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>34</td><td>R$ 5.423</td><td>22,8%</td></tr>
+            <tr><th scope="row">Latão</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>9</td><td>R$ 2.584</td><td>17,2%</td></tr>
+            <tr><th scope="row">Projeto complexo sob medida</th><td>Revisão individual</td><td>—</td><td>—</td><td>Revisão individual</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="text-small text-muted">Pedidos mistos ou sem identificação confiável não receberam uma margem por família. ACM, latão e inox com acabamento têm amostras pequenas. Os valores históricos do pacote orientam a revisão, mas não permitem atribuir lucro aos adicionais sem horas, materiais, embalagem e retrabalho por O.S.</p>
+      <p class="text-small text-muted">Pedidos mistos ou sem identificação confiável não receberam uma margem por família. ACM, PVC pintado, latão e inox iluminado têm amostras pequenas. Os valores históricos do pacote orientam a revisão, mas não permitem atribuir lucro aos adicionais sem horas, materiais, embalagem e retrabalho por O.S.</p>
     </section>
     <section class="center-cost-portfolio" aria-labelledby="portfolio-margin-title">
-      <h3 id="portfolio-margin-title">Margem da base semiacabada</h3>
-      <p class="text-small">Hipótese para testar sobre o custo do corpo semiacabado. Os adicionais de acabamento usam margem própria e independente, superior à das classes de produto. As classes de produto começam em 30%, 33% e 36% e decrescem um ponto por faixa.</p>
+      <h3 id="portfolio-margin-title">Margem dos produtos semiacabados</h3>
+      <p class="text-small">Hipótese para testar sobre o custo do produto semiacabado. Os adicionais de acabamento são calculados na tabela própria abaixo, com horas, materiais e retrabalho medidos. As três classes começam em 30%, 33% e 36%. As taxas decrescem um ponto por faixa.</p>
       <div class="portfolio-table-actions"><button type="button" class="btn btn-secondary" data-action="apply-portfolio-margins">Aplicar tabela proposta</button><span class="text-small text-muted">Substitui os valores das três classes de produto. Preserva impostos e comissão.</span></div>
-      <p class="text-small profit-reference-mobile-legend">Básica: PVC cru/colorido de fábrica, galvanizado cru e 3D. Intermediária: inox, acrílicos e ACM. Avançada: latão, acrílico montado e bases complexas. Acabamentos têm tabela e margem próprias.</p>
+      <p class="text-small profit-reference-mobile-legend">Básica: PVC cru/colorido de fábrica e galvanizado cru. Intermediária: inox, latão, acrílicos e ACM. Avançada: acrílico montado e fabricação complexa. Acabamentos têm margem própria.</p>
       <div class="table-responsive">
         <table class="profit-reference-table">
           <caption class="text-small text-muted">Margens editáveis sobre o preço de venda. Uma única referência nas três abas.</caption>
           <thead><tr>
             <th scope="col">Ticket antes do lucro</th>
-            <th scope="col" class="profit-basic">Básica<small>Crus e 3D</small></th>
+            <th scope="col" class="profit-basic">Básica<small>PVC, galvanizado e 3D; pintura à parte</small></th>
             <th scope="col" class="profit-intermediate">Intermediária<small>ACM, inox cru e base mais exigente</small></th>
-            <th scope="col" class="profit-special">Avançada<small>Latão e bases de alta complexidade</small></th>
+            <th scope="col" class="profit-special">Avançada<small>Montagem ou projeto complexo</small></th>
           </tr></thead>
           <tbody data-portfolio-profit-reference-rows></tbody>
         </table>
@@ -1238,28 +1221,17 @@
     </section>
     <section class="center-cost-portfolio" aria-labelledby="finishing-pricing-title">
       <h3 id="finishing-pricing-title">Tabela de serviços de acabamento</h3>
-      <p class="text-small">Cobre cada serviço como adicional da base semiacabada. A margem dos serviços deve ser superior à margem do produto por se tratar de mão de obra especializada; cada serviço mantém seu percentual próprio nesta tabela. Use o custo medido por unidade, incluindo mão de obra e rateio atribuível, embalagem adicional e reserva de retrabalho apurada. Setup por O.S. fica separado para cobrir preparação e trocas de cor ou lote.</p>
-      <p class="text-small text-muted">O ADM é aplicado automaticamente pela referência de faturamento; impostos e comissão vêm da tabela geral acima. Um campo vazio significa custo ainda não levantado; informe 0 somente quando confirmar que não existe custo. Falhas internas entram no centro de retrabalho/garantia para análise e não devem ser lançadas ao cliente como retrabalho cobrável.</p>
+      <p class="text-small">Cobre cada serviço como adicional do produto semiacabado. Colagem de acrílico é cobrada por metro de perímetro; instalação de LED, por módulo; pintura, por m² líquido. Registre a mão de obra base por unidade e o tempo extra por objeto, incluindo objetos menores que 11 cm. Setup por O.S. fica separado para cobrir preparação e trocas de cor ou lote.</p>
+      <p class="text-small text-muted">Cada serviço tem um campo de margem separado, acima da margem avançada dos produtos. O ADM é aplicado automaticamente pela referência de faturamento; impostos e comissão vêm da tabela geral acima. Um campo vazio significa custo ou tempo ainda não levantado; informe 0 somente quando confirmar que não existe custo.</p>
       <div class="commercial-pricing-grid" data-finishing-pricing-services></div>
-      <p class="text-small commercial-pricing-note">A embalagem adicional considera apenas o trabalho e o material acima do pacote normal já rateado pela Expedição. Isso evita cobrar o mesmo custo duas vezes.</p>
-    </section>
-    <section class="center-cost-portfolio" aria-labelledby="direct-sale-pricing-title">
-      <h3 id="direct-sale-pricing-title">Venda direta de componentes</h3>
-      <p class="text-small">Itens vendidos como componentes, sem formar uma base de letreiro e sem serviço de acabamento, usam margem de 30%.</p>
-      <div class="table-responsive portfolio-family-scroll" tabindex="0" aria-label="Itens de venda direta e margem">
-        <table class="table portfolio-family-table">
-          <thead><tr><th scope="col">Item vendido diretamente</th><th scope="col">Regra de margem</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Módulos de LED</th><td>30%</td></tr>
-            <tr><th scope="row">Fitas de LED</th><td>30%</td></tr>
-            <tr><th scope="row">Fontes</th><td>30%</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <h3>Venda direta de componentes</h3>
+      <p class="text-small">Itens vendidos sem compor um letreiro: aplicar margem de 30%.</p>
+      <div class="table-responsive"><table class="table"><thead><tr><th>Categoria</th><th>Margem</th></tr></thead><tbody><tr><th>Módulos de LED</th><td>30%</td></tr><tr><th>Fitas de LED</th><td>30%</td></tr><tr><th>Fontes</th><td>30%</td></tr></tbody></table></div>
+      <p class="text-small commercial-pricing-note">Tempo extra = objetos × minutos por objeto + objetos menores que 11 cm × minutos extras. Os menores que 11 cm fazem parte da contagem total. Na fixação de LED, 2 min por objeto e mais 1 min por objeto pequeno são uma referência inicial informada; valide com cronometragem. Acrílico e pintura têm campos próprios para os tempos medidos.</p>
     </section>
     <section class="center-cost-portfolio" aria-labelledby="portfolio-operations-title">
-      <h3 id="portfolio-operations-title">Pedidos de até R$ 750 — análise anual</h3>
-      <p class="text-small">Em 2025, 529 de 1.562 O.S. faturadas (33,9%) ficaram em até R$ 750 e somaram R$ 184.194,06 — 6,0% dos R$ 3.065.254,41 faturados no ano; ticket médio de R$ 348. Em 2026, até 20/12, foram 571 de 1.659 O.S. (34,4%), com R$ 199.440,63 — 5,1% dos R$ 3.944.062,75 faturados; ticket médio de R$ 349. A faixa concentra cerca de um terço dos pedidos e 5% a 6% da receita. Receita baixa não prova prejuízo: teste cobrança mínima de setup e padronização, e dimensione equipe pela contribuição por hora após medir tempo, materiais, acabamento e retrabalho por centro de custo.</p>
+      <h3 id="portfolio-operations-title">Gestão do portfólio a R$ 400 mil</h3>
+      <p class="text-small">Dos 497 pedidos do trimestre, 183 tinham venda de até R$ 750, correspondendo a 36,8% das O.S. e 5,2% da receita. Teste cobrança mínima de setup e padronização desses pedidos. Planeje equipe e capacidade pela contribuição por hora de trabalho de cada centro. Os dados de tempos ainda precisam de medição para dimensionar a equipe.</p>
     </section>
   </section>
 
@@ -1275,7 +1247,7 @@
       // Referência comercial independente dos parâmetros usados nos cálculos.
       function defaultProfitReference() {
         return {
-          version: 3,
+          version: 2,
           taxPercent: "10",
           commissionPercent: "3.6",
           tiers: [
@@ -1295,6 +1267,10 @@
         if (typeof value !== "number" && typeof value !== "string") return fallback;
         var parsed = numberValue(value);
         return Number.isFinite(parsed) && parsed >= 0 && parsed <= 100 ? String(parsed) : fallback;
+      }
+
+      function profitReferenceTierLabels() {
+        return ["Até R$ 1.500", "Acima de R$ 1.500 até R$ 3.000", "Acima de R$ 3.000 até R$ 6.000", "Acima de R$ 6.000 até R$ 10.000", "Acima de R$ 10.000 até R$ 20.000", "Acima de R$ 20.000 até R$ 35.000", "Acima de R$ 35.000"];
       }
 
       function cleanProfitReference(saved) {
@@ -1358,10 +1334,10 @@
         return {
           version: 2,
           finishServices: [
-            { id: "acrylic", name: "Colagem de acrílico", unit: "metro linear", quantity: "", materialCostPerUnit: "", laborCostPerUnit: "", extraPackagingCostPerUnit: "", reworkReservePerUnit: "", setupCostPerOrder: "", targetContributionPercent: "" },
-            { id: "led-installation", name: "Instalação de LED", unit: "módulo", quantity: "", materialCostPerUnit: "", laborCostPerUnit: "", extraPackagingCostPerUnit: "", reworkReservePerUnit: "", setupCostPerOrder: "", targetContributionPercent: "" },
-            { id: "painting", name: "Pintura", unit: "m²", quantity: "", materialCostPerUnit: "", laborCostPerUnit: "", extraPackagingCostPerUnit: "", reworkReservePerUnit: "", setupCostPerOrder: "", targetContributionPercent: "" }
-          ],
+            { id: "acrylic", name: "Colagem de acrílico", unit: "m de perímetro", quantity: "", objectsCount: "", smallObjectsCount: "", materialCostPerUnit: "", laborCostPerUnit: "", hourlyLaborCost: "", minutesPerObject: "", smallObjectExtraMinutes: "", reworkReservePerUnit: "", setupCostPerOrder: "", marginPercent: "", ticketBandIndex: "" },
+            { id: "led-installation", name: "Instalação de LED", unit: "módulo", quantity: "", objectsCount: "", smallObjectsCount: "", materialCostPerUnit: "", laborCostPerUnit: "", hourlyLaborCost: "", minutesPerObject: "2", smallObjectExtraMinutes: "1", reworkReservePerUnit: "", setupCostPerOrder: "", marginPercent: "", ticketBandIndex: "" },
+            { id: "painting", name: "Pintura", unit: "m² líquido", quantity: "", objectsCount: "", smallObjectsCount: "", materialCostPerUnit: "", laborCostPerUnit: "", hourlyLaborCost: "", minutesPerObject: "", smallObjectExtraMinutes: "", reworkReservePerUnit: "", setupCostPerOrder: "", marginPercent: "", ticketBandIndex: "" }
+          ]
         };
       }
 
@@ -1374,6 +1350,7 @@
 
       function cleanCommercialPricing(saved) {
         var defaults = defaultCommercialPricing();
+        var profitTierCount = defaultProfitReference().tiers.length;
         saved = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
         var savedServices = Array.isArray(saved.finishServices) ? saved.finishServices : defaults.finishServices;
         var finishServices = defaults.finishServices.map(function (defaultItem) {
@@ -1385,10 +1362,16 @@
             quantity: cleanCommercialPricingNumber(entry.quantity, ""),
             materialCostPerUnit: cleanCommercialPricingNumber(entry.materialCostPerUnit, ""),
             laborCostPerUnit: cleanCommercialPricingNumber(entry.laborCostPerUnit, ""),
-            extraPackagingCostPerUnit: cleanCommercialPricingNumber(entry.extraPackagingCostPerUnit, ""),
+            objectsCount: cleanCommercialPricingNumber(entry.objectsCount, ""),
+            smallObjectsCount: cleanCommercialPricingNumber(entry.smallObjectsCount, ""),
+            hourlyLaborCost: cleanCommercialPricingNumber(entry.hourlyLaborCost, ""),
+            minutesPerObject: cleanCommercialPricingNumber(entry.minutesPerObject, defaultItem.minutesPerObject),
+            smallObjectExtraMinutes: cleanCommercialPricingNumber(entry.smallObjectExtraMinutes, defaultItem.smallObjectExtraMinutes),
             reworkReservePerUnit: cleanCommercialPricingNumber(entry.reworkReservePerUnit, ""),
             setupCostPerOrder: cleanCommercialPricingNumber(entry.setupCostPerOrder, ""),
-            targetContributionPercent: profitReferencePercent(entry.targetContributionPercent, "")
+            marginPercent: cleanCommercialPricingNumber(entry.marginPercent, ""),
+            ticketBandIndex: Number.isInteger(Number(entry.ticketBandIndex)) && String(entry.ticketBandIndex).trim() !== "" && Number(entry.ticketBandIndex) >= 0 && Number(entry.ticketBandIndex) < profitTierCount
+              ? String(Number(entry.ticketBandIndex)) : ""
           };
         });
         return { version: defaults.version, finishServices: finishServices };
@@ -1399,33 +1382,55 @@
         return 1 - rates.reduce(function (total, rate) { return total + rate; }, 0) / 100;
       }
 
-      function calculateFinishAddOnPrice(input, adminPercent, taxPercent, commissionPercent) {
+      function finishServiceMarginPercent(item) {
+        var margin = item && item.marginPercent != null && String(item.marginPercent).trim() !== "" ? numberValue(item.marginPercent) : NaN;
+        return Number.isFinite(margin) && margin > 36 && margin <= 100 ? margin : NaN;
+      }
+
+      function calculateFinishAddOnPrice(input, adminPercent, taxPercent, commissionPercent, marginPercent) {
         input = input && typeof input === "object" ? input : {};
-        var costFields = [input.materialCostPerUnit, input.laborCostPerUnit, input.extraPackagingCostPerUnit, input.reworkReservePerUnit, input.setupCostPerOrder];
+        var costFields = [input.materialCostPerUnit, input.laborCostPerUnit, input.reworkReservePerUnit, input.setupCostPerOrder, input.hourlyLaborCost, input.objectsCount, input.smallObjectsCount, input.minutesPerObject, input.smallObjectExtraMinutes];
         if (costFields.some(function (value) { return value == null || String(value).trim() === ""; })) return { error: "missing-cost" };
         var costs = costFields.map(numberValue);
         if (costs.some(function (value) { return !Number.isFinite(value) || value < 0; })) return { error: "invalid-cost" };
         var hasQuantity = input.quantity != null && String(input.quantity).trim() !== "";
         var quantity = hasQuantity ? numberValue(input.quantity) : NaN;
         if (hasQuantity && (!Number.isFinite(quantity) || quantity <= 0)) return { error: "invalid-quantity" };
-        var marginPercent = numberValue(input.targetContributionPercent);
+        var materialCostPerUnit = costs[0];
+        var laborCostPerUnit = costs[1];
+        var reworkReservePerUnit = costs[2];
+        var setupCostPerOrder = costs[3];
+        var hourlyLaborCost = costs[4];
+        var objectsCount = costs[5];
+        var smallObjectsCount = costs[6];
+        var minutesPerObject = costs[7];
+        var smallObjectExtraMinutes = costs[8];
+        if (!Number.isInteger(objectsCount) || !Number.isInteger(smallObjectsCount) || smallObjectsCount > objectsCount) return { error: "invalid-object-count" };
+        marginPercent = numberValue(marginPercent);
         if (!Number.isFinite(marginPercent) || marginPercent < 0 || marginPercent > 100) return { error: "missing-margin" };
         if (![adminPercent, taxPercent, commissionPercent].every(function (rate) { return Number.isFinite(rate) && rate >= 0 && rate <= 100; })) return { error: "missing-rate" };
         var factor = commercialRateFactor([adminPercent, taxPercent, commissionPercent, marginPercent]);
         if (!(factor > 0)) return { error: "rates-exceed-price" };
-        var unitCost = costs[0] + costs[1] + costs[2] + costs[3];
-        if (!(unitCost > 0)) return { error: "empty-cost" };
+        var unitCost = materialCostPerUnit + laborCostPerUnit + reworkReservePerUnit;
+        var laborSupplementMinutes = objectsCount * minutesPerObject + smallObjectsCount * smallObjectExtraMinutes;
+        var laborSupplementCost = laborSupplementMinutes / 60 * hourlyLaborCost;
+        if (!(unitCost > 0) && !(laborSupplementCost > 0) && !(setupCostPerOrder > 0)) return { error: "empty-cost" };
         var unitPrice = unitCost / factor;
-        var setupFee = costs[4] / factor;
+        var setupFee = setupCostPerOrder / factor;
+        var laborSupplementFee = laborSupplementCost / factor;
         return {
           unitCost: unitCost,
-          setupCost: costs[4],
+          setupCost: setupCostPerOrder,
+          laborSupplementMinutes: laborSupplementMinutes,
+          laborSupplementCost: laborSupplementCost,
+          laborSupplementFee: laborSupplementFee,
           unitPrice: unitPrice,
           setupFee: setupFee,
           quantity: quantity,
-          totalPrice: Number.isFinite(quantity) ? setupFee + unitPrice * quantity : NaN,
+          totalPrice: Number.isFinite(quantity) ? setupFee + laborSupplementFee + unitPrice * quantity : NaN,
           totalRatesPercent: adminPercent + taxPercent + commissionPercent + marginPercent,
           adminPercent: adminPercent,
+          marginPercent: marginPercent,
           factor: factor
         };
       }
@@ -1440,7 +1445,7 @@
       }
 
       function renderProfitReference() {
-        var labels = ["Até R$ 1.500", "Acima de R$ 1.500 até R$ 3.000", "Acima de R$ 3.000 até R$ 6.000", "Acima de R$ 6.000 até R$ 10.000", "Acima de R$ 10.000 até R$ 20.000", "Acima de R$ 20.000 até R$ 35.000", "Acima de R$ 35.000"];
+        var labels = profitReferenceTierLabels();
         var groups = [{ key: "basic", label: "Básica" }, { key: "intermediate", label: "Intermediária" }, { key: "special", label: "Avançada" }];
         root.querySelectorAll('[data-profit-reference-field="taxPercent"], [data-profit-reference-field="commissionPercent"]').forEach(function (input) {
           input.value = state.profitReference[input.getAttribute("data-profit-reference-field")];
@@ -1565,7 +1570,7 @@
           status.setAttribute("data-state", "error");
           return;
         }
-        var tierLabels = ["Até R$ 1.500", "Acima de R$ 1.500 até R$ 3.000", "Acima de R$ 3.000 até R$ 6.000", "Acima de R$ 6.000 até R$ 10.000", "Acima de R$ 10.000 até R$ 20.000", "Acima de R$ 20.000 até R$ 35.000", "Acima de R$ 35.000"];
+        var tierLabels = profitReferenceTierLabels();
         var displayValues = {
           base: formatCurrency(result.directBase),
           ticket: formatCurrency(result.ticketBeforeProfit),
@@ -1655,7 +1660,7 @@
         var employees = defaultEmployeeRoster();
         var deletedEmployeeIds = colaboradoresExcluidosDoCadastroInicial.slice();
         return {
-          modelVersion: 24,
+          modelVersion: 25,
           deletedEmployeeIds: deletedEmployeeIds,
           profitReference: defaultProfitReference(),
           pricingPolicy: defaultPricingPolicy(),
@@ -3100,7 +3105,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 24,
+          modelVersion: 25,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
@@ -3292,31 +3297,46 @@
         }).format(value);
       }
 
-      function renderCommercialPricingInput(label, value, field, itemId, percent) {
+      function renderCommercialPricingInput(label, value, field, itemId, percent, integer) {
         var numeric = percent === true;
-        return '<label class="form-label"><span>' + escapeHtml(label) + '</span><input class="form-control" type="number" min="0"' + (numeric ? ' max="100" step="0.01"' : ' step="0.01"') + ' inputmode="decimal" value="' + escapeHtml(value) + '" data-finish-service-field="' + escapeHtml(field) + '" data-finish-service-id="' + escapeHtml(itemId) + '" aria-label="' + escapeHtml(label) + '"></label>';
+        return '<label class="form-label"><span>' + escapeHtml(label) + '</span><input class="form-control" type="number" min="0"' + (numeric ? ' max="100" step="0.01"' : integer ? ' step="1"' : ' step="0.01"') + ' inputmode="decimal" value="' + escapeHtml(value) + '" data-finish-service-field="' + escapeHtml(field) + '" data-finish-service-id="' + escapeHtml(itemId) + '" aria-label="' + escapeHtml(label) + '"></label>';
+      }
+
+      function renderFinishTicketBandSelect(item) {
+        var selected = String(item.ticketBandIndex);
+        var options = profitReferenceTierLabels().map(function (label, index) {
+          return '<option value="' + index + '"' + (selected === String(index) ? ' selected' : '') + '>' + escapeHtml(label) + '</option>';
+        }).join("");
+        return '<label class="form-label"><span>Faixa do pedido completo antes do lucro</span><select class="form-control" data-finish-service-field="ticketBandIndex" data-finish-service-id="' + escapeHtml(item.id) + '" aria-label="Faixa do pedido completo antes do lucro"><option value="">Escolha uma faixa</option>' + options + '</select></label>';
       }
 
       function renderFinishPricingCard(item) {
         var fields = [
           renderCommercialPricingInput("Materiais e consumíveis por " + item.unit + " (R$)", item.materialCostPerUnit, "materialCostPerUnit", item.id),
-          renderCommercialPricingInput("Mão de obra e custo do setor por " + item.unit + " (R$)", item.laborCostPerUnit, "laborCostPerUnit", item.id),
-          renderCommercialPricingInput("Embalagem adicional por " + item.unit + " (R$)", item.extraPackagingCostPerUnit, "extraPackagingCostPerUnit", item.id),
+          renderCommercialPricingInput("Mão de obra base por " + item.unit + " (R$, sem tempo extra por objeto)", item.laborCostPerUnit, "laborCostPerUnit", item.id),
+          renderCommercialPricingInput("Quantidade de objetos com este serviço", item.objectsCount, "objectsCount", item.id, false, true),
+          renderCommercialPricingInput("Objetos menores que 11 cm", item.smallObjectsCount, "smallObjectsCount", item.id, false, true),
+          renderCommercialPricingInput("Custo da hora de mão de obra (R$)", item.hourlyLaborCost, "hourlyLaborCost", item.id),
+          renderCommercialPricingInput("Minutos adicionais por objeto", item.minutesPerObject, "minutesPerObject", item.id),
+          renderCommercialPricingInput("Minutos extras por objeto menor que 11 cm", item.smallObjectExtraMinutes, "smallObjectExtraMinutes", item.id),
           renderCommercialPricingInput("Reserva medida de retrabalho por " + item.unit + " (R$)", item.reworkReservePerUnit, "reworkReservePerUnit", item.id),
           renderCommercialPricingInput("Custo de preparação por O.S. (R$)", item.setupCostPerOrder, "setupCostPerOrder", item.id),
-          renderCommercialPricingInput("Margem de lucro desejada (%)", item.targetContributionPercent, "targetContributionPercent", item.id, true),
-          renderCommercialPricingInput("Quantidade deste adicional", item.quantity, "quantity", item.id)
+          renderCommercialPricingInput("Quantidade: " + item.unit, item.quantity, "quantity", item.id),
+          renderCommercialPricingInput("Margem do serviço (%) — acima da margem avançada do produto", item.marginPercent, "marginPercent", item.id, true)
         ].join("");
         return '<article class="commercial-pricing-card" data-finishing-price-card data-finish-service-id="' + escapeHtml(item.id) + '">' +
-          '<h4>' + escapeHtml(item.name) + '</h4><p class="text-small text-muted">Unidade de cobrança: ' + escapeHtml(item.unit) + '. Informe custo completo por unidade e custo de preparação por pedido.</p>' +
+          '<h4>' + escapeHtml(item.name) + '</h4><p class="text-small text-muted">Unidade de cobrança: ' + escapeHtml(item.unit) + '. Informe a mão de obra ligada a essa unidade sem incluir o tempo extra por objeto; embalagem é calculada na base por área do letreiro.</p>' +
           '<div class="commercial-pricing-fields">' + fields + '</div>' +
           '<div class="commercial-pricing-results" aria-live="polite">' +
             '<div><span>Custo completo por ' + escapeHtml(item.unit) + '</span><strong data-finish-price-cost>—</strong></div>' +
+            '<div><span>Tempo extra por objetos</span><strong data-finish-price-labor-minutes>—</strong></div>' +
+            '<div><span>Custo de mão de obra extra</span><strong data-finish-price-labor-cost>—</strong></div>' +
             '<div><span>ADM central aplicado</span><strong data-finish-price-admin>—</strong></div>' +
+            '<div><span>Margem da classe selecionada</span><strong data-finish-price-margin>—</strong></div>' +
             '<div><span>Preço adicional por ' + escapeHtml(item.unit) + '</span><strong data-finish-price-unit>—</strong></div>' +
             '<div><span>Preparação por O.S.</span><strong data-finish-price-setup>—</strong></div>' +
             '<div class="commercial-pricing-result-main"><span>Total pela quantidade</span><strong data-finish-price-total>—</strong></div>' +
-            '<p class="commercial-pricing-status text-small" data-finish-price-status role="status">Preencha os custos medidos e a margem de lucro desejada.</p>' +
+            '<p class="commercial-pricing-status text-small" data-finish-price-status role="status">Preencha custos e tempos medidos e escolha a faixa do pedido completo.</p>' +
           '</div></article>';
       }
 
@@ -3344,17 +3364,22 @@
         root.querySelectorAll("[data-finishing-price-card]").forEach(function (card) {
           var item = state.commercialPricing.finishServices.find(function (entry) { return entry.id === card.getAttribute("data-finish-service-id"); });
           if (!item) return;
-          var result = calculateFinishAddOnPrice(item, adminPercent, taxPercent, commissionPercent);
+          var finishMarginPercent = finishServiceMarginPercent(item);
+          var result = calculateFinishAddOnPrice(item, adminPercent, taxPercent, commissionPercent, finishMarginPercent);
           card.querySelector("[data-finish-price-cost]").textContent = Number.isFinite(result.unitCost) ? formatCurrency(result.unitCost) : "Pendente";
+          card.querySelector("[data-finish-price-labor-minutes]").textContent = Number.isFinite(result.laborSupplementMinutes) ? formatNumber(result.laborSupplementMinutes, 1) + " min" : "Pendente";
+          card.querySelector("[data-finish-price-labor-cost]").textContent = Number.isFinite(result.laborSupplementCost) ? formatCurrency(result.laborSupplementCost) : "Pendente";
           card.querySelector("[data-finish-price-admin]").textContent = Number.isFinite(result.adminPercent) ? formatNumber(result.adminPercent, 2) + "%" + (adminPricing.estimated ? " · estimado" : "") : "Pendente";
+          card.querySelector("[data-finish-price-margin]").textContent = Number.isFinite(finishMarginPercent) ? formatNumber(finishMarginPercent, 2) + "%" : "Pendente";
           card.querySelector("[data-finish-price-unit]").textContent = Number.isFinite(result.unitPrice) ? formatCurrency(result.unitPrice) : "Pendente";
           card.querySelector("[data-finish-price-setup]").textContent = Number.isFinite(result.setupFee) ? formatCurrency(result.setupFee) : "Pendente";
-          card.querySelector("[data-finish-price-total]").textContent = Number.isFinite(result.totalPrice) ? formatCurrency(result.totalPrice) : "Informe a quantidade";
+          card.querySelector("[data-finish-price-total]").textContent = result.error ? "Pendente" : Number.isFinite(result.totalPrice) ? formatCurrency(result.totalPrice) : "Informe a quantidade";
           var finishMessages = {
-            "missing-cost": "Pendente: preencha custo unitário e preparação; vazio não será tratado como zero.",
-            "invalid-cost": "Revise os custos unitários e de preparação.",
+            "missing-cost": "Pendente: informe custos, quantidade de objetos, tempos e custo-hora. Vazio não será tratado como zero.",
+            "invalid-cost": "Revise custos, tempos e quantidades informados.",
             "invalid-quantity": "A quantidade precisa ser maior que zero.",
-            "missing-margin": "Informe a margem desejada entre 0% e 100%.",
+            "invalid-object-count": "A contagem deve usar números inteiros; a quantidade abaixo de 11 cm não pode superar o total de objetos.",
+            "missing-margin": "Escolha a faixa total do pedido para usar a margem de acabamentos e projetos complexos.",
             "missing-rate": "Complete os dados do ADM automático e os percentuais de imposto e comissão.",
             "rates-exceed-price": "A soma dos percentuais de ADM, imposto, comissão e margem deve ficar abaixo de 100%.",
             "empty-cost": "O custo unitário precisa ser maior que zero."
@@ -6433,9 +6458,10 @@
           if (!finishService) return;
           var finishField = input.getAttribute("data-finish-service-field");
           var rawFinishValue = input.validity.badInput ? "invalid" : input.value;
-          var finishValue = finishField === "targetContributionPercent"
-            ? profitReferencePercent(rawFinishValue, null)
-            : cleanCommercialPricingNumber(rawFinishValue, null);
+          var finishBandIndex = Number(rawFinishValue);
+          var finishValue = finishField === "ticketBandIndex"
+            ? rawFinishValue === "" ? "" : Number.isInteger(finishBandIndex) && finishBandIndex >= 0 && finishBandIndex < state.profitReference.tiers.length ? String(finishBandIndex) : null
+            : finishField === "marginPercent" ? (rawFinishValue === "" ? "" : Number.isFinite(Number(rawFinishValue)) && Number(rawFinishValue) > 36 && Number(rawFinishValue) <= 100 ? String(Number(rawFinishValue)) : null) : cleanCommercialPricingNumber(rawFinishValue, null);
           var finishValid = finishValue !== null;
           input.setAttribute("aria-invalid", String(!finishValid));
           if (finishValid) {
@@ -7157,7 +7183,7 @@
         var snapshot = event.detail && event.detail.globals && event.detail.globals.widgetState;
         if (snapshot && snapshot.modelContent) {
           var needsVersionTwentyThreeMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 23;
-          var needsVersionTwentyFourMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 24;
+          var needsVersionTwentyFiveMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 25;
           state = cleanState(snapshot.modelContent);
           render();
           if (needsVersionTwentyThreeMigration && !migracaoDeExclusaoIniciada) {
@@ -7172,7 +7198,7 @@
             } else if (!cleanup) {
               saveState(true);
             }
-          } else if (needsVersionTwentyFourMigration) {
+          } else if (needsVersionTwentyFiveMigration) {
             saveState(true);
           }
         }
@@ -7198,7 +7224,7 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 24)) saveState(true);
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 25)) saveState(true);
     })();
   </script>
 </div>

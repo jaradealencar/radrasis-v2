@@ -95,22 +95,30 @@ Essas regras permitem compartilhar o estado da página sem migration; mantenha-a
 se a persistência for reorganizada.
 
 A quinta aba da Precificação, **Portfólio e classes de margem**, documenta as
-famílias de produtos, a meta gerencial de R$ 400 mil/mês com 10% de lucro e a
-separação entre três categorias comerciais. A referência (`profitReference.version = 3`)
-mantém três classes da base semiacabada (básica, intermediária e avançada), sem
-classe especial separada para latão; a mesma tabela editável alimenta as abas
-Margens de lucro, Metodologia do CPQ e Portfólio, preserva percentuais
-personalizados e substitui células antigas ainda no padrão. O simulador evita
-reduzir o preço ao cruzar uma faixa de ticket e exibe a margem efetiva quando
-aplica essa proteção. Colagem de acrílico, instalação de LED e pintura são
-serviços separados da base, com margens próprias superiores às do produto; os
-campos de custo e margem ficam pendentes enquanto não houver definição ou
-medição, sem assumir rework ou embalagem iguais a zero. Módulos de LED, fitas
-de LED e fontes são venda direta, com margem padrão de 30%. PVC pintado não é
-uma classe de produto: PVC é produto base e pintura é acabamento. A configuração
-dos serviços continua em `state.commercialPricing`; a chave reservada de
-precificação compartilhada preserva campos desconhecidos. Essas hipóteses não
-alteram o preço de propostas emitidas.
+famílias de produtos e a meta gerencial de R$ 400 mil/mês com 10% de lucro.
+A referência de margens (`profitReference.version = 2`) mantém três classes
+para produtos semiacabados (básica, intermediária e avançada). PVC pintado não
+é produto: pintura fica como serviço de acabamento. Latão e inox podem estar
+prontos para instalação; galvanizado cru, PVC cru ou colorido de fábrica,
+acrílicos espelhados/coloridos, acrílico colorido montado e ACM são famílias
+classificadas pela complexidade de produto. A tabela editável de produtos
+alimenta as abas Margens de lucro, Metodologia do CPQ e Portfólio. Pintura,
+colagem de acrílico e instalação de LED têm tabela de serviços independente,
+com margem própria configurada acima de 36% por serviço. Venda direta de
+módulos, fitas de LED e fontes usa margem de 30%. O simulador evita reduzir o
+preço ao cruzar uma faixa de ticket e exibe a margem efetiva quando aplica essa
+proteção. Acrílico é cobrado por
+metro de perímetro, LED por módulo e pintura por m² líquido; a mão de obra
+adicional considera objetos atendidos e objetos menores que 11 cm. A embalagem
+fica na base e é rateada por m² na Expedição, fora dos três adicionais. Tempos
+e custos sem medição ficam vazios; 2 min por objeto e 1 min extra para peças
+menores de 11 cm são hipótese inicial informada para fixação de LED e precisam
+ser validados. Fontes chaveadas, módulos e fitas de LED têm piso por SKU,
+calculado a partir do custo posto e de percentuais comerciais informados. A
+configuração salva esses dados em `state.commercialPricing` e atualiza
+`modelVersion` para 25; a chave reservada de precificação compartilhada
+continua preservando campos desconhecidos. Os valores são hipóteses comerciais
+e não alteram o preço de propostas emitidas.
 
 No resumo de custos por centro, exiba o subtotal mensal e o custo por hora dos
 valores conhecidos mesmo quando faltar a remuneração de parte da equipe, com
