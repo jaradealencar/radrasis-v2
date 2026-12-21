@@ -1278,8 +1278,8 @@ function SecaoPerfisConversaoTicket() {
   const titulos: Record<string, string> = {
     primeira_compra: "Primeira compra",
     recompra: "Recompra",
-    acabamento: "Com acabamento",
-    sem_acabamento: "Sem acabamento",
+    acabamento: "Acabado",
+    sem_acabamento: "Semiacabado",
   };
   const perfisCliente = data.filter(item => item.perfil === "primeira_compra" || item.perfil === "recompra");
   const perfisAcabamento = data.filter(item => item.perfil === "acabamento" || item.perfil === "sem_acabamento");
@@ -1288,7 +1288,7 @@ function SecaoPerfisConversaoTicket() {
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="p-4 border-b border-slate-100">
         <h3 className="text-sm font-bold text-slate-700">Comparativo de conversão por perfil e tíquete</h3>
-        <p className="text-xs text-slate-500 mt-1">Cliente novo = nenhuma O.S. válida anterior ao orçamento; recompra = uma ou mais. Pintura, colagem de acrílico e instalação de módulos de LED contam como acabamento. Orçamentos confirmados sem itens entram em “Sem acabamento”; composições ainda indisponíveis no MubiSys ficam identificadas à parte.</p>
+        <p className="text-xs text-slate-500 mt-1">Cliente novo = nenhuma O.S. válida anterior ao orçamento; recompra = uma ou mais. Pedido acabado tem pintura, colagem de acrílico, módulos de LED ou instalação de LED; basta um desses itens. Pedido semiacabado tem composição confirmada sem nenhum deles. Composições ainda indisponíveis ficam fora dos dois grupos.</p>
         {isAdmin && statusBackfill.data && statusBackfill.data.pendentes > 0 && (
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2">
             <p className="text-xs text-blue-800">
