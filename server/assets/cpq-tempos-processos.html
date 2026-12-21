@@ -983,13 +983,13 @@
         <input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-profit-reference-field="commissionPercent" aria-describedby="profit-reference-feedback">
       </label>
     </div>
-    <p class="text-small">Escolha a família conforme o material e a complexidade de fabricação. Edite os percentuais de cada faixa; as alterações são salvas automaticamente.</p>
-    <p class="text-small profit-reference-mobile-legend">Básica: PVC cru/colorido de fábrica e galvanizado cru. Intermediária: inox, latão, acrílicos e ACM. Avançada: acrílico montado e fabricação complexa. Acabamentos têm margem própria.</p>
+    <p class="text-small">As três primeiras colunas classificam o produto semiacabado por complexidade. A quarta é exclusiva para acabamentos e projetos complexos; venda direta de componentes segue margem fixa de 30%. Edite os percentuais por faixa; as alterações são salvas automaticamente.</p>
+    <p class="text-small profit-reference-mobile-legend">Produto: Básica (PVC cru/colorido de fábrica, galvanizado cru e impressão 3D simples), Intermediária (inox, latão, acrílicos e ACM), Avançada (acrílico montado e fabricação complexa). Acabamentos e projetos complexos: quarta margem. Componentes vendidos direto: 30%.</p>
     <table class="profit-reference-table">
       <caption class="text-small text-muted">Margens por ticket de referência antes do lucro</caption>
       <thead><tr>
         <th scope="col">Ticket de referência antes do lucro</th>
-        <th scope="col" class="profit-basic">Margem básica<small>Base de PVC, galvanizado e 3D; pintura à parte</small></th>
+        <th scope="col" class="profit-basic">Margem básica<small>PVC cru/colorido de fábrica, galvanizado cru e impressão 3D simples</small></th>
         <th scope="col" class="profit-intermediate">Margem intermediária<small>ACM, inox cru e base mais exigente</small></th>
             <th scope="col" class="profit-special">Margem avançada<small>Montagem ou projeto complexo</small></th>
             <th scope="col" class="profit-premium">Acabamentos e projetos complexos<small>Serviços especializados</small></th>
@@ -1056,7 +1056,7 @@
           <fieldset class="pricing-example-family-fieldset">
             <legend>Qual classe combina com o letreiro base?</legend>
             <div class="pricing-example-families">
-              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="basic" aria-pressed="false"><strong>Básica</strong><small>PVC e galvanizado; pintura cobrada à parte; 3D</small></button>
+              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="basic" aria-pressed="false"><strong>Básica</strong><small>PVC cru/colorido de fábrica, galvanizado cru e impressão 3D simples; pintura à parte</small></button>
               <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="intermediate" aria-pressed="true"><strong>Intermediária</strong><small>ACM, inox cru e fabricação mais exigente</small></button>
               <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="special" aria-pressed="false"><strong>Avançada</strong><small>Estrutura, geometria ou engenharia complexa</small></button>
             </div>
@@ -1085,13 +1085,13 @@
     <section class="center-cost-portfolio" aria-labelledby="methodology-margin-title">
       <h3 id="methodology-margin-title">Escolha e edite a margem de lucro</h3>
       <p class="text-small">Cada linha é o valor do pedido antes de colocar o lucro. Escolha a coluna pelo material e pela complexidade da base semiacabada. Colagem de acrílico, fixação de LED e pintura são precificadas à parte na quinta aba.</p>
-      <p class="text-small profit-reference-mobile-legend">Básica: PVC cru/colorido de fábrica e galvanizado cru. Intermediária: inox, latão, acrílicos e ACM. Avançada: acrílico montado e fabricação complexa. Acabamentos têm margem própria.</p>
+      <p class="text-small profit-reference-mobile-legend">Produto: Básica (PVC cru/colorido de fábrica, galvanizado cru e impressão 3D simples), Intermediária (inox, latão, acrílicos e ACM), Avançada (acrílico montado e fabricação complexa). Acabamentos e projetos complexos: quarta margem.</p>
       <div class="table-responsive">
         <table class="profit-reference-table">
           <caption class="text-small text-muted">Digite as margens desejadas. Cada percentual é uma parte do preço de venda.</caption>
           <thead><tr>
             <th scope="col">Valor do pedido antes do lucro</th>
-            <th scope="col" class="profit-basic">Margem básica<small>Base de PVC, galvanizado e 3D; pintura à parte</small></th>
+        <th scope="col" class="profit-basic">Margem básica<small>PVC cru/colorido de fábrica, galvanizado cru e impressão 3D simples</small></th>
             <th scope="col" class="profit-intermediate">Margem intermediária<small>ACM, inox cru e base mais exigente</small></th>
             <th scope="col" class="profit-special">Margem avançada<small>Montagem ou projeto complexo</small></th>
             <th scope="col" class="profit-premium">Acabamentos e projetos complexos<small>Serviços especializados</small></th>
@@ -1136,7 +1136,7 @@
       </div>
       <p><strong>Preço final = base direta ÷ [1 − (ADM% + impostos% + comissão% + margem%)]</strong></p>
       <p class="text-small">Primeiro, descubra o valor do letreiro semiacabado antes do lucro. Some ADM, imposto e comissão; subtraia essa soma de 100%; depois divida a base direta pelo que sobrou. A conta é: <strong>valor antes do lucro = base direta semiacabada ÷ [1 − (ADM% + impostos% + comissão%)]</strong>. Use esse valor para encontrar a faixa da tabela. Os acabamentos entram depois, cada um com custo e margem de lucro próprios.</p>
-      <p class="text-small">Classifique o letreiro base como <strong>Básico</strong> (PVC cru, PVC colorido de fábrica e galvanizado cru), <strong>Intermediário</strong> (ACM, inox, latão e acrílicos) ou <strong>Avançado</strong> (acrílico colorido montado e bases com fabricação mais complexa). PVC pintado não é produto: pintura é serviço de acabamento e usa a quarta margem, conforme a faixa do pedido completo.</p>
+      <p class="text-small">Classifique o letreiro base como <strong>Básico</strong> (PVC cru, PVC colorido de fábrica, galvanizado cru e impressão 3D simples), <strong>Intermediário</strong> (ACM, inox, latão e acrílicos) ou <strong>Avançado</strong> (acrílico colorido montado e bases com fabricação mais complexa). PVC pintado não é produto: pintura é serviço de acabamento e usa a quarta margem, conforme a faixa do pedido completo.</p>
       <p class="text-small text-muted">Use a tabela editável acima. Os valores aparecem também nas abas “Margens de lucro” e “Portfólio e classes de margem”. Na passagem de faixa, o simulador impede uma queda de preço.</p>
       <div class="center-cost-portfolio-grid">
         <div><span class="text-small text-muted">Exemplo sem ADM</span><strong>R$ 100 ÷ 0,564 = R$ 177,30</strong><span class="text-small">Imposto 10% + comissão 3,6% + lucro 30%. Sobram 56,4% do preço.</span></div>
@@ -1173,7 +1173,7 @@
     <section class="center-cost-portfolio" aria-labelledby="portfolio-class-title">
       <h3 id="portfolio-class-title">Produtos semiacabados: três classes de complexidade</h3>
       <div class="portfolio-class-grid">
-        <div class="portfolio-class-card"><p><span class="portfolio-class profit-basic">Básica</span></p><strong>Produto semiacabado simples</strong><p class="text-small">PVC cru, PVC colorido de fábrica e galvanizado cru.</p></div>
+        <div class="portfolio-class-card"><p><span class="portfolio-class profit-basic">Básica</span></p><strong>Produto semiacabado simples</strong><p class="text-small">PVC cru, PVC colorido de fábrica, galvanizado cru e impressão 3D simples.</p></div>
         <div class="portfolio-class-card"><p><span class="portfolio-class profit-intermediate">Intermediária</span></p><strong>Material ou composição mais exigente</strong><p class="text-small">Inox cru, acrílico espelhado ou colorido, ACM e latão. Latão e inox podem sair prontos para instalação.</p></div>
         <div class="portfolio-class-card"><p><span class="portfolio-class profit-special">Avançada</span></p><strong>Montagem ou projeto mais complexo</strong><p class="text-small">Acrílico colorido montado e bases cuja fabricação exija mais etapas. Avalie projetos especiais individualmente.</p></div>
       </div>
@@ -1185,7 +1185,7 @@
           <tbody>
             <tr><th scope="row">PVC cru e colorido</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>82</td><td>R$ 340</td><td>26,1%</td></tr>
             <tr><th scope="row">Galvanizado cru</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>71</td><td>R$ 1.733</td><td>26,4%</td></tr>
-            <tr><th scope="row">Letreiro 3D simples</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>—</td><td>—</td><td>Sem amostra</td></tr>
+            <tr><th scope="row">Impressão 3D de letras simples</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>—</td><td>—</td><td>Sem amostra</td></tr>
             <tr><th scope="row">PVC cru ou colorido de fábrica</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>6</td><td>R$ 972</td><td>30,0%</td></tr>
             <tr><th scope="row">Galvanizado pintado</th><td><span class="portfolio-class profit-basic">Básica</span></td><td>31</td><td>R$ 2.411</td><td>27,8%</td></tr>
             <tr><th scope="row">Inox cru (polido ou escovado)</th><td><span class="portfolio-class profit-intermediate">Intermediária</span></td><td>79</td><td>R$ 1.349</td><td>26,4%</td></tr>
@@ -1198,19 +1198,19 @@
           </tbody>
         </table>
       </div>
-      <p class="text-small text-muted">Pedidos mistos ou sem identificação confiável não receberam uma margem por família. ACM, PVC pintado, latão e inox iluminado têm amostras pequenas. Os valores históricos do pacote orientam a revisão, mas não permitem atribuir lucro aos adicionais sem horas, materiais, embalagem e retrabalho por O.S.</p>
+      <p class="text-small text-muted">Pedidos mistos ou sem identificação confiável não receberam uma margem por família. ACM, latão e inox iluminado têm amostras pequenas. PVC pintado aparece apenas em pacotes históricos; não é produto e deve ser tratado como serviço de pintura. Os valores históricos do pacote orientam a revisão, mas não permitem atribuir lucro aos adicionais sem horas, materiais, embalagem e retrabalho por O.S.</p>
     </section>
     <section class="center-cost-portfolio" aria-labelledby="portfolio-margin-title">
       <h3 id="portfolio-margin-title">Margem dos produtos semiacabados</h3>
       <p class="text-small">Hipótese para testar sobre o custo do produto semiacabado. As três classes de produto começam em 30%, 33% e 36%; acabamentos e projetos complexos usam a quarta coluna, que começa em 38%. As taxas decrescem um ponto por faixa. Os serviços seguem tabela própria, com custos medidos e a margem de acabamento selecionada pela faixa do pedido.</p>
       <div class="portfolio-table-actions"><button type="button" class="btn btn-secondary" data-action="apply-portfolio-margins">Aplicar tabela proposta</button><span class="text-small text-muted">Atualiza as três classes de produto e a faixa de acabamentos. Preserva impostos e comissão.</span></div>
-      <p class="text-small profit-reference-mobile-legend">Básica: PVC cru/colorido de fábrica e galvanizado cru. Intermediária: inox, latão, acrílicos e ACM. Avançada: acrílico montado e fabricação complexa. Acabamentos têm margem própria.</p>
+        <p class="text-small profit-reference-mobile-legend">Produto: Básica (PVC cru/colorido de fábrica, galvanizado cru e impressão 3D simples), Intermediária (inox, latão, acrílicos e ACM), Avançada (acrílico montado e fabricação complexa). Acabamentos e projetos complexos: quarta margem. Componentes vendidos direto: 30%.</p>
       <div class="table-responsive">
         <table class="profit-reference-table">
           <caption class="text-small text-muted">Margens editáveis sobre o preço de venda. Uma única referência nas três abas.</caption>
           <thead><tr>
             <th scope="col">Ticket antes do lucro</th>
-            <th scope="col" class="profit-basic">Básica<small>PVC, galvanizado e 3D; pintura à parte</small></th>
+            <th scope="col" class="profit-basic">Básica<small>PVC cru/colorido de fábrica, galvanizado cru e impressão 3D simples</small></th>
             <th scope="col" class="profit-intermediate">Intermediária<small>ACM, inox cru e base mais exigente</small></th>
             <th scope="col" class="profit-special">Avançada<small>Montagem ou projeto complexo</small></th>
             <th scope="col" class="profit-premium">Acabamentos e projetos complexos<small>Serviços especializados</small></th>
@@ -1461,7 +1461,13 @@
         var cleaned = profitReferencePercent(value, null);
         if (cleaned === null) return false;
         if (field === "taxPercent" || field === "commissionPercent") reference[field] = cleaned;
-        else if (field === "tier" && Number.isInteger(tierIndex) && reference.tiers[tierIndex] && ["basic", "intermediate", "special", "premium"].includes(group)) reference.tiers[tierIndex][group] = cleaned;
+        else if (field === "tier" && Number.isInteger(tierIndex) && reference.tiers[tierIndex] && ["basic", "intermediate", "special", "premium"].includes(group)) {
+          var tier = reference.tiers[tierIndex];
+          var advanced = group === "special" ? numberValue(cleaned) : numberValue(tier.special);
+          var finishing = group === "premium" ? numberValue(cleaned) : numberValue(tier.premium);
+          if (Number.isFinite(advanced) && Number.isFinite(finishing) && finishing <= advanced) return false;
+          tier[group] = cleaned;
+        }
         else return false;
         return true;
       }
@@ -3369,7 +3375,7 @@
           renderCommercialPricingInput("Reserva medida de retrabalho por " + item.unit + " (R$)", item.reworkReservePerUnit, "reworkReservePerUnit", item.id),
           renderCommercialPricingInput("Custo de preparação por O.S. (R$)", item.setupCostPerOrder, "setupCostPerOrder", item.id),
           renderCommercialPricingInput("Quantidade: " + item.unit, item.quantity, "quantity", item.id),
-          renderCommercialPricingInput("Margem do serviço (%) — padrão da quarta tabela", item.marginPercent, "marginPercent", item.id, true)
+          renderCommercialPricingInput("Margem do serviço (%) — padrão de acabamentos", item.marginPercent, "marginPercent", item.id, true)
         ].join("");
         return '<article class="commercial-pricing-card" data-finishing-price-card data-finish-service-id="' + escapeHtml(item.id) + '">' +
           '<h4>' + escapeHtml(item.name) + '</h4><p class="text-small text-muted">Unidade de cobrança: ' + escapeHtml(item.unit) + '. Informe a mão de obra ligada a essa unidade sem incluir o tempo extra por objeto; embalagem é calculada na base por área do letreiro.</p>' +
@@ -6528,7 +6534,7 @@
           var referenceValid = setProfitReferenceValue(state.profitReference, input.getAttribute("data-profit-reference-field"), Number(input.getAttribute("data-profit-tier-index")), input.getAttribute("data-profit-group"), input.validity.badInput ? "invalid" : input.value);
           input.setAttribute("aria-invalid", String(!referenceValid));
           root.querySelectorAll("[data-profit-reference-feedback]").forEach(function (feedback) {
-            feedback.textContent = referenceValid ? "" : "Informe um percentual entre 0 e 100.";
+            feedback.textContent = referenceValid ? "" : "Informe percentuais de 0 a 100 e mantenha acabamentos acima da margem avançada.";
           });
           if (referenceValid) {
             var field = input.getAttribute("data-profit-reference-field");
