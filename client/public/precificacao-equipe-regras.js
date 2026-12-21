@@ -34,6 +34,14 @@
     return { value: monthlyNoticeReserve + monthlyFgtsFineReserve, complete: true };
   }
 
+  function legacyDismissalFine(employee, pay, fgtsRate) {
+    var finePercent = parseDecimal(employee && employee.severanceFineProvisionRate);
+    if (!inRange(finePercent, 0, 100) || !inRange(fgtsRate, 0, 100)) return { value: 0, complete: false };
+    var historicalMonthlyFgtsBase = pay + pay / 12 + pay * 4 / 3 / 12;
+    var monthlyFgts = historicalMonthlyFgtsBase * fgtsRate / 100;
+    return { value: monthlyFgts * finePercent / 100, complete: true };
+  }
+
   function employeeLiabilityInfo(employee) {
     if (!employee || employee.status === "A confirmar") {
       return { complete: false, total: NaN, thirteenth: NaN, vacation: NaN, other: NaN };
@@ -172,10 +180,17 @@
     }
 
     var reserveEstimate = type === "CLT" ? monthlyContingency(employee, legalBase, policy) : { value: 0, complete: true };
-    var estimatedReserve = reserveEstimate.value;
-    var riskReserve = manualReserve + estimatedReserve;
+    var legacyFine = type === "CLT" && !reserveEstimate.complete ? legacyDismissalFine(employee, pay, fgtsRate) : { value: 0, complete: true };
+    var estimatedReserve = reserveEstimate.value + legacyFine.value;
+    var reserveMultiplier = parseDecimal(policy && policy.dismissalReserveMultiplier);
+    if (!Number.isFinite(reserveMultiplier)) reserveMultiplier = 3;
+    if (!inRange(reserveMultiplier, 0, 10)) {
+      return { complete: false, monthlyCost: NaN, operatingMonthlyCost: operatingMonthlyCost, directProvisions: directProvisions, riskReserve: manualReserve, riskExposure: riskExposure, riskFlags: riskFlags, components: null, reason: "Informe um fator de reserva de demissão entre 0 e 10." };
+    }
+    var scaledEstimatedReserve = estimatedReserve * reserveMultiplier;
+    var riskReserve = manualReserve + scaledEstimatedReserve;
     var includeReserve = policy && policy.includeContingencyInPricing === true;
-    if (includeReserve && !reserveEstimate.complete) {
+    if (includeReserve && !reserveEstimate.complete && !legacyFine.complete) {
       return { complete: false, monthlyCost: NaN, operatingMonthlyCost: operatingMonthlyCost, directProvisions: directProvisions, riskReserve: riskReserve, riskExposure: riskExposure, riskFlags: riskFlags, components: null, reason: "Configure rotatividade, aviso médio e saldo de FGTS para incluir a reserva no custo de precificação." };
     }
 
@@ -212,6 +227,11 @@
         manualRiskReserve: manualReserveValue,
         legacyNoticeProvision: legacyNoticeProvision,
         estimatedReserve: estimatedReserve,
+        scaledEstimatedReserve: scaledEstimatedReserve,
+        reserveMultiplier: reserveMultiplier,
+        newEstimatedReserve: reserveEstimate.value,
+        legacyFineReserve: legacyFine.value,
+        legacyFineFallback: !reserveEstimate.complete && legacyFine.complete,
         includeReserve: includeReserve
       }
     };

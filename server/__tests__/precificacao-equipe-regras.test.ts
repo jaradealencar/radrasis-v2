@@ -53,6 +53,7 @@ function employee(overrides: Record<string, unknown> = {}) {
     monthlyEmployerCharges: "100.00",
     fgtsRate: "8",
     monthlyCompanyCosts: "0",
+    severanceFineProvisionRate: "40",
     monthlyRiskReserve: "0",
     thirteenthAccruedMonths: "0",
     vacationAccruedMonths: "0",
@@ -97,20 +98,22 @@ describe("regras de custo da equipe da Precificação", () => {
   });
 
   it("preserva o aviso prévio mensal legado como reserva separada da estimativa", () => {
-    const cost = regras.employeeMonthlyCostInfo(employee({ monthlyNoticeProvision: "25" }));
+    const cost = regras.employeeMonthlyCostInfo(employee({ monthlyNoticeProvision: "25", severanceFineProvisionRate: "0" }));
     expect(cost.riskReserve).toBe(25);
   });
 
-  it("mostra subtotal de aviso sem saldo FGTS e só consolida a reserva completa com saldo confirmado", () => {
+  it("mantém a multa antiga enquanto falta o saldo e a substitui quando a reserva nova está completa", () => {
     const policy = { annualTurnoverPercent: "12", averageNoticeMonths: "1", fgtsFinePercent: "40" };
     const partial = regras.employeeMonthlyCostInfo(employee(), policy);
     const complete = regras.employeeMonthlyCostInfo(employee({ fgtsAccumulatedBalance: "6000" }), policy);
     const includedWithoutBalance = regras.employeeMonthlyCostInfo(employee(), { ...policy, includeContingencyInPricing: true });
-    expect(partial.riskReserve).toBe(12);
+    const priorFine = (1200 + 1200 / 12 + 1200 * 4 / 3 / 12) * 0.08 * 0.4;
+    expect(partial.riskReserve).toBeCloseTo((12 + priorFine) * 3, 6);
     expect(partial.reserveEstimateComplete).toBe(false);
-    expect(complete.riskReserve).toBe(36);
+    expect(complete.riskReserve).toBe(108);
     expect(complete.reserveEstimateComplete).toBe(true);
-    expect(includedWithoutBalance.complete).toBe(false);
+    expect(includedWithoutBalance.complete).toBe(true);
+    expect(includedWithoutBalance.monthlyCost).toBeCloseTo(partial.monthlyCost + partial.riskReserve, 6);
   });
 
   it("mantém complemento sem classificação no custo gerencial e expõe o reflexo como risco", () => {

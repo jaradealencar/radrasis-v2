@@ -929,7 +929,7 @@
       <div class="card viz-stat"><span class="text-muted">Custo mensal CPQ</span><strong class="viz-stat-value tabular-nums" data-employees-cpq-cost>Pendente</strong><span class="text-small text-muted" data-employees-cpq-cost-status></span></div>
       <div class="card viz-stat"><span class="text-muted">Custo operacional mensal</span><strong class="viz-stat-value tabular-nums" data-employees-operating-cost>Pendente</strong><span class="text-small text-muted" data-employees-operating-cost-status></span></div>
       <div class="card viz-stat"><span class="text-muted">Provisões diretas mensais</span><strong class="viz-stat-value tabular-nums" data-employees-direct-provisions>Pendente</strong><span class="text-small text-muted" data-employees-direct-provisions-status></span></div>
-      <div class="card viz-stat"><span class="text-muted">Reserva de contingência · fora do CPQ por padrão</span><strong class="viz-stat-value tabular-nums" data-employees-contingency>Pendente</strong><span class="text-small text-muted" data-employees-contingency-status></span></div>
+      <div class="card viz-stat"><span class="text-muted">Reserva de demissão e contingência</span><strong class="viz-stat-value tabular-nums" data-employees-contingency>Pendente</strong><span class="text-small text-muted" data-employees-contingency-status></span></div>
       <div class="card viz-stat"><span class="text-muted">Exposição potencial · fora da base CPQ</span><strong class="viz-stat-value tabular-nums" data-employees-risk>Pendente</strong><span class="text-small text-muted" data-employees-risk-status></span></div>
     </div>
     <div class="employee-account-summary" aria-label="Totais mensais de custos e provisões da equipe">
@@ -937,7 +937,7 @@
       <div class="card viz-stat"><span class="text-muted">2. Despesas fora da folha</span><strong class="viz-stat-value tabular-nums" data-account-outside-payroll aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Complemento, ajuda, benefícios e custos de contrato.</span><span class="text-small text-muted" data-account-outside-payroll-status></span></div>
       <div class="card viz-stat"><span class="text-muted">3. Total de despesas</span><strong class="viz-stat-value tabular-nums" data-account-total-expenses aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Soma dos itens 1 + 2.</span><span class="text-small text-muted" data-account-total-expenses-status></span></div>
       <div class="card viz-stat"><span class="text-muted">4. Passivos diretos da folha</span><strong class="viz-stat-value tabular-nums" data-account-direct-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Provisão mensal de 13º, férias + 1/3 e FGTS.</span><span class="text-small text-muted" data-account-direct-liabilities-status></span></div>
-      <div class="card viz-stat"><span class="text-muted">5. Contingência incluída no CPQ</span><strong class="viz-stat-value tabular-nums" data-account-other-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Fica zerada enquanto a opção de inclusão estiver desligada.</span><span class="text-small text-muted" data-account-other-liabilities-status></span></div>
+      <div class="card viz-stat"><span class="text-muted">5. Reserva de demissão no custo CPQ</span><strong class="viz-stat-value tabular-nums" data-account-other-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Mantém a estimativa anterior enquanto faltam dados para o motor novo.</span><span class="text-small text-muted" data-account-other-liabilities-status></span></div>
       <div class="card viz-stat"><span class="text-muted">6. Total de passivos</span><strong class="viz-stat-value tabular-nums" data-account-total-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Soma dos itens 4 + 5.</span><span class="text-small text-muted" data-account-total-liabilities-status></span></div>
       <div class="card viz-stat"><span class="text-muted">Custo mensal completo da equipe</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">R$ 0,00</strong><span class="text-small text-muted" data-employees-monthly-cost-status></span></div>
       <div class="card viz-stat"><span class="text-muted">Saldo acumulado até hoje (opcional)</span><strong class="viz-stat-value tabular-nums" data-employees-liabilities aria-live="polite">Não informado</strong><span class="text-small text-muted">Valor já acumulado de 13º, férias e outros saldos. Não é custo do mês.</span><span class="text-small text-muted" data-employees-liabilities-status></span></div>
@@ -949,20 +949,21 @@
         <label class="form-label">Rotatividade anual observada (%)<input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-workforce-policy-field="annualTurnoverPercent" placeholder="Informe ou deixe vazio"></label>
         <label class="form-label">Aviso prévio médio estimado (meses)<input class="form-control" type="number" min="0" max="12" step="0.01" inputmode="decimal" data-workforce-policy-field="averageNoticeMonths" placeholder="Conforme histórico"></label>
         <label class="form-label">Multa rescisória FGTS usada na simulação (%)<input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-workforce-policy-field="fgtsFinePercent"></label>
-        <label class="employee-policy-toggle"><input type="checkbox" data-workforce-policy-field="fgtsIncludesProvisions"> Provisionar FGTS sobre 13º e férias</label>
+        <label class="employee-policy-toggle"><input type="checkbox" data-workforce-policy-field="fgtsIncludesProvisions"> Incluir FGTS sobre 13º e férias (padrão ligado)</label>
         <label class="form-label">Probabilidade padrão de benefício anual PJ elegível (%)<input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-workforce-policy-field="pjAnnualProbabilityPercent" placeholder="Sem padrão até informar"></label>
-        <label class="employee-policy-toggle"><input type="checkbox" data-workforce-policy-field="includeContingencyInPricing"> Incluir a reserva configurada na base CPQ</label>
+        <label class="form-label">Fator multiplicador da previsão de demissões (×)<input class="form-control" type="number" min="0" max="10" step="0.01" inputmode="decimal" data-workforce-policy-field="dismissalReserveMultiplier" value="3" aria-label="Fator multiplicador da previsão de demissões"></label>
+        <label class="employee-policy-toggle"><input type="checkbox" data-workforce-policy-field="includeContingencyInPricing"> Incluir a reserva de demissão na base CPQ</label>
       </div>
-      <p class="text-small text-muted">Reserva estimada = rotatividade anual × (base remuneratória × meses médios de aviso + saldo individual de FGTS × multa) ÷ 12. Sem saldo de FGTS informado, aparece só o subtotal de aviso e a estimativa fica parcial. Para incluir contingência no CPQ, confirme o saldo ou informe 0. O aviso prévio legado e outras provisões manuais continuam separados; revise duplicidades.</p>
+      <p class="text-small text-muted">Previsão de demissão no CPQ = (reserva estimada ou transição antiga × fator multiplicador) + reservas manuais e legado de aviso. O fator atual é 3×, conforme configuração informada. Enquanto faltarem parâmetros ou saldo, mantém-se a multa anterior sobre FGTS mensal, junto do subtotal de aviso disponível; quando a estimativa nova estiver completa, ela substitui a multa antiga.</p>
     </details>
     <details class="employee-policy-panel employee-methodology-panel">
       <summary>Fórmulas e premissas do cálculo · abrir para auditar e estudar</summary>
       <div class="employee-methodology-list">
         <article><h3>O que entra no custo mensal do CPQ</h3><p><code>Custo CPQ = operação mensal + provisões diretas</code>. A reserva de contingência só entra se a opção de inclusão estiver ligada. O passivo histórico e a exposição potencial ficam separados.</p></article>
-        <article><h3>CLT</h3><p><code>Operação = salário + complemento + ajuda + benefícios/custos + encargos patronais</code>. <code>13º mensal = (salário na folha + complemento fora da folha/nota) ÷ 12</code>. <code>Férias + 1/3 mensal = salário na folha × 4/3 ÷ 12</code>. O FGTS mensal usa salário e parcelas marcadas como remuneratórias; não inclui provisões de 13º e férias por padrão.</p></article>
+        <article><h3>CLT</h3><p><code>Operação = salário + complemento + ajuda + benefícios/custos + encargos patronais</code>. <code>13º mensal = (salário na folha + complemento fora da folha/nota) ÷ 12</code>. <code>Férias + 1/3 mensal = salário na folha × 4/3 ÷ 12</code>. O FGTS mensal usa salário e parcelas marcadas como remuneratórias; por padrão, também provisiona FGTS sobre 13º e férias para manter a estimativa completa.</p></article>
         <article><h3>Pró-labore</h3><p><code>Operação = pró-labore + encargos patronais informados + demais custos mensais</code>. Não são calculados FGTS, 13º, férias nem multa de FGTS.</p></article>
         <article><h3>PJ</h3><p><code>Operação = valor mensal do contrato + custos/tributos informados + demais custos mensais</code>. Benefício anual só entra se a elegibilidade estiver marcada: <code>((valor do contrato ÷ 12) + (valor do contrato × 4/3 ÷ 12)) × probabilidade anual</code>. A probabilidade vem do cadastro ou do parâmetro global.</p></article>
-        <article><h3>Reserva estimada de desligamento</h3><p><code>Rotatividade anual × (base remuneratória × meses médios de aviso + saldo acumulado de FGTS × multa) ÷ 12</code>. Sem saldo individual de FGTS, o painel mostra apenas a parcela estimada de aviso e marca o resultado como parcial; a inclusão no CPQ exige saldo confirmado. Aviso prévio legado e reserva manual ficam destacados para revisão de duplicidade.</p></article>
+        <article><h3>Reserva estimada de desligamento</h3><p><code>Previsão = [rotatividade anual × (base remuneratória × meses médios de aviso + saldo acumulado de FGTS × multa) ÷ 12] × fator</code>. O fator atual é 3×. Enquanto faltarem parâmetros ou saldo, o CPQ mantém a multa antiga sobre o FGTS mensal como transição; a previsão nova a substitui quando estiver completa. Aviso prévio legado e reserva manual ficam separados para revisão de duplicidade.</p></article>
         <article><h3>Exposição potencial e passivo histórico</h3><p>Todo complemento positivo pago fora da folha/nota recebe alerta para revisão contábil. Parcelas de natureza ainda não confirmada geram uma estimativa separada de possíveis reflexos de 13º, férias e FGTS; esse cenário não se soma automaticamente ao custo CPQ. O saldo histórico usa avos e valores acumulados informados; não é custo mensal.</p></article>
         <article><h3>Cadastro incompleto</h3><p>Campo vazio significa dado pendente; informe <code>0</code> quando confirmar que não há valor. Campos monetários aceitam até duas casas decimais. Subtotais incluem os valores conhecidos e informam quantos cadastros precisam ser completados.</p></article>
       </div>
@@ -978,8 +979,8 @@
         <tbody data-employee-rows></tbody>
       </table>
     </div>
-    <p class="text-small employee-callout">CLT: 13º em 1/12 sobre salário + complemento fora da folha/nota; férias + 1/3 pela fórmula (salário na folha × 4/3) ÷ 12; o FGTS das provisões de 13º e férias fica desligado por padrão e pode ser ligado nos parâmetros. Pró-labore não calcula FGTS, 13º, férias nem multa; encargos patronais informados continuam no custo mensal. Benefício anual de PJ exige elegibilidade e probabilidade configuradas. O aviso prévio legado e outras provisões ficam separados da estimativa global; revise duplicidades antes de incluir contingência. Passivos históricos e exposição potencial ficam fora da base padrão. São estimativas gerenciais. <a href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452compilado.htm" target="_blank" rel="noreferrer">CLT, art. 457</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/l4090.htm" target="_blank" rel="noreferrer">Lei do 13º</a> · <a href="https://www4.planalto.gov.br/legislacao/legis-federal/constituicao" target="_blank" rel="noreferrer">Constituição, art. 7º</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/l8036compilada.htm" target="_blank" rel="noreferrer">Lei do FGTS</a>.</p>
-    <p class="text-small employee-callout">A premissa padrão da simulação deixa o FGTS sobre provisões desligado; a Lei 8.036, art. 15, inclui a gratificação natalina na base do FGTS. Revise essa opção com a contabilidade antes de usar o custo como definitivo. <a href="https://www.planalto.gov.br/ccivil_03/leis/l8036compilada.htm" target="_blank" rel="noreferrer">Consultar a lei</a>.</p>
+    <p class="text-small employee-callout">CLT: 13º em 1/12 sobre salário + complemento fora da folha/nota; férias + 1/3 pela fórmula (salário na folha × 4/3) ÷ 12; o FGTS das provisões de 13º e férias fica ligado por padrão e pode ser ajustado nos parâmetros. Pró-labore não calcula FGTS, 13º, férias nem multa; encargos patronais informados continuam no custo mensal. Benefício anual de PJ exige elegibilidade e probabilidade configuradas. A multa de demissão usa fator 3× até os dados do motor novo estarem completos. Passivos históricos e exposição potencial ficam separados do custo padrão. São estimativas gerenciais. <a href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452compilado.htm" target="_blank" rel="noreferrer">CLT, art. 457</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/l4090.htm" target="_blank" rel="noreferrer">Lei do 13º</a> · <a href="https://www4.planalto.gov.br/legislacao/legis-federal/constituicao" target="_blank" rel="noreferrer">Constituição, art. 7º</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/l8036compilada.htm" target="_blank" rel="noreferrer">Lei do FGTS</a>.</p>
+    <p class="text-small employee-callout">A opção de FGTS sobre provisões começa ligada; a Lei 8.036, art. 15, inclui a gratificação natalina na base do FGTS. Confirme com a contabilidade antes de alterar essa premissa. <a href="https://www.planalto.gov.br/ccivil_03/leis/l8036compilada.htm" target="_blank" rel="noreferrer">Consultar a lei</a>.</p>
     </div>
   </details>
 
@@ -2059,7 +2060,7 @@
         var employees = defaultEmployeeRoster();
         var deletedEmployeeIds = colaboradoresExcluidosDoCadastroInicial.slice();
         return {
-          modelVersion: 30,
+          modelVersion: 32,
           deletedEmployeeIds: deletedEmployeeIds,
           profitReference: defaultProfitReference(),
           pricingPolicy: defaultPricingPolicy(),
@@ -2070,8 +2071,9 @@
             averageNoticeMonths: "",
             fgtsFinePercent: "40",
             pjAnnualProbabilityPercent: "",
-            includeContingencyInPricing: false,
-            fgtsIncludesProvisions: false
+            dismissalReserveMultiplier: "3",
+            includeContingencyInPricing: true,
+            fgtsIncludesProvisions: true
           },
           usedEmployeeNumbers: employees.map(function (employee) { return String(employee.number); }),
           revenueIncidence: {
@@ -3332,6 +3334,8 @@
         var savedRevenueIncidence = saved.revenueIncidence && typeof saved.revenueIncidence === "object" ? saved.revenueIncidence : {};
         var savedWorkforcePolicy = saved.workforcePolicy && typeof saved.workforcePolicy === "object" ? saved.workforcePolicy : {};
         var needsVersionThirtyMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 30;
+        var needsVersionThirtyOneMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 31;
+        var needsVersionThirtyTwoMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 32;
         var savedGrossMonthlyRevenue = textValue(savedRevenueIncidence.grossMonthlyRevenue, "");
         var revenueIncidenceSource = savedRevenueIncidence.source === "manual" ||
           (!savedRevenueIncidence.source && savedGrossMonthlyRevenue && savedGrossMonthlyRevenue !== "100000")
@@ -3532,7 +3536,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 30,
+          modelVersion: 32,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
@@ -3544,8 +3548,9 @@
             averageNoticeMonths: textValue(savedWorkforcePolicy.averageNoticeMonths, initial.workforcePolicy.averageNoticeMonths),
             fgtsFinePercent: textValue(savedWorkforcePolicy.fgtsFinePercent, initial.workforcePolicy.fgtsFinePercent),
             pjAnnualProbabilityPercent: textValue(savedWorkforcePolicy.pjAnnualProbabilityPercent, initial.workforcePolicy.pjAnnualProbabilityPercent),
-            includeContingencyInPricing: savedWorkforcePolicy.includeContingencyInPricing === true,
-            fgtsIncludesProvisions: savedWorkforcePolicy.fgtsIncludesProvisions === true
+            dismissalReserveMultiplier: textValue(savedWorkforcePolicy.dismissalReserveMultiplier, initial.workforcePolicy.dismissalReserveMultiplier),
+            includeContingencyInPricing: needsVersionThirtyTwoMigration || savedWorkforcePolicy.includeContingencyInPricing === true,
+            fgtsIncludesProvisions: needsVersionThirtyTwoMigration || savedWorkforcePolicy.fgtsIncludesProvisions === true
           },
           revenueIncidence: {
             grossMonthlyRevenue: revenueIncidenceSource === "official" && savedGrossMonthlyRevenue === "100000"
@@ -5702,7 +5707,7 @@
             '<label class="form-label employee-pj-field"' + (employee.contractType === "PJ" ? '' : ' hidden') + '>Tributos e custos mensais da nota/contrato (R$)<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyCompanyCosts" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyCompanyCosts) + '" placeholder="Use 0 se não houver"></label>' +
             '<label class="form-label employee-pj-field"' + (employee.contractType === "PJ" ? '' : ' hidden') + '><span><input type="checkbox" data-employee-boolean="pjAnnualBenefitsEligible" data-employee-id="' + escapeHtml(employee.id) + '"' + (employee.pjAnnualBenefitsEligible ? ' checked' : '') + '> PJ elegível a benefício anual no contrato</span></label>' +
             '<label class="form-label employee-pj-field"' + (employee.contractType === "PJ" && employee.pjAnnualBenefitsEligible ? '' : ' hidden') + '>Probabilidade anual de elegibilidade (%)<input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-employee-field="pjAnnualProbabilityPercent" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.pjAnnualProbabilityPercent) + '" placeholder="Use o padrão global ou informe aqui"></label>' +
-            '<label class="form-label">Reserva manual de contingência adicional (R$) · fora do CPQ por padrão<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyRiskReserve" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyRiskReserve) + '" placeholder="Use 0 se não houver"></label>' +
+            '<label class="form-label">Reserva manual de contingência adicional (R$) · incluída enquanto a reserva de demissão estiver ativa<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyRiskReserve" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyRiskReserve) + '" placeholder="Use 0 se não houver"></label>' +
           '</div>' +
           '<div class="employee-clt-field employee-editor-grid"' + (employee.contractType === "CLT" ? '' : ' hidden') + '>' +
             '<label class="form-label">Avos acumulados de 13º (0 a 12)<input class="form-control" type="number" min="0" max="12" step="1" data-employee-field="thirteenthAccruedMonths" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.thirteenthAccruedMonths) + '" placeholder="Informe"></label>' +
@@ -5710,7 +5715,7 @@
             '<label class="form-label">Saldo acumulado de FGTS (R$) · usado na simulação de multa<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="fgtsAccumulatedBalance" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.fgtsAccumulatedBalance) + '" placeholder="Informe o saldo ou 0"></label>' +
           '</div>' +
           '<div class="employee-editor-grid"><label class="form-label">Passivo histórico acumulado (R$) · não é custo mensal<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="otherLiability" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.otherLiability) + '" placeholder="Informe o saldo ou 0"></label></div>' +
-          '<div class="employee-cost-breakdown text-small"><strong>Custo mensal CPQ: <span data-employee-cost-detail>' + (cost.complete ? formatCurrency(cost.monthlyCost) : formatCurrency(cost.monthlySubtotal) + " (parcial)") + '</span></strong><span data-employee-operating-detail>Operação mensal: ' + (Number.isFinite(cost.operatingMonthlyCost) ? formatCurrency(cost.operatingMonthlyCost) : "Pendente") + '</span><span data-employee-provisions-detail>Provisões diretas: ' + (Number.isFinite(cost.directProvisions) ? formatCurrency(cost.directProvisions) : "Pendente") + '</span><span data-employee-reserve-detail>Reserva fora do CPQ: ' + formatCurrency(cost.riskReserve) + '</span><span data-employee-exposure-detail>Exposição potencial: ' + formatCurrency(cost.riskExposure) + '</span><span data-employee-liability-detail>Passivo histórico: ' + (liability.complete ? formatCurrency(liability.total) : "informe avos e saldo") + '</span><span data-employee-formula-detail>' + (cost.complete ? escapeHtml(employeeCostFormula(cost)) : escapeHtml(cost.reason || "Complete a remuneração e as bases de custo.")) + '</span></div>' +
+          '<div class="employee-cost-breakdown text-small"><strong>Custo mensal CPQ: <span data-employee-cost-detail>' + (cost.complete ? formatCurrency(cost.monthlyCost) : formatCurrency(cost.monthlySubtotal) + " (parcial)") + '</span></strong><span data-employee-operating-detail>Operação mensal: ' + (Number.isFinite(cost.operatingMonthlyCost) ? formatCurrency(cost.operatingMonthlyCost) : "Pendente") + '</span><span data-employee-provisions-detail>Provisões diretas: ' + (Number.isFinite(cost.directProvisions) ? formatCurrency(cost.directProvisions) : "Pendente") + '</span><span data-employee-reserve-detail>Reserva de demissão/contingência: ' + formatCurrency(cost.riskReserve) + '</span><span data-employee-exposure-detail>Exposição potencial: ' + formatCurrency(cost.riskExposure) + '</span><span data-employee-liability-detail>Passivo histórico: ' + (liability.complete ? formatCurrency(liability.total) : "informe avos e saldo") + '</span><span data-employee-formula-detail>' + (cost.complete ? escapeHtml(employeeCostFormula(cost)) : escapeHtml(cost.reason || "Complete a remuneração e as bases de custo.")) + '</span></div>' +
           '<p class="text-small text-muted">A equipe deste colaborador é configurada dentro de cada centro de custo. A participação em cada atividade é escolhida dentro do processo.</p>' +
         '</div></td></tr>';
       }
@@ -5724,9 +5729,10 @@
           return "Operação mensal: " + common + " + encargos patronais " + formatCurrency(parts.monthlyEmployerCharges) +
             ". Provisões diretas: 13º " + formatCurrency(parts.thirteenth) + " + férias + 1/3 " + formatCurrency(parts.vacationProvision) +
             " + FGTS mensal " + formatCurrency(parts.fgtsOnBase) + " + FGTS das provisões (se habilitado) " + formatCurrency(parts.fgtsOnProvisions) +
-            ". Base mensal do FGTS: " + formatCurrency(parts.legalBase) + ". Reserva fora do CPQ: aviso prévio legado " + formatCurrency(parts.legacyNoticeProvision) +
-            " + reserva manual adicional " + formatCurrency(parts.manualRiskReserve) +
-            " + estimada " + formatCurrency(parts.estimatedReserve) + (parts.includeReserve ? " (incluída no CPQ)." : " (não incluída no CPQ).");
+            ". Base mensal do FGTS: " + formatCurrency(parts.legalBase) + ". Reserva: aviso prévio legado " + formatCurrency(parts.legacyNoticeProvision) +
+            " + reserva manual " + formatCurrency(parts.manualRiskReserve) + " + (estimativa nova " + formatCurrency(parts.newEstimatedReserve) +
+            " + multa transitória antiga " + formatCurrency(parts.legacyFineReserve) + ") × " + formatNumber(parts.reserveMultiplier, 2) +
+            " = " + formatCurrency(parts.scaledEstimatedReserve) + (parts.includeReserve ? " (incluída no CPQ)." : " (fora do CPQ).");
         }
         if (parts.contractType === "PRO_LABORE") {
           return "Operação mensal: " + common + " + encargos patronais informados " + formatCurrency(parts.monthlyEmployerCharges) +
@@ -6701,7 +6707,7 @@
         var monthlyCostStatus = active.length === 0
           ? "Nenhum colaborador ativo."
           : monthlyCostIncompleteCount === 0
-            ? "Consolidado · operação e provisões diretas" + (state.workforcePolicy.includeContingencyInPricing ? " + contingência." : ".")
+          ? "Consolidado · operação, provisões diretas" + (state.workforcePolicy.includeContingencyInPricing ? " + reserva de demissão." : ".")
             : "Subtotal de " + formatNumber(active.length - monthlyCostIncompleteCount, 0) + "/" + formatNumber(active.length, 0) + " ativos; faltam dados em " + formatNumber(monthlyCostIncompleteCount, 0) + ".";
         root.querySelector("[data-account-payroll]").textContent = accountTotalLabel("payroll");
         root.querySelector("[data-account-payroll-status]").textContent = completionStatus(active.length, accountIncompleteCounts.payroll, "Completo · todos os cadastros ativos.");
@@ -6722,11 +6728,11 @@
         root.querySelector("[data-employees-operating-cost]").textContent = formatCurrency(totalExpenses);
         root.querySelector("[data-employees-operating-cost-status]").textContent = completionStatus(active.length, expensesIncompleteCount, "Salários, complementos, custos e encargos correntes.");
         root.querySelector("[data-employees-direct-provisions]").textContent = formatCurrency(accountTotals.directLiabilities);
-        root.querySelector("[data-employees-direct-provisions-status]").textContent = completionStatus(active.length, accountIncompleteCounts.directLiabilities, "13º, férias + 1/3 e FGTS; o FGTS das provisões fica desligado por padrão.");
+        root.querySelector("[data-employees-direct-provisions-status]").textContent = completionStatus(active.length, accountIncompleteCounts.directLiabilities, "13º, férias + 1/3 e FGTS; FGTS sobre provisões segue o parâmetro ligado por padrão.");
         root.querySelector("[data-employees-contingency]").textContent = formatCurrency(totalRiskReserve);
         root.querySelector("[data-employees-contingency-status]").textContent = reservePendingCount
-          ? "Reserva manual + subtotal estimado; faltam parâmetros/saldo para " + reservePendingCount + " CLT(s)."
-          : state.workforcePolicy.includeContingencyInPricing ? "Reserva configurada e incluída no custo CPQ." : "Reserva fora do custo CPQ padrão.";
+          ? "Motor novo incompleto; multa antiga × fator configurado permanece no CPQ, junto do subtotal de aviso para " + reservePendingCount + " CLT(s)."
+          : state.workforcePolicy.includeContingencyInPricing ? "Motor novo configurado e reserva multiplicada por " + state.workforcePolicy.dismissalReserveMultiplier + "× no custo CPQ." : "Reserva fora do custo CPQ por escolha de configuração.";
         root.querySelector("[data-employees-risk]").textContent = formatCurrency(totalRiskExposure);
         root.querySelector("[data-employees-risk-status]").textContent = riskEmployeeCount
           ? riskEmployeeCount + " vínculo(s) com parcela(s) de natureza a revisar; fora da base CPQ" + (monthlyCostIncompleteCount ? " · pode aumentar após completar dados." : ".")
@@ -7217,15 +7223,19 @@
           var policyField = input.getAttribute("data-workforce-policy-field");
           var policyValue = input.type === "checkbox" ? input.checked : input.value;
           var policyValid = true;
-          if (input.type !== "checkbox" && policyValue !== "") {
-            var parsedPolicyValue = window.PrecificacaoEquipeRegras.parseDecimal(policyValue);
-            var policyLimits = {
-              annualTurnoverPercent: [0, 100],
-              averageNoticeMonths: [0, 12],
-              fgtsFinePercent: [0, 100],
-              pjAnnualProbabilityPercent: [0, 100]
-            }[policyField];
-            policyValid = !!policyLimits && Number.isFinite(parsedPolicyValue) && parsedPolicyValue >= policyLimits[0] && parsedPolicyValue <= policyLimits[1];
+          if (input.type !== "checkbox") {
+            if (policyValue === "") policyValid = policyField !== "dismissalReserveMultiplier";
+            else {
+              var parsedPolicyValue = window.PrecificacaoEquipeRegras.parseDecimal(policyValue);
+              var policyLimits = {
+                annualTurnoverPercent: [0, 100],
+                averageNoticeMonths: [0, 12],
+                fgtsFinePercent: [0, 100],
+                pjAnnualProbabilityPercent: [0, 100],
+                dismissalReserveMultiplier: [0, 10]
+              }[policyField];
+              policyValid = !!policyLimits && Number.isFinite(parsedPolicyValue) && parsedPolicyValue >= policyLimits[0] && parsedPolicyValue <= policyLimits[1];
+            }
           }
           input.setAttribute("aria-invalid", String(!policyValid));
           if (!policyValid) return;
@@ -8078,6 +8088,8 @@
           var needsVersionTwentyEightMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 28;
           var needsVersionTwentyNineMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 29;
           var needsVersionThirtyMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 30;
+          var needsVersionThirtyOneMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 31;
+          var needsVersionThirtyTwoMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 32;
           state = cleanState(snapshot.modelContent);
           render();
           if (needsVersionTwentyThreeMigration && !migracaoDeExclusaoIniciada) {
@@ -8097,6 +8109,10 @@
           } else if (needsVersionTwentyNineMigration) {
             saveState(true);
           } else if (needsVersionThirtyMigration) {
+            saveState(true);
+          } else if (needsVersionThirtyOneMigration) {
+            saveState(true);
+          } else if (needsVersionThirtyTwoMigration) {
             saveState(true);
           }
         }
@@ -8122,7 +8138,7 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 30)) saveState(true);
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 32)) saveState(true);
     })();
   </script>
 </div>
