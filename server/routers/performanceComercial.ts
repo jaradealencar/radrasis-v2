@@ -68,18 +68,35 @@ export function iniciarBackfillComposicaoEmSegundoPlano(opcoes: { somenteRecente
 /** Mantém composições recentes em dia e retoma a carga pendente após reinícios. */
 export function startComposicaoOrcamentosScheduler(): void {
   if (process.env.NODE_ENV !== "production") return;
-  const intervaloMs = 10 * 60 * 1000;
+  const intervaloRecentesMs = 10 * 60 * 1000;
+  const intervaloRevisaoHistoricaMs = 6 * 60 * 60 * 1000;
   let primeiraCargaCompleta = true;
   const agendar = (atrasoMs: number) => {
     const timer = setTimeout(() => {
-      iniciarBackfillComposicaoEmSegundoPlano({ somenteRecentes: !primeiraCargaCompleta });
-      primeiraCargaCompleta = false;
+      void (async () => {
+        let somenteRecentes = false;
+        if (!primeiraCargaCompleta) {
+          const db = await getDb();
+          somenteRecentes = !!db && await coberturaComposicao98Atingida(db);
+        }
+        primeiraCargaCompleta = false;
+        iniciarBackfillComposicaoEmSegundoPlano({ somenteRecentes });
+      })().catch(erro => console.error("[SCHEDULER-COMPOSICAO] Falha ao preparar carga", safeErrorType(erro)));
       const verificarConclusao = () => {
         if (backfillComposicaoTask) {
           const retry = setTimeout(verificarConclusao, 30_000);
           retry.unref();
         } else {
-          const retry = setTimeout(() => agendar(0), intervaloMs);
+          const retry = setTimeout(() => {
+            void (async () => {
+              const db = await getDb();
+              const atingiuMeta = !!db && await coberturaComposicao98Atingida(db);
+              agendar(atingiuMeta ? intervaloRecentesMs : intervaloRevisaoHistoricaMs);
+            })().catch(erro => {
+              console.error("[SCHEDULER-COMPOSICAO] Falha ao avaliar cobertura", safeErrorType(erro));
+              agendar(intervaloRevisaoHistoricaMs);
+            });
+          }, 0);
           retry.unref();
         }
       };
@@ -88,7 +105,7 @@ export function startComposicaoOrcamentosScheduler(): void {
     }, atrasoMs);
     timer.unref();
   };
-  console.log("[SCHEDULER-COMPOSICAO] Ativo; carga automática inicial em 30s e atualização a cada 10min");
+  console.log("[SCHEDULER-COMPOSICAO] Ativo; carga histórica em 30s, revisão a cada 6h até 98% e atualização recente a cada 10min depois da meta");
   agendar(30_000);
 }
 
@@ -104,6 +121,19 @@ async function contarComposicoesPendentes(db: NonNullable<Awaited<ReturnType<typ
       isNotNull(historicoOrcamentos.orcNumero),
     ));
   return resultado?.total ?? 0;
+}
+
+async function coberturaComposicao98Atingida(db: NonNullable<Awaited<ReturnType<typeof getDb>>>): Promise<boolean> {
+  const [resultado] = await db.select({
+    total: sql<number>`count(*)::int`,
+    pendentes: sql<number>`count(*) filter (where ${historicoOrcamentos.itensJson} is null or jsonb_typeof(${historicoOrcamentos.itensJson}) = 'array')::int`,
+  }).from(historicoOrcamentos).where(and(
+    inArray(historicoOrcamentos.ano, [2025, 2026]),
+    isNotNull(historicoOrcamentos.orcNumero),
+  ));
+  const total = Number(resultado?.total ?? 0);
+  const pendentes = Number(resultado?.pendentes ?? 0);
+  return total > 0 && (total - pendentes) / total >= 0.98;
 }
 
 async function executarBackfillComposicao(somenteRecentes = false): Promise<void> {
