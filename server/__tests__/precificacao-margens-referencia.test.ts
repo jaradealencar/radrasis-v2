@@ -100,19 +100,19 @@ describe("bases para futura formação de preço no CPQ", () => {
 
   it("simula matéria-prima, vários processos, embalagem e porcentagens na tabela escolhida", () => {
     const context = referenceContext();
-    vm.runInContext("tiers = defaultProfitReference().tiers; result = calculatePricingExample({ materialCost: 100, processCosts: [50], packagingCost: 10, adminPercent: 5, taxPercent: 10, commissionPercent: 3.6, marginGroup: 'intermediate', tiers: tiers })", context);
+    vm.runInContext("tiers = defaultProfitReference().tiers; result = calculatePricingExample({ materialCost: 100, processCosts: [50], packagingCost: 10, percentageIncidencePercent: 5, taxPercent: 10, commissionPercent: 3.6, marginGroup: 'intermediate', tiers: tiers })", context);
     expect(context.result.error).toBeUndefined();
     expect(context.result.directBase).toBe(160);
     expect(context.result.tierIndex).toBe(0);
     expect(context.result.marginPercent).toBe(33);
     expect(context.result.factor).toBeCloseTo(0.484, 10);
     expect(context.result.finalPrice).toBeCloseTo(160 / 0.484, 10);
-    expect(context.result.adminAmount + context.result.taxAmount + context.result.commissionAmount + context.result.profitAmount + context.result.directBase).toBeCloseTo(context.result.finalPrice, 10);
+    expect(context.result.percentageIncidenceAmount + context.result.taxAmount + context.result.commissionAmount + context.result.profitAmount + context.result.directBase).toBeCloseTo(context.result.finalPrice, 10);
   });
 
   it("seleciona a faixa pelo ticket antes do lucro e bloqueia fatores inválidos", () => {
     const context = referenceContext();
-    vm.runInContext("tiers = defaultProfitReference().tiers; atLimit = calculatePricingExample({ materialCost: 1296, processCosts: [], packagingCost: 0, adminPercent: 0, taxPercent: 10, commissionPercent: 3.6, marginGroup: 'basic', tiers: tiers }); overLimit = calculatePricingExample({ materialCost: 1296.01, processCosts: [], packagingCost: 0, adminPercent: 0, taxPercent: 10, commissionPercent: 3.6, marginGroup: 'basic', tiers: tiers }); invalid = calculatePricingExample({ materialCost: 100, processCosts: [], packagingCost: 0, adminPercent: 80, taxPercent: 10, commissionPercent: 10, marginGroup: 'basic', tiers: tiers })", context);
+    vm.runInContext("tiers = defaultProfitReference().tiers; atLimit = calculatePricingExample({ materialCost: 1296, processCosts: [], packagingCost: 0, percentageIncidencePercent: 0, taxPercent: 10, commissionPercent: 3.6, marginGroup: 'basic', tiers: tiers }); overLimit = calculatePricingExample({ materialCost: 1296.01, processCosts: [], packagingCost: 0, percentageIncidencePercent: 0, taxPercent: 10, commissionPercent: 3.6, marginGroup: 'basic', tiers: tiers }); invalid = calculatePricingExample({ materialCost: 100, processCosts: [], packagingCost: 0, percentageIncidencePercent: 80, taxPercent: 10, commissionPercent: 10, marginGroup: 'basic', tiers: tiers })", context);
     expect(context.atLimit.tierIndex).toBe(0);
     expect(context.overLimit.tierIndex).toBe(1);
     expect(context.overLimit.finalPrice).toBeGreaterThanOrEqual(context.atLimit.finalPrice);
@@ -127,7 +127,7 @@ describe("bases para futura formação de preço no CPQ", () => {
       var tiers = defaultProfitReference().tiers;
       ["basic", "intermediate", "special"].map(group =>
         [1500, 3000, 6000, 10000, 20000, 35000].map(limit => {
-          const input = { materialCost: limit, processCosts: [], packagingCost: 0, adminPercent: 0, taxPercent: 0, commissionPercent: 0, marginGroup: group, tiers };
+          const input = { materialCost: limit, processCosts: [], packagingCost: 0, percentageIncidencePercent: 0, taxPercent: 0, commissionPercent: 0, marginGroup: group, tiers };
           const before = calculatePricingExample(input);
           const after = calculatePricingExample({ ...input, materialCost: limit + 0.01 });
           return before.finalPrice <= after.finalPrice && after.continuityApplied;
@@ -147,11 +147,11 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(context.state.pricingPolicy.averageMonthlyRevenue2026).toBe("1000000");
   });
 
-  it("exibe na quarta aba os campos editáveis e a regra automática do ADM para 2026", () => {
+  it("exibe na quarta aba os campos editáveis e a regra dos grupos percentuais", () => {
     expect(html).toContain('data-pricing-tab="methodology"');
     expect(html).toContain('data-pricing-panel="methodology"');
-    expect(html).toContain("Preço final = base direta ÷ [1 − (ADM% + Marketing% + impostos% + comissão% + margem%)]");
-    expect(html).toContain("base direta semiacabada ÷ [1 − (ADM% + Marketing% + impostos% + comissão%)]");
+    expect(html).toContain("Preço final = base direta ÷ [1 − (alíquotas dos grupos percentuais + impostos% + comissão% + margem%)]");
+    expect(html).toContain("base direta semiacabada ÷ [1 − (alíquotas dos grupos percentuais + impostos% + comissão%)]");
     expect(html).toContain('data-profit-reference-field="taxPercent" aria-describedby="methodology-profit-reference-feedback"');
     expect(html).toContain('data-profit-reference-field="commissionPercent" aria-describedby="methodology-profit-reference-feedback"');
     expect(html).toContain("data-methodology-profit-reference-rows");

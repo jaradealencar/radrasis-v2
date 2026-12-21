@@ -58,13 +58,17 @@ esses controles já estejam implementados.
   Ajustes manuais precisam de validação de margem; exceções abaixo do piso
   exigem aprovação identificável. Salvar um snapshot versionado dos dados,
   regras e decisões usados na proposta emitida.
-- Na formação do preço, calcular separadamente as alíquotas de ADM Geral e
-  Marketing pelo custo mensal completo de cada centro dividido pela mesma
-  média mensal do faturamento oficial de 2026. Somar as alíquotas e aplicar
-  uma incidência percentual única sobre a base de venda do pedido. Preservar
-  os percentuais individuais, a alíquota combinada e a base no snapshot da
-  proposta. A metodologia está registrada em
-  `docs/configurador-inteligente-vendas.md`.
+- Na formação do preço, manter cada centro percentual separado para gestão e
+  atribuí-lo a um grupo com uma base de cálculo explícita. Calcular cada taxa
+  pela base de referência do grupo (o grupo atual de venda usa a média mensal
+  do faturamento oficial de 2026); somar uma vez as alíquotas válidas de cada
+  grupo e aplicar o total uma vez à base daquele grupo. Centros na mesma base
+  podem compartilhar um grupo (o grupo atual reúne ADM Geral e Marketing);
+  grupos com bases diferentes ficam separados. Preservar no snapshot o grupo,
+  a base de incidência, a base de referência, os centros participantes, as
+  alíquotas individuais, a soma e o valor resultante. Alíquota ausente ou base
+  incompatível fica pendente de revisão.
+  A metodologia está registrada em `docs/configurador-inteligente-vendas.md`.
 - Validar medidas e limites físicos do nesting, desperdício e compatibilidade
   entre peças, materiais, modelos e variações antes de liberar a proposta.
   Priorizar padrões úteis, importação de dados e um resumo claro do que falta
@@ -147,14 +151,16 @@ futuro CPQ são calculadas separadamente como custo mensal completo de cada
 centro dividido pela mesma média mensal do faturamento oficial de 2026 (meses
 fechados e disponíveis, complementados pelo MubiSys quando aplicável). A
 cobertura e a origem da média ficam em `state.pricingPolicy`; não há
-substituição manual da média oficial. Para precificar, somar as alíquotas de
-ADM e Marketing e lançar a parcela combinada uma vez. As margens, o imposto
-inicial de 10% e a comissão inicial de 3,6% são salvos em
-`state.profitReference` e podem ser editados tanto na aba `Margens de lucro`
-quanto na aba `Metodologia do CPQ`. Esses parâmetros preparam a base sem alterar
-o cálculo atual de orçamentos ou propostas. A base prevista é matéria-prima +
-processos + embalagem. Se ADM + Marketing, impostos, comissão e margem forem
-parcelas do preço de venda, o futuro CPQ calcula
+substituição manual da média oficial. Para precificar, atribuir centros
+percentuais a grupos pela base de cálculo, somar as alíquotas individuais de
+cada grupo e aplicar o grupo uma vez. ADM e Marketing hoje compartilham a base
+de venda do pedido; outros centros podem entrar nesse grupo ou usar outra
+base. As margens, o imposto inicial de 10% e a comissão inicial de 3,6% são
+salvos em `state.profitReference` e podem ser editados nas abas `Margens de
+lucro` e `Metodologia do CPQ`. Esses parâmetros preparam a base sem alterar o
+cálculo atual de orçamentos ou propostas. A base prevista é matéria-prima +
+processos + embalagem. Se os grupos percentuais, impostos, comissão e margem
+forem parcelas do preço de venda, o futuro CPQ calcula
 `preço = base direta ÷ (1 − soma dos percentuais)` e bloqueia soma igual ou
 superior a 100%. Exemplos e rótulos precisam deixar claro se cada taxa usa o
 preço de venda; validar alíquotas efetivas e bases tributárias antes de

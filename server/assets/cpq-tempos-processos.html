@@ -828,11 +828,11 @@
         <p class="pricing-rule-formula">Taxa por m² = custo mensal total ÷ área média mensal</p>
       </article>
       <article class="pricing-rule">
-        <span class="pricing-rule-label">ADM Geral + Marketing · percentual</span>
+        <span class="pricing-rule-label">Incidência percentual · grupo por base</span>
         <h2>Sobre a venda</h2>
-        <p>Os centros mantêm alíquotas separadas para gestão, calculadas com o custo mensal de cada centro e o faturamento médio mensal de 2026.</p>
-        <p class="pricing-rule-formula">Alíquota individual = custo mensal ÷ faturamento médio × 100<br>Parcela do CPQ = base de venda × (ADM% + Marketing%) ÷ 100</p>
-        <p>A metodologia prevê guardar as alíquotas individuais e aplicar a soma uma vez sobre a mesma base do pedido.</p>
+        <p>Cada centro mantém seu custo e sua alíquota para gestão. Centros com a mesma base entram no mesmo grupo; hoje, ADM Geral e Marketing compõem o grupo de venda do pedido.</p>
+        <p class="pricing-rule-formula">Alíquota individual = custo mensal ÷ faturamento médio × 100<br>Parcela = base do grupo × soma das alíquotas ÷ 100</p>
+        <p>Outros centros podem entrar no grupo existente ou formar um grupo próprio quando a base de incidência for diferente.</p>
       </article>
     </div>
   </section>
@@ -1042,7 +1042,7 @@
   <section id="pricing-panel-costs" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-costs" data-pricing-panel="costs" hidden>
     <div>
       <h2>Custos mensais por centro de custo</h2>
-      <p class="text-small text-muted">Cadastre os custos recorrentes de cada centro. O custo mensal e o custo por hora ou por m² incluem somente a mão de obra e os custos próprios de cada setor. O ADM Geral permanece centralizado; sua proporção da média mensal do faturamento de 2026 aparece automaticamente como base para o futuro CPQ. A taxa percentual de Marketing continua separada.</p>
+      <p class="text-small text-muted">Cadastre os custos recorrentes de cada centro. O custo mensal e o custo por hora ou por m² incluem somente a mão de obra e os custos próprios de cada setor. O ADM Geral permanece centralizado. Cada centro percentual conserva seu valor individual para gestão e pode ser associado a um grupo de incidência no CPQ.</p>
     </div>
     <p class="allocation-warning" role="note">Informe descrição e valor mensal em cada item. Um item incompleto deixa o custo total do centro pendente até a revisão.</p>
     <section class="center-cost-portfolio" aria-labelledby="center-cost-portfolio-title">
@@ -1106,7 +1106,7 @@
   <section id="pricing-panel-methodology" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-methodology" data-pricing-panel="methodology" hidden>
     <div>
       <h2>Metodologia de precificação para o CPQ</h2>
-      <p class="text-small text-muted">Um guia passo a passo para você e o programador. O sistema calcula separadamente as participações mensais do ADM Geral e do Marketing. Na precificação, as duas alíquotas são somadas e aplicadas como uma incidência única. As alíquotas e margens ficam registradas aqui; o sistema ainda não calcula preços de propostas.</p>
+      <p class="text-small text-muted">Um guia passo a passo para você e o programador. Cada centro percentual mantém sua alíquota individual; na precificação, centros agrupados pela mesma base têm as alíquotas somadas e aplicadas uma vez. Hoje, ADM Geral e Marketing compõem o grupo da venda do pedido. As alíquotas e margens ficam registradas aqui; o sistema ainda não calcula preços de propostas.</p>
     </div>
     <section class="pricing-infographic" aria-labelledby="pricing-infographic-title">
       <div>
@@ -1115,11 +1115,11 @@
       </div>
       <div class="pricing-infographic-flow">
         <div class="pricing-infographic-step"><strong>Some os custos do pedido</strong><span>Matéria-prima + processos de fabricação + embalagem = base direta.</span></div>
-        <div class="pricing-infographic-step"><strong>Separe as fatias percentuais</strong><span>ADM + Marketing + impostos + comissão são partes do preço de venda.</span></div>
-        <div class="pricing-infographic-step"><strong>Descubra a faixa do pedido</strong><span>Divida a base direta pelo que sobra após ADM + Marketing, impostos e comissão. Esse ticket escolhe a faixa.</span></div>
+        <div class="pricing-infographic-step"><strong>Separe as fatias percentuais</strong><span>Some as alíquotas de cada grupo de centros e considere também impostos e comissão.</span></div>
+        <div class="pricing-infographic-step"><strong>Descubra a faixa do pedido</strong><span>Divida a base direta pelo que sobra após os grupos percentuais, impostos e comissão. Esse ticket escolhe a faixa.</span></div>
         <div class="pricing-infographic-step"><strong>Escolha a margem e calcule</strong><span>A base usa uma das três classes de produto; serviços e projetos complexos usam a quarta faixa, em tabela própria.</span></div>
       </div>
-      <p class="pricing-example-note text-small"><strong>Fórmula:</strong> preço final = base direta ÷ [1 − (ADM% + Marketing% + impostos% + comissão% + margem%)]. A soma das porcentagens precisa ser menor que 100%.</p>
+      <p class="pricing-example-note text-small"><strong>Fórmula:</strong> preço final = base direta ÷ [1 − (alíquotas dos grupos percentuais + impostos% + comissão% + margem%)]. A soma das porcentagens precisa ser menor que 100%.</p>
     </section>
     <section class="admin-pricing-policy" aria-labelledby="methodology-current-rates-title">
       <h3 id="methodology-current-rates-title">Comece por estes percentuais</h3>
@@ -1138,7 +1138,7 @@
         <div><span class="text-small text-muted">Média mensal do faturamento geral em 2026</span><strong data-method-revenue-2026>Pendente</strong></div>
         <div><span class="text-small text-muted">Alíquota de ADM sobre o faturamento</span><strong data-method-admin-percent>Pendente</strong><span class="text-small" data-method-admin-formula></span></div>
         <div><span class="text-small text-muted">Alíquota de Marketing sobre o faturamento</span><strong data-method-marketing-percent>Pendente</strong><span class="text-small" data-method-marketing-formula></span></div>
-        <div><span class="text-small text-muted">Incidência única de ADM + Marketing no CPQ</span><strong data-method-combined-percent>Pendente</strong><span class="text-small" data-method-combined-formula></span></div>
+        <div><span class="text-small text-muted">Incidência única do grupo no CPQ</span><strong data-method-combined-percent>Pendente</strong><span class="text-small" data-method-combined-formula></span></div>
       </div>
       <p class="text-small admin-pricing-policy-status" data-method-revenue-source aria-live="polite">Consultando o faturamento de 2026.</p>
     </section>
@@ -1181,7 +1181,7 @@
           <div><span>Fator que sobra</span><strong data-pricing-example-factor>—</strong></div>
           <div class="pricing-example-final"><span>Preço final sugerido</span><strong data-pricing-example-final>—</strong></div>
           <div class="pricing-example-breakdown">
-            <div><span>ADM + Marketing no preço</span><strong data-pricing-example-admin-marketing>—</strong></div>
+            <div><span data-pricing-example-percentage-group-label>Incidência do grupo no preço</span><strong data-pricing-example-percentage-group>—</strong></div>
             <div><span>Impostos no preço</span><strong data-pricing-example-tax>—</strong></div>
             <div><span>Comissão no preço</span><strong data-pricing-example-commission>—</strong></div>
             <div><span>Lucro no preço</span><strong data-pricing-example-profit>—</strong></div>
@@ -1228,33 +1228,33 @@
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-admin-title">
       <div>
-        <h3 id="methodology-admin-title">Passo 2 — Qual parte cobre ADM e Marketing?</h3>
-        <p class="text-small">O custo mensal de cada centro é dividido pela mesma média de faturamento mensal de 2026. O sistema calcula as duas alíquotas separadamente para gestão e soma os percentuais na formação do preço.</p>
+        <h3 id="methodology-admin-title">Passo 2 — Como agrupar custos percentuais?</h3>
+        <p class="text-small">O custo mensal de cada centro é dividido pela média de faturamento mensal de 2026 para gerar uma alíquota individual. Centros que usam a mesma base de cálculo podem compartilhar um grupo; hoje, ADM Geral e Marketing formam o grupo da venda do pedido.</p>
       </div>
       <ol>
         <li><strong>Custo do ADM:</strong> salário e custos mensais cadastrados para o centro ADM Geral.</li>
         <li><strong>Custo do Marketing:</strong> equipe e custos mensais cadastrados para o centro Marketing.</li>
         <li><strong>Faturamento médio:</strong> média dos meses de 2026 que já fecharam e têm informação oficial.</li>
         <li><strong>Alíquotas individuais:</strong> custo mensal de cada centro ÷ faturamento médio mensal de 2026 × 100.</li>
-        <li><strong>Incidência no preço:</strong> alíquota de ADM + alíquota de Marketing, aplicada uma vez sobre o preço de venda.</li>
+        <li><strong>Incidência no preço:</strong> soma das alíquotas de todos os centros atribuídos ao grupo, aplicada uma vez sobre a base de venda definida para ele.</li>
       </ol>
-      <p class="text-small text-muted">Se faltar o custo de um centro ou o faturamento, a alíquota combinada fica “Pendente” até os dados serem completados. Os centros continuam separados para gestão. No preço, a parcela combinada aparece uma só vez e não entra também como custo horário ou por m².</p>
+      <p class="text-small text-muted">Se faltar o custo de um centro, o faturamento ou uma base compatível, a alíquota do grupo fica “Pendente”. Os centros continuam separados para gestão; cada grupo aparece uma só vez no preço e não deve ser lançado de novo por hora ou por m².</p>
     </section>
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-percent-title">
       <div>
         <h3 id="methodology-percent-title">Passo 3 — Dividir pelo que sobra</h3>
-        <p class="text-small">Imagine que o preço de venda é uma pizza inteira: 100%. Impostos, comissão, ADM + Marketing e lucro ficam com suas fatias. O material, o trabalho e a embalagem precisam caber no pedaço que sobra.</p>
+      <p class="text-small">Imagine que o preço de venda é uma pizza inteira: 100%. Impostos, comissão, grupos percentuais de custos e lucro ficam com suas fatias. O material, o trabalho e a embalagem precisam caber no pedaço que sobra.</p>
       </div>
-      <p><strong>Preço final = base direta ÷ [1 − (ADM% + Marketing% + impostos% + comissão% + margem%)]</strong></p>
-      <p class="text-small">Primeiro, descubra o valor do letreiro semiacabado antes do lucro. Some ADM, Marketing, imposto e comissão; subtraia essa soma de 100%; depois divida a base direta pelo que sobrou. A conta é: <strong>valor antes do lucro = base direta semiacabada ÷ [1 − (ADM% + Marketing% + impostos% + comissão%)]</strong>. Use esse valor para encontrar a faixa da tabela. Os acabamentos entram depois, cada um com custo e margem de lucro próprios.</p>
+      <p><strong>Preço final = base direta ÷ [1 − (alíquotas dos grupos percentuais + impostos% + comissão% + margem%)]</strong></p>
+      <p class="text-small">Primeiro, descubra o valor do letreiro semiacabado antes do lucro. Some as alíquotas dos grupos, imposto e comissão; subtraia essa soma de 100%; depois divida a base direta pelo que sobrou. A conta é: <strong>valor antes do lucro = base direta semiacabada ÷ [1 − (alíquotas dos grupos percentuais + impostos% + comissão%)]</strong>. Use esse valor para encontrar a faixa da tabela. Os acabamentos entram depois, cada um com custo e margem de lucro próprios.</p>
       <p class="text-small">Classifique o letreiro base como <strong>Básico</strong> (PVC cru, PVC colorido de fábrica, galvanizado cru e impressão 3D simples), <strong>Intermediário</strong> (ACM, inox, latão e acrílicos) ou <strong>Avançado</strong> (acrílico colorido montado e bases com fabricação mais complexa). PVC pintado não é produto: pintura é serviço de acabamento e usa a quarta margem, conforme a faixa do pedido completo.</p>
       <p class="text-small text-muted">Use a tabela editável acima. Os valores aparecem também nas abas “Margens de lucro” e “Portfólio e classes de margem”. Na passagem de faixa, o simulador impede uma queda de preço.</p>
       <div class="center-cost-portfolio-grid">
-      <div><span class="text-small text-muted">Exemplo sem ADM nem Marketing</span><strong>R$ 100 ÷ 0,564 = R$ 177,30</strong><span class="text-small">Imposto 10% + comissão 3,6% + margem básica de 30%. Sobram 56,4% do preço.</span></div>
-      <div><span class="text-small text-muted">Exemplo com ADM + Marketing de 5%</span><strong>R$ 100 ÷ 0,514 = R$ 194,55</strong><span class="text-small">ADM + Marketing 5% + imposto 10% + comissão 3,6% + margem básica de 30%. Sobram 51,4% do preço.</span></div>
+      <div><span class="text-small text-muted">Exemplo sem grupo percentual</span><strong>R$ 100 ÷ 0,564 = R$ 177,30</strong><span class="text-small">Imposto 10% + comissão 3,6% + margem básica de 30%. Sobram 56,4% do preço.</span></div>
+      <div><span class="text-small text-muted">Exemplo com grupo percentual de 5% (ADM + Marketing hoje)</span><strong>R$ 100 ÷ 0,514 = R$ 194,55</strong><span class="text-small">Grupo percentual 5% + imposto 10% + comissão 3,6% + margem básica de 30%. Sobram 51,4% do preço.</span></div>
       </div>
-      <p class="allocation-warning" role="note">Validação obrigatória no futuro CPQ: bloquear percentuais negativos ou cuja soma seja igual ou superior a 100%; exibir a parcela combinada de ADM + Marketing, os percentuais de origem e os valores em reais. Confirmar com a contabilidade as alíquotas efetivas e a base tributária antes de ativar o cálculo.</p>
+      <p class="allocation-warning" role="note">Validação obrigatória no futuro CPQ: bloquear percentuais negativos ou cuja soma seja igual ou superior a 100%; exibir cada grupo, a base usada, os centros participantes, as alíquotas individuais e os valores em reais. Confirmar com a contabilidade as alíquotas efetivas e a base tributária antes de ativar o cálculo.</p>
     </section>
 
     <section class="pricing-memory" aria-labelledby="methodology-margin-impact-title">
@@ -1267,7 +1267,7 @@
       </div>
       <div class="pricing-memory-formula"><span>Fórmula</span><strong>Preço final = ticket antes do lucro ÷ (1 − margem ÷ 100)</strong></div>
       <div class="pricing-memory-band-grid" data-pricing-price-memory></div>
-      <p class="pricing-memory-note">A comparação isola o efeito da margem. Custos, ADM + Marketing, impostos e comissão permanecem iguais no ticket de cada faixa.</p>
+      <p class="pricing-memory-note">A comparação isola o efeito da margem. Custos, grupos percentuais, impostos e comissão permanecem iguais no ticket de cada faixa.</p>
     </section>
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-open-title">
@@ -1564,7 +1564,7 @@
         return Number.isFinite(referenceMargin) ? referenceMargin : NaN;
       }
 
-      function calculateFinishAddOnPrice(input, adminPercent, taxPercent, commissionPercent, marginPercent) {
+      function calculateFinishAddOnPrice(input, percentageIncidencePercent, taxPercent, commissionPercent, marginPercent) {
         input = input && typeof input === "object" ? input : {};
         var costFields = [input.materialCostPerUnit, input.laborCostPerUnit, input.reworkReservePerUnit, input.setupCostPerOrder, input.hourlyLaborCost, input.objectsCount, input.smallObjectsCount, input.minutesPerObject, input.smallObjectExtraMinutes];
         if (costFields.some(function (value) { return value == null || String(value).trim() === ""; })) return { error: "missing-cost" };
@@ -1585,8 +1585,8 @@
         if (!Number.isInteger(objectsCount) || !Number.isInteger(smallObjectsCount) || smallObjectsCount > objectsCount) return { error: "invalid-object-count" };
         marginPercent = numberValue(marginPercent);
         if (!Number.isFinite(marginPercent) || marginPercent < 0 || marginPercent > 100) return { error: "missing-margin" };
-        if (![adminPercent, taxPercent, commissionPercent].every(function (rate) { return Number.isFinite(rate) && rate >= 0 && rate <= 100; })) return { error: "missing-rate" };
-        var factor = commercialRateFactor([adminPercent, taxPercent, commissionPercent, marginPercent]);
+        if (![percentageIncidencePercent, taxPercent, commissionPercent].every(function (rate) { return Number.isFinite(rate) && rate >= 0; })) return { error: "missing-rate" };
+        var factor = commercialRateFactor([percentageIncidencePercent, taxPercent, commissionPercent, marginPercent]);
         if (!(factor > 0)) return { error: "rates-exceed-price" };
         var unitCost = materialCostPerUnit + laborCostPerUnit + reworkReservePerUnit;
         var laborSupplementMinutes = objectsCount * minutesPerObject + smallObjectsCount * smallObjectExtraMinutes;
@@ -1605,8 +1605,8 @@
           setupFee: setupFee,
           quantity: quantity,
           totalPrice: Number.isFinite(quantity) ? setupFee + laborSupplementFee + unitPrice * quantity : NaN,
-          totalRatesPercent: adminPercent + taxPercent + commissionPercent + marginPercent,
-          adminPercent: adminPercent,
+          totalRatesPercent: percentageIncidencePercent + taxPercent + commissionPercent + marginPercent,
+          percentageIncidencePercent: percentageIncidencePercent,
           marginPercent: marginPercent,
           factor: factor
         };
@@ -1768,9 +1768,9 @@
       }
 
       function updateMethodologyPolicySummary() {
-        var pricing = adminMarketingPricingCalculation(state.pricingPolicy.averageMonthlyRevenue2026);
-        var admin = pricing.admin;
-        var marketing = pricing.marketing;
+        var pricing = orderSalePercentageIncidenceCalculation(state.pricingPolicy.averageMonthlyRevenue2026);
+        var admin = pricing.components.find(function (component) { return component.centerName === "ADM Geral"; }) || { monthlyCost: NaN, estimated: false, percent: NaN, cost: null };
+        var marketing = pricing.components.find(function (component) { return component.centerName === "Marketing"; }) || { monthlyCost: NaN, estimated: false, percent: NaN, cost: null };
         var averageRevenue = numberValue(state.pricingPolicy.averageMonthlyRevenue2026);
         var adminPercent = admin.percent;
         var marketingPercent = marketing.percent;
@@ -1809,8 +1809,8 @@
         var combinedFormula = root.querySelector("[data-method-combined-formula]");
         if (combinedFormula) {
           combinedFormula.textContent = Number.isFinite(combinedPercent)
-            ? adminPercentText + " + " + marketingPercentText + " = " + combinedPercentText + " sobre o preço de venda."
-            : "As duas alíquotas precisam estar disponíveis para calcular a incidência combinada.";
+            ? pricing.components.map(function (component) { return component.centerName + " " + formatNumber(component.percent, 4) + "%"; }).join(" + ") + " = " + combinedPercentText + " sobre a base " + pricing.baseLabel + "."
+            : "Todas as alíquotas do grupo precisam estar disponíveis para calcular a incidência.";
         }
 
         var tax = numberValue(state.profitReference.taxPercent);
@@ -1828,7 +1828,7 @@
         var validation = root.querySelector("[data-methodology-validation]");
         if (validation) {
           validation.textContent = !Number.isFinite(combinedPercent) || !Number.isFinite(tax) || !Number.isFinite(commission) || !marginsComplete
-            ? "Complete os custos mensais de ADM e Marketing e aguarde as alíquotas para conferir se a soma fica abaixo de 100%."
+            ? "Complete os custos dos centros do grupo e aguarde as alíquotas para conferir se a soma fica abaixo de 100%."
             : totalMarginal >= 100
               ? "Atenção: a maior soma cadastrada chega a " + formatNumber(totalMarginal, 2) + "%. O futuro CPQ deve bloquear combinações iguais ou maiores que 100%."
               : "Tudo certo: mesmo na maior margem cadastrada, a soma é " + formatNumber(totalMarginal, 2) + "%. Ela precisa ficar abaixo de 100%.";
@@ -1848,7 +1848,7 @@
       }
 
       function updatePricingExample() {
-        var outputNames = ["packaging", "base", "ticket", "tier", "margin", "factor", "final", "admin-marketing", "tax", "commission", "profit"];
+        var outputNames = ["packaging", "base", "ticket", "tier", "margin", "factor", "final", "percentage-group", "tax", "commission", "profit"];
         outputNames.forEach(function (name) {
           var output = root.querySelector('[data-pricing-example-' + name + ']');
           if (output) output.textContent = "—";
@@ -1882,15 +1882,17 @@
           var processInput = root.querySelector('[data-pricing-example-process-field="cost"][data-process-id="' + process.id + '"]');
           return inputCost(processInput, false);
         });
-        var adminMarketingPricing = adminMarketingPricingCalculation(state.pricingPolicy.averageMonthlyRevenue2026);
-        var adminMarketingPercent = adminMarketingPricing.percent;
+        var percentageGroupPricing = orderSalePercentageIncidenceCalculation(state.pricingPolicy.averageMonthlyRevenue2026);
+        var percentageGroup = percentageGroupPricing.percent;
+        var percentageGroupLabel = root.querySelector("[data-pricing-example-percentage-group-label]");
+        if (percentageGroupLabel) percentageGroupLabel.textContent = percentageGroupPricing.label + " no preço";
         var taxPercent = numberValue(state.profitReference.taxPercent);
         var commissionPercent = numberValue(state.profitReference.commissionPercent);
         var result = calculatePricingExample({
           materialCost: inputCost(materialInput, true),
           processCosts: processCosts,
           packagingCost: packagingCost,
-          adminMarketingPercent: adminMarketingPercent,
+          percentageIncidencePercent: percentageGroup,
           taxPercent: taxPercent,
           commissionPercent: commissionPercent,
           marginGroup: pricingExample.marginGroup,
@@ -1899,11 +1901,11 @@
         var errorMessages = {
           "invalid-cost": "Preencha todos os custos visíveis com valores iguais ou maiores que zero. Remova os processos que não fazem parte do pedido.",
           "empty-cost": "Preencha pelo menos um custo maior que zero para iniciar a simulação.",
-          "missing-rate": !Number.isFinite(adminMarketingPercent)
-            ? "A incidência de ADM + Marketing está pendente. Complete os custos dos dois centros e o faturamento de 2026."
+          "missing-rate": !Number.isFinite(percentageGroup)
+            ? "A incidência percentual do grupo está pendente. Complete os custos dos centros atribuídos e o faturamento de 2026."
             : "Informe percentuais válidos para impostos e comissão na própria página.",
           "missing-margin": "Preencha a margem da faixa escolhida e das faixas anteriores para manter o preço crescente.",
-          "percentages-exceed-price": "A soma de ADM + Marketing, impostos, comissão e margem precisa ser menor que 100%."
+          "percentages-exceed-price": "A soma dos grupos percentuais, impostos, comissão e margem precisa ser menor que 100%."
         };
         if (result.error) {
           status.textContent = errorMessages[result.error] || "Confira os valores informados.";
@@ -1919,7 +1921,7 @@
           margin: formatNumber(result.marginPercent, 2) + "%" + (result.continuityApplied ? " · efetiva: " + formatNumber(result.effectiveMarginPercent, 2) + "%" : ""),
           factor: formatNumber(result.factor * 100, 2) + "%",
           final: formatCurrency(result.finalPrice),
-          "admin-marketing": formatCurrency(result.adminMarketingAmount) + " (" + formatNumber(adminMarketingPercent, 2) + "%)",
+          "percentage-group": formatCurrency(result.percentageIncidenceAmount) + " (" + formatNumber(percentageGroup, 2) + "%)",
           tax: formatCurrency(result.taxAmount) + " (" + formatNumber(taxPercent, 2) + "%)",
           commission: formatCurrency(result.commissionAmount) + " (" + formatNumber(commissionPercent, 2) + "%)",
           profit: formatCurrency(result.profitAmount) + " (" + formatNumber(result.effectiveMarginPercent, 2) + "%)"
@@ -3565,11 +3567,11 @@
         var directBase = costs.reduce(function (total, cost) { return total + cost; }, 0);
         if (!(directBase > 0)) return { error: "empty-cost" };
 
-        var adminMarketingPercent = input.adminMarketingPercent == null ? input.adminPercent : input.adminMarketingPercent;
+        var percentageIncidencePercent = input.percentageIncidencePercent;
         var taxPercent = input.taxPercent;
         var commissionPercent = input.commissionPercent;
-        var rates = [adminMarketingPercent, taxPercent, commissionPercent];
-        if (rates.some(function (rate) { return !Number.isFinite(rate) || rate < 0 || rate > 100; })) return { error: "missing-rate" };
+        var rates = [percentageIncidencePercent, taxPercent, commissionPercent];
+        if (rates.some(function (rate) { return !Number.isFinite(rate) || rate < 0; })) return { error: "missing-rate" };
         var beforeProfitFactor = 1 - rates.reduce(function (total, rate) { return total + rate; }, 0) / 100;
         if (!(beforeProfitFactor > 0)) return { error: "percentages-exceed-price" };
 
@@ -3581,7 +3583,7 @@
         var tier = Array.isArray(input.tiers) && input.tiers[tierIndex];
         var marginPercent = tier && ["basic", "intermediate", "special"].includes(marginGroup) ? numberValue(tier[marginGroup]) : NaN;
         if (!Number.isFinite(marginPercent) || marginPercent < 0 || marginPercent > 100) return { error: "missing-margin" };
-        var totalRate = adminMarketingPercent + taxPercent + commissionPercent + marginPercent;
+        var totalRate = percentageIncidencePercent + taxPercent + commissionPercent + marginPercent;
         var factor = 1 - totalRate / 100;
         if (!(factor > 0)) return { error: "percentages-exceed-price" };
         var finalPrice = directBase / factor;
@@ -3610,8 +3612,7 @@
           factor: factor,
           totalRate: totalRate,
           finalPrice: finalPrice,
-          adminMarketingAmount: finalPrice * adminMarketingPercent / 100,
-          adminAmount: finalPrice * adminMarketingPercent / 100,
+          percentageIncidenceAmount: finalPrice * percentageIncidencePercent / 100,
           taxAmount: finalPrice * taxPercent / 100,
           commissionAmount: finalPrice * commissionPercent / 100,
           profitAmount: finalPrice * effectiveMarginPercent / 100
@@ -3688,7 +3689,7 @@
             '<div><span>Custo completo por ' + escapeHtml(item.unit) + '</span><strong data-finish-price-cost>—</strong></div>' +
             '<div><span>Tempo extra por objetos</span><strong data-finish-price-labor-minutes>—</strong></div>' +
             '<div><span>Custo de mão de obra extra</span><strong data-finish-price-labor-cost>—</strong></div>' +
-            '<div><span>ADM + Marketing aplicados</span><strong data-finish-price-admin>—</strong></div>' +
+            '<div><span data-finish-price-incidence-label>Incidência percentual aplicada</span><strong data-finish-price-incidence>—</strong></div>' +
             '<div><span>Margem de acabamento aplicada</span><strong data-finish-price-margin>—</strong></div>' +
             '<div><span>Preço adicional por ' + escapeHtml(item.unit) + '</span><strong data-finish-price-unit>—</strong></div>' +
             '<div><span>Preparação por O.S.</span><strong data-finish-price-setup>—</strong></div>' +
@@ -3714,17 +3715,19 @@
         if (!state.commercialPricing) return;
         var taxPercent = numberValue(state.profitReference.taxPercent);
         var commissionPercent = numberValue(state.profitReference.commissionPercent);
-        var adminMarketingPricing = adminMarketingPricingCalculation(state.pricingPolicy.averageMonthlyRevenue2026);
-        var adminMarketingPercent = adminMarketingPricing.percent;
+        var percentageGroupPricing = orderSalePercentageIncidenceCalculation(state.pricingPolicy.averageMonthlyRevenue2026);
+        var percentageGroup = percentageGroupPricing.percent;
         root.querySelectorAll("[data-finishing-price-card]").forEach(function (card) {
           var item = state.commercialPricing.finishServices.find(function (entry) { return entry.id === card.getAttribute("data-finish-service-id"); });
           if (!item) return;
           var finishMarginPercent = finishServiceMarginPercent(item);
-          var result = calculateFinishAddOnPrice(item, adminMarketingPercent, taxPercent, commissionPercent, finishMarginPercent);
+          var incidenceLabel = card.querySelector("[data-finish-price-incidence-label]");
+          if (incidenceLabel) incidenceLabel.textContent = "Grupo " + percentageGroupPricing.label + " aplicado";
+          var result = calculateFinishAddOnPrice(item, percentageGroup, taxPercent, commissionPercent, finishMarginPercent);
           card.querySelector("[data-finish-price-cost]").textContent = Number.isFinite(result.unitCost) ? formatCurrency(result.unitCost) : "Pendente";
           card.querySelector("[data-finish-price-labor-minutes]").textContent = Number.isFinite(result.laborSupplementMinutes) ? formatNumber(result.laborSupplementMinutes, 1) + " min" : "Pendente";
           card.querySelector("[data-finish-price-labor-cost]").textContent = Number.isFinite(result.laborSupplementCost) ? formatCurrency(result.laborSupplementCost) : "Pendente";
-          card.querySelector("[data-finish-price-admin]").textContent = Number.isFinite(result.adminPercent) ? formatNumber(result.adminPercent, 2) + "%" + (adminMarketingPricing.estimated ? " · estimado" : "") : "Pendente";
+          card.querySelector("[data-finish-price-incidence]").textContent = Number.isFinite(result.percentageIncidencePercent) ? formatNumber(result.percentageIncidencePercent, 2) + "%" + (percentageGroupPricing.estimated ? " · estimado" : "") : "Pendente";
           card.querySelector("[data-finish-price-margin]").textContent = Number.isFinite(finishMarginPercent) ? formatNumber(finishMarginPercent, 2) + "%" : "Pendente";
           card.querySelector("[data-finish-price-unit]").textContent = Number.isFinite(result.unitPrice) ? formatCurrency(result.unitPrice) : "Pendente";
           card.querySelector("[data-finish-price-setup]").textContent = Number.isFinite(result.setupFee) ? formatCurrency(result.setupFee) : "Pendente";
@@ -3735,12 +3738,12 @@
             "invalid-quantity": "A quantidade precisa ser maior que zero.",
             "invalid-object-count": "A contagem deve usar números inteiros; a quantidade abaixo de 11 cm não pode superar o total de objetos.",
             "missing-margin": "Escolha a faixa total do pedido para usar a margem de acabamentos e projetos complexos.",
-            "missing-rate": "Complete os custos mensais de ADM e Marketing e os percentuais de imposto e comissão.",
-            "rates-exceed-price": "A soma dos percentuais de ADM + Marketing, imposto, comissão e margem deve ficar abaixo de 100%.",
+            "missing-rate": "Complete os custos dos centros atribuídos ao grupo e os percentuais de imposto e comissão.",
+            "rates-exceed-price": "A soma do grupo percentual, imposto, comissão e margem deve ficar abaixo de 100%.",
             "empty-cost": "O custo unitário precisa ser maior que zero."
           };
           var finishStatus = card.querySelector("[data-finish-price-status]");
-          setCommercialPricingStatus(finishStatus, result.error ? finishMessages[result.error] || "Revise os dados do adicional." : "Preço calculado com os custos informados." + (adminMarketingPricing.estimated ? " ADM + Marketing estão baseados em subtotal estimado; valide antes de adotar." : ""), Boolean(result.error));
+          setCommercialPricingStatus(finishStatus, result.error ? finishMessages[result.error] || "Revise os dados do adicional." : "Preço calculado com os custos informados." + (percentageGroupPricing.estimated ? " O grupo usa subtotal estimado; valide antes de adotar." : ""), Boolean(result.error));
         });
       }
 
@@ -4591,16 +4594,104 @@
         return { center: center, cost: cost, monthlyCost: pricing.monthlyCost, estimated: pricing.estimated, percent: pricing.percent };
       }
 
-      function adminMarketingPricingCalculation(averageRevenue) {
-        var admin = pricingCenterCalculation("ADM Geral", averageRevenue);
-        var marketing = pricingCenterCalculation("Marketing", averageRevenue);
-        return {
-          admin: admin,
-          marketing: marketing,
-          percent: Number.isFinite(admin.percent) && Number.isFinite(marketing.percent)
-            ? admin.percent + marketing.percent
-            : NaN,
-          estimated: admin.estimated || marketing.estimated
+      function groupPercentageIncidences(components) {
+        var groups = new Map();
+        var assignedCenters = new Map();
+        (Array.isArray(components) ? components : []).forEach(function (component, index) {
+          component = component && typeof component === "object" ? component : {};
+          var groupId = textValue(component.groupId, "").trim();
+          var baseKey = textValue(component.baseKey, "").trim();
+          var baseLabel = textValue(component.baseLabel, textValue(component.groupLabel, "base do grupo"));
+          var referenceBaseValue = Number.isFinite(component.referenceBaseValue) ? component.referenceBaseValue : NaN;
+          var key = groupId || "sem-grupo-" + index;
+          var group = groups.get(key);
+          if (!group) {
+            group = {
+              id: groupId || key,
+              label: textValue(component.groupLabel, "Grupo de incidência percentual"),
+              baseKey: baseKey,
+              baseLabel: baseLabel,
+              referenceBaseValue: referenceBaseValue,
+              components: [],
+              complete: true,
+              totalPercent: 0,
+              estimated: false
+            };
+            groups.set(key, group);
+          }
+          if (!groupId || !baseKey || group.baseKey !== baseKey || group.baseLabel !== baseLabel ||
+              !Number.isFinite(referenceBaseValue) || referenceBaseValue <= 0 || group.referenceBaseValue !== referenceBaseValue) group.complete = false;
+          var centerName = textValue(component.centerName, "Centro sem nome");
+          var centerId = textValue(component.centerId, centerName).trim();
+          if (!centerId || assignedCenters.has(centerId)) {
+            group.complete = false;
+            var previousGroup = assignedCenters.get(centerId);
+            if (previousGroup) previousGroup.complete = false;
+          } else assignedCenters.set(centerId, group);
+          var percent = component.percent;
+          var validPercent = Number.isFinite(percent) && percent >= 0;
+          if (validPercent) group.totalPercent += percent;
+          else group.complete = false;
+          group.estimated = group.estimated || Boolean(component.estimated);
+          group.components.push({
+            centerId: centerId,
+            centerName: centerName,
+            monthlyCost: Number.isFinite(component.monthlyCost) ? component.monthlyCost : NaN,
+            percent: validPercent ? percent : NaN,
+            estimated: Boolean(component.estimated),
+            cost: component.cost || null
+          });
+        });
+        return Array.from(groups.values()).map(function (group) {
+          return {
+            id: group.id,
+            label: group.label,
+            baseKey: group.baseKey,
+            baseLabel: group.baseLabel,
+            referenceBaseValue: group.referenceBaseValue,
+            components: group.components,
+            complete: group.complete,
+            percent: group.complete ? group.totalPercent : NaN,
+            estimated: group.estimated
+          };
+        });
+      }
+
+      function percentageIncidenceGroupsCalculation(averageRevenue, definitions, referenceBases) {
+        // Centros com o mesmo grupo e base compartilham a incidência; bases distintas ficam separadas.
+        definitions = Array.isArray(definitions) ? definitions : [
+          { centerId: "adm-geral", centerName: "ADM Geral", groupId: "pedido-venda", groupLabel: "venda do pedido", baseKey: "venda-pedido", baseLabel: "preço de venda do pedido" },
+          { centerId: "marketing", centerName: "Marketing", groupId: "pedido-venda", groupLabel: "venda do pedido", baseKey: "venda-pedido", baseLabel: "preço de venda do pedido" }
+        ];
+        referenceBases = referenceBases && typeof referenceBases === "object" && !Array.isArray(referenceBases) ? referenceBases : {};
+        var availableBases = Object.assign({ "venda-pedido": numberValue(averageRevenue) }, referenceBases);
+        var components = definitions.map(function (definition) {
+          var referenceBaseValue = numberValue(availableBases[definition.baseKey]);
+          var pricing = pricingCenterCalculation(definition.centerName, referenceBaseValue);
+          return Object.assign({}, definition, {
+            referenceBaseValue: referenceBaseValue,
+            monthlyCost: pricing.monthlyCost,
+            percent: pricing.percent,
+            estimated: pricing.estimated,
+            cost: pricing.cost
+          });
+        });
+        return groupPercentageIncidences(components);
+      }
+
+      function orderSalePercentageIncidenceCalculation(averageRevenue, definitions, referenceBases) {
+        return percentageIncidenceGroupsCalculation(averageRevenue, definitions, referenceBases).find(function (group) {
+          return group.id === "pedido-venda";
+        }) || {
+          id: "pedido-venda",
+          label: "venda do pedido",
+          baseKey: "venda-pedido",
+          baseLabel: "preço de venda do pedido",
+          referenceBaseValue: NaN,
+          components: [],
+          complete: false,
+          percent: NaN,
+          estimated: false
         };
       }
 
