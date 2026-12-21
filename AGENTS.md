@@ -97,14 +97,17 @@ se a persistência for reorganizada.
 A quinta aba da Precificação, **Portfólio e classes de margem**, documenta as
 famílias de produtos e a meta gerencial de R$ 400 mil/mês com 10% de lucro.
 A referência de margens (`profitReference.version = 2`) mantém três classes
-para a base do letreiro (básica, intermediária e especial) e uma quarta margem
-para acabamentos e projetos complexos, incluindo latão e exceções técnicas. A
-mesma tabela editável alimenta as abas Margens de lucro, Metodologia do CPQ e
-Portfólio; a atualização preserva percentuais personalizados e substitui as
-células antigas ainda no padrão. O simulador evita reduzir o preço ao cruzar
-uma faixa de ticket e exibe a margem efetiva quando aplica essa proteção.
-Pintura, colagem de acrílico e fixação de LED são adicionais com preço próprio,
-que usam a quarta coluna pela faixa do pedido completo. Acrílico é cobrado por
+para produtos semiacabados (básica, intermediária e avançada). PVC pintado não
+é produto: pintura fica como serviço de acabamento. Latão e inox podem estar
+prontos para instalação; galvanizado cru, PVC cru ou colorido de fábrica,
+acrílicos espelhados/coloridos, acrílico colorido montado e ACM são famílias
+classificadas pela complexidade de produto. A tabela editável de produtos
+alimenta as abas Margens de lucro, Metodologia do CPQ e Portfólio. Pintura,
+colagem de acrílico e instalação de LED aparecem numa tabela resumida de
+serviços de acabamento, sem simuladores de preço nesta tela. Venda direta de
+módulos, fitas de LED e fontes usa margem de 30%. O simulador evita reduzir o
+preço ao cruzar uma faixa de ticket e exibe a margem efetiva quando aplica essa
+proteção. Acrílico é cobrado por
 metro de perímetro, LED por módulo e pintura por m² líquido; a mão de obra
 adicional considera objetos atendidos e objetos menores que 11 cm. A embalagem
 fica na base e é rateada por m² na Expedição, fora dos três adicionais. Tempos
