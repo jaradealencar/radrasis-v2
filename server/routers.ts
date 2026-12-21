@@ -83,7 +83,7 @@ import {
   listRegulations, getRegulationById, createRegulation, updateRegulation, deleteRegulation,
   listPops, getPopById, createPop, updatePop, deletePop,
   listPriceTableSections, updatePriceTableSection, getPriceTableMeta, listPriceTableHistory,
-  addPriceTableSection, deletePriceTableSection,
+  addPriceTableSection, deletePriceTableSection, criarTabelaUnificada2027,
   listKnowledgeComments, createKnowledgeComment, deleteKnowledgeComment,
   insertAuditLog,
   listKnowledgeSuggestions, createKnowledgeSuggestion, updateKnowledgeSuggestion, deleteKnowledgeSuggestion,
@@ -1680,6 +1680,11 @@ O POP deve:
       .mutation(async ({ input, ctx }) => {
         const id = await addPriceTableSection(input, ctx.user.name ?? ctx.user.email ?? "usuário");
         return { ok: true, id };
+      }),
+    criarTabelaUnificada2027: protectedProcedure
+      .use(requireRole("gestor", "admin", "master"))
+      .mutation(async ({ ctx }) => {
+        return criarTabelaUnificada2027(ctx.user.name ?? ctx.user.email ?? "usuário");
       }),
     deleteSection: protectedProcedure
       .input(z.object({ id: z.number() }))

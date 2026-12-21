@@ -3873,13 +3873,14 @@ function SimuladorBoletos() {
 
 export default function TabelaPrecos() {
   const [tabelaAtiva, setTabelaAtiva] = useState<
-    "principal" | "novo_cliente" | "dashboard"
+    "principal" | "novo_cliente" | "unificada_2027" | "dashboard"
   >(
     "principal"
   );
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState("1");
   const [activeTabNC, setActiveTabNC] = useState("11");
+  const [activeTabUnificada, setActiveTabUnificada] = useState("14");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterPage, setFilterPage] = useState<string>("all");
   const [showFilters, setShowFilters] = useState(false);
@@ -3915,6 +3916,17 @@ export default function TabelaPrecos() {
       toast.success("Seção adicionada com sucesso!");
     },
     onError: () => toast.error("Erro ao adicionar seção"),
+  });
+  const clonarTabelaUnificadaMut = trpc.price.criarTabelaUnificada2027.useMutation({
+    onSuccess: resultado => {
+      utils.price.list.invalidate();
+      toast.success(
+        resultado.created
+          ? "Tabela Unificada 2027 criada a partir da Tabela Novo Cliente."
+          : "Tabela Unificada 2027 já estava criada.",
+      );
+    },
+    onError: erro => toast.error(erro.message || "Não foi possível criar a Tabela Unificada 2027."),
   });
   const deleteSectionMut = trpc.price.deleteSection.useMutation({
     onSuccess: () => {
@@ -3965,7 +3977,8 @@ export default function TabelaPrecos() {
       notes: template?.notes ?? null,
     }, {
       onSuccess: () => {
-        if (page >= 11) setActiveTabNC(String(page));
+        if (page >= 14) setActiveTabUnificada(String(page));
+        else if (page >= 11) setActiveTabNC(String(page));
         else setActiveTab(String(page));
       },
     });
@@ -4017,6 +4030,22 @@ export default function TabelaPrecos() {
     { key: "6", label: "Pág. 6 — Condições Comerciais" },
   ];
 
+  const allPagesUnificada = [
+    { key: "14", label: "Pág. 1 — Frontlight / Galvanizado / Alumínio" },
+    { key: "15", label: "Pág. 2 — Inox / PVC / Acrílico / ACM" },
+    { key: "16", label: "Pág. 3 — Pintura" },
+    { key: "4", label: "Pág. 4 — Fontes Chaveadas" },
+    { key: "5", label: "Pág. 5 — Produtividades de solda" },
+    { key: "6", label: "Pág. 6 — Condições Comerciais" },
+  ];
+  const sectionsUnificadaForPage = (page: number) =>
+    page === 4 ? [] : (allSections ?? [])
+      .filter(section => section.page === page)
+      .sort((a, b) => a.sectionOrder - b.sectionOrder);
+  const tabelaUnificadaPronta = [14, 15, 16].every(page =>
+    (allSections ?? []).some(section => section.page === page),
+  );
+
   return (
     <>
       {/* Navegação de Sub-abas */}
@@ -4030,7 +4059,7 @@ export default function TabelaPrecos() {
           }`}
         >
           <FileText className="w-4 h-4 inline mr-1.5" />
-          Tabela Clientes Antigos
+          Tabela Clientes Antigos 2026
         </button>
         <button
           onClick={() => setTabelaAtiva("novo_cliente")}
@@ -4041,7 +4070,23 @@ export default function TabelaPrecos() {
           }`}
         >
           <Plus className="w-4 h-4 inline mr-1.5" />
-          Tabela Novo Cliente
+          Tabela Novo Cliente 2026
+        </button>
+        <button
+          onClick={() => {
+            setTabelaAtiva("unificada_2027");
+            if (!tabelaUnificadaPronta && !clonarTabelaUnificadaMut.isPending) {
+              clonarTabelaUnificadaMut.mutate();
+            }
+          }}
+          className={`px-5 py-2.5 text-sm font-semibold rounded-t-lg border border-b-0 transition-colors ${
+            tabelaAtiva === "unificada_2027"
+              ? "bg-white border-slate-200 text-amber-700 shadow-sm -mb-px"
+              : "bg-slate-50 border-transparent text-slate-500 hover:text-slate-700"
+          }`}
+        >
+          <Copy className="w-4 h-4 inline mr-1.5" />
+          Tabela Unificada 2027
         </button>
         <button
           onClick={() => setTabelaAtiva("dashboard")}
@@ -4065,7 +4110,7 @@ export default function TabelaPrecos() {
             <div className="flex items-center gap-3 mb-1 flex-wrap">
               <Plus className="w-6 h-6 text-emerald-600" />
               <h1 className="text-2xl font-bold text-slate-900">
-                Tabela Novo Cliente
+                Tabela Novo Cliente 2026
               </h1>
               {meta && (
                 <Badge className="bg-emerald-600 text-white text-xs">
@@ -4123,7 +4168,7 @@ export default function TabelaPrecos() {
                         meta ?? null,
                         dimensionamentoLed!.tables,
                         dimensionamentoLed!.texts,
-                        "Tabela Novo Cliente",
+                        "Tabela Novo Cliente 2026",
                         catalogo.filter(material => material.ehProdutividade)
                       );
                     } catch (erro) {
@@ -4278,6 +4323,165 @@ export default function TabelaPrecos() {
         </div>
       )}
 
+      {/* ─── ABA: TABELA UNIFICADA 2027 ─── */}
+      {tabelaAtiva === "unificada_2027" && (
+        <div>
+          <div className="mb-5">
+            <div className="flex items-center gap-3 mb-1 flex-wrap">
+              <Copy className="w-6 h-6 text-amber-600" />
+              <h1 className="text-2xl font-bold text-slate-900">
+                Tabela Unificada 2027
+              </h1>
+              <Badge className="bg-amber-500 text-white text-xs">Base: Novo Cliente 2026</Badge>
+              <div className="ml-auto flex gap-2">
+                {['14', '15', '16'].includes(activeTabUnificada) && (
+                  <Button
+                    size="sm"
+                    className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white"
+                    onClick={() => {
+                      setNewSectionPage(Number(activeTabUnificada));
+                      setNewSectionTitle("");
+                      setNewSectionCopyFromId9(false);
+                      setShowAddModal(true);
+                    }}
+                  >
+                    <Plus className="w-4 h-4" />
+                    Nova Seção
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="flex items-center gap-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+                  onClick={async () => {
+                    try {
+                      const catalogo = await utils.produtos.materiasPrimas.listar.fetch();
+                      gerarPdfTabela(
+                        (allSections ?? []).filter(s =>
+                          (s.page >= 14 && s.page <= 16) || (s.page >= 4 && s.page <= 6),
+                        ),
+                        meta ?? null,
+                        dimensionamentoLed!.tables,
+                        dimensionamentoLed!.texts,
+                        "Tabela Unificada 2027",
+                        catalogo.filter(material => material.ehProdutividade),
+                      );
+                    } catch (erro) {
+                      console.error("[Tabela de Preços] Falha ao carregar produtividades para impressão:", erro);
+                      toast.error("Não foi possível carregar as produtividades de solda para o PDF.");
+                    }
+                  }}
+                  disabled={isLoading || !dimensionamentoLed || !tabelaUnificadaPronta}
+                >
+                  <Download className="w-4 h-4" />
+                  Baixar PDF
+                </Button>
+              </div>
+            </div>
+            <p className="text-sm text-slate-500">
+              Cópia independente da Tabela Novo Cliente 2026. Edite esta tabela sem alterar as duas tabelas históricas.
+            </p>
+          </div>
+
+          {!tabelaUnificadaPronta ? (
+            <Card className="border-amber-200 bg-amber-50">
+              <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
+                <Copy className="h-8 w-8 text-amber-600" />
+                <p className="font-semibold text-slate-900">A Tabela Unificada 2027 ainda não foi criada.</p>
+                <p className="max-w-xl text-sm text-slate-600">
+                  Ela será criada como uma cópia editável das páginas de produtos da Tabela Novo Cliente 2026. As páginas compartilhadas de fontes, solda e condições comerciais permanecem as mesmas.
+                </p>
+                <Button
+                  className="bg-amber-600 text-white hover:bg-amber-700"
+                  onClick={() => clonarTabelaUnificadaMut.mutate()}
+                  disabled={clonarTabelaUnificadaMut.isPending}
+                >
+                  <Copy className="mr-2 h-4 w-4" />
+                  {clonarTabelaUnificadaMut.isPending ? "Criando..." : "Criar Tabela Unificada 2027"}
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <Tabs value={activeTabUnificada} onValueChange={setActiveTabUnificada}>
+              <TabsList className="flex flex-wrap h-auto gap-1 mb-6 bg-slate-100 p-1 rounded-lg">
+                {allPagesUnificada.map(p => (
+                  <TabsTrigger
+                    key={p.key}
+                    value={p.key}
+                    className="text-xs px-3 py-1.5 data-[state=active]:bg-white data-[state=active]:shadow-sm"
+                  >
+                    {p.key === "5" ? <Hammer className="w-3 h-3 mr-1 text-amber-700" /> : <Pencil className="w-3 h-3 mr-1 text-amber-500" />}
+                    {p.key === "4" ? getLedText(dimensionamentoLed?.texts ?? {}, ledPowerSourceTextKey.page("tableTabLabel"), p.label) : p.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+
+              {allPagesUnificada.map(p => (
+                <TabsContent key={p.key} value={p.key}>
+                  {p.key === "5" ? (
+                    <ProdutividadesSolda />
+                  ) : p.key === "4" ? (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-end gap-2 text-xs text-slate-500">
+                        <span>Nome da aba:</span>
+                        <EditableLedText textKey={ledPowerSourceTextKey.page("tableTabLabel")} value="Pág. 4 — Fontes Chaveadas" texts={dimensionamentoLed?.texts ?? {}} />
+                      </div>
+                      <LedPowerSourcesSection dimensionamento={dimensionamentoLed} />
+                    </div>
+                  ) : p.key === "6" ? (
+                    <>
+                      <div className="grid gap-4 xl:grid-cols-2">
+                        <SimuladorBoletos />
+                        <SimuladorCartao />
+                      </div>
+                      <div className="mb-3 mt-4 flex items-center gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2">
+                        <Pencil className="w-3 h-3" />
+                        Clique em <strong>Editar</strong> para atualizar valores.
+                      </div>
+                      <div className="space-y-4">
+                        {sectionsForPage(6).map(section => (
+                          <EditableSection
+                            key={section.id}
+                            section={section as Section}
+                            products={affiliationsBySection.get(section.id)?.produtos ?? []}
+                            showProducts={affiliationsBySection.has(section.id)}
+                          />
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="mb-3 flex items-center gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded px-3 py-2">
+                        <Pencil className="w-3 h-3" />
+                        Clique em <strong>Editar</strong> para atualizar valores. Use <strong>Nova Seção</strong> para acrescentar itens.
+                      </div>
+                      <div className="space-y-4">
+                        {sectionsUnificadaForPage(Number(p.key)).map(section => (
+                          <div key={section.id} className="relative group">
+                            <EditableSection section={section as Section} />
+                            <button
+                              onClick={() => {
+                                if (confirm(`Remover a seção "${section.sectionTitle}"?`)) {
+                                  deleteSectionMut.mutate({ id: section.id });
+                                }
+                              }}
+                              className="absolute top-3 right-14 opacity-0 group-hover:opacity-100 transition-opacity bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded px-2 py-1 text-xs flex items-center gap-1"
+                              title="Remover seção"
+                            >
+                              <Trash2 className="w-3 h-3" /> Remover
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </TabsContent>
+              ))}
+            </Tabs>
+          )}
+        </div>
+      )}
+
       {/* ─── ABA: TABELA DE PREÇOS (PRINCIPAL) ─── */}
       {tabelaAtiva === "dashboard" && (
         <section className="space-y-5">
@@ -4340,7 +4544,7 @@ export default function TabelaPrecos() {
             <div className="flex items-center gap-3 mb-1 flex-wrap">
               <FileText className="w-6 h-6 text-blue-600" />
               <h1 className="text-2xl font-bold text-slate-900">
-                Tabela Clientes Antigos
+                Tabela Clientes Antigos 2026
               </h1>
               {meta && (
                 <Badge className="bg-blue-600 text-white text-xs">
@@ -4397,7 +4601,7 @@ export default function TabelaPrecos() {
                         meta ?? null,
                         dimensionamentoLed!.tables,
                         dimensionamentoLed!.texts,
-                        "Tabela Clientes Antigos",
+                        "Tabela Clientes Antigos 2026",
                         catalogo.filter(material => material.ehProdutividade)
                       );
                     } catch (erro) {
