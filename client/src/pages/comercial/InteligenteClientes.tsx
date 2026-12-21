@@ -1465,98 +1465,9 @@ function SecaoPerfisConversaoTicket() {
         </div>
         <p className="mt-2 text-[10px] leading-4 text-slate-500">Baixa receita por pedido não prova prejuízo por si só. O efeito econômico depende do custo variável, do tempo de atendimento e produção, do setup e do retrabalho.</p>
       </section>
-      <SimuladorPisoTicket />
       <p className="mt-3 text-[10px] leading-4 text-slate-400">A análise de até R$ 750 considera O.S. pela data de faturamento. A composição por acabamento considera O.S. entregues pela data de aprovação e usa o conceito operacional de acabamento.</p>
     </section>
     </div>
-  );
-}
-
-function SimuladorPisoTicket() {
-  const [participacaoExcecoes, setParticipacaoExcecoes] = useState(0);
-  const [retencaoPedidos, setRetencaoPedidos] = useState(100);
-  const anos = [
-    { ano: "2025", pedidos: 529, receitaAtual: 184194.06 },
-    { ano: "2026", pedidos: 571, receitaAtual: 199440.63 },
-  ];
-  const pisoMedio = 750 * (1 - participacaoExcecoes / 100) + 500 * (participacaoExcecoes / 100);
-
-  return (
-    <section className="mt-4 rounded-xl border border-blue-200 bg-blue-50/40 p-4" aria-labelledby="simulador-piso-ticket-title">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h4 id="simulador-piso-ticket-title" className="text-sm font-bold text-slate-800">Simulador de piso mínimo</h4>
-          <p className="mt-1 text-xs leading-5 text-slate-600">Compare a receita atual dos pedidos até R$ 750 com um piso de R$ 750, reduzido para R$ 500 nas exceções.</p>
-        </div>
-        <span className="rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-blue-800">Pisos testados: R$ 750 · exceções: R$ 500</span>
-      </div>
-      <p className="mt-2 text-[10px] leading-4 text-slate-500">O cenário abre com 0% de exceções e 100% de retenção para mostrar o teto de faturamento bruto. Ajuste os controles para testar outras hipóteses.</p>
-
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-        <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-3">
-          <label className="block">
-            <span className="flex justify-between gap-3 text-xs font-semibold text-slate-700">
-              <span>Pedidos da faixa que entram na exceção</span>
-              <output className="tabular-nums">{participacaoExcecoes}%</output>
-            </span>
-            <input type="range" min="0" max="100" step="5" value={participacaoExcecoes} onChange={event => setParticipacaoExcecoes(Number(event.target.value))} className="mt-2 w-full accent-blue-600" aria-label="Percentual de pedidos até R$ 750 que pertencem às categorias de exceção" />
-            <span className="mt-1 block text-[10px] leading-4 text-slate-500">PVC Expandido Cru, Acrílico e ACM Recortados. A participação real ainda não está identificada.</span>
-          </label>
-          <label className="block">
-            <span className="flex justify-between gap-3 text-xs font-semibold text-slate-700">
-              <span>Pedidos que continuariam após o reajuste</span>
-              <output className="tabular-nums">{retencaoPedidos}%</output>
-            </span>
-            <input type="range" min="0" max="100" step="5" value={retencaoPedidos} onChange={event => setRetencaoPedidos(Number(event.target.value))} className="mt-2 w-full accent-emerald-600" aria-label="Percentual dos pedidos que continuariam após a mudança do piso" />
-            <span className="mt-1 block text-[10px] leading-4 text-slate-500">Os pedidos que não permanecerem são considerados sem faturamento neste cenário.</span>
-          </label>
-          <div className="rounded-md bg-slate-50 p-2 text-[10px] leading-4 text-slate-500">
-            O piso médio simulado fica em <strong className="text-slate-700">{fmtBrl(pisoMedio)}</strong>, conforme a proporção de exceções escolhida.
-          </div>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          {anos.map(ano => {
-            const pedidosMantidos = Math.round(ano.pedidos * retencaoPedidos / 100);
-            const pisoReceita = pedidosMantidos * pisoMedio;
-            const variacao = pisoReceita - ano.receitaAtual;
-            const retencaoEquilibrio = Math.min(100, ano.receitaAtual / (ano.pedidos * pisoMedio) * 100);
-            const maxReceita = Math.max(ano.receitaAtual, pisoReceita, 1);
-            return (
-              <div key={ano.ano} className="rounded-lg border border-slate-200 bg-white p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <h5 className="text-sm font-bold text-slate-800">{ano.ano}</h5>
-                  <span className="text-[10px] text-slate-500">{fmtNum(pedidosMantidos)} de {fmtNum(ano.pedidos)} O.S. mantidas</span>
-                </div>
-                <div className="mt-3 space-y-2.5">
-                  {[
-                    { label: "Atual", valor: ano.receitaAtual, cor: "bg-slate-400" },
-                    { label: "Com piso", valor: pisoReceita, cor: variacao >= 0 ? "bg-emerald-600" : "bg-rose-500" },
-                  ].map(barra => (
-                    <div key={barra.label}>
-                      <div className="mb-1 flex justify-between gap-2 text-[10px]">
-                        <span className="text-slate-500">{barra.label}</span>
-                        <strong className="tabular-nums text-slate-700">{fmtBrl(barra.valor)}</strong>
-                      </div>
-                      <div className="h-2 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`${barra.label}: ${fmtBrl(barra.valor)}`}>
-                        <div className={`h-full rounded-full ${barra.cor}`} style={{ width: `${barra.valor / maxReceita * 100}%` }} />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className={`mt-3 rounded-md px-2.5 py-2 ${variacao >= 0 ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}`}>
-                  <p className="text-[10px] font-medium">Variação bruta simulada</p>
-                  <p className="text-sm font-bold tabular-nums">{variacao >= 0 ? "+" : "−"}{fmtBrl(Math.abs(variacao))}</p>
-                </div>
-                <p className="mt-2 text-[10px] leading-4 text-slate-500">Retenção mínima para manter a receita atual da faixa: <strong className="text-slate-700">{fmtPct(retencaoEquilibrio)}</strong></p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <p className="mt-3 text-[10px] leading-4 text-slate-500">Estimativa de faturamento bruto, não de lucro. Para calcular, o modelo aplica o piso escolhido a cada pedido mantido e distribui as exceções pela participação informada. A receita média atual da faixa é usada como referência para as exceções. Composição por produto, tíquete individual e reação real dos clientes ainda precisam ser medidos.</p>
-    </section>
   );
 }
 
