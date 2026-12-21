@@ -22,6 +22,36 @@ revisão identificável antes da emissão.
 
 Este é um plano de melhoria, não uma descrição de controles já concluídos.
 
+## Metodologia de formação de preço por centro de custo
+
+Os custos dos centros entram no preço do pedido por três incidências:
+
+- **Por hora-pessoa:** processos de produção usam o tempo-pessoa previsto e o
+  custo horário do centro. A parcela calculada para cada processo entra uma
+  única vez no custo do pedido.
+- **Por metro quadrado:** Expedição usa uma taxa única por m², calculada pelo
+  custo mensal total do centro dividido pela média mensal da área final das
+  O.S. de 2026. A taxa é aplicada à área final do nesting uma vez por pedido.
+- **Percentual sobre o pedido:** ADM Geral e Marketing mantêm centros e
+  alíquotas separados para acompanhamento gerencial. Cada alíquota é calculada
+  pelo custo mensal completo do centro dividido pela mesma média mensal do
+  faturamento oficial de 2026. Na formação do preço, como os dois incidem sobre
+  a mesma base de venda do pedido, o CPQ soma as alíquotas e aplica uma única
+  parcela percentual:
+
+  `alíquota combinada = alíquota ADM + alíquota Marketing`
+
+  `parcela no pedido = base de venda do pedido × alíquota combinada ÷ 100`
+
+  A proposta apresenta uma incidência combinada de ADM + Marketing. O snapshot
+  versionado preserva a alíquota de cada centro, a alíquota combinada, a base
+  usada e o valor resultante, para manter a rastreabilidade administrativa e
+  comercial. Alíquota ou base ausente fica pendente de revisão, sem assumir
+  custo ou percentual zero.
+
+Essa definição orienta o motor central de preço do servidor. Ela não indica que
+a formação completa do preço da proposta já esteja implementada.
+
 ## Estado em 03/10/2026
 
 - Produtos, CPQ Letreiros Express e Propostas já têm importação de composição MubiSys,

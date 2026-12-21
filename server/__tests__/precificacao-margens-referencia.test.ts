@@ -150,13 +150,13 @@ describe("bases para futura formação de preço no CPQ", () => {
   it("exibe na quarta aba os campos editáveis e a regra automática do ADM para 2026", () => {
     expect(html).toContain('data-pricing-tab="methodology"');
     expect(html).toContain('data-pricing-panel="methodology"');
-    expect(html).toContain("Preço final = base direta ÷ [1 − (ADM% + impostos% + comissão% + margem%)]");
-    expect(html).toContain("base direta semiacabada ÷ [1 − (ADM% + impostos% + comissão%)]");
+    expect(html).toContain("Preço final = base direta ÷ [1 − (ADM% + Marketing% + impostos% + comissão% + margem%)]");
+    expect(html).toContain("base direta semiacabada ÷ [1 − (ADM% + Marketing% + impostos% + comissão%)]");
     expect(html).toContain('data-profit-reference-field="taxPercent" aria-describedby="methodology-profit-reference-feedback"');
     expect(html).toContain('data-profit-reference-field="commissionPercent" aria-describedby="methodology-profit-reference-feedback"');
     expect(html).toContain("data-methodology-profit-reference-rows");
     expect(html).toContain("data-method-revenue-2026");
-    expect(html).toContain("custo mensal do ADM ÷ faturamento médio mensal de 2026 × 100");
+    expect(html).toContain("custo mensal de cada centro ÷ faturamento médio mensal de 2026 × 100");
     expect(html).toContain("bloquear percentuais negativos ou cuja soma seja igual ou superior a 100%");
     expect(html).toContain('class="pricing-infographic-flow"');
     expect(html).toContain('data-pricing-example-field="material"');
