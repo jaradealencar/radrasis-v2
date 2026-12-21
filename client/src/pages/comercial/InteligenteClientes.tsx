@@ -1285,6 +1285,7 @@ function SecaoPerfisConversaoTicket() {
   const perfisAcabamento = data.filter(item => item.perfil === "acabamento" || item.perfil === "sem_acabamento");
   const totalSemEvidencia = perfisAcabamento[0]?.totalSemEvidencia ?? 0;
   return (
+    <div className="space-y-4">
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="p-4 border-b border-slate-100">
         <h3 className="text-sm font-bold text-slate-700">Comparativo de conversão por perfil e tíquete</h3>
@@ -1351,6 +1352,13 @@ function SecaoPerfisConversaoTicket() {
           </section>
         ))}
       </div>
+    </div>
+    <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-4" aria-labelledby="pedidos-ate-750-title">
+      <h3 id="pedidos-ate-750-title" className="text-sm font-bold text-slate-700">Pedidos faturados até R$ 750 — análise anual</h3>
+      <p className="mt-1 text-xs leading-5 text-slate-600">
+        Em 2025, 529 de 1.562 O.S. faturadas (33,9%) ficaram em até R$ 750 e somaram R$ 184.194,06 (6,0% dos R$ 3.065.254,41 faturados no ano), com tíquete médio de R$ 348. Em 2026, até 20/12, foram 571 de 1.659 O.S. (34,4%), somando R$ 199.440,63 (5,1% dos R$ 3.944.062,75 faturados), com tíquete médio de R$ 349. A faixa representa cerca de um terço dos pedidos e 5% a 6% da receita. Receita baixa não determina rentabilidade: avalie a contribuição por hora após medir tempo, materiais, acabamento e retrabalho por centro de custo.
+      </p>
+    </section>
     </div>
   );
 }
