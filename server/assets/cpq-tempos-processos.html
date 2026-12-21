@@ -956,6 +956,7 @@
       </div>
       <p class="text-small text-muted">Previsão de demissão no CPQ = (reserva estimada ou transição antiga × fator multiplicador) + reservas manuais e legado de aviso. O fator atual é 3×, conforme configuração informada. Enquanto faltarem parâmetros ou saldo, mantém-se a multa anterior sobre FGTS mensal, junto do subtotal de aviso disponível; quando a estimativa nova estiver completa, ela substitui a multa antiga.</p>
     </details>
+    <p class="text-small text-muted">Na migração, cadastros CLT sem alíquota informada recebem o padrão gerencial de 8% de FGTS e 40% de multa rescisória. Valores já preenchidos, inclusive 0, são mantidos. Ajuste no cadastro individual se houver uma regra diferente.</p>
     <details class="employee-policy-panel employee-methodology-panel">
       <summary>Fórmulas e premissas do cálculo · abrir para auditar e estudar</summary>
       <div class="employee-methodology-list">
@@ -2060,7 +2061,7 @@
         var employees = defaultEmployeeRoster();
         var deletedEmployeeIds = colaboradoresExcluidosDoCadastroInicial.slice();
         return {
-          modelVersion: 32,
+          modelVersion: 33,
           deletedEmployeeIds: deletedEmployeeIds,
           profitReference: defaultProfitReference(),
           pricingPolicy: defaultPricingPolicy(),
@@ -3336,6 +3337,7 @@
         var needsVersionThirtyMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 30;
         var needsVersionThirtyOneMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 31;
         var needsVersionThirtyTwoMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 32;
+        var needsVersionThirtyThreeMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 33;
         var savedGrossMonthlyRevenue = textValue(savedRevenueIncidence.grossMonthlyRevenue, "");
         var revenueIncidenceSource = savedRevenueIncidence.source === "manual" ||
           (!savedRevenueIncidence.source && savedGrossMonthlyRevenue && savedGrossMonthlyRevenue !== "100000")
@@ -3360,6 +3362,14 @@
               var contractType = migrateDanielToProLabore
                 ? "PRO_LABORE"
                 : ["CLT", "PJ", "PRO_LABORE", "Não informado"].indexOf(employee.contractType) >= 0 ? employee.contractType : "Não informado";
+              var defaultFgtsRate = defaultEmployee ? defaultEmployee.fgtsRate : contractType === "CLT" ? "8" : "";
+              var defaultSeveranceFineRate = defaultEmployee ? defaultEmployee.severanceFineProvisionRate : contractType === "CLT" ? "40" : "";
+              var savedFgtsRate = textValue(employee.fgtsRate, defaultFgtsRate);
+              var savedSeveranceFineRate = textValue(employee.severanceFineProvisionRate, defaultSeveranceFineRate);
+              if (needsVersionThirtyThreeMigration && contractType === "CLT") {
+                if (savedFgtsRate.trim() === "") savedFgtsRate = "8";
+                if (savedSeveranceFineRate.trim() === "") savedSeveranceFineRate = "40";
+              }
               var savedAssignments = Array.isArray(employee.assignments) ? employee.assignments : [];
               var assignments = savedAssignments.length
                 ? savedAssignments.map(function (assignment) {
@@ -3389,8 +3399,8 @@
                 monthlyCostAllowance: textValue(employee.monthlyCostAllowance, defaultEmployee ? defaultEmployee.monthlyCostAllowance : "160"),
                 monthlyBenefits: textValue(employee.monthlyBenefits, ""),
                 monthlyEmployerCharges: textValue(employee.monthlyEmployerCharges, ""),
-                fgtsRate: textValue(employee.fgtsRate, defaultEmployee ? defaultEmployee.fgtsRate : contractType === "CLT" ? "8" : ""),
-                severanceFineProvisionRate: textValue(employee.severanceFineProvisionRate, defaultEmployee ? defaultEmployee.severanceFineProvisionRate : contractType === "CLT" ? "40" : ""),
+                fgtsRate: savedFgtsRate,
+                severanceFineProvisionRate: savedSeveranceFineRate,
                 monthlyNoticeProvision: textValue(employee.monthlyNoticeProvision, "0"),
                 monthlyCompanyCosts: textValue(employee.monthlyCompanyCosts, ""),
                 monthlyRiskReserve: textValue(employee.monthlyRiskReserve, defaultEmployee ? defaultEmployee.monthlyRiskReserve : "0"),
@@ -3536,7 +3546,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 32,
+          modelVersion: 33,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
@@ -8091,6 +8101,7 @@
           var needsVersionThirtyMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 30;
           var needsVersionThirtyOneMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 31;
           var needsVersionThirtyTwoMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 32;
+          var needsVersionThirtyThreeMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 33;
           state = cleanState(snapshot.modelContent);
           render();
           if (needsVersionTwentyThreeMigration && !migracaoDeExclusaoIniciada) {
@@ -8114,6 +8125,8 @@
           } else if (needsVersionThirtyOneMigration) {
             saveState(true);
           } else if (needsVersionThirtyTwoMigration) {
+            saveState(true);
+          } else if (needsVersionThirtyThreeMigration) {
             saveState(true);
           }
         }
@@ -8139,7 +8152,7 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 32)) saveState(true);
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 33)) saveState(true);
     })();
   </script>
 </div>
