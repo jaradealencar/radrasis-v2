@@ -1400,10 +1400,14 @@ function SecaoPerfisConversaoTicket() {
         </div>
         <div className="mt-3 space-y-3">
           {[
-            { ano: "2025", semi: 65.03, acabado: 34.42, avulso: 0.55, semiValor: 2742675.68, acabadoValor: 1451865.70, avulsoValor: 22999.62 },
-            { ano: "2026", semi: 58.75, acabado: 40.41, avulso: 0.84, semiValor: 2271277.23, acabadoValor: 1562237.90, avulsoValor: 32452.06 },
+            { ano: "2025", total: 4217541.00, semi: 65.03, acabado: 34.42, avulso: 0.55, semiValor: 2742675.68, acabadoValor: 1451865.70, avulsoValor: 22999.62 },
+            { ano: "2026", total: 3865967.19, semi: 58.75, acabado: 40.41, avulso: 0.84, semiValor: 2271277.23, acabadoValor: 1562237.90, avulsoValor: 32452.06 },
           ].map(ano => (
             <div key={ano.ano} className="space-y-1.5">
+              <div className="flex items-baseline justify-between gap-2 pl-[3.25rem]">
+                <span className="text-xs font-semibold text-slate-600">{ano.ano}</span>
+                <span className="text-[11px] text-slate-600">Faturamento total: <strong className="tabular-nums text-slate-900">{fmtBrl(ano.total)}</strong></span>
+              </div>
               <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3">
                 <span className="text-xs font-semibold text-slate-600">{ano.ano}</span>
                 <div className="flex h-7 overflow-hidden rounded-md bg-slate-100" role="img" aria-label={`${ano.ano}: semiacabados ${ano.semi}%, acabados operacionais ${ano.acabado}%, LED avulso ${ano.avulso}%`}>
@@ -1412,10 +1416,10 @@ function SecaoPerfisConversaoTicket() {
                   <div className="bg-slate-400" style={{ width: `${ano.avulso}%` }} />
                 </div>
               </div>
-              <div className="ml-[3.25rem] grid gap-x-3 gap-y-1 text-[10px] leading-4 sm:grid-cols-3">
-                <span className="text-sky-800">Semiacabado <strong className="tabular-nums">{fmtBrl(ano.semiValor)}</strong></span>
-                <span className="text-violet-800">Acabado operacional <strong className="tabular-nums">{fmtBrl(ano.acabadoValor)}</strong></span>
-                <span className="text-slate-500">LED avulso <strong className="tabular-nums text-slate-700">{fmtBrl(ano.avulsoValor)}</strong></span>
+              <div className="ml-[3.25rem] grid gap-2 text-[10px] leading-4 sm:grid-cols-3">
+                <div className="rounded-md bg-sky-50 px-2 py-1.5 text-sky-900">Semiacabado <strong className="tabular-nums">{ano.semi.toFixed(2).replace(".", ",")}% | {fmtBrl(ano.semiValor)}</strong></div>
+                <div className="rounded-md bg-violet-50 px-2 py-1.5 text-violet-900">Acabado operacional <strong className="tabular-nums">{ano.acabado.toFixed(2).replace(".", ",")}% | {fmtBrl(ano.acabadoValor)}</strong></div>
+                <div className="rounded-md bg-slate-100 px-2 py-1.5 text-slate-700">LED avulso <strong className="tabular-nums">{ano.avulso.toFixed(2).replace(".", ",")}% | {fmtBrl(ano.avulsoValor)}</strong></div>
               </div>
             </div>
           ))}
@@ -1423,8 +1427,9 @@ function SecaoPerfisConversaoTicket() {
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-500">
           <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-600" />Semiacabado</span>
           <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-violet-600" />Acabado operacional: pintura e/ou LED aplicado</span>
-          <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-slate-400" />LED vendido avulso</span>
+          <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-slate-400" />LED na composicao sem servico de instalacao de LED</span>
         </div>
+        <p className="mt-2 text-[10px] leading-4 text-slate-500">Classificacao exclusiva por O.S.: cada pedido entra em uma categoria. LED avulso identifica LED na composicao sem servico de instalacao; as tres categorias somam o faturamento total anual.</p>
       </div>
 
       <aside className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3" aria-label="Risco operacional dos pedidos de baixo valor">
