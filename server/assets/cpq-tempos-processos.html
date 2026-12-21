@@ -542,6 +542,12 @@
     #cpq-tempos-processos .portfolio-assignment-list li { display: grid; gap: .3rem; min-width: 0; padding: .65rem .7rem; border-radius: .55rem; background: var(--cpq-tint); }
     #cpq-tempos-processos .portfolio-assignment-name { font-weight: 650; overflow-wrap: anywhere; }
     #cpq-tempos-processos .portfolio-assignment-margin { display: inline-block; justify-self: start; max-width: 100%; padding: .25rem .5rem; border-radius: .4rem; font-size: .82rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+    #cpq-tempos-processos .portfolio-item-editor { display: grid; gap: .5rem; min-width: 0; }
+    #cpq-tempos-processos .portfolio-item-editor .form-label { min-width: 0; margin: 0; font-size: .82rem; }
+    #cpq-tempos-processos .portfolio-item-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; align-items: end; }
+    #cpq-tempos-processos .portfolio-item-remove { min-height: 2.6rem; padding: .45rem .6rem; }
+    #cpq-tempos-processos .portfolio-add-button { justify-self: start; }
+    #cpq-tempos-processos .portfolio-empty { color: var(--cpq-muted); font-size: .9rem; }
     #cpq-tempos-processos .portfolio-assignment-margin.profit-basic { color: #174c96; background: #edf4ff; }
     #cpq-tempos-processos .portfolio-assignment-margin.profit-intermediate { color: #17644e; background: #e9f7ef; }
     #cpq-tempos-processos .portfolio-assignment-margin.profit-premium { color: #6c397f; background: #f4eafa; }
@@ -1196,10 +1202,11 @@
     <div>
       <h2>Portfólio e margens de trabalho</h2>
     </div>
+    <p class="text-small">Edite o nome, acrescente ou remova itens e escolha a classe de margem. Os percentuais das quatro classes ficam editáveis na subaba Metodologia do CPQ; a margem de venda direta é editável em cada item.</p>
     <div class="portfolio-assignment-grid">
       <section class="portfolio-assignment-card" aria-labelledby="portfolio-products-title">
         <h3 id="portfolio-products-title">Produtos</h3>
-        <ul class="portfolio-assignment-list">
+        <ul class="portfolio-assignment-list" data-portfolio-list="products">
           <li><span class="portfolio-assignment-name">Letreiro em ACM</span><span class="portfolio-assignment-margin profit-intermediate">Margem intermediária</span></li>
           <li><span class="portfolio-assignment-name">Letreiro em PVC</span><span class="portfolio-assignment-margin profit-basic">Margem básica</span></li>
           <li><span class="portfolio-assignment-name">Letreiro em 3D</span><span class="portfolio-assignment-margin profit-basic">Margem básica</span></li>
@@ -1208,24 +1215,27 @@
           <li><span class="portfolio-assignment-name">Letreiro em inox</span><span class="portfolio-assignment-margin profit-intermediate">Margem intermediária</span></li>
           <li><span class="portfolio-assignment-name">Letreiro em PVC cru e colorido de fábrica</span><span class="portfolio-assignment-margin profit-basic">Margem básica</span></li>
         </ul>
+        <button type="button" class="btn btn-ghost portfolio-add-button" data-action="add-portfolio-item" data-portfolio-group="products">Adicionar produto</button>
       </section>
       <section class="portfolio-assignment-card" aria-labelledby="portfolio-finishes-title">
         <h3 id="portfolio-finishes-title">Acabamentos</h3>
-        <ul class="portfolio-assignment-list">
+        <ul class="portfolio-assignment-list" data-portfolio-list="finishes">
           <li><span class="portfolio-assignment-name">Instalação de LED</span><span class="portfolio-assignment-margin profit-premium">Acabamentos e projetos complexos</span></li>
           <li><span class="portfolio-assignment-name">Colagem de acrílico</span><span class="portfolio-assignment-margin profit-premium">Acabamentos e projetos complexos</span></li>
           <li><span class="portfolio-assignment-name">Pintura</span><span class="portfolio-assignment-margin profit-premium">Acabamentos e projetos complexos</span></li>
           <li><span class="portfolio-assignment-name">Outros acabamentos relacionados</span><span class="portfolio-assignment-margin profit-premium">Acabamentos e projetos complexos</span></li>
         </ul>
+        <button type="button" class="btn btn-ghost portfolio-add-button" data-action="add-portfolio-item" data-portfolio-group="finishes">Adicionar acabamento</button>
       </section>
       <section class="portfolio-assignment-card" aria-labelledby="portfolio-direct-sale-title">
         <h3 id="portfolio-direct-sale-title">Venda direta</h3>
-        <ul class="portfolio-assignment-list">
+        <ul class="portfolio-assignment-list" data-portfolio-list="directSale">
           <li><span class="portfolio-assignment-name">Módulos e fitas de LED</span><span class="portfolio-assignment-margin profit-direct-sale">31%</span></li>
           <li><span class="portfolio-assignment-name">Fontes chaveadas e blindadas</span><span class="portfolio-assignment-margin profit-direct-sale">31%</span></li>
           <li><span class="portfolio-assignment-name">Chapas</span><span class="portfolio-assignment-margin profit-direct-sale">31%</span></li>
           <li><span class="portfolio-assignment-name">Outros itens de venda direta</span><span class="portfolio-assignment-margin profit-direct-sale">31%</span></li>
         </ul>
+        <button type="button" class="btn btn-ghost portfolio-add-button" data-action="add-portfolio-item" data-portfolio-group="directSale">Adicionar item</button>
       </section>
     </div>
   </section>
@@ -1240,6 +1250,11 @@
         { key: "intermediate", label: "Intermediária" },
         { key: "special", label: "Avançada" },
         { key: "premium", label: "Acabamentos e projetos complexos" }
+      ];
+      var portfolioGroups = [
+        { key: "products", itemLabel: "produto", addLabel: "Adicionar produto" },
+        { key: "finishes", itemLabel: "acabamento", addLabel: "Adicionar acabamento" },
+        { key: "directSale", itemLabel: "item de venda direta", addLabel: "Adicionar item" }
       ];
       function renderProcessPricingTableOptions(value) {
         return '<option value=""' + (!value ? ' selected' : '') + '>Selecione uma tabela</option>' +
@@ -1345,6 +1360,70 @@
             { id: "led-installation", name: "Instalação de LED", unit: "módulo", quantity: "", objectsCount: "", smallObjectsCount: "", materialCostPerUnit: "", laborCostPerUnit: "", hourlyLaborCost: "", minutesPerObject: "2", smallObjectExtraMinutes: "1", reworkReservePerUnit: "", setupCostPerOrder: "", marginPercent: "", ticketBandIndex: "" },
             { id: "painting", name: "Pintura", unit: "m² líquido", quantity: "", objectsCount: "", smallObjectsCount: "", materialCostPerUnit: "", laborCostPerUnit: "", hourlyLaborCost: "", minutesPerObject: "", smallObjectExtraMinutes: "", reworkReservePerUnit: "", setupCostPerOrder: "", marginPercent: "", ticketBandIndex: "" }
           ]
+        };
+      }
+
+      function defaultPortfolio() {
+        return {
+          version: 1,
+          products: [
+            { id: "product-acm", name: "Letreiro em ACM", marginGroup: "intermediate" },
+            { id: "product-pvc", name: "Letreiro em PVC", marginGroup: "basic" },
+            { id: "product-3d", name: "Letreiro em 3D", marginGroup: "basic" },
+            { id: "product-galvanized", name: "Letreiros em galvanizado cru", marginGroup: "basic" },
+            { id: "product-brass", name: "Letreiro em latão", marginGroup: "intermediate" },
+            { id: "product-stainless", name: "Letreiro em inox", marginGroup: "intermediate" },
+            { id: "product-pvc-factory", name: "Letreiro em PVC cru e colorido de fábrica", marginGroup: "basic" }
+          ],
+          finishes: [
+            { id: "finish-led-installation", name: "Instalação de LED", marginGroup: "premium" },
+            { id: "finish-acrylic", name: "Colagem de acrílico", marginGroup: "premium" },
+            { id: "finish-painting", name: "Pintura", marginGroup: "premium" },
+            { id: "finish-other", name: "Outros acabamentos relacionados", marginGroup: "premium" }
+          ],
+          directSale: [
+            { id: "direct-led", name: "Módulos e fitas de LED", marginPercent: "31" },
+            { id: "direct-power-supplies", name: "Fontes chaveadas e blindadas", marginPercent: "31" },
+            { id: "direct-sheets", name: "Chapas", marginPercent: "31" },
+            { id: "direct-other", name: "Outros itens de venda direta", marginPercent: "31" }
+          ]
+        };
+      }
+
+      function cleanPortfolio(saved) {
+        var defaults = defaultPortfolio();
+        saved = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+        function cleanItems(groupKey) {
+          var source = Array.isArray(saved[groupKey]) ? saved[groupKey] : defaults[groupKey];
+          return source.map(function (entry, index) {
+            entry = entry && typeof entry === "object" && !Array.isArray(entry) ? entry : {};
+            var fallback = defaults[groupKey][index] || {
+              id: groupKey + "-" + (index + 1),
+              name: "Novo item",
+              marginGroup: groupKey === "finishes" ? "premium" : "basic",
+              marginPercent: "31"
+            };
+            var item = {
+              id: String(entry.id || fallback.id || groupKey + "-" + (index + 1)).slice(0, 120),
+              name: String(entry.name == null ? fallback.name : entry.name).trim().slice(0, 120)
+            };
+            if (groupKey === "directSale") {
+              var rawMargin = entry.marginPercent == null || String(entry.marginPercent).trim() === "" ? fallback.marginPercent || "31" : entry.marginPercent;
+              var parsedMargin = numberValue(rawMargin);
+              item.marginPercent = Number.isFinite(parsedMargin) && parsedMargin >= 0 && parsedMargin <= 100 ? String(parsedMargin) : "31";
+            } else {
+              item.marginGroup = processPricingTables.some(function (table) { return table.key === entry.marginGroup; })
+                ? entry.marginGroup
+                : fallback.marginGroup || (groupKey === "finishes" ? "premium" : "basic");
+            }
+            return item;
+          }).filter(function (item) { return item.name.length > 0; });
+        }
+        return {
+          version: defaults.version,
+          products: cleanItems("products"),
+          finishes: cleanItems("finishes"),
+          directSale: cleanItems("directSale")
         };
       }
 
@@ -1459,6 +1538,65 @@
         }
         else return false;
         return true;
+      }
+
+      function renderPortfolioMarginOptions(selected) {
+        return processPricingTables.map(function (table) {
+          return '<option value="' + table.key + '"' + (selected === table.key ? ' selected' : '') + '>' + escapeHtml(table.label) + '</option>';
+        }).join("");
+      }
+
+      function renderPortfolio() {
+        if (!state.portfolio) return;
+        portfolioGroups.forEach(function (group) {
+          var list = root.querySelector('[data-portfolio-list="' + group.key + '"]');
+          if (!list) return;
+          var items = Array.isArray(state.portfolio[group.key]) ? state.portfolio[group.key] : [];
+          if (!items.length) {
+            list.innerHTML = '<li class="portfolio-empty">Ainda não há itens cadastrados.</li>';
+            return;
+          }
+          list.innerHTML = items.map(function (item, index) {
+            var marginField = group.key === "directSale"
+              ? '<label class="form-label"><span>Margem de venda direta (%)</span><input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" required data-portfolio-field="marginPercent" data-portfolio-group="' + group.key + '" data-portfolio-index="' + index + '" value="' + escapeHtml(item.marginPercent) + '" aria-label="Margem de ' + escapeHtml(item.name) + ' (%)"></label>'
+              : '<label class="form-label"><span>Classificação de margem</span><select class="form-control" data-portfolio-field="marginGroup" data-portfolio-group="' + group.key + '" data-portfolio-index="' + index + '" aria-label="Classificação de margem de ' + escapeHtml(item.name) + '">' + renderPortfolioMarginOptions(item.marginGroup) + '</select></label>';
+            return '<li><div class="portfolio-item-editor">' +
+              '<label class="form-label"><span>Nome do ' + group.itemLabel + '</span><input class="form-control" type="text" maxlength="120" required data-portfolio-field="name" data-portfolio-group="' + group.key + '" data-portfolio-index="' + index + '" value="' + escapeHtml(item.name) + '" aria-label="Nome do ' + group.itemLabel + '"></label>' +
+              '<div class="portfolio-item-controls">' + marginField +
+                '<button type="button" class="btn btn-ghost portfolio-item-remove" data-action="remove-portfolio-item" data-portfolio-group="' + group.key + '" data-portfolio-index="' + index + '" aria-label="Remover ' + escapeHtml(item.name) + '">Remover</button>' +
+              '</div>' +
+            '</div></li>';
+          }).join("");
+        });
+      }
+
+      function updatePortfolioFromInput(input) {
+        var groupKey = input.getAttribute("data-portfolio-group");
+        var group = portfolioGroups.find(function (candidate) { return candidate.key === groupKey; });
+        var itemIndex = Number(input.getAttribute("data-portfolio-index"));
+        var items = group && state.portfolio[groupKey];
+        var item = Array.isArray(items) ? items[itemIndex] : null;
+        if (!item) return;
+        var field = input.getAttribute("data-portfolio-field");
+        if (field === "name") {
+          var name = input.value.slice(0, 120);
+          var validName = name.trim().length > 0;
+          input.setAttribute("aria-invalid", String(!validName));
+          if (!validName) return;
+          item.name = name;
+        } else if (field === "marginGroup" && groupKey !== "directSale") {
+          var validGroup = processPricingTables.some(function (table) { return table.key === input.value; });
+          input.setAttribute("aria-invalid", String(!validGroup));
+          if (!validGroup) return;
+          item.marginGroup = input.value;
+        } else if (field === "marginPercent" && groupKey === "directSale") {
+          var margin = input.value.trim() === "" || input.validity.badInput ? NaN : Number(input.value);
+          var validMargin = Number.isFinite(margin) && margin >= 0 && margin <= 100;
+          input.setAttribute("aria-invalid", String(!validMargin));
+          if (!validMargin) return;
+          item.marginPercent = String(margin);
+        } else return;
+        saveState();
       }
 
       function renderProfitReference() {
@@ -1716,11 +1854,12 @@
         var employees = defaultEmployeeRoster();
         var deletedEmployeeIds = colaboradoresExcluidosDoCadastroInicial.slice();
         return {
-          modelVersion: 26,
+          modelVersion: 27,
           deletedEmployeeIds: deletedEmployeeIds,
           profitReference: defaultProfitReference(),
           pricingPolicy: defaultPricingPolicy(),
           commercialPricing: defaultCommercialPricing(),
+          portfolio: defaultPortfolio(),
           usedEmployeeNumbers: employees.map(function (employee) { return String(employee.number); }),
           revenueIncidence: {
             grossMonthlyRevenue: "",
@@ -3162,12 +3301,13 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 26,
+          modelVersion: 27,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
           pricingPolicy: cleanPricingPolicy(saved.pricingPolicy),
           commercialPricing: cleanCommercialPricing(saved.commercialPricing),
+          portfolio: cleanPortfolio(saved.portfolio),
           revenueIncidence: {
             grossMonthlyRevenue: revenueIncidenceSource === "official" && savedGrossMonthlyRevenue === "100000"
               ? initial.revenueIncidence.grossMonthlyRevenue
@@ -5689,6 +5829,7 @@
         renderCenterCostManager();
         renderProfitReference();
         renderCommercialPricing();
+        renderPortfolio();
         updatePricingTabs();
         openCenterIndexes.forEach(function (centerIndex) {
           var centerNode = centersRoot.querySelector('[data-center-index="' + centerIndex + '"]');
@@ -6511,6 +6652,10 @@
 
       root.addEventListener("input", function (event) {
         var input = event.target;
+        if (input.matches("[data-portfolio-field]")) {
+          updatePortfolioFromInput(input);
+          return;
+        }
         if (input.matches("[data-pricing-example-field]")) {
           updatePricingExample();
           return;
@@ -6819,6 +6964,39 @@
         var processIndex = Number(button.getAttribute("data-process-index"));
         var monthIndex = Number(button.getAttribute("data-month-index"));
         var processIndexToOpen = null;
+
+        if (action === "add-portfolio-item") {
+          var addPortfolioGroupKey = button.getAttribute("data-portfolio-group");
+          var addPortfolioGroup = portfolioGroups.find(function (group) { return group.key === addPortfolioGroupKey; });
+          if (!addPortfolioGroup || !state.portfolio || !Array.isArray(state.portfolio[addPortfolioGroupKey])) return;
+          var newPortfolioIndex = state.portfolio[addPortfolioGroupKey].length;
+          var newPortfolioId = "portfolio-" + addPortfolioGroupKey + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+          state.portfolio[addPortfolioGroupKey].push(addPortfolioGroupKey === "directSale"
+            ? { id: newPortfolioId, name: "Novo item", marginPercent: "31" }
+            : { id: newPortfolioId, name: "Novo item", marginGroup: addPortfolioGroupKey === "finishes" ? "premium" : "basic" });
+          saveState();
+          renderPortfolio();
+          var newPortfolioName = root.querySelector('[data-portfolio-field="name"][data-portfolio-group="' + addPortfolioGroupKey + '"][data-portfolio-index="' + newPortfolioIndex + '"]');
+          if (newPortfolioName) {
+            newPortfolioName.focus();
+            newPortfolioName.select();
+          }
+          return;
+        }
+
+        if (action === "remove-portfolio-item") {
+          var removePortfolioGroupKey = button.getAttribute("data-portfolio-group");
+          var removePortfolioGroup = portfolioGroups.find(function (group) { return group.key === removePortfolioGroupKey; });
+          var removePortfolioIndex = Number(button.getAttribute("data-portfolio-index"));
+          var removePortfolioItems = removePortfolioGroup && state.portfolio && state.portfolio[removePortfolioGroupKey];
+          if (!Array.isArray(removePortfolioItems) || !removePortfolioItems[removePortfolioIndex]) return;
+          removePortfolioItems.splice(removePortfolioIndex, 1);
+          saveState();
+          renderPortfolio();
+          var addPortfolioButton = root.querySelector('[data-action="add-portfolio-item"][data-portfolio-group="' + removePortfolioGroupKey + '"]');
+          if (addPortfolioButton) addPortfolioButton.focus();
+          return;
+        }
 
         if (action === "select-pricing-tab") {
           var selectedPricingTab = button.getAttribute("data-pricing-tab");
@@ -7246,7 +7424,7 @@
         var snapshot = event.detail && event.detail.globals && event.detail.globals.widgetState;
         if (snapshot && snapshot.modelContent) {
           var needsVersionTwentyThreeMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 23;
-          var needsVersionTwentySixMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 26;
+          var needsVersionTwentySevenMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 27;
           state = cleanState(snapshot.modelContent);
           render();
           if (needsVersionTwentyThreeMigration && !migracaoDeExclusaoIniciada) {
@@ -7261,7 +7439,7 @@
             } else if (!cleanup) {
               saveState(true);
             }
-          } else if (needsVersionTwentySixMigration) {
+          } else if (needsVersionTwentySevenMigration) {
             saveState(true);
           }
         }
@@ -7287,7 +7465,7 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 26)) saveState(true);
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 27)) saveState(true);
     })();
   </script>
 </div>

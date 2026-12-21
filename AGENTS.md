@@ -114,9 +114,10 @@ menores de 11 cm são hipótese inicial informada para fixação de LED e precis
 ser validados. Fontes chaveadas, módulos e fitas de LED têm piso por SKU,
 calculado a partir do custo posto e de percentuais comerciais informados. A
 configuração salva esses dados em `state.commercialPricing` e atualiza
-`modelVersion` para 26. Cada processo também salva a classe de margem do CPQ
-escolhida entre básica, intermediária, avançada e acabamentos/projetos
-complexos; processos sem seleção permanecem sem classe definida. A chave
+`modelVersion` para 27. Cada processo salva a classe de margem escolhida para o
+CPQ. O portfólio editável fica em `state.portfolio`, com cadastro de produtos,
+acabamentos e venda direta; produtos e acabamentos selecionam uma das quatro
+classes, e cada item de venda direta tem percentual próprio editável. A chave
 reservada de precificação compartilhada continua preservando campos
 desconhecidos. Os valores são hipóteses comerciais
 e não alteram o preço de propostas emitidas.
