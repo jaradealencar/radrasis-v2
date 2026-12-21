@@ -53,6 +53,45 @@ const backfillComposicaoEstado: BackfillComposicaoEstado = {
 };
 let backfillComposicaoTask: Promise<void> | null = null;
 
+/** Inicia a carga histórica ou retoma apenas os orçamentos ainda sem composição. */
+export function iniciarBackfillComposicaoEmSegundoPlano(opcoes: { somenteRecentes?: boolean } = {}): void {
+  if (backfillComposicaoTask) return;
+  backfillComposicaoEstado.running = true;
+  backfillComposicaoTask = executarBackfillComposicao(opcoes.somenteRecentes === true)
+    .catch(() => {
+      backfillComposicaoEstado.falhas++;
+      backfillComposicaoEstado.running = false;
+    })
+    .finally(() => { backfillComposicaoTask = null; });
+}
+
+/** Mantém composições recentes em dia e retoma a carga pendente após reinícios. */
+export function startComposicaoOrcamentosScheduler(): void {
+  if (process.env.NODE_ENV !== "production") return;
+  const intervaloMs = 10 * 60 * 1000;
+  let primeiraCargaCompleta = true;
+  const agendar = (atrasoMs: number) => {
+    const timer = setTimeout(() => {
+      iniciarBackfillComposicaoEmSegundoPlano({ somenteRecentes: !primeiraCargaCompleta });
+      primeiraCargaCompleta = false;
+      const verificarConclusao = () => {
+        if (backfillComposicaoTask) {
+          const retry = setTimeout(verificarConclusao, 30_000);
+          retry.unref();
+        } else {
+          const retry = setTimeout(() => agendar(0), intervaloMs);
+          retry.unref();
+        }
+      };
+      const monitor = setTimeout(verificarConclusao, 30_000);
+      monitor.unref();
+    }, atrasoMs);
+    timer.unref();
+  };
+  console.log("[SCHEDULER-COMPOSICAO] Ativo; carga automática inicial em 30s e atualização a cada 10min");
+  agendar(30_000);
+}
+
 function esperar(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -67,16 +106,24 @@ async function contarComposicoesPendentes(db: NonNullable<Awaited<ReturnType<typ
   return resultado?.total ?? 0;
 }
 
-async function executarBackfillComposicao(): Promise<void> {
+async function executarBackfillComposicao(somenteRecentes = false): Promise<void> {
   const db = await getDb();
   if (!db) throw new Error("Banco indisponível");
-  const pendentes = await db.select({ orcNumero: historicoOrcamentos.orcNumero })
+  let pendentes = await db.select({ orcNumero: historicoOrcamentos.orcNumero, dataCadastro: historicoOrcamentos.dataCadastro })
     .from(historicoOrcamentos)
     .where(and(
       or(isNull(historicoOrcamentos.itensJson), sql`jsonb_typeof(${historicoOrcamentos.itensJson}) = 'array'`),
       isNotNull(historicoOrcamentos.orcNumero),
     ))
     .orderBy(historicoOrcamentos.ano, historicoOrcamentos.mes, historicoOrcamentos.orcNumero);
+
+  if (somenteRecentes) {
+    const limite = Date.now() - 45 * 24 * 60 * 60 * 1000;
+    pendentes = pendentes.filter(row => {
+      const data = row.dataCadastro ? parseDataFlexivel(row.dataCadastro) : null;
+      return data !== null && data.getTime() >= limite;
+    });
+  }
 
   Object.assign(backfillComposicaoEstado, {
     running: true,
@@ -3727,15 +3774,7 @@ export const performanceComercialRouter = router({
 
   iniciarBackfillComposicaoOrcamentos: adminProcedure
     .mutation(async () => {
-      if (!backfillComposicaoTask) {
-        backfillComposicaoEstado.running = true;
-        backfillComposicaoTask = executarBackfillComposicao()
-          .catch(() => {
-            backfillComposicaoEstado.falhas++;
-            backfillComposicaoEstado.running = false;
-          })
-          .finally(() => { backfillComposicaoTask = null; });
-      }
+      iniciarBackfillComposicaoEmSegundoPlano();
       return { ...backfillComposicaoEstado };
     }),
 

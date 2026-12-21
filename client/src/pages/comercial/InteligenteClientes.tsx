@@ -1290,9 +1290,9 @@ function SecaoPerfisConversaoTicket() {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2">
             <p className="text-xs text-blue-800">
               {statusBackfill.data.running
-                ? `Carregando composição histórica: ${statusBackfill.data.consultados} de ${statusBackfill.data.total} consultas; ${statusBackfill.data.gravados} gravadas.`
-                : `${fmtNum(statusBackfill.data.pendentes)} orçamentos ainda precisam ter a composição consultada no MubiSys.`}
-              {(statusBackfill.data.semDetalhe > 0 || statusBackfill.data.falhas > 0) && ` ${statusBackfill.data.semDetalhe} sem detalhe e ${statusBackfill.data.falhas} falhas; o processo pode ser retomado.`}
+                ? `Carga automática de composição: ${statusBackfill.data.consultados} de ${statusBackfill.data.total} consultas; ${statusBackfill.data.gravados} gravadas.`
+                : `${fmtNum(statusBackfill.data.pendentes)} orçamentos pendentes; novas cotações são atualizadas automaticamente.`}
+              {(statusBackfill.data.semDetalhe > 0 || statusBackfill.data.falhas > 0) && ` ${statusBackfill.data.semDetalhe} sem detalhe e ${statusBackfill.data.falhas} falhas na última rodada.`}
             </p>
             {!statusBackfill.data.running && (
               <button
@@ -1301,7 +1301,7 @@ function SecaoPerfisConversaoTicket() {
                 onClick={() => iniciarBackfill.mutate()}
                 className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
               >
-                {iniciarBackfill.isPending ? "Iniciando…" : "Carregar composição histórica"}
+                {iniciarBackfill.isPending ? "Iniciando…" : "Tentar agora"}
               </button>
             )}
           </div>
