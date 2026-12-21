@@ -861,7 +861,7 @@
       <div class="card viz-stat"><span class="text-muted">5. Outros passivos e provisões</span><strong class="viz-stat-value tabular-nums" data-account-other-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Multa estimada, aviso prévio e demais provisões.</span><span class="text-small text-muted" data-account-other-liabilities-status></span></div>
       <div class="card viz-stat"><span class="text-muted">6. Total de passivos</span><strong class="viz-stat-value tabular-nums" data-account-total-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Soma dos itens 4 + 5.</span><span class="text-small text-muted" data-account-total-liabilities-status></span></div>
       <div class="card viz-stat"><span class="text-muted">Custo mensal completo da equipe</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">R$ 0,00</strong><span class="text-small text-muted" data-employees-monthly-cost-status></span></div>
-      <div class="card viz-stat"><span class="text-muted">Passivo acumulado informado</span><strong class="viz-stat-value tabular-nums" data-employees-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Saldo informado à parte, sem somar novamente na provisão mensal.</span><span class="text-small text-muted" data-employees-liabilities-status></span></div>
+      <div class="card viz-stat"><span class="text-muted">Saldo acumulado até hoje (opcional)</span><strong class="viz-stat-value tabular-nums" data-employees-liabilities aria-live="polite">Não informado</strong><span class="text-small text-muted">Valor já acumulado de 13º, férias e outros saldos. Não é custo do mês.</span><span class="text-small text-muted" data-employees-liabilities-status></span></div>
     </div>
     <div class="employee-callout text-small" data-employee-account-help>Os totais somam os valores já informados. “Parcial” quer dizer que há cadastros com campos em branco e o total pode aumentar. Se um custo não existe, informe 0 no cadastro.</div>
     <div class="employee-callout text-small">Cada pessoa tem uma ficha salarial única e pode ter seu custo dividido entre centros. Use Inativo para preservar o cadastro e as alocações. Para excluir definitivamente, use o pequeno ícone vermelho de lixeira ao lado do nome; as referências vinculadas também serão removidas.</div>
@@ -4230,26 +4230,28 @@
           var pay = numberValue(employee.monthlyRemuneration);
           var thirteenthMonths = numberValue(employee.thirteenthAccruedMonths);
           var vacationMonths = numberValue(employee.vacationAccruedMonths);
-          var thirteenthKnown = Number.isFinite(pay) && pay >= 0 && Number.isFinite(thirteenthMonths) && thirteenthMonths >= 0 && thirteenthMonths <= 12;
-          var vacationKnown = Number.isFinite(pay) && pay >= 0 && Number.isFinite(vacationMonths) && vacationMonths >= 0 && vacationMonths <= 12;
+          var payKnown = Number.isFinite(pay) && pay >= 0;
+          var thirteenthMonthsKnown = Number.isFinite(thirteenthMonths) && thirteenthMonths >= 0 && thirteenthMonths <= 12;
+          var vacationMonthsKnown = Number.isFinite(vacationMonths) && vacationMonths >= 0 && vacationMonths <= 12;
           var otherKnown = Number.isFinite(otherLiability) && otherLiability >= 0;
+          var thirteenthKnown = payKnown && thirteenthMonthsKnown;
+          var vacationKnown = payKnown && vacationMonthsKnown;
           var partialThirteenth = thirteenthKnown ? pay * thirteenthMonths / 12 : 0;
           var partialVacation = vacationKnown ? pay * vacationMonths / 12 * 4 / 3 : 0;
           var partialOther = otherKnown ? otherLiability : 0;
           var subtotal = partialThirteenth + partialVacation + partialOther;
-          if (!Number.isFinite(pay) || pay < 0 || !Number.isFinite(thirteenthMonths) || thirteenthMonths < 0 || thirteenthMonths > 12 ||
-              !Number.isFinite(vacationMonths) || vacationMonths < 0 || vacationMonths > 12 || !otherKnown) {
-            return { complete: false, total: NaN, subtotal: subtotal, thirteenth: partialThirteenth, vacation: partialVacation, other: partialOther };
+          var hasKnownValue = thirteenthKnown || vacationKnown || otherKnown;
+          if (!payKnown || !thirteenthMonthsKnown || !vacationMonthsKnown || !otherKnown) {
+            return { complete: false, total: NaN, subtotal: subtotal, hasKnownValue: hasKnownValue, thirteenth: partialThirteenth, vacation: partialVacation, other: partialOther };
           }
           var thirteenth = pay * thirteenthMonths / 12;
           var vacation = pay * vacationMonths / 12 * 4 / 3;
-          return { complete: true, total: thirteenth + vacation + otherLiability, subtotal: thirteenth + vacation + otherLiability, thirteenth: thirteenth, vacation: vacation, other: otherLiability };
+          return { complete: true, total: thirteenth + vacation + otherLiability, subtotal: thirteenth + vacation + otherLiability, hasKnownValue: true, thirteenth: thirteenth, vacation: vacation, other: otherLiability };
         }
-        if (employee.contractType !== "PJ") return { complete: false, total: NaN, subtotal: 0, thirteenth: NaN, vacation: NaN, other: NaN };
-        if (!Number.isFinite(otherLiability) || otherLiability < 0) return { complete: false, total: NaN, subtotal: 0, thirteenth: 0, vacation: 0, other: 0 };
-        return { complete: true, total: otherLiability, subtotal: otherLiability, thirteenth: 0, vacation: 0, other: otherLiability };
+        if (employee.contractType !== "PJ") return { complete: false, total: NaN, subtotal: 0, hasKnownValue: false, thirteenth: NaN, vacation: NaN, other: NaN };
+        if (!Number.isFinite(otherLiability) || otherLiability < 0) return { complete: false, total: NaN, subtotal: 0, hasKnownValue: false, thirteenth: 0, vacation: 0, other: 0 };
+        return { complete: true, total: otherLiability, subtotal: otherLiability, hasKnownValue: true, thirteenth: 0, vacation: 0, other: otherLiability };
       }
-
       function employeeAssignmentsForTarget(target, centerName) {
         var assigned = [];
         var totalMonthlyCost = 0;
@@ -6317,6 +6319,7 @@
         var totalLiabilities = 0;
         var liabilitiesComplete = true;
         var liabilitiesIncompleteCount = 0;
+        var liabilitiesKnownCount = 0;
         active.forEach(function (employee) {
           var accounting = employeeAccountingInfo(employee);
           Object.keys(accountTotals).forEach(function (key) {
@@ -6332,6 +6335,7 @@
         });
         liabilitySubjects.forEach(function (employee) {
           var liability = employeeLiabilityInfo(employee);
+          if (liability.hasKnownValue) liabilitiesKnownCount += 1;
           if (!liability.complete) {
             liabilitiesComplete = false;
             liabilitiesIncompleteCount += 1;
@@ -6367,11 +6371,20 @@
           : monthlyCostIncompleteCount === 0
             ? "Soma dos itens 1 a 6; o passivo acumulado fica separado."
             : "Parcial · faltam dados de " + formatNumber(monthlyCostIncompleteCount, 0) + (monthlyCostIncompleteCount === 1 ? " colaborador." : " colaboradores.");
-        root.querySelector("[data-employees-liabilities]").textContent = formatCurrency(totalLiabilities);
-        root.querySelector("[data-employees-liabilities-status]").textContent = liabilitySubjects.length === 0
-          ? "Nenhum passivo acumulado informado."
-          : liabilitiesComplete ? "Completo · saldos e avos informados."
+        var liabilityTotalValue = root.querySelector("[data-employees-liabilities]");
+        var liabilityTotalStatus = root.querySelector("[data-employees-liabilities-status]");
+        if (liabilitySubjects.length === 0) {
+          liabilityTotalValue.textContent = "—";
+          liabilityTotalStatus.textContent = "Nenhum cadastro para apurar.";
+        } else if (liabilitiesKnownCount === 0) {
+          liabilityTotalValue.textContent = "Não informado";
+          liabilityTotalStatus.textContent = "Se quiser acompanhar esse saldo, preencha os avos e saldos em “Editar remuneração”.";
+        } else {
+          liabilityTotalValue.textContent = formatCurrency(totalLiabilities) + (liabilitiesComplete ? "" : " (parcial)");
+          liabilityTotalStatus.textContent = liabilitiesComplete
+            ? "Saldo já acumulado; fica separado do custo mensal."
             : "Parcial · faltam dados de " + formatNumber(liabilitiesIncompleteCount, 0) + (liabilitiesIncompleteCount === 1 ? " cadastro." : " cadastros.");
+        }
         root.querySelectorAll("[data-employee-record-row]").forEach(function (row) {
           var employeeId = row.getAttribute("data-employee-id");
           var employee = state.employees.find(function (candidate) { return candidate.id === employeeId; });
@@ -6394,8 +6407,10 @@
             formulaDetail.textContent = employeeCostFormula(cost);
             var liabilityDetail = editor.querySelector("[data-employee-liability-detail]");
             liabilityDetail.textContent = liability.complete
-              ? "Passivo acumulado informado = 13º " + formatCurrency(liability.thirteenth) + " + férias e 1/3 " + formatCurrency(liability.vacation) + " + outros " + formatCurrency(liability.other) + " = " + formatCurrency(liability.total) + ". Saldo separado das provisões mensais."
-              : "Passivo acumulado informado pendente: informe remuneração na folha, avos acumulados e saldo manual (use 0 quando não houver).";
+              ? "Saldo acumulado até hoje: 13º " + formatCurrency(liability.thirteenth) + " + férias e 1/3 " + formatCurrency(liability.vacation) + " + outros " + formatCurrency(liability.other) + " = " + formatCurrency(liability.total) + ". Fica separado do custo mensal."
+              : liability.hasKnownValue
+                ? "Saldo parcial até hoje: " + formatCurrency(liability.subtotal) + ". Complete avos e saldos em branco ou use 0 quando não houver."
+                : "Saldo ainda não informado. Se quiser apurá-lo, informe avos acumulados de 13º e férias e outros saldos (use 0 quando não houver).";
           }
           if (!allocation.valid) row.title = "Corrija o número ou a soma das alocações entre centros antes de usar este colaborador.";
           else row.removeAttribute("title");
