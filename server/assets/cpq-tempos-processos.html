@@ -599,15 +599,47 @@
     #cpq-tempos-processos .pricing-example-note { padding: .65rem .8rem; border-left: 3px solid var(--cpq-primary); background: var(--cpq-tint); }
     #cpq-tempos-processos .pricing-example .btn { min-height: 2.4rem; }
     #cpq-tempos-processos .pricing-example .btn-secondary { color: var(--cpq-primary); background: var(--cpq-surface); }
+    #cpq-tempos-processos .pricing-memory { display: grid; gap: .75rem; padding: .9rem; border: 1px solid var(--cpq-border); border-radius: .75rem; background: var(--cpq-surface); }
+    #cpq-tempos-processos .pricing-memory h3,
+    #cpq-tempos-processos .pricing-memory h4 { margin: 0; }
+    #cpq-tempos-processos .pricing-memory-heading { display: flex; justify-content: space-between; gap: .8rem; align-items: center; }
+    #cpq-tempos-processos .pricing-memory-heading > div:first-child { display: grid; gap: .25rem; min-width: 0; }
+    #cpq-tempos-processos .pricing-memory-base { display: grid; gap: .1rem; flex: 0 0 auto; padding: .45rem .7rem; border-radius: .55rem; background: var(--cpq-tint); }
+    #cpq-tempos-processos .pricing-memory-base span { color: var(--cpq-muted); font-size: .75rem; }
+    #cpq-tempos-processos .pricing-memory-base strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+    #cpq-tempos-processos .pricing-memory-formula { display: flex; flex-wrap: wrap; gap: .35rem .6rem; align-items: baseline; padding: .55rem .7rem; border-left: 3px solid var(--cpq-primary); border-radius: .3rem; background: var(--cpq-tint); }
+    #cpq-tempos-processos .pricing-memory-formula span { color: var(--cpq-muted); font-size: .8rem; }
+    #cpq-tempos-processos .pricing-memory-formula strong { font-variant-numeric: tabular-nums; }
+    #cpq-tempos-processos .pricing-memory-band-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+    #cpq-tempos-processos .pricing-memory-band { display: grid; gap: .55rem; min-width: 0; padding: .7rem; border: 1px solid var(--cpq-border); border-radius: .65rem; background: #f8fafc; }
+    #cpq-tempos-processos .pricing-memory-band-heading { display: flex; justify-content: space-between; gap: .6rem; align-items: baseline; padding-bottom: .4rem; border-bottom: 1px solid var(--cpq-border); }
+    #cpq-tempos-processos .pricing-memory-band-heading span { color: var(--cpq-muted); font-size: .76rem; }
+    #cpq-tempos-processos .pricing-memory-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+    #cpq-tempos-processos .pricing-memory-value { display: grid; gap: .12rem; min-width: 0; padding: .5rem; border-left: 3px solid currentColor; border-radius: .45rem; }
+    #cpq-tempos-processos .pricing-memory-value.profit-basic { color: #174c96; background: #edf4ff; }
+    #cpq-tempos-processos .pricing-memory-value.profit-intermediate { color: #17644e; background: #e9f7ef; }
+    #cpq-tempos-processos .pricing-memory-value.profit-special { color: #97450e; background: #fff0e5; }
+    #cpq-tempos-processos .pricing-memory-value.profit-premium { color: #6c397f; background: #f4eafa; }
+    #cpq-tempos-processos .pricing-memory-value-label { font-size: .84rem; font-weight: 700; }
+    #cpq-tempos-processos .pricing-memory-value-margin { color: var(--cpq-muted); font-size: .74rem; }
+    #cpq-tempos-processos .pricing-memory-value strong { overflow-wrap: anywhere; font-size: 1.04rem; font-variant-numeric: tabular-nums; }
+    #cpq-tempos-processos .pricing-memory-deltas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
+    #cpq-tempos-processos .pricing-memory-delta { display: grid; gap: .1rem; min-width: 0; padding: .4rem .45rem; border-radius: .4rem; background: var(--cpq-tint); }
+    #cpq-tempos-processos .pricing-memory-delta span { color: var(--cpq-muted); font-size: .69rem; line-height: 1.25; }
+    #cpq-tempos-processos .pricing-memory-delta strong { font-size: .9rem; font-variant-numeric: tabular-nums; }
+    #cpq-tempos-processos .pricing-memory-note { margin: 0; color: var(--cpq-muted); font-size: .82rem; }
     @media (max-width: 800px) {
       #cpq-tempos-processos .pricing-infographic-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .pricing-example-layout { grid-template-columns: 1fr; }
       #cpq-tempos-processos .portfolio-assignment-grid { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .pricing-memory-band-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 640px) {
       #cpq-tempos-processos .profit-reference-rates { grid-template-columns: 1fr; }
       #cpq-tempos-processos .pricing-infographic-flow { grid-template-columns: 1fr; }
       #cpq-tempos-processos .pricing-example-cost-grid { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .pricing-memory-heading { align-items: start; flex-direction: column; }
+      #cpq-tempos-processos .pricing-memory-deltas { grid-template-columns: 1fr; }
       #cpq-tempos-processos .pricing-example-process-row { grid-template-columns: minmax(0, 1fr) auto; }
       #cpq-tempos-processos .pricing-example-process-row .pricing-example-process-name { grid-column: 1 / -1; }
       #cpq-tempos-processos .pricing-example-families { grid-template-columns: 1fr; }
@@ -1137,6 +1169,19 @@
       <p class="allocation-warning" role="note">Validação obrigatória no futuro CPQ: bloquear percentuais negativos ou cuja soma seja igual ou superior a 100%; exibir cada parcela em reais e sua origem. Confirmar com a contabilidade as alíquotas efetivas e a base tributária antes de ativar o cálculo.</p>
     </section>
 
+    <section class="pricing-memory" aria-labelledby="methodology-margin-impact-title">
+      <div class="pricing-memory-heading">
+        <div>
+          <h3 id="methodology-margin-impact-title">Impacto de cada classe no preço</h3>
+          <p class="text-small text-muted">Compare as margens usando a mesma base. Cada faixa mostra o preço por R$ 100 de ticket e a variação ao avançar para a margem seguinte.</p>
+        </div>
+        <div class="pricing-memory-base"><span>Ticket comparado</span><strong>R$ 100</strong></div>
+      </div>
+      <div class="pricing-memory-formula"><span>Fórmula</span><strong>Preço final = ticket antes do lucro ÷ (1 − margem ÷ 100)</strong></div>
+      <div class="pricing-memory-band-grid" data-pricing-price-memory></div>
+      <p class="pricing-memory-note">A comparação isola o efeito da margem. Custos, ADM, impostos e comissão permanecem iguais no ticket de cada faixa.</p>
+    </section>
+
     <section class="center-cost-portfolio" aria-labelledby="methodology-open-title">
       <h3 id="methodology-open-title">Decisões para concluir na integração</h3>
       <ul>
@@ -1420,7 +1465,7 @@
         var referenceRows = root.querySelector("[data-profit-reference-rows]");
         var methodologyRows = root.querySelector("[data-methodology-profit-reference-rows]");
         var portfolioRows = root.querySelector("[data-portfolio-profit-reference-rows]");
-        var priceMemoryRows = root.querySelector("[data-portfolio-price-memory-rows]");
+        var priceMemoryGrid = root.querySelector("[data-pricing-price-memory]");
         var finishingMarginRows = root.querySelector("[data-finishing-margin-reference-rows]");
         if (referenceRows) referenceRows.innerHTML = buildEditableRows("profit-reference-feedback");
         if (methodologyRows) methodologyRows.innerHTML = buildEditableRows("methodology-profit-reference-feedback");
@@ -1431,21 +1476,35 @@
             return "<tr><th scope=\"row\">" + labels[index] + "</th><td>" + (Number.isFinite(margin) ? formatNumber(margin, 2) + "%" : "Pendente") + "</td></tr>";
           }).join("");
         }
-        if (priceMemoryRows) {
-          priceMemoryRows.innerHTML = state.profitReference.tiers.map(function (tier, index) {
-            var basic = numberValue(tier.basic);
-            var intermediate = numberValue(tier.intermediate);
-            var special = numberValue(tier.special);
-            var premium = numberValue(tier.premium);
-            function priceFor100(margin) { return Number.isFinite(margin) && margin < 100 ? 100 / (1 - margin / 100) : NaN; }
-            function changePercent(previous, next) {
-              var previousPrice = priceFor100(previous);
-              var nextPrice = priceFor100(next);
-              return Number.isFinite(previousPrice) && previousPrice > 0 && Number.isFinite(nextPrice)
-                ? formatNumber((nextPrice / previousPrice - 1) * 100, 2) + "%"
-                : "Pendente";
-            }
-            return "<tr><th scope=\"row\">" + labels[index] + "</th><td>" + formatCurrency(priceFor100(basic)) + "</td><td>" + formatCurrency(priceFor100(intermediate)) + "</td><td>" + formatCurrency(priceFor100(special)) + "</td><td>" + formatCurrency(priceFor100(premium)) + "</td><td>" + changePercent(basic, intermediate) + "</td><td>" + changePercent(intermediate, special) + "</td><td>" + changePercent(special, premium) + "</td></tr>";
+        if (priceMemoryGrid) {
+          var memoryGroups = [
+            { key: "basic", label: "Básica", className: "profit-basic" },
+            { key: "intermediate", label: "Intermediária", className: "profit-intermediate" },
+            { key: "special", label: "Avançada", className: "profit-special" },
+            { key: "premium", label: "Acabamentos e projetos complexos", className: "profit-premium" }
+          ];
+          function priceFor100(margin) { return Number.isFinite(margin) && margin >= 0 && margin < 100 ? 100 / (1 - margin / 100) : NaN; }
+          function changePercent(previous, next) {
+            var previousPrice = priceFor100(previous);
+            var nextPrice = priceFor100(next);
+            if (!Number.isFinite(previousPrice) || previousPrice <= 0 || !Number.isFinite(nextPrice)) return "Pendente";
+            var change = (nextPrice / previousPrice - 1) * 100;
+            return (change > 0 ? "+" : "") + formatNumber(change, 2) + "%";
+          }
+          priceMemoryGrid.innerHTML = state.profitReference.tiers.map(function (tier, index) {
+            var values = memoryGroups.map(function (group) {
+              var margin = numberValue(tier[group.key]);
+              var marginText = Number.isFinite(margin) && margin >= 0 && margin < 100 ? formatNumber(margin, 2) + "%" : "Pendente";
+              return '<div class="pricing-memory-value ' + group.className + '"><span class="pricing-memory-value-label">' + group.label + '</span><span class="pricing-memory-value-margin">Margem ' + marginText + '</span><strong>' + formatCurrency(priceFor100(margin)) + '</strong></div>';
+            }).join("");
+            var changes = [
+              { from: "basic", to: "intermediate", label: "Básica → intermediária" },
+              { from: "intermediate", to: "special", label: "Intermediária → avançada" },
+              { from: "special", to: "premium", label: "Avançada → acabamento" }
+            ].map(function (step) {
+              return '<div class="pricing-memory-delta"><span>' + step.label + '</span><strong>' + changePercent(numberValue(tier[step.from]), numberValue(tier[step.to])) + '</strong></div>';
+            }).join("");
+            return '<article class="pricing-memory-band"><div class="pricing-memory-band-heading"><span>Faixa do ticket</span><h4>' + escapeHtml(labels[index]) + '</h4></div><div class="pricing-memory-values">' + values + '</div><div class="pricing-memory-deltas" aria-label="Variação do preço ao avançar de margem">' + changes + '</div></article>';
           }).join("");
         }
         updateMethodologyPolicySummary();

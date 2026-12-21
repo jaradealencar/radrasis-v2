@@ -118,6 +118,10 @@ configuração salva esses dados em `state.commercialPricing` e atualiza
 continua preservando campos desconhecidos. Os valores são hipóteses comerciais
 e não alteram o preço de propostas emitidas.
 
+Na aba Metodologia do CPQ, cartões por faixa exibem o preço calculado por R$
+100 de ticket em cada classe e a variação percentual ao avançar entre margens.
+Os valores acompanham as alterações na tabela editável.
+
 No resumo de custos por centro, exiba o subtotal mensal e o custo por hora dos
 valores conhecidos mesmo quando faltar a remuneração de parte da equipe, com
 a indicação `parcial` e a pendência identificada. Esse subtotal é apenas uma
