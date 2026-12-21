@@ -10,7 +10,7 @@ const portfolioPanel = html.slice(portfolioStart, portfolioEnd);
 
 function referenceContext() {
   const context = vm.createContext({});
-  for (const name of ["numberValue", "calculatePricingExample", "textValue", "defaultProfitReference", "profitReferencePercent", "profitReferenceTierLabels", "cleanProfitReference", "setProfitReferenceValue", "defaultPricingPolicy", "cleanPricingPolicy", "defaultCommercialPricing", "cleanCommercialPricingNumber", "cleanCommercialPricing", "commercialRateFactor", "finishServiceMarginPercent", "calculateFinishAddOnPrice", "administrativePricingMonthlyAmount", "administrativePricingCalculation", "administrativePricingEstimateNote"]) {
+  for (const name of ["numberValue", "calculatePricingExample", "textValue", "groupPercentageIncidences", "defaultProfitReference", "profitReferencePercent", "profitReferenceTierLabels", "cleanProfitReference", "setProfitReferenceValue", "defaultPricingPolicy", "cleanPricingPolicy", "defaultCommercialPricing", "cleanCommercialPricingNumber", "cleanCommercialPricing", "commercialRateFactor", "finishServiceMarginPercent", "calculateFinishAddOnPrice", "administrativePricingMonthlyAmount", "administrativePricingCalculation", "administrativePricingEstimateNote"]) {
     const start = html.indexOf("      function " + name + "(");
     const end = html.indexOf("\n      function ", start + 1);
     if (start < 0 || end < 0) throw new Error("Função ausente: " + name);
@@ -90,6 +90,38 @@ describe("bases para futura formação de preço no CPQ", () => {
     };
     expect(vm.runInContext("administrativePricingCalculation(cost, 398585.86)", context)).toEqual({ monthlyCost: 10000, estimated: true, percent: 10000 / 398585.86 * 100 });
     expect(vm.runInContext("administrativePricingEstimateNote(cost)", context)).toContain("Encargos, benefícios");
+  });
+
+  it("soma centros do mesmo grupo e mantém bases diferentes separadas", () => {
+    const context = referenceContext();
+    vm.runInContext(`components = [
+      { centerId: "adm", centerName: "ADM Geral", groupId: "venda", groupLabel: "Venda", baseKey: "preco-venda", baseLabel: "Preço de venda", referenceBaseValue: 100000, monthlyCost: 3000, percent: 3 },
+      { centerId: "marketing", centerName: "Marketing", groupId: "venda", groupLabel: "Venda", baseKey: "preco-venda", baseLabel: "Preço de venda", referenceBaseValue: 100000, monthlyCost: 2500, percent: 2.5 },
+      { centerId: "outro", centerName: "Outro centro", groupId: "material", groupLabel: "Material", baseKey: "custo-material", baseLabel: "Custo de material", referenceBaseValue: 25000, monthlyCost: 500, percent: 2 }
+    ]; groups = groupPercentageIncidences(components)`, context);
+    expect(context.groups).toHaveLength(2);
+    expect(context.groups[0].id).toBe("venda");
+    expect(context.groups[0].percent).toBe(5.5);
+    expect(context.groups[0].components.map((component: Record<string, unknown>) => component.centerName)).toEqual(["ADM Geral", "Marketing"]);
+    expect(context.groups[1].id).toBe("material");
+    expect(context.groups[1].percent).toBe(2);
+  });
+
+  it("deixa o grupo pendente quando falta uma alíquota ou a base não combina", () => {
+    const context = referenceContext();
+    vm.runInContext(`groups = groupPercentageIncidences([
+      { centerId: "adm", centerName: "ADM Geral", groupId: "venda", groupLabel: "Venda", baseKey: "preco-venda", baseLabel: "Preço de venda", referenceBaseValue: 100000, percent: 3 },
+      { centerId: "marketing", centerName: "Marketing", groupId: "venda", groupLabel: "Venda", baseKey: "preco-venda", baseLabel: "Preço de venda", referenceBaseValue: 100000, percent: Number.NaN }
+    ])`, context);
+    expect(context.groups[0].complete).toBe(false);
+    expect(Number.isNaN(context.groups[0].percent)).toBe(true);
+
+    vm.runInContext(`groups = groupPercentageIncidences([
+      { centerId: "adm", centerName: "ADM Geral", groupId: "venda", groupLabel: "Venda", baseKey: "preco-venda", baseLabel: "Preço de venda", referenceBaseValue: 100000, percent: 3 },
+      { centerId: "marketing", centerName: "Marketing", groupId: "venda", groupLabel: "Venda", baseKey: "custo-material", baseLabel: "Custo de material", referenceBaseValue: 25000, percent: 2 }
+    ])`, context);
+    expect(context.groups[0].complete).toBe(false);
+    expect(Number.isNaN(context.groups[0].percent)).toBe(true);
   });
 
   it("não transforma custos ausentes ou incompletos em zero", () => {
