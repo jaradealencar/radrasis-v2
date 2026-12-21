@@ -6,6 +6,7 @@ import { serveStatic, setupVite } from "./vite";
 import { startCrmReferralTracking } from "../services/crmReferralTracking";
 import { startCrmAbertosScheduler } from "../sync/crm-abertos-scheduler";
 import { startPcpAutomatico } from "../sync/pcp-automatico";
+import { startComposicaoOrcamentosScheduler } from "../routers/performanceComercial";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -53,6 +54,7 @@ async function startServer() {
     if (process.env.NODE_ENV === "production") startCrmReferralTracking();
     startCrmAbertosScheduler();
     startPcpAutomatico();
+    startComposicaoOrcamentosScheduler();
   });
 }
 
