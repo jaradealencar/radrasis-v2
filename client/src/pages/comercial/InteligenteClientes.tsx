@@ -1358,6 +1358,12 @@ function SecaoPerfisConversaoTicket() {
       <p className="mt-1 text-xs leading-5 text-slate-600">
         Em 2025, 529 de 1.562 O.S. faturadas (33,9%) ficaram em até R$ 750 e somaram R$ 184.194,06 (6,0% dos R$ 3.065.254,41 faturados no ano), com tíquete médio de R$ 348. Em 2026, até 20/12, foram 571 de 1.659 O.S. (34,4%), somando R$ 199.440,63 (5,1% dos R$ 3.944.062,75 faturados), com tíquete médio de R$ 349. A faixa representa cerca de um terço dos pedidos e 5% a 6% da receita. Receita baixa não determina rentabilidade: avalie a contribuição por hora após medir tempo, materiais, acabamento e retrabalho por centro de custo.
       </p>
+      <div className="mt-3 rounded-lg bg-slate-50 p-3">
+        <h4 className="text-xs font-bold text-slate-700">Participação no faturamento por acabamento</h4>
+        <p className="mt-1 text-xs leading-5 text-slate-600">
+          Na análise de O.S. entregues por data de aprovação, com corte em 20/12/2026, pedidos com acabamento operacional (pintura e/ou LED aplicado) representaram 34,42% do faturamento em 2025 e 40,41% em 2026. Semiacabados representaram 65,03% e 58,75%, respectivamente. LED vendido avulso, fora do acabamento operacional, respondeu por 1,31% e 0,84%. Este recorte ajuda a dimensionar a exposição da equipe de acabamento e usa uma base diferente da análise de O.S. faturadas acima.
+        </p>
+      </div>
     </section>
     </div>
   );
