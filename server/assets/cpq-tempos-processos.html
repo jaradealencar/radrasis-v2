@@ -991,7 +991,8 @@
         <th scope="col">Ticket de referência antes do lucro</th>
         <th scope="col" class="profit-basic">Margem básica<small>Base de PVC, galvanizado e 3D; pintura à parte</small></th>
         <th scope="col" class="profit-intermediate">Margem intermediária<small>ACM, inox cru e base mais exigente</small></th>
-        <th scope="col" class="profit-special">Margem avançada<small>Montagem ou projeto complexo</small></th>
+            <th scope="col" class="profit-special">Margem avançada<small>Montagem ou projeto complexo</small></th>
+            <th scope="col" class="profit-premium">Acabamentos e projetos complexos<small>Serviços especializados</small></th>
       </tr></thead>
       <tbody data-profit-reference-rows></tbody>
     </table>
@@ -1012,7 +1013,7 @@
         <div class="pricing-infographic-step"><strong>Some os custos do pedido</strong><span>Matéria-prima + processos de fabricação + embalagem = base direta.</span></div>
         <div class="pricing-infographic-step"><strong>Separe as fatias percentuais</strong><span>ADM + impostos + comissão são partes do preço de venda.</span></div>
         <div class="pricing-infographic-step"><strong>Descubra a faixa do pedido</strong><span>Divida a base direta pelo que sobra após ADM, impostos e comissão. Esse ticket escolhe a faixa.</span></div>
-        <div class="pricing-infographic-step"><strong>Escolha a margem e calcule</strong><span>A base usa uma das três classes de produto; os serviços de acabamento têm margem própria.</span></div>
+        <div class="pricing-infographic-step"><strong>Escolha a margem e calcule</strong><span>A base usa uma das três classes de produto; serviços e projetos complexos usam a quarta faixa, em tabela própria.</span></div>
       </div>
       <p class="pricing-example-note text-small"><strong>Fórmula:</strong> preço final = base direta ÷ [1 − (ADM% + impostos% + comissão% + margem%)]. A soma das porcentagens precisa ser menor que 100%.</p>
     </section>
@@ -1057,7 +1058,7 @@
             <div class="pricing-example-families">
               <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="basic" aria-pressed="false"><strong>Básica</strong><small>PVC e galvanizado; pintura cobrada à parte; 3D</small></button>
               <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="intermediate" aria-pressed="true"><strong>Intermediária</strong><small>ACM, inox cru e fabricação mais exigente</small></button>
-              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="special" aria-pressed="false"><strong>Especial</strong><small>Estrutura, geometria ou engenharia complexa</small></button>
+              <button type="button" class="pricing-example-family" data-action="pricing-example-select-family" data-margin-group="special" aria-pressed="false"><strong>Avançada</strong><small>Estrutura, geometria ou engenharia complexa</small></button>
             </div>
           </fieldset>
         </div>
@@ -1093,6 +1094,7 @@
             <th scope="col" class="profit-basic">Margem básica<small>Base de PVC, galvanizado e 3D; pintura à parte</small></th>
             <th scope="col" class="profit-intermediate">Margem intermediária<small>ACM, inox cru e base mais exigente</small></th>
             <th scope="col" class="profit-special">Margem avançada<small>Montagem ou projeto complexo</small></th>
+            <th scope="col" class="profit-premium">Acabamentos e projetos complexos<small>Serviços especializados</small></th>
           </tr></thead>
           <tbody data-methodology-profit-reference-rows></tbody>
         </table>
@@ -1134,7 +1136,7 @@
       </div>
       <p><strong>Preço final = base direta ÷ [1 − (ADM% + impostos% + comissão% + margem%)]</strong></p>
       <p class="text-small">Primeiro, descubra o valor do letreiro semiacabado antes do lucro. Some ADM, imposto e comissão; subtraia essa soma de 100%; depois divida a base direta pelo que sobrou. A conta é: <strong>valor antes do lucro = base direta semiacabada ÷ [1 − (ADM% + impostos% + comissão%)]</strong>. Use esse valor para encontrar a faixa da tabela. Os acabamentos entram depois, cada um com custo e margem de lucro próprios.</p>
-      <p class="text-small">Classifique o letreiro base como <strong>Básico</strong> (PVC e galvanizado crus ou pintados, e 3D simples), <strong>Intermediário</strong> (ACM e inox cru) ou <strong>Especial</strong> (base com fabricação complexa). Pintura, colagem de acrílico e instalação de LED usam a margem de <strong>Acabamentos e projetos complexos</strong>, pela faixa do pedido completo.</p>
+      <p class="text-small">Classifique o letreiro base como <strong>Básico</strong> (PVC cru, PVC colorido de fábrica e galvanizado cru), <strong>Intermediário</strong> (ACM, inox, latão e acrílicos) ou <strong>Avançado</strong> (acrílico colorido montado e bases com fabricação mais complexa). PVC pintado não é produto: pintura é serviço de acabamento e usa a quarta margem, conforme a faixa do pedido completo.</p>
       <p class="text-small text-muted">Use a tabela editável acima. Os valores aparecem também nas abas “Margens de lucro” e “Portfólio e classes de margem”. Na passagem de faixa, o simulador impede uma queda de preço.</p>
       <div class="center-cost-portfolio-grid">
         <div><span class="text-small text-muted">Exemplo sem ADM</span><strong>R$ 100 ÷ 0,564 = R$ 177,30</strong><span class="text-small">Imposto 10% + comissão 3,6% + lucro 30%. Sobram 56,4% do preço.</span></div>
@@ -1175,7 +1177,7 @@
         <div class="portfolio-class-card"><p><span class="portfolio-class profit-intermediate">Intermediária</span></p><strong>Material ou composição mais exigente</strong><p class="text-small">Inox cru, acrílico espelhado ou colorido, ACM e latão. Latão e inox podem sair prontos para instalação.</p></div>
         <div class="portfolio-class-card"><p><span class="portfolio-class profit-special">Avançada</span></p><strong>Montagem ou projeto mais complexo</strong><p class="text-small">Acrílico colorido montado e bases cuja fabricação exija mais etapas. Avalie projetos especiais individualmente.</p></div>
       </div>
-      <p class="text-small">Pintura, colagem de acrílico e instalação de LED são serviços separados, com tabela e margem próprias. Em pedidos mistos, classifique cada produto e conte cada adicional uma única vez.</p>
+      <p class="text-small">Pintura, colagem de acrílico e instalação de LED são serviços separados, com tabela e margem próprias. A quarta margem desta referência é para acabamentos e projetos complexos; ela não cria uma quarta classe de produto. Em pedidos mistos, classifique cada produto e conte cada adicional uma única vez.</p>
       <div class="table-responsive portfolio-family-scroll" tabindex="0" aria-label="Histórico das famílias de produto">
         <table class="table portfolio-family-table">
           <caption class="text-small text-muted">Histórico MubiSys de setembro a novembro de 2026. Foram analisadas 497 O.S. faturadas. A margem histórica é do pacote registrado, que pode incluir acabamentos; ela não isola a rentabilidade da base semiacabada.</caption>
@@ -1200,8 +1202,8 @@
     </section>
     <section class="center-cost-portfolio" aria-labelledby="portfolio-margin-title">
       <h3 id="portfolio-margin-title">Margem dos produtos semiacabados</h3>
-      <p class="text-small">Hipótese para testar sobre o custo do produto semiacabado. Os adicionais de acabamento são calculados na tabela própria abaixo, com horas, materiais e retrabalho medidos. As três classes começam em 30%, 33% e 36%. As taxas decrescem um ponto por faixa.</p>
-      <div class="portfolio-table-actions"><button type="button" class="btn btn-secondary" data-action="apply-portfolio-margins">Aplicar tabela proposta</button><span class="text-small text-muted">Substitui os valores das três classes de produto. Preserva impostos e comissão.</span></div>
+      <p class="text-small">Hipótese para testar sobre o custo do produto semiacabado. As três classes de produto começam em 30%, 33% e 36%; acabamentos e projetos complexos usam a quarta coluna, que começa em 38%. As taxas decrescem um ponto por faixa. Os serviços seguem tabela própria, com custos medidos e a margem de acabamento selecionada pela faixa do pedido.</p>
+      <div class="portfolio-table-actions"><button type="button" class="btn btn-secondary" data-action="apply-portfolio-margins">Aplicar tabela proposta</button><span class="text-small text-muted">Atualiza as três classes de produto e a faixa de acabamentos. Preserva impostos e comissão.</span></div>
       <p class="text-small profit-reference-mobile-legend">Básica: PVC cru/colorido de fábrica e galvanizado cru. Intermediária: inox, latão, acrílicos e ACM. Avançada: acrílico montado e fabricação complexa. Acabamentos têm margem própria.</p>
       <div class="table-responsive">
         <table class="profit-reference-table">
@@ -1211,6 +1213,7 @@
             <th scope="col" class="profit-basic">Básica<small>PVC, galvanizado e 3D; pintura à parte</small></th>
             <th scope="col" class="profit-intermediate">Intermediária<small>ACM, inox cru e base mais exigente</small></th>
             <th scope="col" class="profit-special">Avançada<small>Montagem ou projeto complexo</small></th>
+            <th scope="col" class="profit-premium">Acabamentos e projetos complexos<small>Serviços especializados</small></th>
           </tr></thead>
           <tbody data-portfolio-profit-reference-rows></tbody>
         </table>
@@ -1219,10 +1222,10 @@
         <h4 id="portfolio-price-memory-title">Memória de cálculo: impacto de cada classe no preço</h4>
         <p class="text-small">Comparação para o mesmo ticket antes do lucro. Como a margem é uma parte do preço de venda, a diferença no preço final não é simplesmente a diferença em pontos de margem. Fórmula: preço final = ticket antes do lucro ÷ (1 − margem ÷ 100). O ticket antes do lucro já inclui ADM, impostos e comissão; por isso a comparação abaixo isola o efeito da margem do produto.</p>
         <div class="table-responsive"><table class="table">
-          <thead><tr><th>Faixa do ticket antes do lucro</th><th>Básica<br><small>preço por R$ 100 de ticket</small></th><th>Intermediária<br><small>preço por R$ 100 de ticket</small></th><th>Avançada<br><small>preço por R$ 100 de ticket</small></th><th>Intermediária vs. básica</th><th>Avançada vs. intermediária</th></tr></thead>
+          <thead><tr><th>Faixa do ticket antes do lucro</th><th>Básica<br><small>preço por R$ 100 de ticket</small></th><th>Intermediária<br><small>preço por R$ 100 de ticket</small></th><th>Avançada<br><small>preço por R$ 100 de ticket</small></th><th>Acabamentos e projetos complexos<br><small>preço por R$ 100 de ticket</small></th><th>Intermediária vs. básica</th><th>Avançada vs. intermediária</th><th>Acabamentos vs. avançada</th></tr></thead>
           <tbody data-portfolio-price-memory-rows></tbody>
         </table></div>
-        <p class="text-small text-muted">Exemplo da primeira faixa: com margens de 30%, 33% e 36%, cada R$ 100 antes do lucro resulta em R$ 142,86 na classe básica, R$ 149,25 na intermediária e R$ 156,25 na avançada. A avançada custa 4,69% a mais que a intermediária nessa comparação. Os percentuais da tabela são recalculados quando as margens editáveis mudam. Acabamentos têm cálculo próprio; venda direta de componentes mantém margem de 30%.</p>
+        <p class="text-small text-muted">Exemplo com as taxas iniciais da primeira faixa: 30%, 33%, 36% e 38%. Cada R$ 100 antes do lucro resulta em R$ 142,86, R$ 149,25, R$ 156,25 e R$ 161,29, respectivamente. O acabamento custa 3,23% a mais que a margem avançada. A tabela dinâmica ao lado recalcula com as margens editáveis. A tabela de serviços usa a quarta margem; venda direta de componentes mantém margem de 30%.</p>
       </div>
       <p id="portfolio-profit-reference-feedback" class="text-small profit-reference-feedback" data-profit-reference-feedback role="status" aria-live="polite"></p>
       <p class="pricing-example-note text-small">Compare o preço proposto com o praticado. Valide eventuais reduções de preço e revise custo e conversão individualmente nos projetos maiores e especiais. A faixa não deve causar queda de preço ao cruzar seu limite.</p>
@@ -1236,6 +1239,9 @@
         <tr><th scope="row">Instalação de LED</th><td>Por módulo</td></tr>
         <tr><th scope="row">Pintura</th><td>m² líquido</td></tr>
       </tbody></table></div>
+      <h4>Margem própria dos serviços de acabamento</h4>
+      <p class="text-small">A margem é aplicada sobre o preço de venda do serviço. O pedido completo escolhe a faixa; a taxa vem da quarta categoria e pode ser ajustada na tabela principal.</p>
+      <div class="table-responsive"><table class="table"><thead><tr><th>Faixa do pedido antes do lucro</th><th>Acabamentos e projetos complexos</th></tr></thead><tbody data-finishing-margin-reference-rows></tbody></table></div>
       <h3>Venda direta de componentes</h3>
       <p class="text-small">Itens vendidos sem compor um letreiro: aplicar margem de 30%.</p>
       <div class="table-responsive"><table class="table"><thead><tr><th>Categoria</th><th>Margem</th></tr></thead><tbody><tr><th>Módulos de LED</th><td>30%</td></tr><tr><th>Fitas de LED</th><td>30%</td></tr><tr><th>Fontes</th><td>30%</td></tr></tbody></table></div>
@@ -1259,17 +1265,17 @@
       // Referência comercial independente dos parâmetros usados nos cálculos.
       function defaultProfitReference() {
         return {
-          version: 2,
+          version: 3,
           taxPercent: "10",
           commissionPercent: "3.6",
           tiers: [
-            { basic: "30", intermediate: "33", special: "36" },
-            { basic: "29", intermediate: "32", special: "35" },
-            { basic: "28", intermediate: "31", special: "34" },
-            { basic: "27", intermediate: "30", special: "33" },
-            { basic: "26", intermediate: "29", special: "32" },
-            { basic: "25", intermediate: "28", special: "31" },
-            { basic: "24", intermediate: "27", special: "30" }
+            { basic: "30", intermediate: "33", special: "36", premium: "38" },
+            { basic: "29", intermediate: "32", special: "35", premium: "37" },
+            { basic: "28", intermediate: "31", special: "34", premium: "36" },
+            { basic: "27", intermediate: "30", special: "33", premium: "35" },
+            { basic: "26", intermediate: "29", special: "32", premium: "34" },
+            { basic: "25", intermediate: "28", special: "31", premium: "33" },
+            { basic: "24", intermediate: "27", special: "30", premium: "32" }
           ]
         };
       }
@@ -1396,7 +1402,11 @@
 
       function finishServiceMarginPercent(item) {
         var margin = item && item.marginPercent != null && String(item.marginPercent).trim() !== "" ? numberValue(item.marginPercent) : NaN;
-        return Number.isFinite(margin) && margin > 36 && margin <= 100 ? margin : NaN;
+        if (Number.isFinite(margin) && margin >= 0 && margin <= 100) return margin;
+        var tierIndex = item && String(item.ticketBandIndex).trim() !== "" ? Number(item.ticketBandIndex) : NaN;
+        var tier = Number.isInteger(tierIndex) && state.profitReference.tiers[tierIndex];
+        var referenceMargin = tier ? numberValue(tier.premium) : NaN;
+        return Number.isFinite(referenceMargin) ? referenceMargin : NaN;
       }
 
       function calculateFinishAddOnPrice(input, adminPercent, taxPercent, commissionPercent, marginPercent) {
@@ -1451,14 +1461,14 @@
         var cleaned = profitReferencePercent(value, null);
         if (cleaned === null) return false;
         if (field === "taxPercent" || field === "commissionPercent") reference[field] = cleaned;
-        else if (field === "tier" && Number.isInteger(tierIndex) && reference.tiers[tierIndex] && ["basic", "intermediate", "special"].includes(group)) reference.tiers[tierIndex][group] = cleaned;
+        else if (field === "tier" && Number.isInteger(tierIndex) && reference.tiers[tierIndex] && ["basic", "intermediate", "special", "premium"].includes(group)) reference.tiers[tierIndex][group] = cleaned;
         else return false;
         return true;
       }
 
       function renderProfitReference() {
         var labels = profitReferenceTierLabels();
-        var groups = [{ key: "basic", label: "Básica" }, { key: "intermediate", label: "Intermediária" }, { key: "special", label: "Avançada" }];
+        var groups = [{ key: "basic", label: "Básica" }, { key: "intermediate", label: "Intermediária" }, { key: "special", label: "Avançada" }, { key: "premium", label: "Acabamentos e projetos complexos" }];
         root.querySelectorAll('[data-profit-reference-field="taxPercent"], [data-profit-reference-field="commissionPercent"]').forEach(function (input) {
           input.value = state.profitReference[input.getAttribute("data-profit-reference-field")];
         });
@@ -1473,14 +1483,22 @@
         var methodologyRows = root.querySelector("[data-methodology-profit-reference-rows]");
         var portfolioRows = root.querySelector("[data-portfolio-profit-reference-rows]");
         var priceMemoryRows = root.querySelector("[data-portfolio-price-memory-rows]");
+        var finishingMarginRows = root.querySelector("[data-finishing-margin-reference-rows]");
         if (referenceRows) referenceRows.innerHTML = buildEditableRows("profit-reference-feedback");
         if (methodologyRows) methodologyRows.innerHTML = buildEditableRows("methodology-profit-reference-feedback");
         if (portfolioRows) portfolioRows.innerHTML = buildEditableRows("portfolio-profit-reference-feedback");
+        if (finishingMarginRows) {
+          finishingMarginRows.innerHTML = state.profitReference.tiers.map(function (tier, index) {
+            var margin = numberValue(tier.premium);
+            return "<tr><th scope=\"row\">" + labels[index] + "</th><td>" + (Number.isFinite(margin) ? formatNumber(margin, 2) + "%" : "Pendente") + "</td></tr>";
+          }).join("");
+        }
         if (priceMemoryRows) {
           priceMemoryRows.innerHTML = state.profitReference.tiers.map(function (tier, index) {
             var basic = numberValue(tier.basic);
             var intermediate = numberValue(tier.intermediate);
             var special = numberValue(tier.special);
+            var premium = numberValue(tier.premium);
             function priceFor100(margin) { return Number.isFinite(margin) && margin < 100 ? 100 / (1 - margin / 100) : NaN; }
             function changePercent(previous, next) {
               var previousPrice = priceFor100(previous);
@@ -1489,7 +1507,7 @@
                 ? formatNumber((nextPrice / previousPrice - 1) * 100, 2) + "%"
                 : "Pendente";
             }
-            return "<tr><th scope=\"row\">" + labels[index] + "</th><td>" + formatCurrency(priceFor100(basic)) + "</td><td>" + formatCurrency(priceFor100(intermediate)) + "</td><td>" + formatCurrency(priceFor100(special)) + "</td><td>" + changePercent(basic, intermediate) + "</td><td>" + changePercent(intermediate, special) + "</td></tr>";
+            return "<tr><th scope=\"row\">" + labels[index] + "</th><td>" + formatCurrency(priceFor100(basic)) + "</td><td>" + formatCurrency(priceFor100(intermediate)) + "</td><td>" + formatCurrency(priceFor100(special)) + "</td><td>" + formatCurrency(priceFor100(premium)) + "</td><td>" + changePercent(basic, intermediate) + "</td><td>" + changePercent(intermediate, special) + "</td><td>" + changePercent(special, premium) + "</td></tr>";
           }).join("");
         }
         updateMethodologyPolicySummary();
@@ -1520,7 +1538,7 @@
         var totalMarginal = 0;
         var marginsComplete = true;
         state.profitReference.tiers.forEach(function (tier) {
-          [tier.basic, tier.intermediate, tier.special].forEach(function (value) {
+          [tier.basic, tier.intermediate, tier.special, tier.premium].forEach(function (value) {
             var margin = numberValue(value);
             if (Number.isFinite(margin) && Number.isFinite(tax) && Number.isFinite(commission) && Number.isFinite(adminPercent)) {
               totalMarginal = Math.max(totalMarginal, adminPercent + tax + commission + margin);
@@ -3351,7 +3369,7 @@
           renderCommercialPricingInput("Reserva medida de retrabalho por " + item.unit + " (R$)", item.reworkReservePerUnit, "reworkReservePerUnit", item.id),
           renderCommercialPricingInput("Custo de preparação por O.S. (R$)", item.setupCostPerOrder, "setupCostPerOrder", item.id),
           renderCommercialPricingInput("Quantidade: " + item.unit, item.quantity, "quantity", item.id),
-          renderCommercialPricingInput("Margem do serviço (%) — acima da margem avançada do produto", item.marginPercent, "marginPercent", item.id, true)
+          renderCommercialPricingInput("Margem do serviço (%) — padrão da quarta tabela", item.marginPercent, "marginPercent", item.id, true)
         ].join("");
         return '<article class="commercial-pricing-card" data-finishing-price-card data-finish-service-id="' + escapeHtml(item.id) + '">' +
           '<h4>' + escapeHtml(item.name) + '</h4><p class="text-small text-muted">Unidade de cobrança: ' + escapeHtml(item.unit) + '. Informe a mão de obra ligada a essa unidade sem incluir o tempo extra por objeto; embalagem é calculada na base por área do letreiro.</p>' +
@@ -3361,7 +3379,7 @@
             '<div><span>Tempo extra por objetos</span><strong data-finish-price-labor-minutes>—</strong></div>' +
             '<div><span>Custo de mão de obra extra</span><strong data-finish-price-labor-cost>—</strong></div>' +
             '<div><span>ADM central aplicado</span><strong data-finish-price-admin>—</strong></div>' +
-            '<div><span>Margem da classe selecionada</span><strong data-finish-price-margin>—</strong></div>' +
+            '<div><span>Margem de acabamento aplicada</span><strong data-finish-price-margin>—</strong></div>' +
             '<div><span>Preço adicional por ' + escapeHtml(item.unit) + '</span><strong data-finish-price-unit>—</strong></div>' +
             '<div><span>Preparação por O.S.</span><strong data-finish-price-setup>—</strong></div>' +
             '<div class="commercial-pricing-result-main"><span>Total pela quantidade</span><strong data-finish-price-total>—</strong></div>' +
@@ -6490,7 +6508,7 @@
           var finishBandIndex = Number(rawFinishValue);
           var finishValue = finishField === "ticketBandIndex"
             ? rawFinishValue === "" ? "" : Number.isInteger(finishBandIndex) && finishBandIndex >= 0 && finishBandIndex < state.profitReference.tiers.length ? String(finishBandIndex) : null
-            : finishField === "marginPercent" ? (rawFinishValue === "" ? "" : Number.isFinite(Number(rawFinishValue)) && Number(rawFinishValue) > 36 && Number(rawFinishValue) <= 100 ? String(Number(rawFinishValue)) : null) : cleanCommercialPricingNumber(rawFinishValue, null);
+            : finishField === "marginPercent" ? (rawFinishValue === "" ? "" : Number.isFinite(Number(rawFinishValue)) && Number(rawFinishValue) >= 0 && Number(rawFinishValue) <= 100 ? String(Number(rawFinishValue)) : null) : cleanCommercialPricingNumber(rawFinishValue, null);
           var finishValid = finishValue !== null;
           input.setAttribute("aria-invalid", String(!finishValid));
           if (finishValid) {
