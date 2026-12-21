@@ -1353,17 +1353,81 @@ function SecaoPerfisConversaoTicket() {
         ))}
       </div>
     </div>
-    <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-4" aria-labelledby="pedidos-ate-750-title">
-      <h3 id="pedidos-ate-750-title" className="text-sm font-bold text-slate-700">Pedidos faturados até R$ 750 — análise anual</h3>
-      <p className="mt-1 text-xs leading-5 text-slate-600">
-        Em 2025, 529 de 1.562 O.S. faturadas (33,9%) ficaram em até R$ 750 e somaram R$ 184.194,06 (6,0% dos R$ 3.065.254,41 faturados no ano), com tíquete médio de R$ 348. Em 2026, até 20/12, foram 571 de 1.659 O.S. (34,4%), somando R$ 199.440,63 (5,1% dos R$ 3.944.062,75 faturados), com tíquete médio de R$ 349. A faixa representa cerca de um terço dos pedidos e 5% a 6% da receita. Receita baixa não determina rentabilidade: avalie a contribuição por hora após medir tempo, materiais, acabamento e retrabalho por centro de custo.
-      </p>
-      <div className="mt-3 rounded-lg bg-slate-50 p-3">
-        <h4 className="text-xs font-bold text-slate-700">Participação no faturamento por acabamento</h4>
-        <p className="mt-1 text-xs leading-5 text-slate-600">
-          Na análise de O.S. entregues por data de aprovação, com corte em 20/12/2026, pedidos com acabamento operacional (pintura e/ou LED aplicado) representaram 34,42% do faturamento em 2025 e 40,41% em 2026. Semiacabados representaram 65,03% e 58,75%, respectivamente. LED vendido avulso, fora do acabamento operacional, respondeu por 1,31% e 0,84%. Este recorte ajuda a dimensionar a exposição da equipe de acabamento e usa uma base diferente da análise de O.S. faturadas acima.
-        </p>
+    <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 sm:p-5" aria-labelledby="pedidos-ate-750-title">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 id="pedidos-ate-750-title" className="text-base font-bold text-slate-800">Estrutura do faturamento e risco operacional</h3>
+          <p className="mt-1 text-xs leading-5 text-slate-500">Pedidos de até R$ 750 e participação de cada tipo de fornecimento na receita.</p>
+        </div>
+        <span className="rounded-full bg-amber-50 px-3 py-1 text-[11px] font-semibold text-amber-800">Corte dos dados: 20/12/2026</span>
       </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Comparação de pedidos até R$ 750 por ano">
+        {[
+          { ano: "2025", quantidade: "529 de 1.562 O.S.", pedidos: 33.9, receita: 6.0, valor: "R$ 184.194,06", ticket: "R$ 348" },
+          { ano: "2026", quantidade: "571 de 1.659 O.S. faturadas até 20/12", pedidos: 34.4, receita: 5.1, valor: "R$ 199.440,63", ticket: "R$ 349" },
+        ].map(ano => (
+          <div key={ano.ano} className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <h4 className="text-sm font-bold text-slate-800">{ano.ano}</h4>
+              <span className="text-[11px] text-slate-500">{ano.quantidade}</span>
+            </div>
+            <div className="mt-3 space-y-3">
+              {[
+                { label: "Dos pedidos", value: ano.pedidos, color: "bg-blue-600" },
+                { label: "Da receita", value: ano.receita, color: "bg-amber-500" },
+              ].map(metrica => (
+                <div key={metrica.label}>
+                  <div className="mb-1 flex justify-between text-[11px]">
+                    <span className="text-slate-600">{metrica.label}</span>
+                    <span className="font-bold tabular-nums text-slate-800">{metrica.value.toFixed(1).replace(".", ",")}%</span>
+                  </div>
+                  <div className="h-2.5 overflow-hidden rounded-full bg-slate-200" role="img" aria-label={`${metrica.label}: ${metrica.value}%`}>
+                    <div className={`h-full rounded-full ${metrica.color}`} style={{ width: `${metrica.value}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-[11px] text-slate-500">Faturamento da faixa: <strong className="text-slate-700">{ano.valor}</strong> · tíquete médio: <strong className="text-slate-700">{ano.ticket}</strong></p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-4 rounded-lg border border-slate-200 p-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h4 className="text-xs font-bold text-slate-700">Participação no faturamento por tipo de pedido</h4>
+          <p className="text-[10px] text-slate-500">O.S. entregues agrupadas pela data de aprovação</p>
+        </div>
+        <div className="mt-3 space-y-3">
+          {[
+            { ano: "2025", semi: 65.03, acabado: 34.42, avulso: 0.55 },
+            { ano: "2026", semi: 58.75, acabado: 40.41, avulso: 0.84 },
+          ].map(ano => (
+            <div key={ano.ano} className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3">
+              <span className="text-xs font-semibold text-slate-600">{ano.ano}</span>
+              <div className="flex h-7 overflow-hidden rounded-md bg-slate-100" role="img" aria-label={`${ano.ano}: semiacabados ${ano.semi}%, acabados operacionais ${ano.acabado}%, LED avulso ${ano.avulso}%`}>
+                <div className="flex items-center justify-center bg-sky-600 px-1 text-[10px] font-semibold text-white" style={{ width: `${ano.semi}%` }}>{ano.semi.toFixed(1).replace(".", ",")}% semiacabado</div>
+                <div className="flex items-center justify-center bg-violet-600 px-1 text-[10px] font-semibold text-white" style={{ width: `${ano.acabado}%` }}>{ano.acabado.toFixed(1).replace(".", ",")}% acabado</div>
+                <div className="bg-slate-400" style={{ width: `${ano.avulso}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-slate-500">
+          <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-600" />Semiacabado</span>
+          <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-violet-600" />Acabado operacional: pintura e/ou LED aplicado</span>
+          <span><i className="mr-1 inline-block h-2 w-2 rounded-sm bg-slate-400" />LED vendido avulso</span>
+        </div>
+      </div>
+
+      <aside className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3" aria-label="Risco operacional dos pedidos de baixo valor">
+        <h4 className="text-xs font-bold text-amber-900">Risco para a operação</h4>
+        <p className="mt-1 text-xs leading-5 text-amber-900">
+          Cerca de 1 em cada 3 O.S. faturadas fica até R$ 750, mas essa faixa traz somente 5% a 6% da receita. Se cada pedido barato consome tempo de venda, engenharia, preparação, produção e expedição sem cobrança proporcional, pode ocupar uma parcela grande da estrutura e reduzir a margem disponível para pedidos maiores. Os dados mostram a exposição, mas ainda não medem horas e custo por centro; portanto, não provam prejuízo nem que esses pedidos consumam toda a capacidade.
+        </p>
+        <p className="mt-2 text-[11px] font-medium text-amber-950">Próximo indicador: contribuição por pedido e por hora em cada centro, incluindo setup, materiais, acabamento e retrabalho.</p>
+      </aside>
+      <p className="mt-3 text-[10px] leading-4 text-slate-400">A análise de até R$ 750 considera O.S. pela data de faturamento. A composição por acabamento considera O.S. entregues pela data de aprovação e usa o conceito operacional de acabamento.</p>
     </section>
     </div>
   );
