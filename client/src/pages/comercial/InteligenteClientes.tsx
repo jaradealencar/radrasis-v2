@@ -1400,15 +1400,22 @@ function SecaoPerfisConversaoTicket() {
         </div>
         <div className="mt-3 space-y-3">
           {[
-            { ano: "2025", semi: 65.03, acabado: 34.42, avulso: 0.55 },
-            { ano: "2026", semi: 58.75, acabado: 40.41, avulso: 0.84 },
+            { ano: "2025", semi: 65.03, acabado: 34.42, avulso: 0.55, semiValor: 2742675.68, acabadoValor: 1451865.70, avulsoValor: 22999.62 },
+            { ano: "2026", semi: 58.75, acabado: 40.41, avulso: 0.84, semiValor: 2271277.23, acabadoValor: 1562237.90, avulsoValor: 32452.06 },
           ].map(ano => (
-            <div key={ano.ano} className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3">
-              <span className="text-xs font-semibold text-slate-600">{ano.ano}</span>
-              <div className="flex h-7 overflow-hidden rounded-md bg-slate-100" role="img" aria-label={`${ano.ano}: semiacabados ${ano.semi}%, acabados operacionais ${ano.acabado}%, LED avulso ${ano.avulso}%`}>
-                <div className="flex items-center justify-center bg-sky-600 px-1 text-[10px] font-semibold text-white" style={{ width: `${ano.semi}%` }}>{ano.semi.toFixed(1).replace(".", ",")}% semiacabado</div>
-                <div className="flex items-center justify-center bg-violet-600 px-1 text-[10px] font-semibold text-white" style={{ width: `${ano.acabado}%` }}>{ano.acabado.toFixed(1).replace(".", ",")}% acabado</div>
-                <div className="bg-slate-400" style={{ width: `${ano.avulso}%` }} />
+            <div key={ano.ano} className="space-y-1.5">
+              <div className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-3">
+                <span className="text-xs font-semibold text-slate-600">{ano.ano}</span>
+                <div className="flex h-7 overflow-hidden rounded-md bg-slate-100" role="img" aria-label={`${ano.ano}: semiacabados ${ano.semi}%, acabados operacionais ${ano.acabado}%, LED avulso ${ano.avulso}%`}>
+                  <div className="flex items-center justify-center bg-sky-600 px-1 text-[10px] font-semibold text-white" style={{ width: `${ano.semi}%` }}>{ano.semi.toFixed(1).replace(".", ",")}% semiacabado</div>
+                  <div className="flex items-center justify-center bg-violet-600 px-1 text-[10px] font-semibold text-white" style={{ width: `${ano.acabado}%` }}>{ano.acabado.toFixed(1).replace(".", ",")}% acabado</div>
+                  <div className="bg-slate-400" style={{ width: `${ano.avulso}%` }} />
+                </div>
+              </div>
+              <div className="ml-[3.25rem] grid gap-x-3 gap-y-1 text-[10px] leading-4 sm:grid-cols-3">
+                <span className="text-sky-800">Semiacabado <strong className="tabular-nums">{fmtBrl(ano.semiValor)}</strong></span>
+                <span className="text-violet-800">Acabado operacional <strong className="tabular-nums">{fmtBrl(ano.acabadoValor)}</strong></span>
+                <span className="text-slate-500">LED avulso <strong className="tabular-nums text-slate-700">{fmtBrl(ano.avulsoValor)}</strong></span>
               </div>
             </div>
           ))}
