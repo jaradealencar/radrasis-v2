@@ -450,11 +450,16 @@
     #cpq-tempos-processos .center-team-manager { border: 1px solid var(--cpq-border); border-radius: .7rem; background: var(--cpq-surface); }
     #cpq-tempos-processos .center-team-manager > summary { padding: .8rem 1rem; color: var(--cpq-primary); font-weight: 700; cursor: pointer; }
     #cpq-tempos-processos .center-team-body { display: grid; gap: .65rem; padding: 0 1rem 1rem; }
+    #cpq-tempos-processos .center-financial-basis { display: grid; gap: .4rem; padding: .8rem; border: 1px solid var(--cpq-border); border-radius: .7rem; background: var(--cpq-tint); }
+    #cpq-tempos-processos .center-financial-basis h4 { margin: 0; }
+    #cpq-tempos-processos .center-financial-basis p { margin: 0; }
+    #cpq-tempos-processos .center-financial-basis-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
     #cpq-tempos-processos .center-team-add { display: grid; grid-template-columns: minmax(13rem, 1fr) minmax(9rem, .45fr) auto; gap: .65rem; align-items: end; }
     #cpq-tempos-processos .center-team-table { width: 100%; min-width: 40rem; }
     #cpq-tempos-processos .center-team-table input { min-width: 6rem; }
     #cpq-tempos-processos .center-team-table [data-center-employee-cost] { font-variant-numeric: tabular-nums; white-space: nowrap; }
     #cpq-tempos-processos .employee-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; }
+    #cpq-tempos-processos .employee-account-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; }
     #cpq-tempos-processos .employee-section,
     #cpq-tempos-processos .employee-section > *,
     #cpq-tempos-processos .table-responsive { min-width: 0; max-width: 100%; }
@@ -535,6 +540,8 @@
       #cpq-tempos-processos .order-fee-reference { align-items: stretch; flex-direction: column; }
       #cpq-tempos-processos .expedition-layout { grid-template-columns: 1fr; }
       #cpq-tempos-processos .employee-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .employee-account-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .center-financial-basis-grid { grid-template-columns: 1fr; }
       #cpq-tempos-processos .center-team-add { grid-template-columns: 1fr 1fr; }
       #cpq-tempos-processos .center-team-add .btn { grid-column: 1 / -1; }
       #cpq-tempos-processos .process-summary {
@@ -552,7 +559,9 @@
       #cpq-tempos-processos .global-fields { grid-template-columns: 1fr; }
       #cpq-tempos-processos .center-header,
       #cpq-tempos-processos .center-summary,
-      #cpq-tempos-processos .employee-summary { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .employee-summary,
+      #cpq-tempos-processos .employee-account-summary,
+      #cpq-tempos-processos .center-financial-basis-grid { grid-template-columns: 1fr; }
       #cpq-tempos-processos .process-employee-controls { grid-template-columns: 1fr; }
       #cpq-tempos-processos .process-edit-grid,
       #cpq-tempos-processos .results { grid-template-columns: 1fr; }
@@ -629,8 +638,16 @@
       <div class="card viz-stat"><span class="text-muted">CLT</span><strong class="viz-stat-value tabular-nums" data-employees-clt>—</strong></div>
       <div class="card viz-stat"><span class="text-muted">PJ</span><strong class="viz-stat-value tabular-nums" data-employees-pj>—</strong></div>
       <div class="card viz-stat"><span class="text-muted">Vínculo a confirmar</span><strong class="viz-stat-value tabular-nums" data-employees-contract-pending>—</strong></div>
-      <div class="card viz-stat"><span class="text-muted">Custo mensal dos ativos</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">Pendente</strong></div>
-      <div class="card viz-stat"><span class="text-muted">Passivos informados</span><strong class="viz-stat-value tabular-nums" data-employees-liabilities aria-live="polite">Pendente</strong></div>
+    </div>
+    <div class="employee-account-summary" aria-label="Totais mensais de custos e provisões da equipe">
+      <div class="card viz-stat"><span class="text-muted">1. Despesas na folha</span><strong class="viz-stat-value tabular-nums" data-account-payroll aria-live="polite">Pendente</strong><span class="text-small text-muted">Salário e encargos patronais. FGTS fica no item 4.</span></div>
+      <div class="card viz-stat"><span class="text-muted">2. Despesas fora da folha</span><strong class="viz-stat-value tabular-nums" data-account-outside-payroll aria-live="polite">Pendente</strong><span class="text-small text-muted">Complemento, ajuda, benefícios e custos de contrato.</span></div>
+      <div class="card viz-stat"><span class="text-muted">3. Total de despesas</span><strong class="viz-stat-value tabular-nums" data-account-total-expenses aria-live="polite">Pendente</strong><span class="text-small text-muted">Itens 1 + 2.</span></div>
+      <div class="card viz-stat"><span class="text-muted">4. Passivos diretos da folha</span><strong class="viz-stat-value tabular-nums" data-account-direct-liabilities aria-live="polite">Pendente</strong><span class="text-small text-muted">Provisão mensal de 13º, férias + 1/3 e FGTS.</span></div>
+      <div class="card viz-stat"><span class="text-muted">5. Outros passivos e provisões</span><strong class="viz-stat-value tabular-nums" data-account-other-liabilities aria-live="polite">Pendente</strong><span class="text-small text-muted">Multa estimada, aviso prévio e demais provisões.</span></div>
+      <div class="card viz-stat"><span class="text-muted">6. Total de passivos</span><strong class="viz-stat-value tabular-nums" data-account-total-liabilities aria-live="polite">Pendente</strong><span class="text-small text-muted">Itens 4 + 5.</span></div>
+      <div class="card viz-stat"><span class="text-muted">Custo mensal completo da equipe</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">Pendente</strong><span class="text-small text-muted">Total de despesas + total de passivos.</span></div>
+      <div class="card viz-stat"><span class="text-muted">Passivo acumulado informado</span><strong class="viz-stat-value tabular-nums" data-employees-liabilities aria-live="polite">Pendente</strong><span class="text-small text-muted">Saldo informado à parte, sem somar novamente na provisão mensal.</span></div>
     </div>
     <div class="employee-callout text-small">Cada pessoa tem uma ficha salarial única e pode ter seu custo dividido entre centros. Use Inativo para preservar o cadastro e as alocações. Para excluir definitivamente, use o pequeno ícone vermelho de lixeira ao lado do nome; as referências vinculadas também serão removidas.</div>
     <div class="section-actions">
@@ -638,11 +655,11 @@
     </div>
     <div class="table-responsive">
       <table class="table employee-table">
-        <thead><tr><th scope="col">Nº</th><th scope="col">Colaborador</th><th scope="col">Vínculo</th><th scope="col">Situação</th><th scope="col">Salário na folha (R$)</th><th scope="col">Complemento fora da folha/nota (R$)</th><th scope="col">Ajuda de custo (R$/mês)</th><th scope="col">Custo efetivo/mês (R$)</th><th scope="col">Centros de custo</th><th scope="col">Ações</th></tr></thead>
+        <thead><tr><th scope="col">Nº</th><th scope="col">Colaborador</th><th scope="col">Vínculo</th><th scope="col">Situação</th><th scope="col">Remuneração/base mensal (R$)</th><th scope="col">Complemento fora da folha/nota (R$)</th><th scope="col">Ajuda de custo (R$/mês)</th><th scope="col">Custo mensal completo (R$)</th><th scope="col">Centros de custo</th><th scope="col">Ações</th></tr></thead>
         <tbody data-employee-rows></tbody>
       </table>
     </div>
-    <p class="text-small employee-callout">Premissas gerenciais: 13º provisionado como remuneração ÷ 12; férias com 1/3 provisionadas como remuneração × 4/3 ÷ 12; FGTS inicia em 8% e é editável. O complemento pago habitualmente como salário entra na base estimada das verbas CLT e deve ser refletido corretamente na folha. A ajuda de custo de R$ 160 entra no custo interno, mas fica fora dessa base; o tratamento depende da finalidade e da forma real do pagamento. Informe encargos patronais e reservas conforme a folha e o enquadramento da empresa. Passivo já acumulado usa os avos informados mais o valor manual; é uma estimativa para controle, não cálculo de rescisão ou parecer trabalhista. <a href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452compilado.htm" target="_blank" rel="noreferrer">CLT, art. 457</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/l4090.htm" target="_blank" rel="noreferrer">Lei do 13º</a> · <a href="https://www4.planalto.gov.br/legislacao/legis-federal/constituicao" target="_blank" rel="noreferrer">Constituição, art. 7º</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/l8036compilada.htm" target="_blank" rel="noreferrer">Lei do FGTS</a>.</p>
+    <p class="text-small employee-callout">Estimativa mensal para gestão: 13º = remuneração na folha ÷ 12; férias + 1/3 = remuneração na folha × 4/3 ÷ 12; FGTS usa a alíquota cadastrada e inclui as provisões mensais de 13º e férias na base estimada. A provisão de multa usa, por padrão, 40% do FGTS mensal estimado. Isso não calcula o saldo real de uma rescisão, que depende do histórico de depósitos e do motivo de desligamento. Aviso prévio e outras provisões são informados por mês conforme a contabilidade. O cálculo direto usa somente a remuneração cadastrada na folha, como solicitado; uma parcela habitual paga fora da folha pode integrar a remuneração legal e deve ser regularizada e considerada com a contabilidade. O campo antigo de provisões mensais foi preservado em “Outras provisões”; revise-o para evitar duplicidade com a multa ou o aviso prévio. O passivo acumulado informado continua separado e não entra automaticamente no custo mensal. São estimativas gerenciais, não cálculo de rescisão ou parecer trabalhista. <a href="https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452compilado.htm" target="_blank" rel="noreferrer">CLT, art. 457</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/l4090.htm" target="_blank" rel="noreferrer">Lei do 13º</a> · <a href="https://www4.planalto.gov.br/legislacao/legis-federal/constituicao" target="_blank" rel="noreferrer">Constituição, art. 7º</a> · <a href="https://www.planalto.gov.br/ccivil_03/leis/l8036compilada.htm" target="_blank" rel="noreferrer">Lei do FGTS</a>.</p>
   </section>
 
   <section aria-labelledby="cpq-centers-title">
@@ -796,6 +813,8 @@
             monthlyBenefits: "",
             monthlyEmployerCharges: "",
             fgtsRate: person.type === "CLT" ? "8" : "",
+            severanceFineProvisionRate: person.type === "CLT" ? "40" : "",
+            monthlyNoticeProvision: "0",
             monthlyCompanyCosts: "",
             monthlyRiskReserve: "",
             thirteenthAccruedMonths: "",
@@ -811,7 +830,7 @@
 
       function defaultState() {
         return {
-          modelVersion: 21,
+          modelVersion: 22,
           orderValue: "",
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
@@ -847,6 +866,8 @@
             teamHourlyRate: false,
             dedication: "100",
             monthlyCost: "",
+            employeeExpenseBasis: "total",
+            employeeLiabilityBasis: "total",
             processes: [{
               name: "Fixação dos módulos de LED",
               description: defaultProcessDescription("Fixação dos módulos de LED"),
@@ -1379,6 +1400,12 @@
               : center.name === "Corte Fibra" || center.name === "Pintura",
             dedication: textValue(center.dedication, textValue(center.availability, "100")),
             monthlyCost: textValue(center.monthlyCost, ""),
+            employeeExpenseBasis: ["none", "payroll", "outside", "total"].indexOf(center.employeeExpenseBasis) >= 0
+              ? center.employeeExpenseBasis
+              : "total",
+            employeeLiabilityBasis: ["none", "direct", "other", "total"].indexOf(center.employeeLiabilityBasis) >= 0
+              ? center.employeeLiabilityBasis
+              : "total",
             allocationPending: center.name === "Pintura" ? paintingSplitMigration || paintingVernizMigration || center.allocationPending !== false : center.allocationPending === true,
             processes: processes.map(function (process, processIndex) {
               var driver = textValue(process.driver, "unidade");
@@ -1622,6 +1649,8 @@
             teamHourlyRate: defaultCenter.teamHourlyRate === true,
             dedication: defaultCenter.dedication,
             monthlyCost: defaultCenter.monthlyCost,
+            employeeExpenseBasis: defaultCenter.employeeExpenseBasis || "total",
+            employeeLiabilityBasis: defaultCenter.employeeLiabilityBasis || "total",
             allocationPending: defaultCenter.allocationPending === true,
             processes: defaultCenter.processes.map(function (process) {
               return {
@@ -2072,6 +2101,8 @@
                 monthlyBenefits: textValue(employee.monthlyBenefits, ""),
                 monthlyEmployerCharges: textValue(employee.monthlyEmployerCharges, ""),
                 fgtsRate: textValue(employee.fgtsRate, defaultEmployee ? defaultEmployee.fgtsRate : contractType === "CLT" ? "8" : ""),
+                severanceFineProvisionRate: textValue(employee.severanceFineProvisionRate, defaultEmployee ? defaultEmployee.severanceFineProvisionRate : contractType === "CLT" ? "40" : ""),
+                monthlyNoticeProvision: textValue(employee.monthlyNoticeProvision, defaultEmployee ? defaultEmployee.monthlyNoticeProvision : "0"),
                 monthlyCompanyCosts: textValue(employee.monthlyCompanyCosts, ""),
                 monthlyRiskReserve: textValue(employee.monthlyRiskReserve, ""),
                 thirteenthAccruedMonths: textValue(employee.thirteenthAccruedMonths, ""),
@@ -2195,8 +2226,12 @@
         if (pvcProcess && pvcProcess.quantity === "210") {
           pvcProcess.quantity = "560";
         }
+        centers.forEach(function (center) {
+          if (["none", "payroll", "outside", "total"].indexOf(center.employeeExpenseBasis) < 0) center.employeeExpenseBasis = "total";
+          if (["none", "direct", "other", "total"].indexOf(center.employeeLiabilityBasis) < 0) center.employeeLiabilityBasis = "total";
+        });
         return {
-          modelVersion: 21,
+          modelVersion: 22,
           orderValue: textValue(saved.orderValue, initial.orderValue),
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
@@ -2495,7 +2530,7 @@
         }).filter(function (employee) { return employee && employee.status !== "Inativo"; });
         var activeCandidates = candidates.filter(function (employee) { return employee.status === "Ativo"; });
         var costs = activeCandidates.map(function (employee) {
-          var cost = employeeMonthlyCostInfo(employee);
+          var cost = employeeCenterCostInfo(employee, centerName);
           var centerShare = employeeCenterShare(employee, centerName);
           return {
             employee: employee,
@@ -2638,51 +2673,169 @@
         }).length > 1;
       }
 
-      function employeeMonthlyCostInfo(employee) {
-        var pay = numberValue(employee.monthlyRemuneration);
-        var offBookPay = numberValue(employee.monthlyOffBookPay);
-        var costAllowance = numberValue(employee.monthlyCostAllowance);
-        var benefits = numberValue(employee.monthlyBenefits);
-        var reserve = numberValue(employee.monthlyRiskReserve);
-        if (employee.status !== "Ativo") return { complete: false, monthlyCost: NaN, components: null, reason: "Cadastro não ativo" };
-        if (![pay, offBookPay, costAllowance, benefits, reserve].every(function (value) { return Number.isFinite(value) && value >= 0; })) {
-          return { complete: false, monthlyCost: NaN, components: null, reason: "Informe salário da folha, complemento, ajuda de custo, benefícios e reserva (use 0 quando não houver)." };
+      function employeeAccountingInfo(employee) {
+        function account(complete, value, reason) {
+          return { complete: complete, value: complete ? value : NaN, reason: complete ? "" : reason };
         }
-        var wageBase = pay + offBookPay;
-        if (employee.contractType === "CLT") {
-          var employerCharges = numberValue(employee.monthlyEmployerCharges);
-          var fgtsRate = numberValue(employee.fgtsRate);
-          if (!Number.isFinite(employerCharges) || employerCharges < 0 || !Number.isFinite(fgtsRate) || fgtsRate < 0) {
-            return { complete: false, monthlyCost: NaN, components: null, reason: "Informe encargos patronais e alíquota de FGTS." };
-          }
-          var thirteenth = wageBase / 12;
-          var vacation = wageBase * 4 / 3 / 12;
-          var fgtsBase = wageBase + thirteenth + vacation;
-          var fgts = fgtsBase * fgtsRate / 100;
-          return {
-            complete: true,
-            monthlyCost: wageBase + thirteenth + vacation + costAllowance + benefits + employerCharges + fgts + reserve,
-            components: { pay: pay, offBookPay: offBookPay, wageBase: wageBase, thirteenth: thirteenth, vacation: vacation, costAllowance: costAllowance, benefits: benefits, employerCharges: employerCharges, fgtsBase: fgtsBase, fgts: fgts, reserve: reserve }
-          };
+        function readMoney(value) {
+          var parsed = numberValue(value);
+          return { complete: Number.isFinite(parsed) && parsed >= 0, value: parsed };
         }
-        if (employee.contractType !== "PJ") {
-          return { complete: false, monthlyCost: NaN, components: null, reason: "Confirme o vínculo para definir a base de cálculo." };
+        var pending = account(false, NaN, "Confirme o vínculo e complete os valores desta conta.");
+        var accounts = { payroll: pending, outsidePayroll: pending, directLiabilities: pending, otherLiabilities: pending };
+        if (employee.status !== "Ativo") return { accounts: accounts, complete: false, totalExpenses: NaN, totalLiabilities: NaN, monthlyCost: NaN, components: null, reason: "Cadastro não ativo" };
+        if (employee.contractType !== "CLT" && employee.contractType !== "PJ") {
+          return { accounts: accounts, complete: false, totalExpenses: NaN, totalLiabilities: NaN, monthlyCost: NaN, components: null, reason: "Confirme o vínculo para separar as contas de custo." };
         }
-        var companyCosts = numberValue(employee.monthlyCompanyCosts);
-        if (!Number.isFinite(companyCosts) || companyCosts < 0) {
-          return { complete: false, monthlyCost: NaN, components: null, reason: "Informe custos da nota e adicionais contratuais (use 0 quando não houver)." };
-        }
-        return {
-          complete: true,
-          monthlyCost: pay + offBookPay + costAllowance + benefits + companyCosts + reserve,
-          components: { pay: pay, offBookPay: offBookPay, costAllowance: costAllowance, benefits: benefits, companyCosts: companyCosts, reserve: reserve }
+
+        var pay = readMoney(employee.monthlyRemuneration);
+        var offBookPay = readMoney(employee.monthlyOffBookPay);
+        var costAllowance = readMoney(employee.monthlyCostAllowance);
+        var benefits = readMoney(employee.monthlyBenefits);
+        var reserve = readMoney(employee.monthlyRiskReserve);
+        var components = {
+          pay: pay.value,
+          offBookPay: offBookPay.value,
+          costAllowance: costAllowance.value,
+          benefits: benefits.value,
+          employerCharges: 0,
+          companyCosts: 0,
+          thirteenth: 0,
+          vacation: 0,
+          fgtsBase: 0,
+          fgts: 0,
+          severanceFine: 0,
+          noticeProvision: 0,
+          otherProvision: reserve.value
         };
+
+        if (employee.contractType === "CLT") {
+          var employerCharges = readMoney(employee.monthlyEmployerCharges);
+          var fgtsRate = readMoney(employee.fgtsRate);
+          var fineRate = readMoney(employee.severanceFineProvisionRate);
+          var noticeProvision = readMoney(employee.monthlyNoticeProvision);
+          components.employerCharges = employerCharges.value;
+          components.noticeProvision = noticeProvision.value;
+          var payrollComplete = pay.complete && employerCharges.complete;
+          var outsideComplete = offBookPay.complete && costAllowance.complete && benefits.complete;
+          accounts.payroll = account(payrollComplete, payrollComplete ? pay.value + employerCharges.value : NaN,
+            "Informe salário na folha e encargos patronais além do FGTS; use 0 quando não houver.");
+          accounts.outsidePayroll = account(outsideComplete, outsideComplete ? offBookPay.value + costAllowance.value + benefits.value : NaN,
+            "Informe complemento, ajuda de custo e benefícios fora da folha; use 0 quando não houver.");
+
+          var directComplete = pay.complete && fgtsRate.complete;
+          if (directComplete) {
+            components.thirteenth = pay.value / 12;
+            components.vacation = pay.value * 4 / 3 / 12;
+            components.fgtsBase = pay.value + components.thirteenth + components.vacation;
+            components.fgts = components.fgtsBase * fgtsRate.value / 100;
+          }
+          accounts.directLiabilities = account(directComplete,
+            directComplete ? components.thirteenth + components.vacation + components.fgts : NaN,
+            "Informe remuneração na folha e alíquota de FGTS para calcular 13º, férias e FGTS.");
+
+          var otherComplete = directComplete && fineRate.complete && noticeProvision.complete && reserve.complete;
+          if (otherComplete) components.severanceFine = components.fgts * fineRate.value / 100;
+          accounts.otherLiabilities = account(otherComplete,
+            otherComplete ? components.severanceFine + noticeProvision.value + reserve.value : NaN,
+            "Informe a taxa de provisão da multa, aviso prévio e outras provisões; use 0 quando não houver.");
+        } else {
+          var companyCosts = readMoney(employee.monthlyCompanyCosts);
+          components.companyCosts = companyCosts.value;
+          accounts.payroll = account(true, 0, "");
+          var outsideCompletePj = pay.complete && offBookPay.complete && costAllowance.complete && benefits.complete && companyCosts.complete;
+          accounts.outsidePayroll = account(outsideCompletePj,
+            outsideCompletePj ? pay.value + offBookPay.value + costAllowance.value + benefits.value + companyCosts.value : NaN,
+            "Informe remuneração da nota, complemento, ajuda, benefícios e custos contratuais; use 0 quando não houver.");
+          accounts.directLiabilities = account(true, 0, "");
+          accounts.otherLiabilities = account(reserve.complete, reserve.value,
+            "Informe provisões ou contingências contratuais; use 0 quando não houver.");
+        }
+
+        var expensesComplete = accounts.payroll.complete && accounts.outsidePayroll.complete;
+        var liabilitiesComplete = accounts.directLiabilities.complete && accounts.otherLiabilities.complete;
+        var totalExpenses = expensesComplete ? accounts.payroll.value + accounts.outsidePayroll.value : NaN;
+        var totalLiabilities = liabilitiesComplete ? accounts.directLiabilities.value + accounts.otherLiabilities.value : NaN;
+        return {
+          accounts: accounts,
+          complete: expensesComplete && liabilitiesComplete,
+          totalExpenses: totalExpenses,
+          totalLiabilities: totalLiabilities,
+          monthlyCost: expensesComplete && liabilitiesComplete ? totalExpenses + totalLiabilities : NaN,
+          components: components,
+          reason: accounts.payroll.reason || accounts.outsidePayroll.reason || accounts.directLiabilities.reason || accounts.otherLiabilities.reason
+        };
+      }
+
+      function employeeMonthlyCostInfo(employee) {
+        var accounting = employeeAccountingInfo(employee);
+        return {
+          complete: accounting.complete,
+          monthlyCost: accounting.monthlyCost,
+          components: accounting.components,
+          accounts: accounting.accounts,
+          contractType: employee.contractType,
+          reason: accounting.reason
+        };
+      }
+
+      function selectedAccountValue(basis, accounts, firstKey, secondKey) {
+        if (basis === "none") return accountSelection(true, 0, "");
+        if (basis === "total") {
+          var first = accounts[firstKey];
+          var second = accounts[secondKey];
+          return accountSelection(first.complete && second.complete, first.complete && second.complete ? first.value + second.value : NaN,
+            first.reason || second.reason);
+        }
+        var accountKey = { outside: "outsidePayroll", direct: "directLiabilities", other: "otherLiabilities" }[basis] || basis;
+        var selected = accounts[accountKey];
+        return selected ? accountSelection(selected.complete, selected.value, selected.reason) : accountSelection(false, NaN, "Seleção de conta inválida.");
+      }
+
+      function accountSelection(complete, value, reason) {
+        return { complete: complete, value: complete ? value : NaN, reason: complete ? "" : reason };
+      }
+
+      function employeeCenterCostInfo(employee, centerName) {
+        var center = state.centers.find(function (candidate) { return candidate.name === centerName; });
+        var accounting = employeeAccountingInfo(employee);
+        if (!center) return { complete: false, monthlyCost: NaN, reason: "Centro de custo não encontrado." };
+        var expenses = selectedAccountValue(center.employeeExpenseBasis || "total", accounting.accounts,
+          "payroll", "outsidePayroll");
+        var liabilities = selectedAccountValue(center.employeeLiabilityBasis || "total", accounting.accounts,
+          "directLiabilities", "otherLiabilities");
+        return {
+          complete: expenses.complete && liabilities.complete,
+          monthlyCost: expenses.complete && liabilities.complete ? expenses.value + liabilities.value : NaN,
+          expenses: expenses.value,
+          liabilities: liabilities.value,
+          reason: expenses.reason || liabilities.reason
+        };
+      }
+
+      function centerAccountBasisOptions(kind, selectedValue) {
+        var options = kind === "expenses"
+          ? [
+              { value: "none", label: "Não incluir despesas" },
+              { value: "payroll", label: "1 · Somente despesas na folha" },
+              { value: "outside", label: "2 · Somente despesas fora da folha" },
+              { value: "total", label: "3 · Total de despesas (1 + 2)" }
+            ]
+          : [
+              { value: "none", label: "Não incluir provisões" },
+              { value: "direct", label: "4 · Passivos diretos da folha" },
+              { value: "other", label: "5 · Outros passivos e provisões" },
+              { value: "total", label: "6 · Total de passivos (4 + 5)" }
+            ];
+        return options.map(function (option) {
+          return '<option value="' + option.value + '"' + (option.value === selectedValue ? ' selected' : '') + '>' + option.label + '</option>';
+        }).join("");
       }
 
       function employeeLiabilityInfo(employee) {
         var otherLiability = numberValue(employee.otherLiability);
         if (employee.contractType === "CLT") {
-          var pay = numberValue(employee.monthlyRemuneration) + numberValue(employee.monthlyOffBookPay);
+          var pay = numberValue(employee.monthlyRemuneration);
           var thirteenthMonths = numberValue(employee.thirteenthAccruedMonths);
           var vacationMonths = numberValue(employee.vacationAccruedMonths);
           if (!Number.isFinite(pay) || pay < 0 || !Number.isFinite(thirteenthMonths) || thirteenthMonths < 0 || thirteenthMonths > 12 ||
@@ -2718,7 +2871,7 @@
             hasAssignments = true;
             assigned.push({ employee: employee, share: share });
             if (employeeNumberConflict(employee) || allocation.validByCenter[parsed.center] === false) allocationValid = false;
-            var cost = employeeMonthlyCostInfo(employee);
+            var cost = employeeCenterCostInfo(employee, parsed.center);
             if (!cost.complete) costComplete = false;
             else totalMonthlyCost += cost.monthlyCost * centerShare / 100 * share / 100;
             totalFte += centerShare / 100 * share / 100;
@@ -2815,7 +2968,7 @@
           hasAssignments = true;
           if (!employeeCenterAllocationState(employee).valid) allocationValid = false;
           assigned.push({ employee: employee, share: share });
-          var cost = employeeMonthlyCostInfo(employee);
+          var cost = employeeCenterCostInfo(employee, centerName);
           if (!cost.complete) costComplete = false;
           else monthlyCost += cost.monthlyCost * share / 100;
         });
@@ -3271,7 +3424,7 @@
         sortEmployeesByName(state.employees).forEach(function (employee) {
           var share = employeeCenterShare(employee, centerName);
           if (share <= 0) return;
-          var cost = employeeMonthlyCostInfo(employee);
+          var cost = employeeCenterCostInfo(employee, centerName);
           var allocatedCost = cost.complete ? cost.monthlyCost * share / 100 : NaN;
           var status = employee.status === "Inativo" ? " · Inativo" : employee.status === "A confirmar" ? " · A confirmar" : "";
           rows.push('<tr data-center-employee-row data-employee-id="' + escapeHtml(employee.id) + '">' +
@@ -3285,6 +3438,7 @@
       }
 
       function renderCenterEmployeeManager(centerName) {
+        var center = state.centers.find(function (candidate) { return candidate.name === centerName; });
         var assigned = sortEmployeesByName(state.employees.filter(function (employee) { return employeeCenterShare(employee, centerName) > 0; }));
         var activeCount = assigned.filter(function (employee) { return employee.status === "Ativo"; }).length;
         var roster = employeeCenterCost(centerName);
@@ -3292,12 +3446,16 @@
         return '<details class="center-team-manager" data-center-employee-manager data-center-name="' + escapeHtml(centerName) + '">' +
           '<summary data-center-team-summary>1. Equipe deste centro · ' + assigned.length + (assigned.length === 1 ? ' colaborador' : ' colaboradores') + ' · ' + activeCount + ' ativos · ' + escapeHtml(totalCost) + '/mês</summary>' +
           '<div class="center-team-body"><p class="text-small text-muted">Defina aqui quem compõe o centro e quanto do custo mensal de cada pessoa fica alocado nele. Depois, em cada processo, escolha somente participantes desta equipe.</p>' +
+            '<div class="center-financial-basis"><h4>Composição financeira da equipe</h4><div class="center-financial-basis-grid">' +
+              '<label class="form-label">Conta de despesas incluída no centro<select class="form-control" data-center-account-basis="expenses" data-center-name="' + escapeHtml(centerName) + '">' + centerAccountBasisOptions("expenses", center && center.employeeExpenseBasis || "total") + '</select></label>' +
+              '<label class="form-label">Conta de passivos/provisões incluída no centro<select class="form-control" data-center-account-basis="liabilities" data-center-name="' + escapeHtml(centerName) + '">' + centerAccountBasisOptions("liabilities", center && center.employeeLiabilityBasis || "total") + '</select></label>' +
+            '</div><p class="text-small text-muted">O custo e os processos deste centro usam somente as contas selecionadas. Os totais 3 e 6 já incluem seus subtotais e evitam somar a mesma verba duas vezes. Passivos acumulados informados não entram nesta soma mensal.</p></div>' +
             '<div class="center-team-add"><label class="form-label">Adicionar pessoa do cadastro<select class="form-control" data-center-employee-picker data-center-name="' + escapeHtml(centerName) + '">' + renderCenterEmployeeOptions(centerName, "") + '</select></label>' +
               '<label class="form-label">Alocação neste centro (%)<input class="form-control" type="number" min="0.1" max="100" step="0.1" inputmode="decimal" data-center-employee-add-share data-center-name="' + escapeHtml(centerName) + '" value="100"></label>' +
               '<button type="button" class="btn" data-action="add-center-employee" data-center-name="' + escapeHtml(centerName) + '">Adicionar à equipe</button></div>' +
             '<p class="text-small form-hint">A alocação pode ser dividida entre centros. Ao adicionar alguém que está no ADM Geral, a parcela necessária é transferida de lá automaticamente.</p>' +
             '<p class="text-small process-employee-feedback" data-center-team-feedback role="status"></p>' +
-            '<div class="table-responsive"><table class="table center-team-table"><thead><tr><th scope="col">Colaborador</th><th scope="col">Parcela do centro (%)</th><th scope="col">Custo mensal neste centro</th><th scope="col">Ação</th></tr></thead><tbody data-center-employee-rows>' + renderCenterEmployeeRows(centerName) + '</tbody></table></div>' +
+            '<div class="table-responsive"><table class="table center-team-table"><thead><tr><th scope="col">Colaborador</th><th scope="col">Parcela do centro (%)</th><th scope="col">Custo mensal pelas contas selecionadas</th><th scope="col">Ação</th></tr></thead><tbody data-center-employee-rows>' + renderCenterEmployeeRows(centerName) + '</tbody></table></div>' +
           '</div></details>';
       }
 
@@ -3374,7 +3532,7 @@
           return state.employees.find(function (candidate) { return candidate.id === employeeId; });
         }).filter(Boolean);
         var rows = sortEmployeesByName(employees).map(function (employee) {
-          var cost = employeeMonthlyCostInfo(employee);
+          var cost = employeeCenterCostInfo(employee, centerName);
           var allocatedCost = cost.complete ? cost.monthlyCost * employeeCenterShare(employee, centerName) / 100 : NaN;
           var isMaximum = slotCost.complete && slotCost.maximum && slotCost.maximum.employee.id === employee.id;
           return '<tr data-workforce-slot-candidate data-employee-id="' + escapeHtml(employee.id) + '">' +
@@ -3479,7 +3637,7 @@
             slotNode.querySelectorAll("[data-workforce-slot-candidate]").forEach(function (candidateNode) {
               var candidate = state.employees.find(function (entry) { return entry.id === candidateNode.getAttribute("data-employee-id"); });
               if (!candidate) return;
-              var candidateCost = employeeMonthlyCostInfo(candidate);
+              var candidateCost = employeeCenterCostInfo(candidate, parsed && parsed.center);
               var allocatedCandidateCost = candidateCost.complete ? candidateCost.monthlyCost * employeeCenterShare(candidate, parsed && parsed.center) / 100 : NaN;
               var candidateName = candidateNode.querySelector("[data-workforce-candidate-name]");
               var candidateStatus = candidateNode.querySelector("[data-workforce-candidate-status]");
@@ -3523,7 +3681,7 @@
             var costNode = row.querySelector("[data-center-employee-cost]");
             var shareInput = row.querySelector("[data-center-employee-share]");
             var share = employeeCenterShare(employee, centerName);
-            var cost = employeeMonthlyCostInfo(employee);
+            var cost = employeeCenterCostInfo(employee, centerName);
             if (name) name.textContent = "nº " + employee.number + " · " + employee.name;
             if (status) status.textContent = employee.status === "Inativo" ? " · Inativo" : employee.status === "A confirmar" ? " · A confirmar" : "";
             if (shareInput && document.activeElement !== shareInput) shareInput.value = String(share);
@@ -3548,7 +3706,7 @@
           '<td data-label="Colaborador"><div class="employee-name-actions"><input class="form-control" type="text" data-employee-field="name" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.name) + '" aria-label="Nome do colaborador"><button type="button" class="btn btn-danger-ghost employee-delete-button" data-action="delete-employee" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Excluir cadastro de ' + escapeHtml(employee.name || "colaborador sem nome") + '" title="Excluir colaborador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button></div></td>' +
           '<td data-label="Vínculo"><select class="form-control" data-employee-field="contractType" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Vínculo de ' + escapeHtml(employee.name) + '">' + typeOptions + '</select></td>' +
           '<td data-label="Situação"><select class="form-control" data-employee-field="status" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Situação de ' + escapeHtml(employee.name) + '">' + statusOptions + '</select></td>' +
-          '<td data-label="Salário na folha"><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyRemuneration" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyRemuneration) + '" placeholder="Informe" aria-label="Salário mensal na folha de ' + escapeHtml(employee.name) + '"></td>' +
+          '<td data-label="Remuneração/base mensal"><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyRemuneration" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyRemuneration) + '" placeholder="Informe" aria-label="Remuneração mensal de ' + escapeHtml(employee.name) + '"><span class="text-small text-muted">CLT: salário na folha · PJ: valor da nota/contrato</span></td>' +
           '<td data-label="Complemento mensal"><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyOffBookPay" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyOffBookPay) + '" placeholder="0,00" aria-label="Complemento mensal fora da folha ou nota de ' + escapeHtml(employee.name) + '"></td>' +
           '<td data-label="Ajuda de custo mensal"><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyCostAllowance" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyCostAllowance) + '" aria-label="Ajuda de custo mensal de ' + escapeHtml(employee.name) + '"></td>' +
           '<td data-label="Custo efetivo mensal"><strong data-employee-cost-summary>' + costLabel + '</strong></td>' +
@@ -3558,13 +3716,15 @@
         '<tr class="employee-editor-row" data-employee-editor-row data-employee-id="' + escapeHtml(employee.id) + '" hidden><td colspan="10" class="employee-editor-cell"><div class="employee-editor">' +
           '<h3>Remuneração, encargos e passivos — nº ' + escapeHtml(employee.number) + ' · ' + escapeHtml(employee.name || "Novo colaborador") + '</h3>' +
           '<div class="employee-editor-grid">' +
-            '<label class="form-label">Benefícios e custos mensais adicionais (R$)<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyBenefits" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyBenefits) + '" placeholder="Use 0 se não houver"></label>' +
+            '<label class="form-label">Benefícios e custos mensais fora da folha (R$)<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyBenefits" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyBenefits) + '" placeholder="Use 0 se não houver"></label>' +
             '<label class="form-label employee-clt-field"' + (employee.contractType === "CLT" ? '' : ' hidden') + '>FGTS (%)<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="fgtsRate" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.fgtsRate) + '"></label>' +
             '<label class="form-label employee-clt-field"' + (employee.contractType === "CLT" ? '' : ' hidden') + '>Encargos patronais mensais além do FGTS (R$)<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyEmployerCharges" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyEmployerCharges) + '" placeholder="Conforme folha/contabilidade"></label>' +
             '<label class="form-label employee-pj-field"' + (employee.contractType === "PJ" ? '' : ' hidden') + '>Tributos e custos mensais da nota/contrato (R$)<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyCompanyCosts" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyCompanyCosts) + '" placeholder="Use 0 se não houver"></label>' +
-            '<label class="form-label">Provisão mensal de passivos/contingências (R$)<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyRiskReserve" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyRiskReserve) + '" placeholder="Use 0 se não houver"></label>' +
+            '<label class="form-label">Outras provisões e contingências mensais (R$)<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyRiskReserve" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyRiskReserve) + '" placeholder="Use 0 se não houver"></label>' +
           '</div>' +
           '<div class="employee-clt-field employee-editor-grid"' + (employee.contractType === "CLT" ? '' : ' hidden') + '>' +
+            '<label class="form-label">Provisão da multa rescisória sobre FGTS (%)<input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-employee-field="severanceFineProvisionRate" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.severanceFineProvisionRate) + '" aria-label="Percentual da provisão mensal da multa rescisória de ' + escapeHtml(employee.name) + '"><span class="text-small text-muted">Padrão gerencial de 40% do FGTS mensal, sem ajuste pela probabilidade de desligamento. Ajuste conforme orientação contábil.</span></label>' +
+            '<label class="form-label">Provisão mensal de aviso prévio indenizado (R$)<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="monthlyNoticeProvision" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.monthlyNoticeProvision) + '" placeholder="Informe o valor contábil ou 0"></label>' +
             '<label class="form-label">Avos acumulados de 13º (0 a 12)<input class="form-control" type="number" min="0" max="12" step="1" data-employee-field="thirteenthAccruedMonths" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.thirteenthAccruedMonths) + '" placeholder="Informe"></label>' +
             '<label class="form-label">Avos acumulados de férias (0 a 12)<input class="form-control" type="number" min="0" max="12" step="1" data-employee-field="vacationAccruedMonths" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.vacationAccruedMonths) + '" placeholder="Informe"></label>' +
             '<label class="form-label">Outros passivos acumulados (R$)<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="otherLiability" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.otherLiability) + '" placeholder="Use 0 se não houver"></label>' +
@@ -3572,7 +3732,7 @@
           '<div class="employee-pj-field employee-editor-grid"' + (employee.contractType === "PJ" ? '' : ' hidden') + '>' +
             '<label class="form-label">Passivos contratuais acumulados (R$)<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-employee-field="otherLiability" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.otherLiability) + '" placeholder="Use 0 se não houver"></label>' +
           '</div>' +
-          '<div class="employee-cost-breakdown text-small"><strong>Custo mensal estimado: <span data-employee-cost-detail>' + (cost.complete ? formatCurrency(cost.monthlyCost) : escapeHtml(cost.reason || "Pendente")) + '</span></strong><span data-employee-liability-detail>Passivo atual: ' + (liability.complete ? formatCurrency(liability.total) : "informe avos e saldo manual") + '</span><span data-employee-formula-detail>' + (cost.complete ? escapeHtml(employeeCostFormula(cost)) : escapeHtml(cost.reason || "Complete a remuneração e as bases de custo.")) + '</span></div>' +
+          '<div class="employee-cost-breakdown text-small"><strong>Custo mensal completo estimado: <span data-employee-cost-detail>' + (cost.complete ? formatCurrency(cost.monthlyCost) : escapeHtml(cost.reason || "Pendente")) + '</span></strong><span data-employee-liability-detail>Passivo acumulado informado: ' + (liability.complete ? formatCurrency(liability.total) : "informe avos e saldo manual") + '</span><span data-employee-formula-detail>' + (cost.complete ? escapeHtml(employeeCostFormula(cost)) : escapeHtml(cost.reason || "Complete as contas que deseja apurar.")) + '</span></div>' +
           '<p class="text-small text-muted">A equipe deste colaborador é configurada dentro de cada centro de custo. A participação em cada atividade é escolhida dentro do processo.</p>' +
         '</div></td></tr>';
       }
@@ -3580,16 +3740,21 @@
       function employeeCostFormula(cost) {
         if (!cost || !cost.complete) return "Pendente";
         var parts = cost.components;
-        if (parts.thirteenth != null) {
-          return "Salário na folha " + formatCurrency(parts.pay) + " + complemento fora da folha " + formatCurrency(parts.offBookPay) +
-            " + 13º " + formatCurrency(parts.thirteenth) + " + férias com 1/3 " + formatCurrency(parts.vacation) +
-            " + ajuda de custo " + formatCurrency(parts.costAllowance) + " + benefícios " + formatCurrency(parts.benefits) + " + encargos " + formatCurrency(parts.employerCharges) +
-            " + FGTS " + formatCurrency(parts.fgts) + " + provisão interna " + formatCurrency(parts.reserve) +
-            ". Base estimada de FGTS: " + formatCurrency(parts.fgtsBase) + ".";
+        if (cost.contractType === "CLT" && cost.accounts) {
+          return "1. Folha: remuneração " + formatCurrency(parts.pay) + " + encargos patronais " + formatCurrency(parts.employerCharges) +
+            " = " + formatCurrency(cost.accounts.payroll.value) + ". 2. Fora da folha: complemento " + formatCurrency(parts.offBookPay) +
+            " + ajuda de custo " + formatCurrency(parts.costAllowance) + " + benefícios " + formatCurrency(parts.benefits) +
+            " = " + formatCurrency(cost.accounts.outsidePayroll.value) + ". 4. Passivos diretos: 13º " + formatCurrency(parts.thirteenth) +
+            " + férias com 1/3 " + formatCurrency(parts.vacation) + " + FGTS " + formatCurrency(parts.fgts) +
+            " = " + formatCurrency(cost.accounts.directLiabilities.value) + ". 5. Outros passivos: provisão de multa " +
+            formatCurrency(parts.severanceFine) + " + aviso prévio " + formatCurrency(parts.noticeProvision) +
+            " + outras provisões " + formatCurrency(parts.otherProvision) + " = " + formatCurrency(cost.accounts.otherLiabilities.value) +
+            ". Base mensal estimada do FGTS: " + formatCurrency(parts.fgtsBase) + ".";
         }
-        return "Remuneração/nota " + formatCurrency(parts.pay) + " + complemento fora da nota " + formatCurrency(parts.offBookPay) +
-          " + ajuda de custo " + formatCurrency(parts.costAllowance) + " + benefícios " + formatCurrency(parts.benefits) + " + custos contratuais " +
-          formatCurrency(parts.companyCosts) + " + provisão interna " + formatCurrency(parts.reserve) + ".";
+        return "Despesas fora da folha/nota: remuneração " + formatCurrency(parts.pay) + " + complemento " + formatCurrency(parts.offBookPay) +
+          " + ajuda de custo " + formatCurrency(parts.costAllowance) + " + benefícios " + formatCurrency(parts.benefits) +
+          " + custos contratuais " + formatCurrency(parts.companyCosts) + " = " + formatCurrency(cost.accounts.outsidePayroll.value) +
+          ". Provisões contratuais informadas: " + formatCurrency(parts.otherProvision) + ".";
       }
 
       function renderEmployeePanel() {
@@ -3844,7 +4009,7 @@
             '</label>' +
             '<label class="form-label field">Custo mensal da mão de obra alocada ao centro (R$)' +
               '<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-field="monthly-cost" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.monthlyCost) + '" placeholder="' + (hasEmployeeRoster() ? 'Calculado pelo rateio de colaboradores' : 'Informe o custo mensal') + '"' + (hasEmployeeRoster() ? ' readonly aria-label="Custo mensal calculado pelos colaboradores atribuídos ao centro"' : '') + '>' +
-              '<span class="text-small worker-help">' + (hasEmployeeRoster() ? 'Calculado com o custo efetivo das pessoas cadastradas na equipe deste centro.' : 'Se alguém divide setores, informe neste campo apenas a parte do custo mensal alocada a este centro.') + '</span>' +
+              '<span class="text-small worker-help">' + (hasEmployeeRoster() ? 'Calculado com as contas de despesas e provisões selecionadas na equipe deste centro.' : 'Se alguém divide setores, informe neste campo apenas a parte do custo mensal alocada a este centro.') + '</span>' +
             '</label>' +
           '</div>' +
           workforceGroupControlsHtml +
@@ -4185,23 +4350,38 @@
         root.querySelector("[data-employees-clt]").textContent = formatNumber(cltCount, 0);
         root.querySelector("[data-employees-pj]").textContent = formatNumber(pjCount, 0);
         root.querySelector("[data-employees-contract-pending]").textContent = formatNumber(state.employees.filter(function (employee) { return employee.contractType === "Não informado"; }).length, 0);
-        var totalCost = 0;
-        var costComplete = true;
+        var accountTotals = { payroll: 0, outsidePayroll: 0, directLiabilities: 0, otherLiabilities: 0 };
+        var accountComplete = { payroll: true, outsidePayroll: true, directLiabilities: true, otherLiabilities: true };
         var totalLiabilities = 0;
         var liabilitiesComplete = true;
         active.forEach(function (employee) {
-          var cost = employeeMonthlyCostInfo(employee);
-          if (!cost.complete) costComplete = false;
-          else totalCost += cost.monthlyCost;
+          var accounting = employeeAccountingInfo(employee);
+          Object.keys(accountTotals).forEach(function (key) {
+            if (!accounting.accounts[key].complete) accountComplete[key] = false;
+            else accountTotals[key] += accounting.accounts[key].value;
+          });
         });
         liabilitySubjects.forEach(function (employee) {
           var liability = employeeLiabilityInfo(employee);
           if (!liability.complete) liabilitiesComplete = false;
           else totalLiabilities += liability.total;
         });
+        function accountTotalLabel(key) {
+          return active.length === 0 ? formatCurrency(0) : accountComplete[key] ? formatCurrency(accountTotals[key]) : "Pendente — complete os campos";
+        }
+        var expensesComplete = accountComplete.payroll && accountComplete.outsidePayroll;
+        var liabilitiesMonthlyComplete = accountComplete.directLiabilities && accountComplete.otherLiabilities;
+        var totalExpenses = accountTotals.payroll + accountTotals.outsidePayroll;
+        var totalMonthlyLiabilities = accountTotals.directLiabilities + accountTotals.otherLiabilities;
+        root.querySelector("[data-account-payroll]").textContent = accountTotalLabel("payroll");
+        root.querySelector("[data-account-outside-payroll]").textContent = accountTotalLabel("outsidePayroll");
+        root.querySelector("[data-account-total-expenses]").textContent = active.length === 0 ? formatCurrency(0) : expensesComplete ? formatCurrency(totalExpenses) : "Pendente — complete os campos";
+        root.querySelector("[data-account-direct-liabilities]").textContent = accountTotalLabel("directLiabilities");
+        root.querySelector("[data-account-other-liabilities]").textContent = accountTotalLabel("otherLiabilities");
+        root.querySelector("[data-account-total-liabilities]").textContent = active.length === 0 ? formatCurrency(0) : liabilitiesMonthlyComplete ? formatCurrency(totalMonthlyLiabilities) : "Pendente — complete os campos";
         root.querySelector("[data-employees-monthly-cost]").textContent = active.length === 0
           ? formatCurrency(0)
-          : costComplete ? formatCurrency(totalCost) : "Pendente — complete os custos dos ativos";
+          : expensesComplete && liabilitiesMonthlyComplete ? formatCurrency(totalExpenses + totalMonthlyLiabilities) : "Pendente — complete os custos dos ativos";
         root.querySelector("[data-employees-liabilities]").textContent = liabilitySubjects.length === 0
           ? formatCurrency(0)
           : liabilitiesComplete ? formatCurrency(totalLiabilities) : "Pendente — informe avos e saldos";
@@ -4228,8 +4408,8 @@
             formulaDetail.textContent = employeeCostFormula(cost);
             var liabilityDetail = editor.querySelector("[data-employee-liability-detail]");
             liabilityDetail.textContent = liability.complete
-              ? "Passivo atual = 13º " + formatCurrency(liability.thirteenth) + " + férias e 1/3 " + formatCurrency(liability.vacation) + " + outros " + formatCurrency(liability.other) + " = " + formatCurrency(liability.total) + "."
-              : "Passivo atual pendente: informe remuneração, avos acumulados e saldo manual (use 0 quando não houver).";
+              ? "Passivo acumulado informado = 13º " + formatCurrency(liability.thirteenth) + " + férias e 1/3 " + formatCurrency(liability.vacation) + " + outros " + formatCurrency(liability.other) + " = " + formatCurrency(liability.total) + ". Este saldo fica separado das provisões mensais."
+              : "Passivo acumulado informado pendente: informe remuneração na folha, avos acumulados e saldo manual (use 0 quando não houver).";
           }
           if (!allocation.valid) row.title = "Corrija o número ou a soma das alocações entre centros antes de usar este colaborador.";
           else row.removeAttribute("title");
@@ -4633,6 +4813,16 @@
 
       root.addEventListener("input", function (event) {
         var input = event.target;
+        if (input.matches("[data-center-account-basis]")) {
+          var centerForBasis = state.centers.find(function (candidate) { return candidate.name === input.getAttribute("data-center-name"); });
+          if (centerForBasis) {
+            if (input.getAttribute("data-center-account-basis") === "expenses") centerForBasis.employeeExpenseBasis = input.value;
+            else centerForBasis.employeeLiabilityBasis = input.value;
+            saveState();
+            updateOutputs();
+          }
+          return;
+        }
         if (input.matches("[data-center-employee-share]")) {
           var centerEmployee = state.employees.find(function (employee) { return employee.id === input.getAttribute("data-employee-id"); });
           var centerEmployeeName = input.getAttribute("data-center-name");
@@ -4993,6 +5183,8 @@
             monthlyBenefits: "",
             monthlyEmployerCharges: "",
             fgtsRate: "8",
+            severanceFineProvisionRate: "40",
+            monthlyNoticeProvision: "0",
             monthlyCompanyCosts: "",
             monthlyRiskReserve: "",
             thirteenthAccruedMonths: "",
@@ -5096,6 +5288,8 @@
             teamHourlyRate: false,
             dedication: "100",
             monthlyCost: "",
+            employeeExpenseBasis: "total",
+            employeeLiabilityBasis: "total",
             processes: [{ name: "Processo 1", driver: "unidade", quantity: "", share: 100, locked: false, lockedMinutes: null, simultaneousWorkers: "1" }]
           });
         } else if (action === "remove-center" && centerIndex > 0 && state.centers.length > 1) {
@@ -5162,13 +5356,15 @@
       document.addEventListener("openai:set_globals", function (event) {
         var snapshot = event.detail && event.detail.globals && event.detail.globals.widgetState;
         if (snapshot && snapshot.modelContent) {
+          var incomingModelVersion = Number(snapshot.modelContent.modelVersion);
           state = cleanState(snapshot.modelContent);
           render();
+          if (!Number.isFinite(incomingModelVersion) || incomingModelVersion < 22) saveState();
         }
       });
 
       render();
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 21)) saveState();
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 22)) saveState();
     })();
   </script>
 </div>
