@@ -594,6 +594,7 @@
     #cpq-tempos-processos .pricing-example-layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(18rem, .85fr); gap: 1rem; align-items: start; }
     #cpq-tempos-processos .pricing-example-inputs { display: grid; gap: .75rem; min-width: 0; }
     #cpq-tempos-processos .pricing-example-cost-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+    #cpq-tempos-processos .pricing-example-area { grid-column: 1 / -1; }
     #cpq-tempos-processos .pricing-example-processes { display: grid; gap: .55rem; }
     #cpq-tempos-processos .pricing-example-process-row { display: grid; grid-template-columns: minmax(8rem, .9fr) minmax(7rem, 1fr) auto; gap: .5rem; align-items: end; }
     #cpq-tempos-processos .pricing-example-process-row .form-label { min-width: 0; }
@@ -1096,8 +1097,10 @@
         <div class="pricing-example-inputs">
           <div class="pricing-example-cost-grid">
             <label class="form-label"><span>Matéria-prima (R$)</span><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 100,00" data-pricing-example-field="material" aria-label="Custo de matéria-prima para o exemplo"></label>
-            <label class="form-label"><span>Embalagem da base por m² (R$)</span><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 20,00" data-pricing-example-field="packaging" aria-label="Custo de embalagem da base, calculado pela área"></label>
+            <label class="form-label"><span>Tarifa fixa de embalagem (R$/m²)</span><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 30,00" data-pricing-example-field="packaging" aria-label="Tarifa fixa de embalagem por metro quadrado"></label>
+            <label class="form-label pricing-example-area"><span>Metragem do pedido (m²)</span><input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Ex.: 4" data-pricing-example-field="packagingArea" aria-label="Área total do pedido em metros quadrados"></label>
           </div>
+          <p class="text-small text-muted">A embalagem é calculada pela tarifa fixa por m² multiplicada pela metragem do pedido. Exemplo: R$ 30,00/m² × 4 m² = R$ 120,00. No CPQ, a metragem será puxada automaticamente do nesting.</p>
           <div>
             <h4>Processos da base semiacabada</h4>
             <p class="text-small text-muted">Informe os processos de fabricação da base. Deixe pintura, colagem de acrílico e instalação de LED para os adicionais específicos.</p>
@@ -1115,6 +1118,7 @@
         </div>
         <div class="pricing-example-results" aria-live="polite" aria-atomic="true">
           <h4>Resultado do exemplo</h4>
+          <div><span>Custo de embalagem no pedido</span><strong data-pricing-example-packaging>—</strong></div>
           <div><span>Base direta</span><strong data-pricing-example-base>—</strong></div>
           <div><span>Ticket antes do lucro</span><strong data-pricing-example-ticket>—</strong></div>
           <div><span>Faixa da tabela</span><strong data-pricing-example-tier>—</strong></div>
@@ -1761,7 +1765,7 @@
       }
 
       function updatePricingExample() {
-        var outputNames = ["base", "ticket", "tier", "margin", "factor", "final", "admin", "tax", "commission", "profit"];
+        var outputNames = ["packaging", "base", "ticket", "tier", "margin", "factor", "final", "admin", "tax", "commission", "profit"];
         outputNames.forEach(function (name) {
           var output = root.querySelector('[data-pricing-example-' + name + ']');
           if (output) output.textContent = "—";
@@ -1777,6 +1781,20 @@
         };
         var materialInput = root.querySelector('[data-pricing-example-field="material"]');
         var packagingInput = root.querySelector('[data-pricing-example-field="packaging"]');
+        var packagingAreaInput = root.querySelector('[data-pricing-example-field="packagingArea"]');
+        var packagingRate = inputCost(packagingInput, true);
+        var packagingArea = inputCost(packagingAreaInput, true);
+        var packagingRateEntered = Boolean(packagingInput && String(packagingInput.value).trim());
+        var packagingAreaMissing = packagingRate > 0 && (!Number.isFinite(packagingArea) || packagingArea <= 0);
+        var packagingInputsValid = Number.isFinite(packagingRate) && packagingRate >= 0 && Number.isFinite(packagingArea) && packagingArea >= 0 && !packagingAreaMissing;
+        var packagingCost = packagingInputsValid ? packagingRate * packagingArea : NaN;
+        var packagingOutput = root.querySelector("[data-pricing-example-packaging]");
+        if (packagingOutput && packagingRateEntered && packagingInputsValid) packagingOutput.textContent = formatCurrency(packagingCost);
+        if (packagingAreaMissing) {
+          status.textContent = "Informe uma metragem maior que zero para calcular a embalagem.";
+          status.setAttribute("data-state", "error");
+          return;
+        }
         var processCosts = pricingExample.processes.map(function (process) {
           var processInput = root.querySelector('[data-pricing-example-process-field="cost"][data-process-id="' + process.id + '"]');
           return inputCost(processInput, false);
@@ -1789,7 +1807,7 @@
         var result = calculatePricingExample({
           materialCost: inputCost(materialInput, true),
           processCosts: processCosts,
-          packagingCost: inputCost(packagingInput, true),
+          packagingCost: packagingCost,
           adminPercent: adminPercent,
           taxPercent: taxPercent,
           commissionPercent: commissionPercent,
@@ -1812,6 +1830,7 @@
         }
         var tierLabels = profitReferenceTierLabels();
         var displayValues = {
+          packaging: formatCurrency(packagingCost),
           base: formatCurrency(result.directBase),
           ticket: formatCurrency(result.ticketBeforeProfit),
           tier: tierLabels[result.tierIndex],
