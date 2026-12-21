@@ -853,15 +853,16 @@
       <div class="card viz-stat"><span class="text-muted">Vínculo a confirmar</span><strong class="viz-stat-value tabular-nums" data-employees-contract-pending>—</strong></div>
     </div>
     <div class="employee-account-summary" aria-label="Totais mensais de custos e provisões da equipe">
-      <div class="card viz-stat"><span class="text-muted">1. Despesas na folha</span><strong class="viz-stat-value tabular-nums" data-account-payroll aria-live="polite">Pendente</strong><span class="text-small text-muted">Salário e encargos patronais. FGTS fica no item 4.</span></div>
-      <div class="card viz-stat"><span class="text-muted">2. Despesas fora da folha</span><strong class="viz-stat-value tabular-nums" data-account-outside-payroll aria-live="polite">Pendente</strong><span class="text-small text-muted">Complemento, ajuda, benefícios e custos de contrato.</span></div>
-      <div class="card viz-stat"><span class="text-muted">3. Total de despesas</span><strong class="viz-stat-value tabular-nums" data-account-total-expenses aria-live="polite">Pendente</strong><span class="text-small text-muted">Itens 1 + 2.</span></div>
-      <div class="card viz-stat"><span class="text-muted">4. Passivos diretos da folha</span><strong class="viz-stat-value tabular-nums" data-account-direct-liabilities aria-live="polite">Pendente</strong><span class="text-small text-muted">Provisão mensal de 13º, férias + 1/3 e FGTS.</span></div>
-      <div class="card viz-stat"><span class="text-muted">5. Outros passivos e provisões</span><strong class="viz-stat-value tabular-nums" data-account-other-liabilities aria-live="polite">Pendente</strong><span class="text-small text-muted">Multa estimada, aviso prévio e demais provisões.</span></div>
-      <div class="card viz-stat"><span class="text-muted">6. Total de passivos</span><strong class="viz-stat-value tabular-nums" data-account-total-liabilities aria-live="polite">Pendente</strong><span class="text-small text-muted">Itens 4 + 5.</span></div>
-      <div class="card viz-stat"><span class="text-muted">Custo mensal completo da equipe</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">Pendente</strong><span class="text-small text-muted" data-employees-monthly-cost-status></span></div>
-      <div class="card viz-stat"><span class="text-muted">Passivo acumulado informado</span><strong class="viz-stat-value tabular-nums" data-employees-liabilities aria-live="polite">Pendente</strong><span class="text-small text-muted">Saldo informado à parte, sem somar novamente na provisão mensal.</span></div>
+      <div class="card viz-stat"><span class="text-muted">1. Despesas na folha</span><strong class="viz-stat-value tabular-nums" data-account-payroll aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Salários e encargos patronais. FGTS fica no item 4.</span><span class="text-small text-muted" data-account-payroll-status></span></div>
+      <div class="card viz-stat"><span class="text-muted">2. Despesas fora da folha</span><strong class="viz-stat-value tabular-nums" data-account-outside-payroll aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Complemento, ajuda, benefícios e custos de contrato.</span><span class="text-small text-muted" data-account-outside-payroll-status></span></div>
+      <div class="card viz-stat"><span class="text-muted">3. Total de despesas</span><strong class="viz-stat-value tabular-nums" data-account-total-expenses aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Soma dos itens 1 + 2.</span><span class="text-small text-muted" data-account-total-expenses-status></span></div>
+      <div class="card viz-stat"><span class="text-muted">4. Passivos diretos da folha</span><strong class="viz-stat-value tabular-nums" data-account-direct-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Provisão mensal de 13º, férias + 1/3 e FGTS.</span><span class="text-small text-muted" data-account-direct-liabilities-status></span></div>
+      <div class="card viz-stat"><span class="text-muted">5. Outros passivos e provisões</span><strong class="viz-stat-value tabular-nums" data-account-other-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Multa estimada, aviso prévio e demais provisões.</span><span class="text-small text-muted" data-account-other-liabilities-status></span></div>
+      <div class="card viz-stat"><span class="text-muted">6. Total de passivos</span><strong class="viz-stat-value tabular-nums" data-account-total-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Soma dos itens 4 + 5.</span><span class="text-small text-muted" data-account-total-liabilities-status></span></div>
+      <div class="card viz-stat"><span class="text-muted">Custo mensal completo da equipe</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">R$ 0,00</strong><span class="text-small text-muted" data-employees-monthly-cost-status></span></div>
+      <div class="card viz-stat"><span class="text-muted">Passivo acumulado informado</span><strong class="viz-stat-value tabular-nums" data-employees-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Saldo informado à parte, sem somar novamente na provisão mensal.</span><span class="text-small text-muted" data-employees-liabilities-status></span></div>
     </div>
+    <div class="employee-callout text-small" data-employee-account-help>Os totais somam os valores já informados. “Parcial” quer dizer que há cadastros com campos em branco e o total pode aumentar. Se um custo não existe, informe 0 no cadastro.</div>
     <div class="employee-callout text-small">Cada pessoa tem uma ficha salarial única e pode ter seu custo dividido entre centros. Use Inativo para preservar o cadastro e as alocações. Para excluir definitivamente, use o pequeno ícone vermelho de lixeira ao lado do nome; as referências vinculadas também serão removidas.</div>
     <div class="section-actions">
       <button type="button" class="btn" data-action="add-employee">Cadastrar colaborador</button>
@@ -4038,9 +4039,9 @@
         }
         var pending = account(false, NaN, "Confirme o vínculo e complete os valores desta conta.");
         var accounts = { payroll: pending, outsidePayroll: pending, directLiabilities: pending, otherLiabilities: pending };
-        if (employee.status !== "Ativo") return { accounts: accounts, complete: false, totalExpenses: NaN, totalLiabilities: NaN, monthlyCost: NaN, components: null, reason: "Cadastro não ativo" };
+        if (employee.status !== "Ativo") return { accounts: accounts, complete: false, totalExpenses: NaN, totalLiabilities: NaN, monthlyCost: NaN, monthlySubtotal: 0, components: null, reason: "Cadastro não ativo" };
         if (employee.contractType !== "CLT" && employee.contractType !== "PJ") {
-          return { accounts: accounts, complete: false, totalExpenses: NaN, totalLiabilities: NaN, monthlyCost: NaN, components: null, reason: "Confirme o vínculo para separar as contas de custo." };
+          return { accounts: accounts, complete: false, totalExpenses: NaN, totalLiabilities: NaN, monthlyCost: NaN, monthlySubtotal: 0, components: null, reason: "Confirme o vínculo para separar as contas de custo." };
         }
 
         var pay = readMoney(employee.monthlyRemuneration);
@@ -4122,6 +4123,7 @@
           totalExpenses: totalExpenses,
           totalLiabilities: totalLiabilities,
           monthlyCost: expensesComplete && liabilitiesComplete ? totalExpenses + totalLiabilities : NaN,
+          monthlySubtotal: accounts.payroll.subtotal + accounts.outsidePayroll.subtotal + accounts.directLiabilities.subtotal + accounts.otherLiabilities.subtotal,
           components: components,
           reason: accounts.payroll.reason || accounts.outsidePayroll.reason || accounts.directLiabilities.reason || accounts.otherLiabilities.reason
         };
@@ -4132,6 +4134,7 @@
         return {
           complete: accounting.complete,
           monthlyCost: accounting.monthlyCost,
+          monthlySubtotal: accounting.monthlySubtotal,
           components: accounting.components,
           accounts: accounting.accounts,
           contractType: employee.contractType,
@@ -4211,17 +4214,24 @@
           var pay = numberValue(employee.monthlyRemuneration);
           var thirteenthMonths = numberValue(employee.thirteenthAccruedMonths);
           var vacationMonths = numberValue(employee.vacationAccruedMonths);
+          var thirteenthKnown = Number.isFinite(pay) && pay >= 0 && Number.isFinite(thirteenthMonths) && thirteenthMonths >= 0 && thirteenthMonths <= 12;
+          var vacationKnown = Number.isFinite(pay) && pay >= 0 && Number.isFinite(vacationMonths) && vacationMonths >= 0 && vacationMonths <= 12;
+          var otherKnown = Number.isFinite(otherLiability) && otherLiability >= 0;
+          var partialThirteenth = thirteenthKnown ? pay * thirteenthMonths / 12 : 0;
+          var partialVacation = vacationKnown ? pay * vacationMonths / 12 * 4 / 3 : 0;
+          var partialOther = otherKnown ? otherLiability : 0;
+          var subtotal = partialThirteenth + partialVacation + partialOther;
           if (!Number.isFinite(pay) || pay < 0 || !Number.isFinite(thirteenthMonths) || thirteenthMonths < 0 || thirteenthMonths > 12 ||
-              !Number.isFinite(vacationMonths) || vacationMonths < 0 || vacationMonths > 12 || !Number.isFinite(otherLiability) || otherLiability < 0) {
-            return { complete: false, total: NaN, thirteenth: NaN, vacation: NaN, other: NaN };
+              !Number.isFinite(vacationMonths) || vacationMonths < 0 || vacationMonths > 12 || !otherKnown) {
+            return { complete: false, total: NaN, subtotal: subtotal, thirteenth: partialThirteenth, vacation: partialVacation, other: partialOther };
           }
           var thirteenth = pay * thirteenthMonths / 12;
           var vacation = pay * vacationMonths / 12 * 4 / 3;
-          return { complete: true, total: thirteenth + vacation + otherLiability, thirteenth: thirteenth, vacation: vacation, other: otherLiability };
+          return { complete: true, total: thirteenth + vacation + otherLiability, subtotal: thirteenth + vacation + otherLiability, thirteenth: thirteenth, vacation: vacation, other: otherLiability };
         }
-        if (employee.contractType !== "PJ") return { complete: false, total: NaN, thirteenth: NaN, vacation: NaN, other: NaN };
-        if (!Number.isFinite(otherLiability) || otherLiability < 0) return { complete: false, total: NaN, thirteenth: 0, vacation: 0, other: NaN };
-        return { complete: true, total: otherLiability, thirteenth: 0, vacation: 0, other: otherLiability };
+        if (employee.contractType !== "PJ") return { complete: false, total: NaN, subtotal: 0, thirteenth: NaN, vacation: NaN, other: NaN };
+        if (!Number.isFinite(otherLiability) || otherLiability < 0) return { complete: false, total: NaN, subtotal: 0, thirteenth: 0, vacation: 0, other: 0 };
+        return { complete: true, total: otherLiability, subtotal: otherLiability, thirteenth: 0, vacation: 0, other: otherLiability };
       }
 
       function employeeAssignmentsForTarget(target, centerName) {
@@ -5329,7 +5339,7 @@
         }).join("");
         var liability = employeeLiabilityInfo(employee);
         var conflictText = employeeNumberConflict(employee) ? '<span class="employee-warning" data-employee-number-feedback> Número duplicado entre cadastros ativos</span>' : '<span data-employee-number-feedback></span>';
-        var costLabel = employee.status === "Inativo" ? "Inativo" : employee.status === "A confirmar" ? "Aguardando confirmação" : cost.complete ? formatCurrency(cost.monthlyCost) : "Pendente";
+        var costLabel = employee.status === "Inativo" ? "Inativo" : employee.status === "A confirmar" ? "Aguardando confirmação" : cost.complete ? formatCurrency(cost.monthlyCost) : formatCurrency(cost.monthlySubtotal) + " (parcial)";
         return '<tr data-employee-record-row data-employee-id="' + escapeHtml(employee.id) + '">' +
           '<td data-label="Nº"><input class="form-control" type="number" min="1" step="1" data-employee-field="number" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.number) + '" readonly aria-label="Número de identificação permanente de ' + escapeHtml(employee.name) + '" title="Número de identificação permanente; não será reutilizado.">' + conflictText + '</td>' +
           '<td data-label="Colaborador"><div class="employee-name-actions"><input class="form-control" type="text" data-employee-field="name" data-employee-id="' + escapeHtml(employee.id) + '" value="' + escapeHtml(employee.name) + '" aria-label="Nome do colaborador"><button type="button" class="btn btn-danger-ghost employee-delete-button" data-action="delete-employee" data-employee-id="' + escapeHtml(employee.id) + '" aria-label="Excluir cadastro de ' + escapeHtml(employee.name || "colaborador sem nome") + '" title="Excluir colaborador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button></div></td>' +
@@ -6333,45 +6343,68 @@
         root.querySelector("[data-employees-contract-pending]").textContent = formatNumber(state.employees.filter(function (employee) { return employee.contractType === "Não informado"; }).length, 0);
         var accountTotals = { payroll: 0, outsidePayroll: 0, directLiabilities: 0, otherLiabilities: 0 };
         var accountComplete = { payroll: true, outsidePayroll: true, directLiabilities: true, otherLiabilities: true };
+        var accountIncompleteCounts = { payroll: 0, outsidePayroll: 0, directLiabilities: 0, otherLiabilities: 0 };
+        var expensesIncompleteCount = 0;
+        var monthlyLiabilitiesIncompleteCount = 0;
+        var monthlyCostIncompleteCount = 0;
         var totalLiabilities = 0;
         var liabilitiesComplete = true;
+        var liabilitiesIncompleteCount = 0;
         active.forEach(function (employee) {
           var accounting = employeeAccountingInfo(employee);
           Object.keys(accountTotals).forEach(function (key) {
-            if (!accounting.accounts[key].complete) accountComplete[key] = false;
-            else accountTotals[key] += accounting.accounts[key].value;
+            if (!accounting.accounts[key].complete) {
+              accountComplete[key] = false;
+              accountIncompleteCounts[key] += 1;
+            }
+            accountTotals[key] += accounting.accounts[key].subtotal;
           });
+          if (!accounting.accounts.payroll.complete || !accounting.accounts.outsidePayroll.complete) expensesIncompleteCount += 1;
+          if (!accounting.accounts.directLiabilities.complete || !accounting.accounts.otherLiabilities.complete) monthlyLiabilitiesIncompleteCount += 1;
+          if (!accounting.complete) monthlyCostIncompleteCount += 1;
         });
         liabilitySubjects.forEach(function (employee) {
           var liability = employeeLiabilityInfo(employee);
-          if (!liability.complete) liabilitiesComplete = false;
-          else totalLiabilities += liability.total;
+          if (!liability.complete) {
+            liabilitiesComplete = false;
+            liabilitiesIncompleteCount += 1;
+          }
+          totalLiabilities += Number.isFinite(liability.subtotal) ? liability.subtotal : 0;
         });
         function accountTotalLabel(key) {
-          return active.length === 0 ? formatCurrency(0) : accountComplete[key] ? formatCurrency(accountTotals[key]) : "Pendente — complete os campos";
+          return formatCurrency(accountTotals[key]);
         }
-        var expensesComplete = accountComplete.payroll && accountComplete.outsidePayroll;
-        var liabilitiesMonthlyComplete = accountComplete.directLiabilities && accountComplete.otherLiabilities;
+        function completionStatus(totalCount, incompleteCount, completeLabel) {
+          if (totalCount === 0) return "Nenhum colaborador ativo.";
+          return incompleteCount === 0
+            ? completeLabel
+            : "Parcial · faltam dados de " + formatNumber(incompleteCount, 0) + (incompleteCount === 1 ? " cadastro." : " cadastros.");
+        }
         var totalExpenses = accountTotals.payroll + accountTotals.outsidePayroll;
         var totalMonthlyLiabilities = accountTotals.directLiabilities + accountTotals.otherLiabilities;
         root.querySelector("[data-account-payroll]").textContent = accountTotalLabel("payroll");
+        root.querySelector("[data-account-payroll-status]").textContent = completionStatus(active.length, accountIncompleteCounts.payroll, "Completo · todos os cadastros ativos.");
         root.querySelector("[data-account-outside-payroll]").textContent = accountTotalLabel("outsidePayroll");
-        root.querySelector("[data-account-total-expenses]").textContent = active.length === 0 ? formatCurrency(0) : expensesComplete ? formatCurrency(totalExpenses) : "Pendente — complete os campos";
+        root.querySelector("[data-account-outside-payroll-status]").textContent = completionStatus(active.length, accountIncompleteCounts.outsidePayroll, "Completo · todos os cadastros ativos.");
+        root.querySelector("[data-account-total-expenses]").textContent = formatCurrency(totalExpenses);
+        root.querySelector("[data-account-total-expenses-status]").textContent = completionStatus(active.length, expensesIncompleteCount, "Completo · soma dos itens 1 + 2.");
         root.querySelector("[data-account-direct-liabilities]").textContent = accountTotalLabel("directLiabilities");
+        root.querySelector("[data-account-direct-liabilities-status]").textContent = completionStatus(active.length, accountIncompleteCounts.directLiabilities, "Completo · todos os cadastros ativos.");
         root.querySelector("[data-account-other-liabilities]").textContent = accountTotalLabel("otherLiabilities");
-        root.querySelector("[data-account-total-liabilities]").textContent = active.length === 0 ? formatCurrency(0) : liabilitiesMonthlyComplete ? formatCurrency(totalMonthlyLiabilities) : "Pendente — complete os campos";
-        root.querySelector("[data-employees-monthly-cost]").textContent = active.length === 0
-          ? formatCurrency(0)
-          : expensesComplete && liabilitiesMonthlyComplete ? formatCurrency(totalExpenses + totalMonthlyLiabilities) : "Pendente — complete os custos dos ativos";
-        root.querySelector("[data-employees-liabilities]").textContent = liabilitySubjects.length === 0
-          ? formatCurrency(0)
-          : liabilitiesComplete ? formatCurrency(totalLiabilities) : "Pendente — informe avos e saldos";
-
+        root.querySelector("[data-account-other-liabilities-status]").textContent = completionStatus(active.length, accountIncompleteCounts.otherLiabilities, "Completo · todos os cadastros ativos.");
+        root.querySelector("[data-account-total-liabilities]").textContent = formatCurrency(totalMonthlyLiabilities);
+        root.querySelector("[data-account-total-liabilities-status]").textContent = completionStatus(active.length, monthlyLiabilitiesIncompleteCount, "Completo · soma dos itens 4 + 5.");
+        root.querySelector("[data-employees-monthly-cost]").textContent = formatCurrency(totalExpenses + totalMonthlyLiabilities);
         root.querySelector("[data-employees-monthly-cost-status]").textContent = active.length === 0
-          ? "Nenhum colaborador ativo"
-          : expensesComplete && liabilitiesMonthlyComplete
-            ? "Despesas mensais + provisões trabalhistas e contratuais. Passivos acumulados ficam separados."
-            : "Pendente — complete as contas que deseja apurar.";
+          ? "Nenhum colaborador ativo."
+          : monthlyCostIncompleteCount === 0
+            ? "Soma dos itens 1 a 6; o passivo acumulado fica separado."
+            : "Parcial · faltam dados de " + formatNumber(monthlyCostIncompleteCount, 0) + (monthlyCostIncompleteCount === 1 ? " colaborador." : " colaboradores.");
+        root.querySelector("[data-employees-liabilities]").textContent = formatCurrency(totalLiabilities);
+        root.querySelector("[data-employees-liabilities-status]").textContent = liabilitySubjects.length === 0
+          ? "Nenhum passivo acumulado informado."
+          : liabilitiesComplete ? "Completo · saldos e avos informados."
+            : "Parcial · faltam dados de " + formatNumber(liabilitiesIncompleteCount, 0) + (liabilitiesIncompleteCount === 1 ? " cadastro." : " cadastros.");
         root.querySelectorAll("[data-employee-record-row]").forEach(function (row) {
           var employeeId = row.getAttribute("data-employee-id");
           var employee = state.employees.find(function (candidate) { return candidate.id === employeeId; });
@@ -6379,7 +6412,7 @@
           var cost = employeeMonthlyCostInfo(employee);
           var liability = employeeLiabilityInfo(employee);
           var allocation = employeeCenterAllocationState(employee);
-          var costLabel = employee.status === "Inativo" ? "Inativo" : employee.status === "A confirmar" ? "Aguardando confirmação" : cost.complete ? formatCurrency(cost.monthlyCost) : "Pendente";
+          var costLabel = employee.status === "Inativo" ? "Inativo" : employee.status === "A confirmar" ? "Aguardando confirmação" : cost.complete ? formatCurrency(cost.monthlyCost) : formatCurrency(cost.monthlySubtotal) + " (parcial)";
           row.querySelector("[data-employee-cost-summary]").textContent = costLabel;
           row.querySelector("[data-employee-allocation-summary]").textContent = employeeAllocationSummary(employee);
           row.classList.toggle("employee-number-conflict", employeeNumberConflict(employee));
@@ -6389,7 +6422,7 @@
           var editor = root.querySelector('[data-employee-editor-row][data-employee-id="' + employeeId + '"]');
           if (editor) {
             var costDetail = editor.querySelector("[data-employee-cost-detail]");
-            costDetail.textContent = cost.complete ? formatCurrency(cost.monthlyCost) : cost.reason || "Pendente";
+            costDetail.textContent = cost.complete ? formatCurrency(cost.monthlyCost) : formatCurrency(cost.monthlySubtotal) + " (parcial). " + (cost.reason || "Complete os campos em branco.");
             var formulaDetail = editor.querySelector("[data-employee-formula-detail]");
             formulaDetail.textContent = employeeCostFormula(cost);
             var liabilityDetail = editor.querySelector("[data-employee-liability-detail]");
