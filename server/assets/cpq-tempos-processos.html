@@ -1235,6 +1235,18 @@
       var root = document.getElementById("cpq-tempos-processos");
       if (!root) return;
       var consumptionUnits = ["m²", "metro linear", "unidade", "pedido", "projeto", "perímetro", "Objetos"];
+      var processPricingTables = [
+        { key: "basic", label: "Básica" },
+        { key: "intermediate", label: "Intermediária" },
+        { key: "special", label: "Avançada" },
+        { key: "premium", label: "Acabamentos e projetos complexos" }
+      ];
+      function renderProcessPricingTableOptions(value) {
+        return '<option value=""' + (!value ? ' selected' : '') + '>Selecione uma tabela</option>' +
+          processPricingTables.map(function (table) {
+            return '<option value="' + table.key + '"' + (value === table.key ? ' selected' : '') + '>' + escapeHtml(table.label) + '</option>';
+          }).join("");
+      }
       // Registros que o usuário já havia excluído, mas o estado antigo não preservou.
       var colaboradoresExcluidosDoCadastroInicial = ["employee-026", "employee-028"];
       var migracaoDeExclusaoIniciada = false;
@@ -1704,7 +1716,7 @@
         var employees = defaultEmployeeRoster();
         var deletedEmployeeIds = colaboradoresExcluidosDoCadastroInicial.slice();
         return {
-          modelVersion: 25,
+          modelVersion: 26,
           deletedEmployeeIds: deletedEmployeeIds,
           profitReference: defaultProfitReference(),
           pricingPolicy: defaultPricingPolicy(),
@@ -2396,6 +2408,7 @@
               return {
                 name: processName,
                 description: processDescription,
+                pricingTable: ["basic", "intermediate", "special", "premium"].indexOf(process.pricingTable) >= 0 ? process.pricingTable : "",
                 driver: consumptionUnits.indexOf(driver) >= 0 ? driver : "unidade",
                 quantity: processQuantityValue,
                 monthlyVolumes: monthlyVolumes,
@@ -3149,7 +3162,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 25,
+          modelVersion: 26,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
@@ -5511,6 +5524,10 @@
                 '<label class="form-label">Unidade de consumo' +
                   '<select class="form-control" data-field="process-driver" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' + renderUnitOptions(process.driver) + '</select>' +
                 '</label>' +
+                '<label class="form-label">Tabela de margem no CPQ' +
+                  '<select class="form-control" data-field="pricing-table" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" aria-label="Tabela de margem do CPQ para ' + escapeHtml(process.name) + '">' + renderProcessPricingTableOptions(process.pricingTable || "") + '</select>' +
+                  '<span class="text-small form-hint">Classe usada para este processo no CPQ.</span>' +
+                '</label>' +
                 '<label class="form-label">Volume no período' +
                   '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="quantity" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + (Number.isFinite(quantity) ? String(quantity) : "") + '" placeholder="Quantidade"' + (process.monthlySource ? ' readonly aria-label="Volume do período somado da base mensal do MubiSys"' : '') + '>' +
                   '<span class="text-small form-hint">Total do período na unidade selecionada.</span>' +
@@ -6476,6 +6493,7 @@
         else if (center.processes[processIndex]) {
           if (field === "description") center.processes[processIndex].description = input.value;
           if (field === "process-driver") center.processes[processIndex].driver = input.value;
+          if (field === "pricing-table") center.processes[processIndex].pricingTable = ["basic", "intermediate", "special", "premium"].indexOf(input.value) >= 0 ? input.value : "";
           if (field === "team-group") {
             center.processes[processIndex].teamGroup = input.value;
             rebalanceCenter(center);
@@ -6773,7 +6791,7 @@
           updateOutputs();
           return;
         }
-        if (input.matches('[data-field="process-driver"], [data-field="team-group"]')) updateFromInput(input);
+        if (input.matches('[data-field="process-driver"], [data-field="team-group"], [data-field="pricing-table"]')) updateFromInput(input);
       });
 
       root.addEventListener("keydown", function (event) {
@@ -7182,6 +7200,7 @@
           center.processes.push({
             name: "Processo " + nextProcessNumber,
             description: "",
+            pricingTable: "",
             driver: "unidade",
             quantity: "",
             share: unlockedProcesses.length ? unlockedShare / unlockedProcesses.length : 0,
@@ -7227,7 +7246,7 @@
         var snapshot = event.detail && event.detail.globals && event.detail.globals.widgetState;
         if (snapshot && snapshot.modelContent) {
           var needsVersionTwentyThreeMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 23;
-          var needsVersionTwentyFiveMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 25;
+          var needsVersionTwentySixMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 26;
           state = cleanState(snapshot.modelContent);
           render();
           if (needsVersionTwentyThreeMigration && !migracaoDeExclusaoIniciada) {
@@ -7242,7 +7261,7 @@
             } else if (!cleanup) {
               saveState(true);
             }
-          } else if (needsVersionTwentyFiveMigration) {
+          } else if (needsVersionTwentySixMigration) {
             saveState(true);
           }
         }
@@ -7268,7 +7287,7 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 25)) saveState(true);
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 26)) saveState(true);
     })();
   </script>
 </div>

@@ -114,8 +114,11 @@ menores de 11 cm são hipótese inicial informada para fixação de LED e precis
 ser validados. Fontes chaveadas, módulos e fitas de LED têm piso por SKU,
 calculado a partir do custo posto e de percentuais comerciais informados. A
 configuração salva esses dados em `state.commercialPricing` e atualiza
-`modelVersion` para 25; a chave reservada de precificação compartilhada
-continua preservando campos desconhecidos. Os valores são hipóteses comerciais
+`modelVersion` para 26. Cada processo também salva a classe de margem do CPQ
+escolhida entre básica, intermediária, avançada e acabamentos/projetos
+complexos; processos sem seleção permanecem sem classe definida. A chave
+reservada de precificação compartilhada continua preservando campos
+desconhecidos. Os valores são hipóteses comerciais
 e não alteram o preço de propostas emitidas.
 
 Na aba Metodologia do CPQ, cartões por faixa exibem o preço calculado por R$
