@@ -115,9 +115,11 @@ ser validados. Fontes chaveadas, módulos e fitas de LED têm piso por SKU,
 calculado a partir do custo posto e de percentuais comerciais informados. A
 configuração salva esses dados em `state.commercialPricing` e atualiza
 `modelVersion` para 27. Cada processo salva a classe de margem escolhida para o
-CPQ. O portfólio editável fica em `state.portfolio`, com cadastro de produtos,
-acabamentos e venda direta; produtos e acabamentos selecionam uma das quatro
-classes, e cada item de venda direta tem percentual próprio editável. A chave
+CPQ. O portfólio fica em `state.portfolio` e mantém cards de leitura; `Editar
+portfólio` abre o rascunho de cadastro e `Salvar alterações` ou `Cancelar`
+conclui a edição. Há cadastro de produtos, acabamentos e venda direta; produtos
+e acabamentos selecionam uma das quatro classes, e cada item de venda direta
+tem percentual próprio editável. A chave
 reservada de precificação compartilhada continua preservando campos
 desconhecidos. Os valores são hipóteses comerciais
 e não alteram o preço de propostas emitidas.

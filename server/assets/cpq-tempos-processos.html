@@ -540,6 +540,10 @@
     #cpq-tempos-processos .profit-reference-table .profit-special { --profit-ink: #97450e; --profit-bg: #fff0e5; }
     #cpq-tempos-processos .profit-reference-table .profit-premium { --profit-ink: #6c397f; --profit-bg: #f4eafa; }
     #cpq-tempos-processos .portfolio-assignment-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; align-items: start; }
+    #cpq-tempos-processos .portfolio-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+    #cpq-tempos-processos .portfolio-heading h2 { margin: 0; }
+    #cpq-tempos-processos .portfolio-mode-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .5rem; }
+    #cpq-tempos-processos .portfolio-edit-note { margin: -.2rem 0 0; }
     #cpq-tempos-processos .portfolio-assignment-card { display: grid; align-content: start; gap: .65rem; min-width: 0; padding: .9rem; border: 1px solid var(--cpq-border); border-radius: .75rem; background: var(--cpq-surface); }
     #cpq-tempos-processos .portfolio-assignment-card h3 { margin: 0; }
     #cpq-tempos-processos .portfolio-assignment-list { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
@@ -554,6 +558,7 @@
     #cpq-tempos-processos .portfolio-empty { color: var(--cpq-muted); font-size: .9rem; }
     #cpq-tempos-processos .portfolio-assignment-margin.profit-basic { color: #174c96; background: #edf4ff; }
     #cpq-tempos-processos .portfolio-assignment-margin.profit-intermediate { color: #17644e; background: #e9f7ef; }
+    #cpq-tempos-processos .portfolio-assignment-margin.profit-special { color: #97450e; background: #fff0e5; }
     #cpq-tempos-processos .portfolio-assignment-margin.profit-premium { color: #6c397f; background: #f4eafa; }
     #cpq-tempos-processos .portfolio-assignment-margin.profit-direct-sale { color: #174c96; background: #edf4ff; }
     #cpq-tempos-processos .commercial-pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: .75rem; }
@@ -643,11 +648,14 @@
       #cpq-tempos-processos .pricing-infographic-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .pricing-example-layout { grid-template-columns: 1fr; }
       #cpq-tempos-processos .portfolio-assignment-grid { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .portfolio-heading { align-items: flex-start; }
       #cpq-tempos-processos .pricing-memory-band-grid { grid-template-columns: 1fr; }
     }
     @media (max-width: 640px) {
       #cpq-tempos-processos .profit-reference-rates { grid-template-columns: 1fr; }
       #cpq-tempos-processos .pricing-infographic-flow { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .portfolio-heading { flex-direction: column; }
+      #cpq-tempos-processos .portfolio-mode-actions { justify-content: start; }
       #cpq-tempos-processos .pricing-example-cost-grid { grid-template-columns: 1fr; }
       #cpq-tempos-processos .pricing-memory-heading { align-items: start; flex-direction: column; }
       #cpq-tempos-processos .pricing-memory-deltas { grid-template-columns: 1fr; }
@@ -1211,10 +1219,15 @@
   </section>
 
   <section id="pricing-panel-portfolio" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-portfolio" data-pricing-panel="portfolio" hidden>
-    <div>
+    <div class="portfolio-heading">
       <h2>Portfólio e margens de trabalho</h2>
+      <div class="portfolio-mode-actions">
+        <button type="button" class="btn btn-primary" data-action="edit-portfolio">Editar portfólio</button>
+        <button type="button" class="btn btn-ghost" data-action="cancel-portfolio-edit" hidden>Cancelar</button>
+        <button type="button" class="btn btn-primary" data-action="save-portfolio-edit" hidden>Salvar alterações</button>
+      </div>
     </div>
-    <p class="text-small">Edite o nome, acrescente ou remova itens e escolha a classe de margem. Os percentuais das quatro classes ficam editáveis na subaba Metodologia do CPQ; a margem de venda direta é editável em cada item.</p>
+    <p class="text-small portfolio-edit-note" data-portfolio-edit-note hidden>Altere nomes e classes de margem, ou ajuste a margem de venda direta. Os percentuais das quatro classes são editados na subaba Metodologia do CPQ.</p>
     <div class="portfolio-assignment-grid">
       <section class="portfolio-assignment-card" aria-labelledby="portfolio-products-title">
         <h3 id="portfolio-products-title">Produtos</h3>
@@ -1227,7 +1240,7 @@
           <li><span class="portfolio-assignment-name">Letreiro em inox</span><span class="portfolio-assignment-margin profit-intermediate">Margem intermediária</span></li>
           <li><span class="portfolio-assignment-name">Letreiro em PVC cru e colorido de fábrica</span><span class="portfolio-assignment-margin profit-basic">Margem básica</span></li>
         </ul>
-        <button type="button" class="btn btn-ghost portfolio-add-button" data-action="add-portfolio-item" data-portfolio-group="products">Adicionar produto</button>
+        <button type="button" class="btn btn-ghost portfolio-add-button" data-action="add-portfolio-item" data-portfolio-group="products" hidden>Adicionar produto</button>
       </section>
       <section class="portfolio-assignment-card" aria-labelledby="portfolio-finishes-title">
         <h3 id="portfolio-finishes-title">Acabamentos</h3>
@@ -1237,7 +1250,7 @@
           <li><span class="portfolio-assignment-name">Pintura</span><span class="portfolio-assignment-margin profit-premium">Acabamentos e projetos complexos</span></li>
           <li><span class="portfolio-assignment-name">Outros acabamentos relacionados</span><span class="portfolio-assignment-margin profit-premium">Acabamentos e projetos complexos</span></li>
         </ul>
-        <button type="button" class="btn btn-ghost portfolio-add-button" data-action="add-portfolio-item" data-portfolio-group="finishes">Adicionar acabamento</button>
+        <button type="button" class="btn btn-ghost portfolio-add-button" data-action="add-portfolio-item" data-portfolio-group="finishes" hidden>Adicionar acabamento</button>
       </section>
       <section class="portfolio-assignment-card" aria-labelledby="portfolio-direct-sale-title">
         <h3 id="portfolio-direct-sale-title">Venda direta</h3>
@@ -1247,7 +1260,7 @@
           <li><span class="portfolio-assignment-name">Chapas</span><span class="portfolio-assignment-margin profit-direct-sale">31%</span></li>
           <li><span class="portfolio-assignment-name">Outros itens de venda direta</span><span class="portfolio-assignment-margin profit-direct-sale">31%</span></li>
         </ul>
-        <button type="button" class="btn btn-ghost portfolio-add-button" data-action="add-portfolio-item" data-portfolio-group="directSale">Adicionar item</button>
+        <button type="button" class="btn btn-ghost portfolio-add-button" data-action="add-portfolio-item" data-portfolio-group="directSale" hidden>Adicionar item</button>
       </section>
     </div>
   </section>
@@ -1560,15 +1573,35 @@
 
       function renderPortfolio() {
         if (!state.portfolio) return;
+        var portfolio = portfolioEditing && portfolioDraft ? portfolioDraft : state.portfolio;
+        var editButton = root.querySelector('[data-action="edit-portfolio"]');
+        var cancelButton = root.querySelector('[data-action="cancel-portfolio-edit"]');
+        var saveButton = root.querySelector('[data-action="save-portfolio-edit"]');
+        var editNote = root.querySelector("[data-portfolio-edit-note]");
+        if (editButton) editButton.hidden = portfolioEditing;
+        if (cancelButton) cancelButton.hidden = !portfolioEditing;
+        if (saveButton) saveButton.hidden = !portfolioEditing;
+        if (editNote) editNote.hidden = !portfolioEditing;
+        root.querySelectorAll("[data-action=\"add-portfolio-item\"]").forEach(function (button) {
+          button.hidden = !portfolioEditing;
+        });
         portfolioGroups.forEach(function (group) {
           var list = root.querySelector('[data-portfolio-list="' + group.key + '"]');
           if (!list) return;
-          var items = Array.isArray(state.portfolio[group.key]) ? state.portfolio[group.key] : [];
+          var items = Array.isArray(portfolio[group.key]) ? portfolio[group.key] : [];
           if (!items.length) {
             list.innerHTML = '<li class="portfolio-empty">Ainda não há itens cadastrados.</li>';
             return;
           }
           list.innerHTML = items.map(function (item, index) {
+            if (!portfolioEditing) {
+              var marginTable = processPricingTables.find(function (table) { return table.key === item.marginGroup; });
+              var marginLabel = group.key === "directSale"
+                ? formatNumber(numberValue(item.marginPercent), 2) + "%"
+                : marginTable ? marginTable.label : "Classificação pendente";
+              var marginClass = group.key === "directSale" ? "direct-sale" : marginTable ? marginTable.key : "basic";
+              return '<li><span class="portfolio-assignment-name">' + escapeHtml(item.name) + '</span><span class="portfolio-assignment-margin profit-' + marginClass + '">' + escapeHtml(marginLabel) + '</span></li>';
+            }
             var marginField = group.key === "directSale"
               ? '<label class="form-label"><span>Margem de venda direta (%)</span><input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" required data-portfolio-field="marginPercent" data-portfolio-group="' + group.key + '" data-portfolio-index="' + index + '" value="' + escapeHtml(item.marginPercent) + '" aria-label="Margem de ' + escapeHtml(item.name) + ' (%)"></label>'
               : '<label class="form-label"><span>Classificação de margem</span><select class="form-control" data-portfolio-field="marginGroup" data-portfolio-group="' + group.key + '" data-portfolio-index="' + index + '" aria-label="Classificação de margem de ' + escapeHtml(item.name) + '">' + renderPortfolioMarginOptions(item.marginGroup) + '</select></label>';
@@ -1583,10 +1616,11 @@
       }
 
       function updatePortfolioFromInput(input) {
+        if (!portfolioEditing || !portfolioDraft) return;
         var groupKey = input.getAttribute("data-portfolio-group");
         var group = portfolioGroups.find(function (candidate) { return candidate.key === groupKey; });
         var itemIndex = Number(input.getAttribute("data-portfolio-index"));
-        var items = group && state.portfolio[groupKey];
+        var items = group && portfolioDraft[groupKey];
         var item = Array.isArray(items) ? items[itemIndex] : null;
         if (!item) return;
         var field = input.getAttribute("data-portfolio-field");
@@ -1608,7 +1642,6 @@
           if (!validMargin) return;
           item.marginPercent = String(margin);
         } else return;
-        saveState();
       }
 
       function renderProfitReference() {
@@ -3380,6 +3413,8 @@
         if (window.openai && window.openai.widgetState) savedState = window.openai.widgetState.modelContent;
       } catch (error) {}
       var state = cleanState(savedState);
+      var portfolioEditing = false;
+      var portfolioDraft = null;
       var deletedEmployeeIdSet = new Set(state.deletedEmployeeIds);
       function removeDeletedEmployeeIdsFromSlots(slots) {
         (Array.isArray(slots) ? slots : []).forEach(function (slot) {
@@ -7112,16 +7147,50 @@
         var monthIndex = Number(button.getAttribute("data-month-index"));
         var processIndexToOpen = null;
 
+        if (action === "edit-portfolio") {
+          portfolioDraft = cleanPortfolio(state.portfolio);
+          portfolioEditing = true;
+          renderPortfolio();
+          var firstPortfolioInput = root.querySelector("[data-portfolio-field]");
+          if (firstPortfolioInput) firstPortfolioInput.focus();
+          return;
+        }
+
+        if (action === "cancel-portfolio-edit") {
+          portfolioDraft = null;
+          portfolioEditing = false;
+          renderPortfolio();
+          var portfolioEditButton = root.querySelector('[data-action="edit-portfolio"]');
+          if (portfolioEditButton) portfolioEditButton.focus();
+          return;
+        }
+
+        if (action === "save-portfolio-edit") {
+          if (!portfolioEditing || !portfolioDraft) return;
+          var invalidPortfolioInput = root.querySelector('[data-portfolio-field][aria-invalid="true"]');
+          if (invalidPortfolioInput) {
+            invalidPortfolioInput.focus();
+            return;
+          }
+          state.portfolio = cleanPortfolio(portfolioDraft);
+          portfolioDraft = null;
+          portfolioEditing = false;
+          saveState();
+          renderPortfolio();
+          var portfolioEditButtonAfterSave = root.querySelector('[data-action="edit-portfolio"]');
+          if (portfolioEditButtonAfterSave) portfolioEditButtonAfterSave.focus();
+          return;
+        }
+
         if (action === "add-portfolio-item") {
           var addPortfolioGroupKey = button.getAttribute("data-portfolio-group");
           var addPortfolioGroup = portfolioGroups.find(function (group) { return group.key === addPortfolioGroupKey; });
-          if (!addPortfolioGroup || !state.portfolio || !Array.isArray(state.portfolio[addPortfolioGroupKey])) return;
-          var newPortfolioIndex = state.portfolio[addPortfolioGroupKey].length;
+          if (!portfolioEditing || !portfolioDraft || !addPortfolioGroup || !Array.isArray(portfolioDraft[addPortfolioGroupKey])) return;
+          var newPortfolioIndex = portfolioDraft[addPortfolioGroupKey].length;
           var newPortfolioId = "portfolio-" + addPortfolioGroupKey + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
-          state.portfolio[addPortfolioGroupKey].push(addPortfolioGroupKey === "directSale"
+          portfolioDraft[addPortfolioGroupKey].push(addPortfolioGroupKey === "directSale"
             ? { id: newPortfolioId, name: "Novo item", marginPercent: "31" }
             : { id: newPortfolioId, name: "Novo item", marginGroup: addPortfolioGroupKey === "finishes" ? "premium" : "basic" });
-          saveState();
           renderPortfolio();
           var newPortfolioName = root.querySelector('[data-portfolio-field="name"][data-portfolio-group="' + addPortfolioGroupKey + '"][data-portfolio-index="' + newPortfolioIndex + '"]');
           if (newPortfolioName) {
@@ -7135,10 +7204,9 @@
           var removePortfolioGroupKey = button.getAttribute("data-portfolio-group");
           var removePortfolioGroup = portfolioGroups.find(function (group) { return group.key === removePortfolioGroupKey; });
           var removePortfolioIndex = Number(button.getAttribute("data-portfolio-index"));
-          var removePortfolioItems = removePortfolioGroup && state.portfolio && state.portfolio[removePortfolioGroupKey];
+          var removePortfolioItems = portfolioEditing && portfolioDraft && removePortfolioGroup && portfolioDraft[removePortfolioGroupKey];
           if (!Array.isArray(removePortfolioItems) || !removePortfolioItems[removePortfolioIndex]) return;
           removePortfolioItems.splice(removePortfolioIndex, 1);
-          saveState();
           renderPortfolio();
           var addPortfolioButton = root.querySelector('[data-action="add-portfolio-item"][data-portfolio-group="' + removePortfolioGroupKey + '"]');
           if (addPortfolioButton) addPortfolioButton.focus();
