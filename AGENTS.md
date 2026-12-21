@@ -103,8 +103,8 @@ prontos para instalação; galvanizado cru, PVC cru ou colorido de fábrica,
 acrílicos espelhados/coloridos, acrílico colorido montado e ACM são famílias
 classificadas pela complexidade de produto. A tabela editável de produtos
 alimenta as abas Margens de lucro, Metodologia do CPQ e Portfólio. Pintura,
-colagem de acrílico e instalação de LED têm tabela de serviços independente,
-com margem própria configurada acima de 36% por serviço. Venda direta de
+colagem de acrílico e instalação de LED aparecem numa tabela resumida de
+serviços de acabamento, sem simuladores de preço nesta tela. Venda direta de
 módulos, fitas de LED e fontes usa margem de 30%. O simulador evita reduzir o
 preço ao cruzar uma faixa de ticket e exibe a margem efetiva quando aplica essa
 proteção. Acrílico é cobrado por

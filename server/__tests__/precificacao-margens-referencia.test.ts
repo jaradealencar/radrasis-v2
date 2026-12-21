@@ -212,14 +212,12 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(Number.isNaN(context.missingBand)).toBe(true);
   });
 
-  it("documenta a classe da base, a quarta margem de acabamentos e os tempos por objeto", () => {
-    expect(html).toContain("Três classes para a base; acabamentos e projetos complexos à parte");
-    expect(html).toContain("Tabela especial de acabamentos");
-    expect(html).toContain("Acabamentos e projetos complexos");
-    expect(html).toContain("Colagem de acrílico");
-    expect(html).toContain("Fixação de LED");
-    expect(html).toContain("smallObjectsCount");
-    expect(html).toContain("ticketBandIndex");
+  it("mantém a tabela resumida de acabamentos sem os simuladores de preço", () => {
+    expect(html).toContain("Produtos semiacabados: três classes de complexidade");
+    expect(html).toContain("Serviços de acabamento</h3>");
+    expect(html).toContain("Colagem de acrílico</th><td>Metro de perímetro</td>");
+    expect(html).toContain("Instalação de LED</th><td>Por módulo</td>");
+    expect(html).not.toContain("data-finishing-pricing-services");
     expect(html).toContain("PVC cru ou colorido de fábrica");
     expect(html).not.toContain("PVC pintado</th>");
     expect(html).toContain("Módulos de LED</th><td>30%</td>");
