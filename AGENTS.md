@@ -94,18 +94,16 @@ concedido a cada usuário, e não cria a linha global se ela estiver ausente.
 Essas regras permitem compartilhar o estado da página sem migration; mantenha-as
 se a persistência for reorganizada.
 
-A quinta aba da Precificação, **Portfólio e classes de margem**, documenta as
-famílias de produtos e a meta gerencial de R$ 400 mil/mês com 10% de lucro.
-A referência de margens (`profitReference.version = 2`) mantém três classes
-para produtos semiacabados (básica, intermediária e avançada). PVC pintado não
-é produto: pintura fica como serviço de acabamento. Latão e inox podem estar
-prontos para instalação; galvanizado cru, PVC cru ou colorido de fábrica,
-acrílicos espelhados/coloridos, acrílico colorido montado e ACM são famílias
-classificadas pela complexidade de produto. A tabela editável de produtos
-alimenta as abas Margens de lucro, Metodologia do CPQ e Portfólio. Pintura,
-colagem de acrílico e instalação de LED aparecem numa tabela resumida de
-serviços de acabamento, sem simuladores de preço nesta tela. Venda direta de
-módulos, fitas de LED e fontes usa margem de 30%. O simulador evita reduzir o
+A quinta aba da Precificação, **Portfólio e classes de margem**, mostra três
+colunas com produtos, acabamentos e venda direta, listando cada item e sua
+margem de trabalho. PVC, 3D simples, galvanizado cru e PVC cru ou colorido de
+fábrica usam a margem básica; ACM, latão e inox usam a intermediária. Instalação
+de LED, colagem de acrílico, pintura e outros acabamentos usam a margem de
+acabamentos e projetos complexos. Módulos e fitas de LED, fontes chaveadas e
+blindadas, chapas e outros itens de venda direta usam margem de 31%. A
+referência de margens (`profitReference.version = 3`) mantém três classes
+editáveis para produtos semiacabados (básica, intermediária e avançada). O
+simulador evita reduzir o
 preço ao cruzar uma faixa de ticket e exibe a margem efetiva quando aplica essa
 proteção. Acrílico é cobrado por
 metro de perímetro, LED por módulo e pintura por m² líquido; a mão de obra

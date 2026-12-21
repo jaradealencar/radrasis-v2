@@ -3,6 +3,10 @@ import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 
 const html = readFileSync(new URL("../assets/cpq-tempos-processos.html", import.meta.url), "utf8");
+const portfolioStart = html.indexOf('<section id="pricing-panel-portfolio"');
+const portfolioEnd = html.indexOf("<script>", portfolioStart);
+if (portfolioStart < 0 || portfolioEnd < 0) throw new Error("Painel de portfólio ausente");
+const portfolioPanel = html.slice(portfolioStart, portfolioEnd);
 
 function referenceContext() {
   const context = vm.createContext({});
@@ -16,22 +20,22 @@ function referenceContext() {
 }
 
 describe("bases para futura formação de preço no CPQ", () => {
-  it("inicia com imposto de 10%, comissão de 3,6% e as sete faixas de três classes de produto", () => {
+  it("inicia com imposto de 10%, comissão de 3,6% e as sete faixas de margem", () => {
     const reference = vm.runInContext("cleanProfitReference(undefined)", referenceContext());
     expect(reference.taxPercent).toBe("10");
     expect(reference.commissionPercent).toBe("3.6");
     expect(reference.tiers.map((tier: Record<string, string>) => Object.values(tier))).toEqual([
-      ["30", "33", "36"], ["29", "32", "35"], ["28", "31", "34"],
-      ["27", "30", "33"], ["26", "29", "32"], ["25", "28", "31"], ["24", "27", "30"],
+      ["30", "33", "36", "38"], ["29", "32", "35", "37"], ["28", "31", "34", "36"],
+      ["27", "30", "33", "35"], ["26", "29", "32", "34"], ["25", "28", "31", "33"], ["24", "27", "30", "32"],
     ]);
   });
 
   it("atualiza margens padrão antigas e preserva edições existentes, inclusive depois de recarregar", () => {
     const context = referenceContext();
     const migrated = vm.runInContext("cleanProfitReference({ taxPercent: '9', tiers: [{ basic: '16', intermediate: '25', special: '20' }, { basic: '', intermediate: '17', special: '19' }] })", context);
-    expect(migrated.version).toBe(2);
+    expect(migrated.version).toBe(3);
     expect(migrated.taxPercent).toBe("9");
-    expect(migrated.tiers[0]).toEqual({ basic: "30", intermediate: "25", special: "36" });
+    expect(migrated.tiers[0]).toEqual({ basic: "30", intermediate: "25", special: "36", premium: "38" });
     expect(migrated.tiers[1].basic).toBe("");
     context.reference = migrated;
     const reloaded = vm.runInContext("setProfitReferenceValue(reference, 'tier', 0, 'basic', '16'); cleanProfitReference(JSON.parse(JSON.stringify(reference)))", context);
@@ -162,14 +166,24 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(html).toContain("os valores digitados aqui ficam temporários nesta tela, não são salvos");
   });
 
-  it("exibe a quinta aba e compartilha a tabela com as demais", () => {
+  it("exibe o portfólio em três colunas com o nome do item e sua margem", () => {
     expect(html).toContain('data-pricing-tab="portfolio"');
     expect(html).toContain('data-pricing-panel="portfolio"');
-    expect(html).toContain("data-portfolio-profit-reference-rows");
-    expect(html).toContain('data-action="apply-portfolio-margins"');
-    expect(html).toContain("Margem avançada<small>Montagem ou projeto complexo</small>");
-    expect(html).toContain("Galvanizado com pintura, acrílico e LED");
-    expect(html).toContain("R$ 188 mil");
+    expect(portfolioPanel).toContain('class="portfolio-assignment-grid"');
+    expect(portfolioPanel).toContain("Portfólio e margens de trabalho");
+    expect(portfolioPanel).toContain("Letreiro em ACM</span><span class=\"portfolio-assignment-margin profit-intermediate\">Margem intermediária");
+    expect(portfolioPanel).toContain("Letreiro em PVC</span><span class=\"portfolio-assignment-margin profit-basic\">Margem básica");
+    expect(portfolioPanel).toContain("Letreiro em 3D</span><span class=\"portfolio-assignment-margin profit-basic\">Margem básica");
+    expect(portfolioPanel).toContain("Letreiros em galvanizado cru</span><span class=\"portfolio-assignment-margin profit-basic\">Margem básica");
+    expect(portfolioPanel).toContain("Letreiro em latão</span><span class=\"portfolio-assignment-margin profit-intermediate\">Margem intermediária");
+    expect(portfolioPanel).toContain("Letreiro em inox</span><span class=\"portfolio-assignment-margin profit-intermediate\">Margem intermediária");
+    expect(portfolioPanel).toContain("Letreiro em PVC cru e colorido de fábrica</span><span class=\"portfolio-assignment-margin profit-basic\">Margem básica");
+    expect(portfolioPanel).toContain("Instalação de LED");
+    expect(portfolioPanel).toContain("Acabamentos e projetos complexos");
+    expect(portfolioPanel).toContain("Módulos e fitas de LED</span><span class=\"portfolio-assignment-margin profit-direct-sale\">31%");
+    expect(portfolioPanel).not.toContain("Histórico MubiSys");
+    expect(portfolioPanel).not.toContain("Ticket antes do lucro");
+    expect(portfolioPanel).not.toContain("Margem do pacote no ERP");
   });
 
   it("separa os três serviços de acabamento e persiste os custos ainda pendentes", () => {
@@ -200,7 +214,7 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(context.result.unitPrice).toBeCloseTo(55 / 0.414, 10);
     expect(context.result.setupFee).toBeCloseTo(12 / 0.414, 10);
     expect(context.result.totalPrice).toBeCloseTo((12 + 5 + 55 * 2) / 0.414, 10);
-    expect(vm.runInContext("finishServiceMarginPercent({ marginPercent: '36' })", context)).toBeNaN();
+    expect(vm.runInContext("finishServiceMarginPercent({ marginPercent: '36' })", context)).toBe(36);
   });
 
   it("deixa adicional pendente quando dados de custo ou faixa estão vazios e valida contagens e taxas", () => {
@@ -212,15 +226,17 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(Number.isNaN(context.missingBand)).toBe(true);
   });
 
-  it("mantém a tabela resumida de acabamentos sem os simuladores de preço", () => {
-    expect(html).toContain("Produtos semiacabados: três classes de complexidade");
-    expect(html).toContain("Serviços de acabamento</h3>");
-    expect(html).toContain("Colagem de acrílico</th><td>Metro de perímetro</td>");
-    expect(html).toContain("Instalação de LED</th><td>Por módulo</td>");
-    expect(html).not.toContain("data-finishing-pricing-services");
-    expect(html).toContain("PVC cru ou colorido de fábrica");
+  it("associa todos os acabamentos e itens de venda direta às margens solicitadas", () => {
+    expect(portfolioPanel).toContain("Instalação de LED</span><span class=\"portfolio-assignment-margin profit-premium\">Acabamentos e projetos complexos");
+    expect(portfolioPanel).toContain("Colagem de acrílico</span><span class=\"portfolio-assignment-margin profit-premium\">Acabamentos e projetos complexos");
+    expect(portfolioPanel).toContain("Pintura</span><span class=\"portfolio-assignment-margin profit-premium\">Acabamentos e projetos complexos");
+    expect(portfolioPanel).toContain("Outros acabamentos relacionados</span><span class=\"portfolio-assignment-margin profit-premium\">Acabamentos e projetos complexos");
+    expect(portfolioPanel).toContain("Fontes chaveadas e blindadas</span><span class=\"portfolio-assignment-margin profit-direct-sale\">31%");
+    expect(portfolioPanel).toContain("Chapas</span><span class=\"portfolio-assignment-margin profit-direct-sale\">31%");
+    expect(portfolioPanel).toContain("Outros itens de venda direta</span><span class=\"portfolio-assignment-margin profit-direct-sale\">31%");
+    expect(portfolioPanel).not.toContain("data-finishing-pricing-services");
     expect(html).not.toContain("PVC pintado</th>");
-    expect(html).toContain("Módulos de LED</th><td>30%</td>");
+    expect(html).toContain("Componentes vendidos direto: 31%.");
     expect(html).not.toContain("Básica + pintura");
     expect(html).not.toContain("Muito especial");
     expect(html).not.toContain("Itens de venda direta: fontes e LED");
