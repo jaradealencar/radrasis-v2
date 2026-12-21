@@ -1254,10 +1254,12 @@ function SecaoConversaoPorFaixaTicket() {
 function SecaoPerfisConversaoTicket() {
   const { user } = useAuth();
   const isAdmin = user?.role === "admin" || user?.role === "master";
-  const { data, isLoading, isError, refetch } = trpc.performanceComercial.getConversaoPorFaixaTicketPerfis.useQuery();
   const statusBackfill = trpc.performanceComercial.composicaoOrcamentosBackfillStatus.useQuery(undefined, {
     enabled: isAdmin,
     refetchInterval: query => query.state.data?.running ? 5000 : false,
+  });
+  const { data, isLoading, isError, refetch } = trpc.performanceComercial.getConversaoPorFaixaTicketPerfis.useQuery(undefined, {
+    refetchInterval: statusBackfill.data?.running ? 30_000 : false,
   });
   const iniciarBackfill = trpc.performanceComercial.iniciarBackfillComposicaoOrcamentos.useMutation({
     onSuccess: () => { void statusBackfill.refetch(); },
@@ -1281,6 +1283,7 @@ function SecaoPerfisConversaoTicket() {
   };
   const perfisCliente = data.filter(item => item.perfil === "primeira_compra" || item.perfil === "recompra");
   const perfisAcabamento = data.filter(item => item.perfil === "acabamento" || item.perfil === "sem_acabamento");
+  const totalSemEvidencia = perfisAcabamento[0]?.totalSemEvidencia ?? 0;
   return (
     <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
       <div className="p-4 border-b border-slate-100">
@@ -1310,7 +1313,14 @@ function SecaoPerfisConversaoTicket() {
       <div className="grid xl:grid-cols-2 gap-0">
         {[{ label: "Perfil do cliente", rows: perfisCliente }, { label: "Acabamento", rows: perfisAcabamento }].map(grupo => (
           <section key={grupo.label} className="p-4 border-b xl:border-b-0 xl:border-r last:border-r-0 border-slate-100">
-            <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-3">{grupo.label}</h4>
+            <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 mb-3">
+              {grupo.label}
+              {grupo.label === "Acabamento" && totalSemEvidencia > 0 && (
+                <span className="ml-2 normal-case font-normal text-amber-700">
+                  · {fmtNum(totalSemEvidencia)} decisões sem evidência de composição
+                </span>
+              )}
+            </h4>
             <div className="grid sm:grid-cols-2 gap-3">
               {grupo.rows.map(perfil => (
                 <div key={perfil.perfil} className="rounded-lg border border-slate-200 overflow-hidden">
@@ -1318,7 +1328,6 @@ function SecaoPerfisConversaoTicket() {
                     <p className="text-xs font-bold text-slate-700">{titulos[perfil.perfil]}</p>
                     <div className="space-y-0.5">
                       <p className="text-[10px] leading-4 text-slate-500 tabular-nums">{fmtNum(perfil.totalClassificado)} decisões classificadas</p>
-                      {perfil.totalSemEvidencia > 0 && <p className="text-[10px] leading-4 text-amber-700 tabular-nums">{fmtNum(perfil.totalSemEvidencia)} sem evidência de composição</p>}
                       {perfil.totalSemPerfilCliente > 0 && <p className="text-[10px] leading-4 text-slate-500 tabular-nums">{fmtNum(perfil.totalSemPerfilCliente)} sem data ou cliente para classificar</p>}
                     </div>
                   </div>
