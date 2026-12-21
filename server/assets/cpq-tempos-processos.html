@@ -7356,6 +7356,8 @@
         var processIndex = Number(button.getAttribute("data-process-index"));
         var monthIndex = Number(button.getAttribute("data-month-index"));
         var processIndexToOpen = null;
+        var centerIndexToOpen = null;
+        var saveImmediately = false;
 
         if (action === "edit-portfolio") {
           portfolioDraft = cleanPortfolio(state.portfolio);
@@ -7787,6 +7789,8 @@
             employeeLiabilityBasis: "total",
             processes: [{ name: "Processo 1", driver: "unidade", quantity: "", share: 100, locked: false, lockedMinutes: null, simultaneousWorkers: "1" }]
           });
+          centerIndexToOpen = state.centers.length - 1;
+          saveImmediately = true;
         } else if (action === "remove-center" && centerIndex > 0 && state.centers.length > 1) {
           var centerBeingRemoved = state.centers[centerIndex];
           if (centerBeingRemoved) {
@@ -7837,8 +7841,25 @@
         } else {
           return;
         }
-        saveState();
+        saveState(saveImmediately);
         render();
+        if (centerIndexToOpen != null) {
+          var addedCenterCard = activePricingTab === "costs"
+            ? root.querySelector('[data-center-cost-card][data-center-index="' + centerIndexToOpen + '"]')
+            : root.querySelector('#cpq-centers [data-center][data-center-index="' + centerIndexToOpen + '"]');
+          if (addedCenterCard) {
+            addedCenterCard.open = true;
+            var addedCenterOverview = activePricingTab === "costs"
+              ? null
+              : addedCenterCard.querySelector(".center-overview");
+            if (addedCenterOverview) addedCenterOverview.open = true;
+            addedCenterCard.scrollIntoView({ behavior: "smooth", block: "center" });
+            var addedCenterFocusTarget = activePricingTab === "costs"
+              ? addedCenterCard.querySelector('[data-action="add-monthly-cost"]')
+              : addedCenterCard.querySelector('[data-field="center-name"]');
+            if (addedCenterFocusTarget) addedCenterFocusTarget.focus();
+          }
+        }
         if (processIndexToOpen != null) {
           var addedProcessRow = root.querySelector('[data-process-row][data-center-index="' + centerIndex + '"][data-process-index="' + processIndexToOpen + '"]');
           if (addedProcessRow) {
