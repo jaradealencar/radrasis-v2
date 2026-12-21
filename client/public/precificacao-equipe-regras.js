@@ -42,6 +42,51 @@
     return { value: monthlyFgts * finePercent / 100, complete: true };
   }
 
+  function dismissalReserveInfo(employee, policy) {
+    var manualReserve = optionalDecimal(employee && employee.monthlyRiskReserve);
+    var legacyNotice = optionalDecimal(employee && employee.monthlyNoticeProvision);
+    var multiplier = parseDecimal(policy && policy.dismissalReserveMultiplier);
+    if (!Number.isFinite(multiplier)) multiplier = 3;
+    var baseComplete = Number.isFinite(manualReserve) && manualReserve >= 0 && Number.isFinite(legacyNotice) && legacyNotice >= 0;
+    var baseReserve = (baseComplete ? manualReserve + legacyNotice : 0);
+    if (!employee || employee.status !== "Ativo") {
+      return { complete: false, value: NaN, estimated: 0, newEstimate: 0, legacyFine: 0, multiplier: multiplier, estimateComplete: false };
+    }
+    if (employee.contractType !== "CLT") {
+      return { complete: baseComplete, value: baseReserve, estimated: 0, newEstimate: 0, legacyFine: 0, multiplier: multiplier, estimateComplete: true };
+    }
+    if (!inRange(multiplier, 0, 10)) {
+      return { complete: false, value: baseReserve, estimated: 0, newEstimate: 0, legacyFine: 0, multiplier: multiplier, estimateComplete: false };
+    }
+
+    var pay = parseDecimal(employee.monthlyRemuneration);
+    var offBook = parseDecimal(employee.monthlyOffBookPay);
+    var allowance = parseDecimal(employee.monthlyCostAllowance);
+    var inputsForBaseComplete = [pay, offBook, allowance].every(function (value) { return Number.isFinite(value) && value >= 0; });
+    var offBookNature = employee.offBookPayNature || (offBook > 0 ? "unconfirmed" : "not_applicable");
+    var allowanceNature = employee.monthlyCostAllowanceNature || "unconfirmed";
+    var legalBase = inputsForBaseComplete
+      ? pay + (offBookNature === "remuneratory" ? offBook : 0) + (allowanceNature === "remuneratory" ? allowance : 0)
+      : NaN;
+    var turnover = parseDecimal(policy && policy.annualTurnoverPercent);
+    var newEstimate = inRange(turnover, 0, 100) && (turnover === 0 || inputsForBaseComplete)
+      ? monthlyContingency(employee, legalBase, policy)
+      : { value: 0, complete: false };
+    var fgtsRate = parseDecimal(employee.fgtsRate);
+    var oldFine = Number.isFinite(pay) && pay >= 0 ? legacyDismissalFine(employee, pay, fgtsRate) : { value: 0, complete: false };
+    var estimated = newEstimate.complete ? newEstimate.value : newEstimate.value + oldFine.value;
+    var complete = baseComplete && (newEstimate.complete || oldFine.complete);
+    return {
+      complete: complete,
+      value: baseReserve + estimated * multiplier,
+      estimated: estimated,
+      newEstimate: newEstimate.value,
+      legacyFine: newEstimate.complete ? 0 : oldFine.value,
+      multiplier: multiplier,
+      estimateComplete: newEstimate.complete
+    };
+  }
+
   function employeeLiabilityInfo(employee) {
     if (!employee || employee.status === "A confirmar") {
       return { complete: false, total: NaN, thirteenth: NaN, vacation: NaN, other: NaN };
@@ -268,6 +313,7 @@
 
   root.PrecificacaoEquipeRegras = Object.freeze({
     parseDecimal: parseDecimal,
+    dismissalReserveInfo: dismissalReserveInfo,
     employeeMonthlyCostInfo: employeeMonthlyCostInfo,
     employeeLiabilityInfo: employeeLiabilityInfo,
     aggregateByCenter: aggregateByCenter

@@ -5,6 +5,12 @@ import { describe, expect, it } from "vitest";
 
 type Regras = {
   parseDecimal(value: unknown): number;
+  dismissalReserveInfo(employee: Record<string, unknown>, policy?: Record<string, unknown>): {
+    complete: boolean;
+    value: number;
+    estimated: number;
+    estimateComplete: boolean;
+  };
   employeeMonthlyCostInfo(employee: Record<string, unknown>, policy?: Record<string, unknown>): {
     complete: boolean;
     monthlyCost: number;
@@ -114,6 +120,16 @@ describe("regras de custo da equipe da Precificação", () => {
     expect(complete.reserveEstimateComplete).toBe(true);
     expect(includedWithoutBalance.complete).toBe(true);
     expect(includedWithoutBalance.monthlyCost).toBeCloseTo(partial.monthlyCost + partial.riskReserve, 6);
+  });
+
+  it("calcula e mantém a provisão de demissão mesmo quando outro custo do cadastro está incompleto", () => {
+    const incompleteEmployee = employee({ monthlyBenefits: "" });
+    const reserve = regras.dismissalReserveInfo(incompleteEmployee, { dismissalReserveMultiplier: "3" });
+    const monthlyFgtsFine = (1200 + 1200 / 12 + 1200 * 4 / 3 / 12) * 0.08 * 0.4;
+
+    expect(regras.employeeMonthlyCostInfo(incompleteEmployee).complete).toBe(false);
+    expect(reserve.complete).toBe(true);
+    expect(reserve.value).toBeCloseTo(monthlyFgtsFine * 3, 6);
   });
 
   it("mantém complemento sem classificação no custo gerencial e expõe o reflexo como risco", () => {

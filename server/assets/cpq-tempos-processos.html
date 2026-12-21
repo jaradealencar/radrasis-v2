@@ -4231,6 +4231,7 @@
         var pending = account(false, NaN, "Confirme o vínculo e complete os valores desta conta.");
         var accounts = { payroll: pending, outsidePayroll: pending, directLiabilities: pending, otherLiabilities: pending };
         var rulesCost = window.PrecificacaoEquipeRegras.employeeMonthlyCostInfo(employee, state.workforcePolicy);
+        var independentReserve = window.PrecificacaoEquipeRegras.dismissalReserveInfo(employee, state.workforcePolicy);
         if (employee.status !== "Ativo") return { accounts: accounts, complete: false, totalExpenses: NaN, totalLiabilities: NaN, monthlyCost: NaN, monthlySubtotal: 0, components: null, reason: "Cadastro não ativo", operatingMonthlyCost: NaN, directProvisions: NaN, riskReserve: 0, riskExposure: 0, riskFlags: [], reserveEstimateComplete: false };
         if (["CLT", "PJ", "PRO_LABORE"].indexOf(employee.contractType) < 0) {
           return { accounts: accounts, complete: false, totalExpenses: NaN, totalLiabilities: NaN, monthlyCost: NaN, monthlySubtotal: 0, components: null, reason: "Confirme o vínculo para separar as contas de custo.", operatingMonthlyCost: NaN, directProvisions: NaN, riskReserve: 0, riskExposure: 0, riskFlags: [], reserveEstimateComplete: false };
@@ -4261,8 +4262,8 @@
           : 0;
         var pjDirectComplete = employee.contractType !== "PJ" || employee.pjAnnualBenefitsEligible !== true || rulesCost.complete;
         if (employee.contractType === "PJ" && rulesCost.complete) directSubtotal = rulesCost.directProvisions;
-        var reserveEstimate = Number.isFinite(rulesCost.riskReserveEstimated) ? rulesCost.riskReserveEstimated : 0;
-        var reserveSubtotal = Number.isFinite(rulesCost.riskReserve) ? rulesCost.riskReserve : reserve.value + legacyNotice.value + reserveEstimate;
+        var reserveEstimate = Number.isFinite(rulesCost.riskReserveEstimated) ? rulesCost.riskReserveEstimated : independentReserve.estimated;
+        var reserveSubtotal = Number.isFinite(rulesCost.riskReserve) ? rulesCost.riskReserve : independentReserve.value;
         var components = {
           pay: pay.value,
           offBookPay: offBookPay.value,
@@ -4308,9 +4309,9 @@
           : directSubtotal;
         accounts.directLiabilities = account(directComplete, directComplete ? directValue : NaN,
           employee.contractType === "PJ" ? "Complete o valor e a probabilidade do benefício anual contratual." : "Informe a base remuneratória e a alíquota de FGTS aplicável.", directSubtotal);
-        var otherComplete = !includeReserve || Number.isFinite(rulesCost.riskReserve);
+        var otherComplete = !includeReserve || Number.isFinite(rulesCost.riskReserve) || independentReserve.complete;
         accounts.otherLiabilities = account(!includeReserve || otherComplete,
-          includeReserve && otherComplete ? rulesCost.riskReserve : 0,
+          includeReserve && otherComplete ? reserveSubtotal : 0,
           "Configure parâmetros de contingência e o saldo individual de FGTS para incluir a reserva.",
           includeReserve ? reserveSubtotal : 0);
 
@@ -4329,9 +4330,9 @@
           reason: rulesCost.reason || accounts.payroll.reason || accounts.outsidePayroll.reason || accounts.directLiabilities.reason || accounts.otherLiabilities.reason,
           operatingMonthlyCost: rulesCost.operatingMonthlyCost,
           directProvisions: rulesCost.directProvisions,
-          riskReserve: Number.isFinite(rulesCost.riskReserve) ? rulesCost.riskReserve : reserveSubtotal,
-          riskReserveEstimated: rulesCost.riskReserveEstimated,
-          reserveEstimateComplete: rulesCost.reserveEstimateComplete,
+          riskReserve: reserveSubtotal,
+          riskReserveEstimated: reserveEstimate,
+          reserveEstimateComplete: typeof rulesCost.reserveEstimateComplete === "boolean" ? rulesCost.reserveEstimateComplete : independentReserve.estimateComplete,
           riskExposure: rulesCost.riskExposure,
           riskFlags: rulesCost.riskFlags
         };
