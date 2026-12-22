@@ -504,7 +504,6 @@
     #cpq-tempos-processos .center-team-table [data-center-employee-cost] { font-variant-numeric: tabular-nums; white-space: nowrap; }
     #cpq-tempos-processos .employee-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; }
     #cpq-tempos-processos .employee-account-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; }
-    #cpq-tempos-processos .employee-financial-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; margin-top: .75rem; }
     #cpq-tempos-processos .employee-policy-panel { margin-top: .75rem; padding: .9rem 1rem; border: 1px solid var(--cpq-border); border-radius: .75rem; background: var(--cpq-tint); }
     #cpq-tempos-processos .employee-policy-panel summary { cursor: pointer; font-weight: 700; }
     #cpq-tempos-processos .employee-policy-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .65rem; margin-top: .75rem; }
@@ -557,7 +556,6 @@
     #cpq-tempos-processos .employee-warning { color: #873d12; font-weight: 650; }
     #cpq-tempos-processos .employee-process-list { padding-top: .25rem; }
     #cpq-tempos-processos .employee-cost-breakdown { display: grid; gap: .35rem; padding: .75rem; border: 1px solid var(--cpq-border); border-radius: .6rem; background: var(--cpq-surface); }
-    #cpq-tempos-processos.compensation-restricted .employee-financial-summary,
     #cpq-tempos-processos.compensation-restricted .employee-account-summary,
     #cpq-tempos-processos.compensation-restricted [data-employee-editor-row],
     #cpq-tempos-processos.compensation-restricted .employee-table thead th:nth-child(5),
@@ -821,7 +819,7 @@
       #cpq-tempos-processos .center-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .order-fee-reference { align-items: stretch; flex-direction: column; }
       #cpq-tempos-processos .expedition-layout { grid-template-columns: 1fr; }
-      #cpq-tempos-processos .employee-summary, #cpq-tempos-processos .employee-account-summary, #cpq-tempos-processos .employee-financial-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #cpq-tempos-processos .employee-summary, #cpq-tempos-processos .employee-account-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       #cpq-tempos-processos .center-financial-basis-grid { grid-template-columns: 1fr; }
       #cpq-tempos-processos .center-team-add { grid-template-columns: 1fr 1fr; }
       #cpq-tempos-processos .center-team-add .btn { grid-column: 1 / -1; }
@@ -840,7 +838,7 @@
       #cpq-tempos-processos .global-fields { grid-template-columns: 1fr; }
       #cpq-tempos-processos .center-header,
       #cpq-tempos-processos .center-summary,
-      #cpq-tempos-processos .employee-summary, #cpq-tempos-processos .employee-account-summary, #cpq-tempos-processos .employee-financial-summary, #cpq-tempos-processos .center-financial-basis-grid { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .employee-summary, #cpq-tempos-processos .employee-account-summary, #cpq-tempos-processos .center-financial-basis-grid { grid-template-columns: 1fr; }
       #cpq-tempos-processos .process-employee-controls { grid-template-columns: 1fr; }
       #cpq-tempos-processos .process-edit-grid,
       #cpq-tempos-processos .results { grid-template-columns: 1fr; }
@@ -957,13 +955,6 @@
       <div class="card viz-stat"><span class="text-muted">Pró-labore</span><strong class="viz-stat-value tabular-nums" data-employees-prolabore>—</strong></div>
       <div class="card viz-stat"><span class="text-muted">Vínculo a confirmar</span><strong class="viz-stat-value tabular-nums" data-employees-contract-pending>—</strong></div>
     </div>
-    <div class="employee-financial-summary" aria-live="polite">
-      <div class="card viz-stat"><span class="text-muted">Custo mensal CPQ</span><strong class="viz-stat-value tabular-nums" data-employees-cpq-cost>Pendente</strong><span class="text-small text-muted" data-employees-cpq-cost-status></span></div>
-      <div class="card viz-stat"><span class="text-muted">Custo operacional mensal</span><strong class="viz-stat-value tabular-nums" data-employees-operating-cost>Pendente</strong><span class="text-small text-muted" data-employees-operating-cost-status></span></div>
-      <div class="card viz-stat"><span class="text-muted">Provisões diretas mensais</span><strong class="viz-stat-value tabular-nums" data-employees-direct-provisions>Pendente</strong><span class="text-small text-muted" data-employees-direct-provisions-status></span></div>
-      <div class="card viz-stat"><span class="text-muted">Reserva para demissões</span><strong class="viz-stat-value tabular-nums" data-employees-contingency>Pendente</strong><span class="text-small text-muted" data-employees-contingency-status></span></div>
-      <div class="card viz-stat"><span class="text-muted">Exposição potencial · fora da base CPQ</span><strong class="viz-stat-value tabular-nums" data-employees-risk>Pendente</strong><span class="text-small text-muted" data-employees-risk-status></span></div>
-    </div>
     <div class="employee-account-summary" aria-label="Totais mensais de custos e provisões da equipe">
       <div class="card viz-stat"><span class="text-muted">1. Despesas na folha</span><strong class="viz-stat-value tabular-nums" data-account-payroll aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Salários e encargos patronais. FGTS fica no item 4.</span><span class="text-small text-muted" data-account-payroll-status></span></div>
       <div class="card viz-stat"><span class="text-muted">2. Despesas fora da folha</span><strong class="viz-stat-value tabular-nums" data-account-outside-payroll aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Complemento, ajuda, benefícios e custos de contrato.</span><span class="text-small text-muted" data-account-outside-payroll-status></span></div>
@@ -973,6 +964,7 @@
       <div class="card viz-stat"><span class="text-muted">6. Total de passivos</span><strong class="viz-stat-value tabular-nums" data-account-total-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Soma dos itens 4 + 5.</span><span class="text-small text-muted" data-account-total-liabilities-status></span></div>
       <div class="card viz-stat"><span class="text-muted">Custo mensal completo da equipe</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">R$ 0,00</strong><span class="text-small text-muted" data-employees-monthly-cost-status></span></div>
       <div class="card viz-stat"><span class="text-muted">Saldo acumulado até hoje (opcional)</span><strong class="viz-stat-value tabular-nums" data-employees-liabilities aria-live="polite">Não informado</strong><span class="text-small text-muted">Valor já acumulado de 13º, férias e outros saldos. Não é custo do mês.</span><span class="text-small text-muted" data-employees-liabilities-status></span></div>
+      <div class="card viz-stat"><span class="text-muted">Exposição potencial · fora da base CPQ</span><strong class="viz-stat-value tabular-nums" data-employees-risk>Pendente</strong><span class="text-small text-muted" data-employees-risk-status></span></div>
     </div>
     <div class="employee-callout text-small" data-employee-account-help>Os totais somam os valores já informados. “Parcial” quer dizer que há cadastros com campos em branco e o total pode aumentar. Se um custo não existe, informe 0 no cadastro.</div>
     <details class="employee-policy-panel">
@@ -6720,18 +6712,12 @@
         var liabilitiesComplete = true;
         var liabilitiesIncompleteCount = 0;
         var liabilitiesKnownCount = 0;
-        var totalRiskReserve = 0;
-        var totalRiskReservePayrollBase = 0;
         var totalRiskExposure = 0;
         var riskEmployeeCount = 0;
-        var reservePendingCount = 0;
         active.forEach(function (employee) {
           var accounting = employeeAccountingInfo(employee);
-          if (Number.isFinite(accounting.riskReserve)) totalRiskReserve += accounting.riskReserve;
-          if (Number.isFinite(accounting.riskReservePayrollBase)) totalRiskReservePayrollBase += accounting.riskReservePayrollBase;
           if (Number.isFinite(accounting.riskExposure)) totalRiskExposure += accounting.riskExposure;
           if (accounting.riskFlags.length) riskEmployeeCount += 1;
-          if ((employee.contractType === "CLT" || employee.contractType === "PJ") && !accounting.reserveEstimateComplete) reservePendingCount += 1;
           Object.keys(accountTotals).forEach(function (key) {
             if (!accounting.accounts[key].complete) {
               accountComplete[key] = false;
@@ -6785,16 +6771,6 @@
         root.querySelector("[data-account-total-liabilities-status]").textContent = completionStatus(active.length, monthlyLiabilitiesIncompleteCount, "Completo · soma dos itens 4 + 5.");
         root.querySelector("[data-employees-monthly-cost]").textContent = formatCurrency(totalCpqCost);
         root.querySelector("[data-employees-monthly-cost-status]").textContent = monthlyCostStatus;
-        root.querySelector("[data-employees-cpq-cost]").textContent = formatCurrency(totalCpqCost);
-        root.querySelector("[data-employees-cpq-cost-status]").textContent = monthlyCostStatus;
-        root.querySelector("[data-employees-operating-cost]").textContent = formatCurrency(totalExpenses);
-        root.querySelector("[data-employees-operating-cost-status]").textContent = completionStatus(active.length, expensesIncompleteCount, "Salários, complementos, custos e encargos correntes.");
-        root.querySelector("[data-employees-direct-provisions]").textContent = formatCurrency(accountTotals.directLiabilities);
-        root.querySelector("[data-employees-direct-provisions-status]").textContent = completionStatus(active.length, accountIncompleteCounts.directLiabilities, "13º, férias + 1/3 e FGTS sobre a primeira coluna; complemento da segunda coluna e INSS descontado não entram nesta provisão.");
-        root.querySelector("[data-employees-contingency]").textContent = formatCurrency(totalRiskReserve);
-        root.querySelector("[data-employees-contingency-status]").textContent = reservePendingCount
-          ? "Base parcial de " + formatCurrency(totalRiskReservePayrollBase) + "; faltam dados em " + formatNumber(reservePendingCount, 0) + (reservePendingCount === 1 ? " cadastro." : " cadastros.")
-          : "Base CLT + PJ: " + formatCurrency(totalRiskReservePayrollBase) + " × " + formatNumber(Number(state.workforcePolicy.dismissalReservePercent), 2) + "%" + (state.workforcePolicy.includeContingencyInPricing ? "; incluída no custo CPQ." : "; provisão separada do custo CPQ.");
         root.querySelector("[data-employees-risk]").textContent = formatCurrency(totalRiskExposure);
         root.querySelector("[data-employees-risk-status]").textContent = riskEmployeeCount
           ? riskEmployeeCount + " vínculo(s) com parcela(s) de natureza a revisar; fora da base CPQ" + (monthlyCostIncompleteCount ? " · pode aumentar após completar dados." : ".")
