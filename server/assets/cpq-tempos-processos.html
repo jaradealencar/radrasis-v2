@@ -5177,6 +5177,23 @@
         return processVolumeReference(process).periodTotal;
       }
 
+      function processMonthlyRateData(quantity, hours, concurrentWorkers) {
+        var months = Math.max(1, state.months.length);
+        var monthlyPersonHours = Number.isFinite(hours) ? hours / months : NaN;
+        var monthlyClockHours = Number.isFinite(monthlyPersonHours) && concurrentWorkers > 0
+          ? monthlyPersonHours / concurrentWorkers
+          : NaN;
+        var unitsPerClockHour = Number.isFinite(quantity) && quantity > 0 && Number.isFinite(monthlyClockHours) && monthlyClockHours > 0
+          ? quantity / monthlyClockHours
+          : NaN;
+        return {
+          monthlyPersonHours: monthlyPersonHours,
+          monthlyClockHours: monthlyClockHours,
+          unitsPerClockHour: unitsPerClockHour,
+          minutesPerClockUnit: Number.isFinite(unitsPerClockHour) && unitsPerClockHour > 0 ? 60 / unitsPerClockHour : NaN
+        };
+      }
+
       function hasConfiguredVolume(process) {
         return Number.isFinite(processQuantity(process));
       }
@@ -6401,7 +6418,7 @@
             '<summary class="process-summary">' +
               '<span class="process-summary-title" data-summary="name">' + escapeHtml(process.name) + '</span>' +
               '<span class="process-summary-meta"><span data-summary="quantity">' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + '</span> <span data-summary="unit">' + escapeHtml(process.driver || "unidade") + '</span><br><span data-summary="share">' + (processPending ? 'Rateio pendente' : formatNumber(process.share, 1) + '% da capacidade') + '</span></span>' +
-              '<span class="process-summary-estimate"><span>Esforço da equipe</span><strong data-out="minutes" aria-live="polite">—</strong><span>min-pessoa / <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span></span><span class="process-summary-clock">Duração estimada: <span data-out="clock-minutes">—</span> min de relógio · <span data-out="clock-workers-label">1 pessoa na mesma unidade</span></span><span class="process-summary-cost" data-out="cost-per-hour-summary">Custo/hora-pessoa pendente</span><span class="process-summary-cost" data-out="cost-per-unit-summary">Custo por unidade pendente</span></span>' +
+              '<span class="process-summary-estimate"><span>Tempo médio por unidade (esforço da equipe)</span><strong data-out="minutes" aria-live="polite">—</strong><span>min-pessoa / <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span></span><span class="process-summary-clock">Duração estimada: <span data-out="clock-minutes">—</span> min de relógio · <span data-out="clock-workers-label">1 pessoa na mesma unidade</span></span><span class="process-summary-clock">Ritmo médio: <span data-out="units-per-hour">—</span> <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span>/h de relógio</span><span class="process-summary-cost" data-out="cost-per-hour-summary">Custo/hora-pessoa pendente</span><span class="process-summary-cost" data-out="cost-per-unit-summary">Custo por unidade pendente</span></span>' +
               '<span class="process-summary-action"><span data-process-edit-open>Editar processo</span><span data-process-edit-close>Fechar edição</span></span>' +
               '<span class="process-lock-state" data-lock-state>' + (process.locked ? '🔒 Travado' : '🔓 Flexível') + '</span>' +
             '</summary>' +
@@ -7177,6 +7194,7 @@
             var concurrentWorkers = Math.max(1, Math.floor(numberValue(process.simultaneousWorkers) || 1));
             process.simultaneousWorkers = String(concurrentWorkers);
             var clockMinutes = Number.isFinite(minutes) && concurrentWorkers > 0 ? minutes / concurrentWorkers : NaN;
+            var monthlyRate = processMonthlyRateData(quantity, hours, concurrentWorkers);
             var processAdditionalShare = usesEqualProcessAllocation(center)
               ? Number.isFinite(Number(process.share)) ? Number(process.share) / 100 : NaN
               : centerProcessAllocation && centerProcessAllocation.valid && centerProcessAllocation.hasAssignments && centerProcessAllocation.fte > 0 && processRoster && Number.isFinite(processRoster.fte)
@@ -7226,6 +7244,9 @@
             row.querySelector('[data-out="clock-workers-label"]').textContent = concurrentWorkers === 1
               ? "1 pessoa na mesma unidade"
               : concurrentWorkers + " pessoas juntas na mesma unidade";
+            row.querySelector('[data-out="units-per-hour"]').textContent = Number.isFinite(monthlyRate.unitsPerClockHour)
+              ? formatNumber(monthlyRate.unitsPerClockHour, 2)
+              : "—";
             row.querySelector('[data-out="hours"]').textContent = Number.isFinite(hours) ? formatNumber(hours, 2) + " h" : "—";
             row.querySelector('[data-out="share"]').textContent = Number.isFinite(processShare) ? formatNumber(processShare, 2) + "%" : "Pendente";
             row.querySelector('[data-out="ceiling"]').textContent = Number.isFinite(ceiling) ? formatNumber(ceiling, 2) + " min" : "—";
@@ -7289,7 +7310,10 @@
               ? "O cenário de relógio será exibido depois que o rateio de capacidade for iniciado."
               : "Cenário de relógio: " + formatNumber(minutes, 4) + " min-pessoa ÷ " + concurrentWorkers +
               " pessoa(s) simultânea(s) na mesma unidade = " + formatNumber(clockMinutes, 4) +
-              " min de relógio teóricos. Esse cenário não muda o custo nem a parcela de capacidade.";
+              " min de relógio teóricos. Esse cenário não muda o custo nem a parcela de capacidade." +
+              (Number.isFinite(monthlyRate.unitsPerClockHour)
+                ? " Base mensal: " + formatNumber(quantity, 2) + " " + process.driver + " ÷ " + formatNumber(monthlyRate.monthlyClockHours, 2) + " h de relógio = " + formatNumber(monthlyRate.unitsPerClockHour, 2) + " " + process.driver + "/h; inverso: 60 ÷ " + formatNumber(monthlyRate.unitsPerClockHour, 2) + " = " + formatNumber(monthlyRate.minutesPerClockUnit, 2) + " min de relógio/" + process.driver + "."
+                : "");
             row.querySelector('[data-memory-cost]').textContent = hasEmployeeRoster()
               ? processRoster && processRoster.hasAssignments && processRoster.allocationValid && Number.isFinite(processLaborCost) && centerAdditionalCosts.complete && Number.isFinite(processAdditionalShare)
                 ? "Custo do processo no período = mão de obra mensal " + (processLaborCostUsesSalary ? "pelos salários cadastrados " : "") + formatCurrency(processLaborCost) + " + custos adicionais do centro " + formatCurrency(centerAdditionalCosts.monthlyCost) + " × participação de FTE do processo " + formatNumber(processAdditionalShare * 100, 1) + "%; total × " + state.months.length + " mês(es) = " + formatCurrency(allocatedCost) +

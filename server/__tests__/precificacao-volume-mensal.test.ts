@@ -26,6 +26,22 @@ function volumeReference(process: Record<string, unknown>, months: Array<{ quant
   };
 }
 
+function monthlyRate(quantity: number, hours: number, concurrentWorkers: number, months: number) {
+  const context = vm.createContext({
+    state: { months: Array.from({ length: months }, () => ({ quantity: "0" })) },
+  });
+  loadFunction(context, "processMonthlyRateData");
+  return vm.runInContext(
+    `processMonthlyRateData(${quantity}, ${hours}, ${concurrentWorkers})`,
+    context,
+  ) as {
+    monthlyPersonHours: number;
+    monthlyClockHours: number;
+    unitsPerClockHour: number;
+    minutesPerClockUnit: number;
+  };
+}
+
 describe("referência mensal de volume da precificação", () => {
   const months = [{ quantity: "3795" }, { quantity: "4244.6" }, { quantity: "2930.75" }];
 
@@ -71,5 +87,13 @@ describe("referência mensal de volume da precificação", () => {
     expect(result.periodTotal).toBe(1800);
     expect(result.months).toBe(3);
     expect(result.fromHistory).toBe(false);
+  });
+
+  it("converte volume mensal e horas do operador em ritmo e tempo por unidade", () => {
+    const result = monthlyRate(3656.78, 3656.78 * 2.52 / 60 * 3, 1, 3);
+
+    expect(result.monthlyClockHours).toBeCloseTo(153.58476, 8);
+    expect(result.unitsPerClockHour).toBeCloseTo(23.8095238, 7);
+    expect(result.minutesPerClockUnit).toBeCloseTo(2.52, 8);
   });
 });
