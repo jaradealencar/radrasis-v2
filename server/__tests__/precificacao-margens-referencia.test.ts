@@ -10,7 +10,7 @@ const portfolioPanel = html.slice(portfolioStart, portfolioEnd);
 
 function referenceContext() {
   const context = vm.createContext({});
-  for (const name of ["numberValue", "calculatePricingExample", "textValue", "groupPercentageIncidences", "defaultProfitReference", "profitReferencePercent", "profitReferenceTierLabels", "cleanProfitReference", "setProfitReferenceValue", "defaultPricingPolicy", "cleanPricingPolicy", "defaultCommercialPricing", "cleanCommercialPricingNumber", "cleanCommercialPricing", "commercialRateFactor", "finishServiceMarginPercent", "calculateFinishAddOnPrice", "administrativePricingMonthlyAmount", "administrativePricingCalculation", "administrativePricingEstimateNote"]) {
+  for (const name of ["numberValue", "calculatePricingExample", "textValue", "groupPercentageIncidences", "defaultProfitReference", "profitReferencePercent", "profitReferenceTierLabels", "cleanProfitReference", "setProfitReferenceValue", "defaultPricingPolicy", "cleanPricingPolicy", "defaultCommercialPricing", "cleanCommercialPricingNumber", "cleanCommercialPricing", "commercialRateFactor", "finishServiceMarginPercent", "calculateFinishAddOnPrice", "administrativePricingMonthlyAmount", "administrativePricingCalculation", "administrativePricingEstimateNote", "parseProcessAllocationTarget", "removeCenterFromState"]) {
     const start = html.indexOf("      function " + name + "(");
     const end = html.indexOf("\n      function ", start + 1);
     if (start < 0 || end < 0) throw new Error("Função ausente: " + name);
@@ -20,6 +20,32 @@ function referenceContext() {
 }
 
 describe("bases para futura formação de preço no CPQ", () => {
+  it("remove um centro de qualquer posição e limpa equipe e processos vinculados", () => {
+    const context = referenceContext();
+    vm.runInContext(`
+      model = {
+        centers: [{ name: "Montagem de Letreiros" }, { name: "Corte Router" }],
+        employees: [{
+          centerAllocations: [
+            { centerName: "Montagem de Letreiros", share: "60" },
+            { centerName: "Corte Router", share: "40" }
+          ],
+          assignments: [
+            { target: JSON.stringify(["Montagem de Letreiros", "Fixação"]), share: "100" },
+            { target: JSON.stringify(["Corte Router", "Corte"]), share: "100" }
+          ]
+        }]
+      };
+      removed = removeCenterFromState(model, 0);
+      blocked = removeCenterFromState({ centers: [{ name: "Único" }], employees: [] }, 0);
+    `, context);
+    expect(context.removed).toBe(true);
+    expect(context.model.centers.map((center: Record<string, string>) => center.name)).toEqual(["Corte Router"]);
+    expect(context.model.employees[0].centerAllocations).toEqual([{ centerName: "Corte Router", share: "40" }]);
+    expect(context.model.employees[0].assignments).toEqual([{ target: JSON.stringify(["Corte Router", "Corte"]), share: "100" }]);
+    expect(context.blocked).toBe(false);
+  });
+
   it("inicia com imposto de 10%, comissão de 3,6% e as sete faixas de margem", () => {
     const reference = vm.runInContext("cleanProfitReference(undefined)", referenceContext());
     expect(reference.taxPercent).toBe("10");
