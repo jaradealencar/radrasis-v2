@@ -776,6 +776,9 @@
     #cpq-tempos-processos .center-cost-rows { display: grid; gap: .55rem; }
     #cpq-tempos-processos .center-cost-row { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(9rem, .45fr) auto; gap: .55rem; align-items: end; }
     #cpq-tempos-processos .center-cost-row .form-label { grid-template-rows: auto auto; }
+    #cpq-tempos-processos .center-cost-observation { grid-column: 1 / -1; }
+    #cpq-tempos-processos .center-cost-observation summary { color: var(--cpq-primary); cursor: pointer; font-size: .9em; font-weight: 650; }
+    #cpq-tempos-processos .center-cost-observation textarea { min-height: 4.5rem; margin-top: .45rem; }
     #cpq-tempos-processos .center-cost-note { color: var(--cpq-muted); }
     #cpq-tempos-processos .center-cost-add { justify-self: start; }
     #cpq-tempos-processos .center-cost-portfolio { display: grid; gap: .65rem; padding: .9rem; border: 1px solid var(--cpq-border); border-radius: .75rem; background: var(--cpq-surface); }
@@ -2094,7 +2097,7 @@
         var employees = defaultEmployeeRoster();
         var deletedEmployeeIds = colaboradoresExcluidosDoCadastroInicial.slice();
         return {
-          modelVersion: 38,
+          modelVersion: 39,
           deletedEmployeeIds: deletedEmployeeIds,
           profitReference: defaultProfitReference(),
           pricingPolicy: defaultPricingPolicy(),
@@ -2636,7 +2639,8 @@
           return {
             id: String(item.id || prefix + "-" + (index + 1)).slice(0, 120),
             name: String(item.name == null ? "" : item.name).slice(0, 120),
-            monthlyCost: String(item.monthlyCost == null ? "" : item.monthlyCost).slice(0, 40)
+            monthlyCost: String(item.monthlyCost == null ? "" : item.monthlyCost).slice(0, 40),
+            observation: String(item.observation == null ? "" : item.observation).slice(0, 2000)
           };
         });
       }
@@ -3605,7 +3609,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 38,
+          modelVersion: 39,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
@@ -6103,6 +6107,13 @@
               '<input class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-center-cost-field="monthlyCost" data-cost-type="' + costType + '" data-center-index="' + centerIndex + '" data-cost-index="' + costIndex + '" value="' + escapeHtml(item.monthlyCost) + '" aria-label="Valor mensal do custo em ' + escapeHtml(centerName) + '">' +
             '</label>' +
             '<button type="button" class="btn btn-ghost" data-action="remove-monthly-cost" data-cost-type="' + costType + '" data-center-index="' + centerIndex + '" data-cost-index="' + costIndex + '">Remover</button>' +
+            '<details class="center-cost-observation">' +
+              '<summary>Observações</summary>' +
+              '<label class="form-label">Observações' +
+                '<textarea class="form-control" maxlength="2000" rows="3" data-center-cost-field="observation" data-cost-type="' + costType + '" data-center-index="' + centerIndex + '" data-cost-index="' + costIndex + '" aria-label="Observações do custo mensal de ' + escapeHtml(centerName) + '" placeholder="Registre a referência, a finalidade ou alguma premissa deste custo.">' + escapeHtml(item.observation || '') + '</textarea>' +
+                '<span class="text-small form-hint">Estas observações são apenas informativas e não alteram o valor do custo.</span>' +
+              '</label>' +
+            '</details>' +
           '</div>';
         }).join("");
       }
@@ -7918,7 +7929,8 @@
           newCostItems.push({
             id: "center-cost-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
             name: "",
-            monthlyCost: ""
+            monthlyCost: "",
+            observation: ""
           });
           var newCostIndex = newCostItems.length - 1;
           saveState();
@@ -8327,6 +8339,7 @@
           var needsVersionThirtySixMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 36;
           var needsVersionThirtySevenMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 37;
           var needsVersionThirtyEightMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 38;
+          var needsVersionThirtyNineMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 39;
           state = cleanState(snapshot.modelContent);
           render();
           if (needsVersionTwentyThreeMigration && !migracaoDeExclusaoIniciada) {
@@ -8363,6 +8376,8 @@
             saveState(true);
           } else if (needsVersionThirtyEightMigration) {
             saveState(true);
+          } else if (needsVersionThirtyNineMigration) {
+            saveState(true);
           }
         }
       });
@@ -8387,7 +8402,7 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 38)) saveState(true);
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 39)) saveState(true);
     })();
   </script>
 </div>
