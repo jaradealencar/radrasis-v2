@@ -2094,7 +2094,7 @@
         var employees = defaultEmployeeRoster();
         var deletedEmployeeIds = colaboradoresExcluidosDoCadastroInicial.slice();
         return {
-          modelVersion: 37,
+          modelVersion: 38,
           deletedEmployeeIds: deletedEmployeeIds,
           profitReference: defaultProfitReference(),
           pricingPolicy: defaultPricingPolicy(),
@@ -2829,6 +2829,7 @@
                     })
                   : [],
                 monthlySource: process.monthlySource === true || (centerIndex === 0 && processIndex === 0),
+                volumeReferenceMode: process.volumeReferenceMode === "manualMonthly" ? "manualMonthly" : "historicalMonthlyAverage",
                 allocationBlocker: process.allocationBlocker === true || Boolean(defaultProcess && defaultProcess.allocationBlocker === true)
               };
             })
@@ -3604,7 +3605,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 37,
+          modelVersion: 38,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
@@ -5120,14 +5121,64 @@
         return Math.max(0, weeklyHours / workdays - (breakMinutes + travelMinutes + otherMinutes) / 60);
       }
 
+      function processVolumeReference(process) {
+        var historicalVolumes = [];
+        if (process && process.monthlySource) {
+          state.months.forEach(function (month) {
+            var value = numberValue(month.quantity);
+            if (Number.isFinite(value) && value >= 0) historicalVolumes.push(value);
+          });
+        } else if (process && Array.isArray(process.monthlyVolumes)) {
+          process.monthlyVolumes.forEach(function (month) {
+            var value = numberValue(month && month.quantity);
+            if (Number.isFinite(value) && value >= 0) historicalVolumes.push(value);
+          });
+        }
+        var historicalTotal = historicalVolumes.reduce(function (sum, value) { return sum + value; }, 0);
+        var historicalMonths = historicalVolumes.length;
+        var manualMonthly = process && process.volumeReferenceMode === "manualMonthly" && !process.monthlySource;
+        if (historicalMonths > 0 && !manualMonthly) {
+          return {
+            monthlyAverage: historicalTotal / historicalMonths,
+            periodTotal: historicalTotal,
+            months: historicalMonths,
+            historicalTotal: historicalTotal,
+            historicalMonths: historicalMonths,
+            fromHistory: true
+          };
+        }
+        var manualValue = numberValue(process && process.quantity);
+        var referenceMonths = Math.max(1, state.months.length);
+        if (!manualMonthly && historicalMonths === 0 && Number.isFinite(manualValue)) {
+          return {
+            monthlyAverage: manualValue / referenceMonths,
+            periodTotal: manualValue,
+            months: referenceMonths,
+            historicalTotal: NaN,
+            historicalMonths: 0,
+            fromHistory: false
+          };
+        }
+        return {
+          monthlyAverage: manualValue,
+          periodTotal: Number.isFinite(manualValue) ? manualValue * Math.max(1, historicalMonths) : NaN,
+          months: Math.max(1, historicalMonths),
+          historicalTotal: historicalMonths > 0 ? historicalTotal : NaN,
+          historicalMonths: historicalMonths,
+          fromHistory: false
+        };
+      }
+
       function processQuantity(process) {
-        return process.monthlySource ? monthlyTotal("quantity") : numberValue(process.quantity);
+        return processVolumeReference(process).monthlyAverage;
+      }
+
+      function processPeriodQuantity(process) {
+        return processVolumeReference(process).periodTotal;
       }
 
       function hasConfiguredVolume(process) {
-        return process.monthlySource
-          ? Number.isFinite(processQuantity(process))
-          : String(process.quantity == null ? "" : process.quantity).trim() !== "";
+        return Number.isFinite(processQuantity(process));
       }
 
       function missingAllocationBlocker(center) {
@@ -5193,6 +5244,8 @@
       }
 
       function processCapacityMemoryData(center, process, processRoster, processPending, minutes, quantity, processHours) {
+        var volumeReference = processVolumeReference(process);
+        var periodQuantity = Number.isFinite(volumeReference.periodTotal) ? volumeReference.periodTotal : quantity;
         var dailyHoursPerPerson = netHoursPerPersonDay();
         var totalEmployees = centerEmployeeCount(center);
         var dedication = hasEmployeeRoster() ? 100 : boundedNumber(numberValue(center.dedication), 0, 100, NaN);
@@ -5294,16 +5347,18 @@
         var capacityScopeLabel = hasEmployeeRoster() ? 'alocada ao processo' : groupManaged ? 'da equipe ' + selectedGroup.name : 'do centro';
         var monthlyCapacityFormula = 'Para cada mês: dias úteis × horas líquidas por pessoa-dia × ' + peopleDescription + ' × dedicação de ' + formatNumber(dedication, 1) + '% = capacidade mensal ' + capacityScopeLabel + '; horas × 60 min/h = minutos-pessoa. Total do período = soma das capacidades mensais: ' + periodCapacityText;
         var volumeNote = allMonthlyVolumesKnown
-          ? 'Volume do período: ' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '; soma dos volumes mensais exibidos: ' + formatNumber(monthlyVolumeTotal, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + (Math.abs(monthlyVolumeTotal - quantity) > 0.00001 ? '. O tempo do período usa o volume total exato; diferenças mensais podem decorrer de arredondamento.' : '. O tempo do período é a soma da capacidade mensal dividida pelo volume total.')
+          ? (volumeReference.fromHistory
+            ? 'Média mensal usada no rateio: ' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '; soma histórica dos ' + volumeReference.historicalMonths + ' meses: ' + formatNumber(periodQuantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '. A capacidade e o volume são comparados na mesma base mensal.'
+            : 'Referência mensal manual: ' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '; soma histórica exibida: ' + formatNumber(monthlyVolumeTotal, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '.')
           : monthsWithKnownVolume > 0
-            ? 'Há volume mensal informado para ' + monthsWithKnownVolume + ' de ' + state.months.length + ' meses. A tabela calcula os meses com base disponível; o tempo geral do período usa o volume total de ' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '.'
-            : 'O volume foi informado apenas no total do período (' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '). A capacidade mensal é exibida, mas o tempo mensal por unidade não é inferido sem volume mensal.';
+            ? 'Há volume mensal informado para ' + monthsWithKnownVolume + ' de ' + state.months.length + ' meses. A tabela calcula os meses com base disponível; a referência mensal é ' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '.'
+            : 'O volume foi informado apenas como referência mensal (' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '). A capacidade mensal é exibida, mas o tempo mensal por unidade não é inferido sem volume mensal.';
         return {
           chain: { daily: dailyText, monthly: monthlyCapacityFormula, process: allocationFormula },
           rows: monthlyRows,
           days: formatNumber(totalDays, 0),
           capacity: allBaseHoursValid ? formatNumber(totalBaseHours, 2) + ' h / ' + formatNumber(availablePoolMinutes, 2) + ' min-pessoa' : 'Pendente',
-          volume: Number.isFinite(quantity) ? formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') : 'Pendente',
+          volume: Number.isFinite(periodQuantity) ? formatNumber(periodQuantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + ' no período' : 'Pendente',
           processMinutes: Number.isFinite(allocatedPeriodMinutes) ? formatNumber(allocatedPeriodMinutes, 2) + ' min-pessoa' : 'Pendente',
           periodTime: Number.isFinite(periodTime) ? formatNumber(periodTime, 4) + ' min-pessoa / ' + (process.driver || 'unidade') : 'Pendente',
           volumeNote: volumeNote
@@ -5340,7 +5395,7 @@
                   process.share = 0;
                   return;
                 }
-                var quantity = processQuantity(process);
+                var quantity = processPeriodQuantity(process);
                 var fixedMinutes = Number(process.lockedMinutes);
                 process.share = Number.isFinite(fixedMinutes) && Number.isFinite(quantity) && quantity > 0
                   ? fixedMinutes * quantity / capacity * 100
@@ -5352,7 +5407,7 @@
             groupProcesses.forEach(function (entry) {
               var process = entry.process;
               if (!process.locked) return;
-              var quantity = processQuantity(process);
+              var quantity = processPeriodQuantity(process);
               var fixedMinutes = Number(process.lockedMinutes);
               if (!Number.isFinite(fixedMinutes) || !Number.isFinite(quantity) || quantity <= 0) {
                 process.share = 0;
@@ -5367,7 +5422,7 @@
             var available = Math.max(0, groupShare - protectedTotal);
             var flexible = groupProcesses.filter(function (entry) {
               if (entry.process.locked || entry.index === keepProcessIndex) return false;
-              var quantity = processQuantity(entry.process);
+              var quantity = processPeriodQuantity(entry.process);
               if (!Number.isFinite(quantity) || quantity <= 0) {
                 entry.process.share = 0;
                 return false;
@@ -5411,7 +5466,7 @@
         var lockedTotal = 0;
         center.processes.forEach(function (process) {
           if (!process.locked) return;
-          var quantity = processQuantity(process);
+          var quantity = processPeriodQuantity(process);
           var fixedMinutes = Number(process.lockedMinutes);
           if (!Number.isFinite(fixedMinutes) || !Number.isFinite(quantity) || quantity <= 0) {
             process.share = 0;
@@ -5427,7 +5482,7 @@
         var available = Math.max(0, 100 - protectedTotal);
         var flexible = center.processes.filter(function (process, index) {
           if (process.locked || index === keepProcessIndex) return false;
-          var quantity = processQuantity(process);
+          var quantity = processPeriodQuantity(process);
           if (!Number.isFinite(quantity) || quantity <= 0) {
             process.share = 0;
             return false;
@@ -5460,7 +5515,7 @@
           setAllocationWarning("Informe primeiro o volume de " + missingBlocker.name + " por perímetro; o rateio de " + center.name + " fica pendente enquanto esse processo estiver sem dados.");
           return false;
         }
-        var quantity = processQuantity(process);
+        var quantity = processPeriodQuantity(process);
         var concurrentWorkers = Math.max(1, Math.floor(numberValue(process.simultaneousWorkers) || 1));
         var clockMinutes = numberValue(rawClockMinutes);
         var minutes = clockMinutes * concurrentWorkers;
@@ -5475,7 +5530,7 @@
         var lockedShare = center.processes.reduce(function (sum, item) {
           if (!item.locked) return sum;
           if (groupManaged && item.teamGroup !== process.teamGroup) return sum;
-          var itemQuantity = processQuantity(item);
+          var itemQuantity = processPeriodQuantity(item);
           var fixedMinutes = Number(item.lockedMinutes);
           return sum + (Number.isFinite(itemQuantity) && itemQuantity > 0 && Number.isFinite(fixedMinutes)
             ? fixedMinutes * itemQuantity / capacity * 100
@@ -6334,12 +6389,12 @@
             : '';
           var monthlyVolumesHtml = Array.isArray(process.monthlyVolumes) && process.monthlyVolumes.length
             ? '<details class="calc-memory process-monthly-memory"><summary>Volumes mensais do histórico</summary><div class="memory-body">' +
-                '<p class="text-small memory-note">Volumes faturados por mês. Os valores mensais estão arredondados; o cálculo usa o total exato do período informado no campo de volume.</p>' +
+                '<p class="text-small memory-note">Volumes faturados por mês. O rateio usa a média mensal desses valores; o total histórico continua visível para conferência.</p>' +
                 '<table class="table monthly-volume-table"><thead><tr><th>Mês</th><th>Volume (' + escapeHtml(process.driver || "unidade") + ')</th></tr></thead><tbody>' +
                   process.monthlyVolumes.map(function (month) {
                     return '<tr><td>' + escapeHtml(month.label) + '</td><td>' + formatNumber(numberValue(month.quantity), process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + escapeHtml(process.driver || "unidade") + '</td></tr>';
                   }).join("") +
-                '</tbody><tfoot><tr><th>Total exato usado no cálculo</th><td>' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 5 : process.monthlyVolumeDigits) + ' ' + escapeHtml(process.driver || "unidade") + '</td></tr></tfoot></table>' +
+                '</tbody><tfoot><tr><th>Média mensal usada no cálculo</th><td>' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 5 : process.monthlyVolumeDigits) + ' ' + escapeHtml(process.driver || "unidade") + '</td></tr></tfoot></table>' +
               '</div></details>'
             : "";
           return '<details class="process-item" data-process-row data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' +
@@ -6365,9 +6420,9 @@
                   '<select class="form-control" data-field="pricing-table" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" aria-label="Tabela de margem do CPQ para ' + escapeHtml(process.name) + '">' + renderProcessPricingTableOptions(process.pricingTable || "") + '</select>' +
                   '<span class="text-small form-hint">Classe usada para este processo no CPQ.</span>' +
                 '</label>' +
-                '<label class="form-label">Volume no período' +
-                  '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="quantity" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + (Number.isFinite(quantity) ? String(quantity) : "") + '" placeholder="Quantidade"' + (process.monthlySource ? ' readonly aria-label="Volume do período somado da base mensal do MubiSys"' : '') + '>' +
-                  '<span class="text-small form-hint">Total do período na unidade selecionada.</span>' +
+                '<label class="form-label">' + (Array.isArray(process.monthlyVolumes) && process.monthlyVolumes.length ? 'Volume médio mensal' : 'Volume de referência') +
+                  '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="quantity" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + (Number.isFinite(quantity) ? String(quantity) : "") + '" placeholder="Quantidade"' + (process.monthlySource ? ' readonly aria-label="Volume médio mensal da base do MubiSys"' : '') + '>' +
+                  '<span class="text-small form-hint">' + (Array.isArray(process.monthlyVolumes) && process.monthlyVolumes.length ? 'Média dos meses históricos; ao editar, passa a ser uma referência mensal manual.' : 'Quantidade mensal de referência na unidade selecionada.') + '</span>' +
                 '</label>' +
                 '<label class="form-label worker-field">Pessoas atuando juntas por unidade' +
                   '<input class="form-control" type="number" min="1" step="1" inputmode="numeric" data-field="simultaneous-workers" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="' + escapeHtml(process.simultaneousWorkers) + '">' +
@@ -7092,7 +7147,9 @@
             var processIndex = Number(row.getAttribute("data-process-index"));
             var process = center.processes[processIndex];
             if (!process) return;
-            var quantity = processQuantity(process);
+            var volumeReference = processVolumeReference(process);
+            var quantity = volumeReference.monthlyAverage;
+            var periodQuantity = volumeReference.periodTotal;
             var processRoster = hasEmployeeRoster()
               ? usesEqualProcessAllocation(center)
                 ? equalProcessEmployeeCost(center, process)
@@ -7108,15 +7165,15 @@
               : Array.isArray(center.workforceGroups) && center.workforceGroups.length && process.teamGroup
                 ? centerCapacityMinutes(center, process.teamGroup)
                 : capacityMinutes;
-            var hours = processPending ? NaN : process.locked && Number.isFinite(Number(process.lockedMinutes)) && Number.isFinite(quantity)
-              ? Number(process.lockedMinutes) * Math.max(0, quantity) / 60
+            var hours = processPending ? NaN : process.locked && Number.isFinite(Number(process.lockedMinutes)) && Number.isFinite(periodQuantity)
+              ? Number(process.lockedMinutes) * Math.max(0, periodQuantity) / 60
               : hasEmployeeRoster()
                 ? Number.isFinite(poolCapacityMinutes) ? poolCapacityMinutes / 60 : NaN
                 : Number.isFinite(capacityHours) ? capacityHours * process.share / 100 : NaN;
-            var ceiling = Number.isFinite(poolCapacityMinutes) && quantity > 0 ? poolCapacityMinutes / quantity : NaN;
+            var ceiling = Number.isFinite(poolCapacityMinutes) && periodQuantity > 0 ? poolCapacityMinutes / periodQuantity : NaN;
             var minutes = processPending ? NaN : process.locked && Number.isFinite(Number(process.lockedMinutes))
               ? Number(process.lockedMinutes)
-              : Number.isFinite(hours) && quantity > 0 ? hours * 60 / quantity : NaN;
+              : Number.isFinite(hours) && periodQuantity > 0 ? hours * 60 / periodQuantity : NaN;
             var concurrentWorkers = Math.max(1, Math.floor(numberValue(process.simultaneousWorkers) || 1));
             process.simultaneousWorkers = String(concurrentWorkers);
             var clockMinutes = Number.isFinite(minutes) && concurrentWorkers > 0 ? minutes / concurrentWorkers : NaN;
@@ -7134,8 +7191,8 @@
                 ? (processLaborCost + centerAdditionalCosts.monthlyCost * processAdditionalShare) * state.months.length
                 : NaN
               : !processPending && Number.isFinite(periodCost) ? periodCost * process.share / 100 : NaN;
-            var costPerUnit = Number.isFinite(allocatedCost) && Number.isFinite(quantity) && quantity > 0
-              ? allocatedCost / quantity
+            var costPerUnit = Number.isFinite(allocatedCost) && Number.isFinite(periodQuantity) && periodQuantity > 0
+              ? allocatedCost / periodQuantity
               : NaN;
             var costPerHour = Number.isFinite(allocatedCost) && Number.isFinite(hours) && hours > 0
               ? allocatedCost / hours
@@ -7220,14 +7277,14 @@
             row.querySelector('[data-memory-period-time]').textContent = processCapacityMemory.periodTime;
             row.querySelector('[data-memory-volume-note]').textContent = processCapacityMemory.volumeNote;
             row.querySelector('[data-memory-calculation]').textContent = process.locked
-              ? "Travado: " + formatNumber(minutes, 4) + " min-pessoa por " + process.driver + " × " + formatNumber(quantity, 2) + " " + process.driver + " = " + formatNumber(minutes * quantity, 2) + " min-pessoa alocados."
+              ? "Travado: " + formatNumber(minutes, 4) + " min-pessoa por " + process.driver + " × " + formatNumber(periodQuantity, 2) + " " + process.driver + " no período = " + formatNumber(minutes * periodQuantity, 2) + " min-pessoa alocados."
               : processPending
                 ? "Rateio pendente. Informe um tempo inicial para este processo e confirme a alteração; a capacidade restante será distribuída entre os demais processos flexíveis."
                 : hasEmployeeRoster()
-                  ? processRoster && processRoster.hasAssignments && Number.isFinite(poolCapacityMinutes) && quantity > 0
-                    ? "Estimativa baseada nos colaboradores alocados ao processo: " + formatNumber(poolCapacityMinutes, 2) + " min-pessoa disponíveis ÷ " + formatNumber(quantity, 2) + " " + process.driver + " = " + formatNumber(minutes, 4) + " min-pessoa por " + process.driver + "."
+                  ? processRoster && processRoster.hasAssignments && Number.isFinite(poolCapacityMinutes) && periodQuantity > 0
+                    ? "Estimativa baseada nos colaboradores alocados ao processo: " + formatNumber(poolCapacityMinutes, 2) + " min-pessoa disponíveis ÷ " + formatNumber(periodQuantity, 2) + " " + process.driver + " no período = " + formatNumber(minutes, 4) + " min-pessoa por " + process.driver + "."
                     : "Rateio de tempo pendente: aloque colaboradores e informe o volume do processo."
-                  : "Estimativa = (capacidade útil de " + formatNumber(capacityMinutes, 2) + " min-pessoa × " + formatNumber(process.share, 2) + "% da capacidade) ÷ " + formatNumber(quantity, 2) + " " + process.driver + " = " + formatNumber(minutes, 4) + " min-pessoa por " + process.driver + ".";
+                  : "Estimativa = (capacidade útil de " + formatNumber(capacityMinutes, 2) + " min-pessoa × " + formatNumber(process.share, 2) + "% da capacidade) ÷ " + formatNumber(periodQuantity, 2) + " " + process.driver + " no período = " + formatNumber(minutes, 4) + " min-pessoa por " + process.driver + ".";
             row.querySelector('[data-memory-clock]').textContent = processPending
               ? "O cenário de relógio será exibido depois que o rateio de capacidade for iniciado."
               : "Cenário de relógio: " + formatNumber(minutes, 4) + " min-pessoa ÷ " + concurrentWorkers +
@@ -7236,14 +7293,14 @@
             row.querySelector('[data-memory-cost]').textContent = hasEmployeeRoster()
               ? processRoster && processRoster.hasAssignments && processRoster.allocationValid && Number.isFinite(processLaborCost) && centerAdditionalCosts.complete && Number.isFinite(processAdditionalShare)
                 ? "Custo do processo no período = mão de obra mensal " + (processLaborCostUsesSalary ? "pelos salários cadastrados " : "") + formatCurrency(processLaborCost) + " + custos adicionais do centro " + formatCurrency(centerAdditionalCosts.monthlyCost) + " × participação de FTE do processo " + formatNumber(processAdditionalShare * 100, 1) + "%; total × " + state.months.length + " mês(es) = " + formatCurrency(allocatedCost) +
-                  (Number.isFinite(costPerUnit) ? "; custo por " + process.driver + " = " + formatCurrency(allocatedCost) + " ÷ " + formatNumber(quantity, 2) + " = " + formatCurrency(costPerUnit, 4) + "." : "; informe o volume do processo para obter custo por unidade.") + costPerHourMemory
+                  (Number.isFinite(costPerUnit) ? "; custo por " + process.driver + " = " + formatCurrency(allocatedCost) + " ÷ " + formatNumber(periodQuantity, 2) + " no período = " + formatCurrency(costPerUnit, 4) + "." : "; informe o volume do processo para obter custo por unidade.") + costPerHourMemory
                 : processRoster && processRoster.hasAssignments
                    ? "Custo pendente: corrija o rateio, informe o salário dos participantes e complete os custos adicionais do centro."
                   : "Custo pendente: nenhum colaborador ativo está alocado a este processo."
               : Number.isFinite(allocatedCost)
                 ? "Custo do processo = " + formatCurrency(periodCost) + " do centro no período × " + formatNumber(process.share, 2) + "% = " +
                   formatCurrency(allocatedCost) + "; custo por unidade = " + formatCurrency(allocatedCost) + " ÷ " +
-                  formatNumber(quantity, 2) + " " + process.driver + " = " + formatCurrency(costPerUnit, 4) + "." + costPerHourMemory
+                   formatNumber(periodQuantity, 2) + " " + process.driver + " no período = " + formatCurrency(costPerUnit, 4) + "." + costPerHourMemory
                 : processPending
                   ? "Custo pendente até definir a participação deste processo na capacidade do centro."
                   : "Informe o custo mensal alocado ao centro para calcular os custos deste processo.";
@@ -7344,6 +7401,9 @@
           if (field === "simultaneous-workers") center.processes[processIndex].simultaneousWorkers = input.value;
           if (field === "quantity") {
             center.processes[processIndex].quantity = input.value;
+            if (!center.processes[processIndex].monthlySource) {
+              center.processes[processIndex].volumeReferenceMode = "manualMonthly";
+            }
             rebalanceCenter(center);
           }
         }
@@ -8242,6 +8302,7 @@
           var needsVersionThirtyFiveMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 35;
           var needsVersionThirtySixMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 36;
           var needsVersionThirtySevenMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 37;
+          var needsVersionThirtyEightMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 38;
           state = cleanState(snapshot.modelContent);
           render();
           if (needsVersionTwentyThreeMigration && !migracaoDeExclusaoIniciada) {
@@ -8276,6 +8337,8 @@
             saveState(true);
           } else if (needsVersionThirtySevenMigration) {
             saveState(true);
+          } else if (needsVersionThirtyEightMigration) {
+            saveState(true);
           }
         }
       });
@@ -8300,7 +8363,7 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 37)) saveState(true);
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 38)) saveState(true);
     })();
   </script>
 </div>
