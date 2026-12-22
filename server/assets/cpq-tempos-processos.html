@@ -231,7 +231,6 @@
     #cpq-tempos-processos .process-list-toolbar h3 { margin: 0; }
     #cpq-tempos-processos .process-list-toolbar p { margin: .2rem 0 0; }
     #cpq-tempos-processos .process-list-toolbar .btn { min-height: 2.75rem; }
-    #cpq-tempos-processos .process-remove-row { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
     #cpq-tempos-processos .process-item {
       min-width: 0;
       border: 1px solid var(--cpq-border);
@@ -255,11 +254,40 @@
     #cpq-tempos-processos .process-summary:hover { background: var(--cpq-tint); }
     #cpq-tempos-processos .process-summary-title { font-weight: 700; }
     #cpq-tempos-processos .process-summary-action {
+      display: flex;
+      align-items: center;
+      gap: .55rem;
       justify-self: end;
       white-space: nowrap;
       color: var(--cpq-primary);
       font-size: .9em;
       font-weight: 650;
+    }
+    #cpq-tempos-processos .process-delete-button {
+      display: inline-grid;
+      place-items: center;
+      width: 2rem;
+      height: 2rem;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: .45rem;
+      color: #b42318;
+      background: transparent;
+      cursor: pointer;
+      transition: color .15s ease, background-color .15s ease;
+    }
+    #cpq-tempos-processos .process-delete-button:hover:not(:disabled) {
+      color: #8f1d14;
+      background: #fef2f2;
+    }
+    #cpq-tempos-processos .process-delete-button:focus-visible {
+      outline: 2px solid #b42318;
+      outline-offset: 2px;
+    }
+    #cpq-tempos-processos .process-delete-button:disabled {
+      color: #b8a1a0;
+      opacity: .45;
+      cursor: not-allowed;
     }
     #cpq-tempos-processos .process-summary-action [data-process-edit-close] { display: none; }
     #cpq-tempos-processos .process-item[open] .process-summary-action [data-process-edit-open] { display: none; }
@@ -6483,7 +6511,7 @@
               '<span class="process-summary-title" data-summary="name">' + escapeHtml(process.name) + '</span>' +
               '<span class="process-summary-meta"><span data-summary="quantity">' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + '</span> <span data-summary="unit">' + escapeHtml(process.driver || "unidade") + '</span><br><span data-summary="share">' + (processPending ? 'Rateio pendente' : formatNumber(process.share, 1) + '% da capacidade') + '</span></span>' +
               '<span class="process-summary-estimate"><span>Tempo médio por unidade (esforço da equipe)</span><strong data-out="minutes" aria-live="polite">—</strong><span>min-pessoa / <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span></span><span class="process-summary-clock">Duração estimada: <span data-out="clock-minutes">—</span> min de relógio · <span data-out="clock-workers-label">1 pessoa na mesma unidade</span></span><span class="process-summary-clock">Ritmo médio: <span data-out="units-per-hour">—</span> <span data-out="unit">' + escapeHtml(process.driver || "unidade") + '</span>/h de relógio</span><span class="process-summary-cost" data-out="cost-per-hour-summary">Custo/hora-pessoa pendente</span><span class="process-summary-cost" data-out="cost-per-unit-summary">Custo por unidade pendente</span></span>' +
-              '<span class="process-summary-action"><span data-process-edit-open>Editar processo</span><span data-process-edit-close>Fechar edição</span></span>' +
+              '<span class="process-summary-action"><span data-process-edit-open>Editar processo</span><span data-process-edit-close>Fechar edição</span><button type="button" class="process-delete-button" data-action="remove-process" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" aria-label="Excluir processo: ' + escapeHtml(process.name) + '" title="' + (center.processes.length <= 1 ? 'O centro precisa manter pelo menos um processo' : process.monthlySource ? 'Processo ligado ao volume mensal; não pode ser excluído' : 'Excluir processo: ' + escapeHtml(process.name)) + '"' + (center.processes.length <= 1 || process.monthlySource ? ' disabled' : '') + '><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 6.5h17M9 6.5V4.75h6V6.5m3.5 0-.8 13H6.3l-.8-13M10 10.5v5.5M14 10.5v5.5" /></svg></button></span>' +
               '<span class="process-lock-state" data-lock-state>' + (process.locked ? '🔒 Travado' : '🔓 Flexível') + '</span>' +
             '</summary>' +
             '<div class="process-body">' +
@@ -6555,7 +6583,6 @@
                 '<div class="results"><div class="result"><span class="text-small text-muted">Capacidade disponível para o processo no período</span><strong data-out="capacity">—</strong></div></div>' +
                 '</div>' +
               '</details>' +
-              '<div class="process-remove-row"><button type="button" class="btn btn-ghost process-remove" data-action="remove-process" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '"' + (center.processes.length <= 1 || process.monthlySource ? ' disabled' : '') + '>Remover processo</button><span class="text-small text-muted">Isso remove os participantes deste processo; a equipe e o rateio do centro permanecem.</span></div>' +
             '</div>' +
           '</details>';
         }).join("");
@@ -7840,6 +7867,7 @@
         if (!button) return;
         var action = button.getAttribute("data-action");
         if (action === "remove-center") event.preventDefault();
+        if (action === "remove-process") event.preventDefault();
         var centerIndex = Number(button.getAttribute("data-center-index"));
         var processIndex = Number(button.getAttribute("data-process-index"));
         var monthIndex = Number(button.getAttribute("data-month-index"));
