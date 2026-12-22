@@ -72,7 +72,7 @@
       return { complete: false, value: baseReserve, estimated: 0, newEstimate: 0, legacyFine: 0, multiplier: multiplier, estimateComplete: false };
     }
 
-    var pay = parseDecimal(employee.monthlyRemuneration);
+    var pay = parsePayrollRemuneration(employee.monthlyRemuneration);
     var offBook = parseDecimal(employee.monthlyOffBookPay);
     var allowance = parseDecimal(employee.monthlyCostAllowance);
     var inputsForBaseComplete = [pay, offBook, allowance].every(function (value) { return Number.isFinite(value) && value >= 0; });
@@ -148,7 +148,7 @@
       return { complete: false, total: NaN, thirteenth: NaN, vacation: NaN, other: other };
     }
 
-    var pay = parseDecimal(employee.monthlyRemuneration);
+    var pay = parsePayrollRemuneration(employee.monthlyRemuneration);
     var offBook = parseDecimal(employee.monthlyOffBookPay);
     var allowance = parseDecimal(employee.monthlyCostAllowance);
     var thirteenthMonths = parseDecimal(employee.thirteenthAccruedMonths);
@@ -165,12 +165,87 @@
     return { complete: true, total: thirteenth + vacation + other, thirteenth: thirteenth, vacation: vacation, other: other };
   }
 
+  function employeeDirectProvisionsInfo(employee, policy) {
+    var result = {
+      complete: false,
+      value: 0,
+      subtotal: 0,
+      payrollBase: 0,
+      thirteenth: 0,
+      vacation: 0,
+      fgtsBase: 0,
+      fgtsRate: 0,
+      fgtsOnBase: 0,
+      fgtsOnProvisions: 0,
+      pjAnnualBenefits: 0,
+      reason: "Confirme o vínculo e a remuneração na primeira coluna."
+    };
+    if (!employee || employee.status !== "Ativo") return result;
+    if (employee.contractType === "PRO_LABORE") return { ...result, complete: true, reason: "" };
+
+    if (employee.contractType === "CLT") {
+      var pay = parsePayrollRemuneration(employee.monthlyRemuneration);
+      var fgtsRate = parseDecimal(employee.fgtsRate);
+      var payComplete = Number.isFinite(pay) && pay >= 0;
+      var fgtsComplete = inRange(fgtsRate, 0, 100);
+      var thirteenth = payComplete ? pay / 12 : 0;
+      var vacation = payComplete ? pay * 4 / 3 / 12 : 0;
+      var fgtsOnBase = payComplete && fgtsComplete ? pay * fgtsRate / 100 : 0;
+      var fgtsOnProvisions = payComplete && fgtsComplete && policy && policy.fgtsIncludesProvisions === true
+        ? (thirteenth + vacation) * fgtsRate / 100
+        : 0;
+      var subtotal = thirteenth + vacation + fgtsOnBase + fgtsOnProvisions;
+      return {
+        complete: payComplete && fgtsComplete,
+        value: subtotal,
+        subtotal: subtotal,
+        payrollBase: payComplete ? pay : 0,
+        thirteenth: thirteenth,
+        vacation: vacation,
+        fgtsBase: payComplete ? pay : 0,
+        fgtsRate: fgtsRate,
+        fgtsOnBase: fgtsOnBase,
+        fgtsOnProvisions: fgtsOnProvisions,
+        pjAnnualBenefits: 0,
+        reason: !payComplete ? "Informe a remuneração da primeira coluna." : !fgtsComplete ? "Informe uma alíquota de FGTS válida." : ""
+      };
+    }
+
+    if (employee.contractType === "PJ") {
+      if (employee.pjAnnualBenefitsEligible !== true) return { ...result, complete: true, reason: "" };
+      var pjPay = parsePayrollRemuneration(employee.monthlyRemuneration);
+      var probability = parseDecimal(employee.pjAnnualProbabilityPercent);
+      if (!Number.isFinite(probability)) probability = parseDecimal(policy && policy.pjAnnualProbabilityPercent);
+      var pjPayComplete = Number.isFinite(pjPay) && pjPay >= 0;
+      var probabilityComplete = inRange(probability, 0, 100);
+      var probabilityFactor = probabilityComplete ? probability / 100 : 0;
+      var pjAnnualBenefits = pjPayComplete && probabilityComplete
+        ? pjPay * (1 / 12 + 4 / 3 / 12) * probability / 100
+        : 0;
+      return {
+        complete: pjPayComplete && probabilityComplete,
+        value: pjAnnualBenefits,
+        subtotal: pjAnnualBenefits,
+        payrollBase: pjPayComplete ? pjPay : 0,
+        thirteenth: pjPayComplete ? pjPay / 12 * probabilityFactor : 0,
+        vacation: pjPayComplete ? pjPay * 4 / 3 / 12 * probabilityFactor : 0,
+        fgtsBase: 0,
+        fgtsRate: 0,
+        fgtsOnBase: 0,
+        fgtsOnProvisions: 0,
+        pjAnnualBenefits: pjAnnualBenefits,
+        reason: !pjPayComplete ? "Informe a remuneração da primeira coluna." : !probabilityComplete ? "Informe a probabilidade anual do benefício contratual PJ." : ""
+      };
+    }
+    return result;
+  }
+
   function employeeMonthlyCostInfo(employee, policy) {
     if (!employee || employee.status !== "Ativo") {
       return { complete: false, monthlyCost: NaN, operatingMonthlyCost: NaN, directProvisions: NaN, riskReserve: NaN, riskExposure: 0, riskFlags: [], components: null, reason: "Cadastro não ativo" };
     }
 
-    var pay = parseDecimal(employee.monthlyRemuneration);
+    var pay = parsePayrollRemuneration(employee.monthlyRemuneration);
     var offBook = parseDecimal(employee.monthlyOffBookPay);
     var allowance = parseDecimal(employee.monthlyCostAllowance);
     var benefits = parseDecimal(employee.monthlyBenefits);
@@ -233,9 +308,9 @@
       if (!inRange(fgtsRate, 0, 100)) {
         return { complete: false, monthlyCost: NaN, operatingMonthlyCost: NaN, directProvisions: NaN, riskReserve: NaN, riskExposure: 0, riskFlags: riskFlags, components: null, reason: "Informe uma alíquota de FGTS válida." };
       }
-      thirteenth = (pay + offBook) / 12;
+      thirteenth = pay / 12;
       vacationProvision = pay * 4 / 3 / 12;
-      monthlyFgtsBase = legalBase;
+      monthlyFgtsBase = pay;
       fgtsOnBase = monthlyFgtsBase * fgtsRate / 100;
       fgtsOnProvisions = policy && policy.fgtsIncludesProvisions === true
         ? (thirteenth + vacationProvision) * fgtsRate / 100
@@ -257,7 +332,7 @@
         if (!inRange(probability, 0, 100)) {
           return { complete: false, monthlyCost: NaN, operatingMonthlyCost: NaN, directProvisions: NaN, riskReserve: NaN, riskExposure: 0, riskFlags: riskFlags, components: null, reason: "Informe a probabilidade anual da provisão contratual PJ (0 a 100%)." };
         }
-        pjAnnualBenefits = (pay + offBook) * (1 / 12 + 4 / 3 / 12) * probability / 100;
+        pjAnnualBenefits = pay * (1 / 12 + 4 / 3 / 12) * probability / 100;
         directProvisions = pjAnnualBenefits;
       }
       operatingMonthlyCost = pay + offBook + allowance + benefits + companyCosts;
@@ -315,9 +390,10 @@
         costAllowanceNature: allowanceNature,
         benefits: benefits,
         legalBase: legalBase,
-        thirteenthBase: type === "CLT" ? pay + offBook : 0,
+        thirteenthBase: type === "CLT" ? pay : 0,
         thirteenth: thirteenth,
         vacationProvision: vacationProvision,
+        fgtsBase: monthlyFgtsBase,
         fgtsRate: fgtsRate,
         fgtsOnBase: fgtsOnBase,
         fgtsOnProvisions: fgtsOnProvisions,
@@ -375,6 +451,7 @@
     parsePayrollRemuneration: parsePayrollRemuneration,
     dismissalReserveInfo: dismissalReserveInfo,
     payrollPercentageReserveInfo: payrollPercentageReserveInfo,
+    employeeDirectProvisionsInfo: employeeDirectProvisionsInfo,
     employeeMonthlyCostInfo: employeeMonthlyCostInfo,
     employeeLiabilityInfo: employeeLiabilityInfo,
     aggregateByCenter: aggregateByCenter
