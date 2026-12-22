@@ -2589,6 +2589,25 @@
             monthlyCost: "",
             allocationPending: false,
             processes: []
+          }, {
+            name: "Compartilhado/Rateio",
+            billingMode: "process",
+            employees: "0",
+            teamHourlyRate: false,
+            dedication: "100",
+            monthlyCost: "",
+            allocationPending: false,
+            processes: [{
+              name: "Rateio compartilhado",
+              description: "Centro auxiliar para registrar o custo e o rateio de atividades ou colaboradores compartilhados entre setores.",
+              driver: "unidade",
+              quantity: "",
+              share: 100,
+              locked: false,
+              lockedMinutes: null,
+              simultaneousWorkers: "1",
+              monthlySource: false
+            }]
           }]
         };
       }
@@ -3927,16 +3946,54 @@
         return !!(center && center.equalProcessAllocation === true);
       }
 
+      function equalProcessVolume(process) {
+        var periodQuantity = NaN;
+        if (typeof state !== "undefined" && state && Array.isArray(state.months)) {
+          periodQuantity = processPeriodQuantity(process);
+        }
+        if (Number.isFinite(periodQuantity) && periodQuantity > 0) return periodQuantity;
+        if (process && Array.isArray(process.monthlyVolumes)) {
+          var monthlyTotal = process.monthlyVolumes.reduce(function (sum, month) {
+            var value = numberValue(month && month.quantity);
+            return sum + (Number.isFinite(value) && value >= 0 ? value : 0);
+          }, 0);
+          if (monthlyTotal > 0) return monthlyTotal;
+        }
+        var quantity = numberValue(process && process.quantity);
+        return Number.isFinite(quantity) && quantity > 0 ? quantity : NaN;
+      }
+
+      function equalProcessShareValues(center) {
+        var processes = center && Array.isArray(center.processes) ? center.processes : [];
+        if (!processes.length) return [];
+        var useVolumeWeights = center.name === "Pintura";
+        var volumes = processes.map(equalProcessVolume);
+        var totalVolume = volumes.reduce(function (sum, volume) {
+          return sum + (Number.isFinite(volume) && volume > 0 ? volume : 0);
+        }, 0);
+        var equalShare = 100 / processes.length;
+        var shares = useVolumeWeights && totalVolume > 0
+          ? volumes.map(function (volume) {
+              return Number.isFinite(volume) && volume > 0 ? volume / totalVolume * 100 : 0;
+            })
+          : processes.map(function () { return equalShare; });
+        var roundingFactor = useVolumeWeights ? 1000000 : 100;
+        var rounded = 0;
+        return shares.map(function (share, index) {
+          var nextShare = index === shares.length - 1
+            ? Math.max(0, 100 - rounded)
+            : Math.round(share * roundingFactor) / roundingFactor;
+          rounded += nextShare;
+          return nextShare;
+        });
+      }
+
       function setEqualProcessShares(center) {
         var processes = center && Array.isArray(center.processes) ? center.processes : [];
         if (!processes.length) return;
-        var share = 100 / processes.length;
-        var rounded = 0;
+        var shares = equalProcessShareValues(center);
         processes.forEach(function (process, index) {
-          process.share = index === processes.length - 1
-            ? Math.max(0, 100 - rounded)
-            : Math.round(share * 100) / 100;
-          rounded += process.share;
+          process.share = shares[index];
         });
         center.allocationPending = false;
       }
@@ -3945,15 +4002,7 @@
         if (!center || center.billingMode === "orderPercent") return;
         var processes = Array.isArray(center.processes) ? center.processes : [];
         if (!processes.length) return;
-        var equalShare = 100 / processes.length;
-        var rounded = 0;
-        var processShares = processes.map(function (_, index) {
-          var share = index === processes.length - 1
-            ? Math.max(0, 100 - rounded)
-            : Math.round(equalShare * 100) / 100;
-          rounded += share;
-          return share;
-        });
+        var processShares = equalProcessShareValues(center);
         (Array.isArray(employees) ? employees : []).forEach(function (employee) {
           if (!employee || employee.status === "Inativo" || employeeCenterShare(employee, center.name) <= 0) return;
           var hasWorkforceSlot = processes.some(function (process) {
@@ -6049,7 +6098,7 @@
       }
 
       function centerOrder(centerName) {
-        var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil", "Solda", "Projetos", "Supervisão", "Logística", "ADM Geral", "Marketing"];
+        var order = ["Corte Router", "Corte CO2", "Corte Fibra", "Montagem de Letreiros", "Pintura", "Dobra e Vinco de Perfil", "Solda", "Projetos", "Supervisão", "Logística", "ADM Geral", "Marketing", "Compartilhado/Rateio"];
         var index = order.indexOf(centerName);
         return index < 0 ? order.length : index;
       }
