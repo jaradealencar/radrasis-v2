@@ -962,7 +962,6 @@
       <div class="card viz-stat"><span class="text-muted">5. Provisão para demissões no custo CPQ</span><strong class="viz-stat-value tabular-nums" data-account-other-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted" data-dismissal-reserve-rate-label>Incide sobre remuneração mensal de CLT e PJ ativos; pró-labore excluído.</span><span class="text-small text-muted" data-account-other-liabilities-status></span></div>
       <div class="card viz-stat"><span class="text-muted">6. Total de passivos</span><strong class="viz-stat-value tabular-nums" data-account-total-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Soma dos itens 4 + 5.</span><span class="text-small text-muted" data-account-total-liabilities-status></span></div>
       <div class="card viz-stat"><span class="text-muted">Custo mensal completo da equipe</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">R$ 0,00</strong><span class="text-small text-muted" data-employees-monthly-cost-status></span></div>
-      <div class="card viz-stat"><span class="text-muted">Exposição potencial · fora da base CPQ</span><strong class="viz-stat-value tabular-nums" data-employees-risk>Pendente</strong><span class="text-small text-muted" data-employees-risk-status></span></div>
     </div>
     <div class="employee-callout text-small" data-employee-account-help>Os totais somam os valores já informados. “Parcial” quer dizer que há cadastros com campos em branco e o total pode aumentar. Se um custo não existe, informe 0 no cadastro.</div>
     <details class="employee-policy-panel">
@@ -6704,12 +6703,8 @@
         var expensesIncompleteCount = 0;
         var monthlyLiabilitiesIncompleteCount = 0;
         var monthlyCostIncompleteCount = 0;
-        var totalRiskExposure = 0;
-        var riskEmployeeCount = 0;
         active.forEach(function (employee) {
           var accounting = employeeAccountingInfo(employee);
-          if (Number.isFinite(accounting.riskExposure)) totalRiskExposure += accounting.riskExposure;
-          if (accounting.riskFlags.length) riskEmployeeCount += 1;
           Object.keys(accountTotals).forEach(function (key) {
             if (!accounting.accounts[key].complete) {
               accountComplete[key] = false;
@@ -6754,10 +6749,6 @@
         root.querySelector("[data-account-total-liabilities-status]").textContent = completionStatus(active.length, monthlyLiabilitiesIncompleteCount, "Completo · soma dos itens 4 + 5.");
         root.querySelector("[data-employees-monthly-cost]").textContent = formatCurrency(totalCpqCost);
         root.querySelector("[data-employees-monthly-cost-status]").textContent = monthlyCostStatus;
-        root.querySelector("[data-employees-risk]").textContent = formatCurrency(totalRiskExposure);
-        root.querySelector("[data-employees-risk-status]").textContent = riskEmployeeCount
-          ? riskEmployeeCount + " vínculo(s) com parcela(s) de natureza a revisar; fora da base CPQ" + (monthlyCostIncompleteCount ? " · pode aumentar após completar dados." : ".")
-          : monthlyCostIncompleteCount ? "Sem exposição calculada ainda; " + monthlyCostIncompleteCount + " cadastro(s) incompleto(s) podem alterar o resultado." : "Sem exposição potencial calculada nas parcelas classificadas.";
         root.querySelectorAll("[data-workforce-policy-field]").forEach(function (input) {
           if (document.activeElement === input) return;
           var field = input.getAttribute("data-workforce-policy-field");
