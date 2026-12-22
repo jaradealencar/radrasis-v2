@@ -8,6 +8,7 @@ import {
   ehObjetoJson,
 } from "../services/estudioConfigCompartilhada";
 import {
+  incluirCustosTrabalhistasNoRateio,
   ocultarRemuneracaoNoEstado,
   preservarRemuneracaoArmazenada,
   lerRegistroPrecificacaoCompartilhada,
@@ -439,11 +440,13 @@ export const precificacaoRouter = router({
         const numeroSalvo = ehObjetoJson(colaboradorSalvo)
           ? colaboradorSalvo.number
           : input.employeeNumber;
-        const estado = estadoComHistoricoDeColaboradores(
-          estadoBase,
-          registro.state,
-          [input.employeeId],
-          [numeroSalvo, input.employeeNumber]
+        const estado = incluirCustosTrabalhistasNoRateio(
+          estadoComHistoricoDeColaboradores(
+            estadoBase,
+            registro.state,
+            [input.employeeId],
+            [numeroSalvo, input.employeeNumber]
+          )
         );
         validarNumerosDeIdentificacao(estado, registro.state);
         const bytes = Buffer.byteLength(JSON.stringify(estado), "utf8");
@@ -513,7 +516,9 @@ export const precificacaoRouter = router({
       if (!registro) {
         if (!podeGerenciar(ctx.user.role) || input.versaoEsperada !== 0)
           conflitoVersao();
-        let estado = estadoComHistoricoDeColaboradores(input.estado, null);
+        let estado = incluirCustosTrabalhistasNoRateio(
+          estadoComHistoricoDeColaboradores(input.estado, null)
+        );
         if (ocultarRemuneracoes) {
           const preservado = preservarRemuneracaoArmazenada(estado, {});
           if (!preservado) {
@@ -567,7 +572,9 @@ export const precificacaoRouter = router({
       if (registro.revision !== input.versaoEsperada) conflitoVersao();
 
       validarNumerosDeIdentificacao(input.estado, registro.state);
-      let estado = estadoComHistoricoDeColaboradores(input.estado, registro.state);
+      let estado = incluirCustosTrabalhistasNoRateio(
+        estadoComHistoricoDeColaboradores(input.estado, registro.state)
+      );
       if (ocultarRemuneracoes) {
         const preservado = preservarRemuneracaoArmazenada(estado, registro.state);
         if (!preservado) {

@@ -979,11 +979,11 @@
       <summary>Premissas da provisão para demissões e contratos PJ</summary>
       <div class="employee-policy-fields">
         <label class="form-label">Percentual mensal da provisão para demissões (%)<input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-workforce-policy-field="dismissalReservePercent" value="12.2" aria-label="Percentual mensal da provisão para demissões"></label>
-        <label class="employee-policy-toggle"><input type="checkbox" data-workforce-policy-field="includeContingencyInPricing"> Incluir a provisão para demissões no custo CPQ</label>
+        <label class="employee-policy-toggle"><input type="checkbox" data-workforce-policy-field="includeContingencyInPricing" checked disabled> Provisão para demissões incluída no custo por centro</label>
         <label class="employee-policy-toggle"><input type="checkbox" data-workforce-policy-field="fgtsIncludesProvisions"> Incluir FGTS sobre 13º e férias (padrão ligado)</label>
         <label class="form-label">Probabilidade padrão de benefício anual PJ elegível (%)<input class="form-control" type="number" min="0" max="100" step="0.01" inputmode="decimal" data-workforce-policy-field="pjAnnualProbabilityPercent" placeholder="Sem padrão até informar"></label>
       </div>
-      <p class="text-small text-muted">A taxa padrão é 12,2% da remuneração mensal registrada dos colaboradores CLT e PJ ativos. O pró-labore fica fora da base. Valores manuais de reserva e aviso prévio, se informados, aparecem como adicionais separados. O multiplicador antigo de 3× não é aplicado nesta fórmula.</p>
+      <p class="text-small text-muted">A taxa é 12,2% da remuneração mensal registrada dos colaboradores CLT e PJ ativos. O pró-labore fica fora da base. Essa provisão, junto com as despesas operacionais e as provisões diretas aplicáveis, compõe obrigatoriamente o custo mensal rateado por centro. Valores manuais de reserva e aviso prévio, se informados, aparecem como adicionais separados. O multiplicador antigo de 3× não é aplicado.</p>
     </details>
     <p class="text-small text-muted">Na base de remuneração, formatos brasileiros como 2.000 são lidos como R$ 2.000. O formato 2.2000 é lido como R$ 2.200, conforme a revisão dos cadastros; o texto salvo não é alterado.</p>
     <details class="employee-policy-panel employee-methodology-panel">
@@ -993,7 +993,7 @@
         <article><h3>CLT</h3><p><code>Operação = salário + complemento + ajuda + benefícios/custos + encargos patronais</code>. As provisões diretas usam somente a remuneração da primeira coluna: <code>13º mensal = salário registrado ÷ 12</code>; <code>férias + 1/3 mensal = salário registrado × 4/3 ÷ 12</code>; <code>FGTS mensal = salário registrado × alíquota</code>. Se habilitado, o FGTS sobre 13º e férias incide sobre essas mesmas provisões. O complemento da segunda coluna fica fora das provisões diretas. INSS descontado da remuneração não é somado como provisão.</p></article>
         <article><h3>Pró-labore</h3><p><code>Operação = pró-labore + encargos patronais informados + demais custos mensais</code>. Não são calculados FGTS, 13º, férias nem multa de FGTS.</p></article>
         <article><h3>PJ</h3><p><code>Operação = valor mensal do contrato + custos/tributos informados + demais custos mensais</code>. Benefício anual de 13º + férias só entra se a elegibilidade estiver marcada: <code>((remuneração da primeira coluna ÷ 12) + (remuneração da primeira coluna × 4/3 ÷ 12)) × probabilidade anual</code>. O complemento da segunda coluna fica fora dessa provisão. A probabilidade vem do cadastro ou do parâmetro global; este motor não calcula FGTS para PJ.</p></article>
-        <article><h3>Provisão mensal para demissões</h3><p><code>Base = remuneração mensal registrada dos CLT ativos + remuneração mensal dos PJ ativos</code>. O pró-labore do proprietário não entra na base. <code>Provisão = base × taxa configurada ÷ 100</code>; o padrão configurado é 12,2%. O percentual é aplicado uma vez, sem o multiplicador antigo de 3×. Reserva manual e aviso prévio informados individualmente ficam como adicionais separados.</p><p>Os salários escritos no padrão brasileiro com ponto de milhar, como <code>2.000</code>, entram como R$ 2.000. O formato revisado <code>2.2000</code> entra como R$ 2.200. O cálculo interpreta os valores sem alterar o cadastro original.</p></article>
+        <article><h3>Provisão mensal para demissões</h3><p><code>Base = remuneração mensal registrada dos CLT ativos + remuneração mensal dos PJ ativos</code>. O pró-labore do proprietário não entra na base. <code>Provisão = base × 12,2% ÷ 100</code>. O percentual é aplicado uma vez, sem o multiplicador antigo de 3×. A provisão entra obrigatoriamente no custo de cada centro, junto com despesas operacionais e provisões diretas. Reserva manual e aviso prévio informados individualmente ficam como adicionais separados.</p><p>Os salários escritos no padrão brasileiro com ponto de milhar, como <code>2.000</code>, entram como R$ 2.000. O formato revisado <code>2.2000</code> entra como R$ 2.200. O cálculo interpreta os valores sem alterar o cadastro original.</p></article>
         <article><h3>Exposição potencial e passivo histórico</h3><p>Todo complemento positivo pago fora da folha/nota recebe alerta para revisão contábil. Parcelas de natureza ainda não confirmada geram uma estimativa separada de possíveis reflexos de 13º, férias e FGTS; esse cenário não se soma automaticamente ao custo CPQ. O saldo histórico usa avos e valores acumulados informados; não é custo mensal.</p></article>
         <article><h3>Cadastro incompleto</h3><p>Campo vazio significa dado pendente; informe <code>0</code> quando confirmar que não há valor. Campos monetários aceitam até duas casas decimais. Subtotais incluem os valores conhecidos e informam quantos cadastros precisam ser completados.</p></article>
       </div>
@@ -2099,7 +2099,7 @@
         var employees = defaultEmployeeRoster();
         var deletedEmployeeIds = colaboradoresExcluidosDoCadastroInicial.slice();
         return {
-          modelVersion: 34,
+          modelVersion: 35,
           deletedEmployeeIds: deletedEmployeeIds,
           profitReference: defaultProfitReference(),
           pricingPolicy: defaultPricingPolicy(),
@@ -2717,8 +2717,8 @@
             dedication: textValue(center.dedication, textValue(center.availability, "100")),
             monthlyCost: textValue(center.monthlyCost, ""),
             monthlyCosts: cleanMonthlyCosts(center.monthlyCosts, "center-" + (centerIndex + 1)),
-            employeeExpenseBasis: ["none", "payroll", "outside", "total"].indexOf(center.employeeExpenseBasis) >= 0 ? center.employeeExpenseBasis : "total",
-            employeeLiabilityBasis: ["none", "direct", "other", "total"].indexOf(center.employeeLiabilityBasis) >= 0 ? center.employeeLiabilityBasis : "total",
+            employeeExpenseBasis: "total",
+            employeeLiabilityBasis: "total",
             allocationPending: center.name === "Pintura" ? paintingSplitMigration || paintingVernizMigration || center.allocationPending !== false : center.allocationPending === true,
             processes: processes.map(function (process, processIndex) {
               var driver = textValue(process.driver, "unidade");
@@ -3586,7 +3586,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 34,
+          modelVersion: 35,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
@@ -3603,7 +3603,7 @@
             fgtsFinePercent: textValue(savedWorkforcePolicy.fgtsFinePercent, initial.workforcePolicy.fgtsFinePercent),
             pjAnnualProbabilityPercent: textValue(savedWorkforcePolicy.pjAnnualProbabilityPercent, initial.workforcePolicy.pjAnnualProbabilityPercent),
             dismissalReserveMultiplier: textValue(savedWorkforcePolicy.dismissalReserveMultiplier, initial.workforcePolicy.dismissalReserveMultiplier),
-            includeContingencyInPricing: needsVersionThirtyTwoMigration || savedWorkforcePolicy.includeContingencyInPricing === true,
+            includeContingencyInPricing: true,
             fgtsIncludesProvisions: needsVersionThirtyTwoMigration || savedWorkforcePolicy.fgtsIncludesProvisions === true
           },
           revenueIncidence: {
@@ -6405,6 +6405,13 @@
           return renderCenter(entry.center, entry.index);
         }).join("");
         renderCenterCostManager();
+        root.querySelectorAll("[data-center-account-basis]").forEach(function (input) {
+          input.value = "total";
+          input.disabled = true;
+        });
+        root.querySelectorAll(".center-financial-basis p.text-small").forEach(function (note) {
+          note.textContent = "O custo por centro inclui despesas mensais, provisões diretas aplicáveis e a reserva de demissão de " + formatNumber(Number(state.workforcePolicy.dismissalReservePercent), 2) + "% sobre CLT e PJ. O passivo histórico acumulado permanece fora do custo mensal.";
+        });
         renderProfitReference();
         renderCommercialPricing();
         renderPortfolio();
@@ -8147,6 +8154,7 @@
           var needsVersionThirtyTwoMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 32;
           var needsVersionThirtyThreeMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 33;
           var needsVersionThirtyFourMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 34;
+          var needsVersionThirtyFiveMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 35;
           state = cleanState(snapshot.modelContent);
           render();
           if (needsVersionTwentyThreeMigration && !migracaoDeExclusaoIniciada) {
@@ -8175,6 +8183,8 @@
             saveState(true);
           } else if (needsVersionThirtyFourMigration) {
             saveState(true);
+          } else if (needsVersionThirtyFiveMigration) {
+            saveState(true);
           }
         }
       });
@@ -8199,7 +8209,7 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 34)) saveState(true);
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 35)) saveState(true);
     })();
   </script>
 </div>

@@ -163,6 +163,36 @@ export function preservarRemuneracaoArmazenada(
   return estado;
 }
 
+/** Garante que os custos operacionais e as duas provisões componham o custo rateado. */
+export function incluirCustosTrabalhistasNoRateio(
+  estadoRecebido: Record<string, unknown>
+): Record<string, unknown> {
+  const versaoAtual = Number(estadoRecebido.modelVersion);
+  const estado: Record<string, unknown> = {
+    ...estadoRecebido,
+    modelVersion:
+      Number.isSafeInteger(versaoAtual) && versaoAtual > 35 ? versaoAtual : 35,
+    workforcePolicy: {
+      ...(ehObjetoJson(estadoRecebido.workforcePolicy)
+        ? estadoRecebido.workforcePolicy
+        : {}),
+      includeContingencyInPricing: true,
+    },
+  };
+  if (Array.isArray(estadoRecebido.centers)) {
+    estado.centers = estadoRecebido.centers.map(centro =>
+      ehObjetoJson(centro)
+        ? {
+            ...centro,
+            employeeExpenseBasis: "total",
+            employeeLiabilityBasis: "total",
+          }
+        : centro
+    );
+  }
+  return estado;
+}
+
 export function lerRegistroPrecificacaoCompartilhada(
   configuracao: unknown
 ): RegistroPrecificacaoCompartilhada | null {
