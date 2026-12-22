@@ -86,14 +86,14 @@ describe("regras de custo da equipe da Precificação", () => {
     expect(cost.monthlyCost).toBeCloseTo(1629.3333333, 6);
   });
 
-  it("calcula o 13º CLT sobre salário e complemento fora da folha", () => {
+  it("calcula provisões CLT sobre o salário registrado, sem complemento fora da folha", () => {
     const cost = regras.employeeMonthlyCostInfo(employee({
       monthlyRemuneration: "1000",
       monthlyOffBookPay: "200",
       offBookPayNature: "non_remuneratory",
       monthlyEmployerCharges: "0",
     }));
-    expect(cost.directProvisions).toBeCloseTo(291.1111111, 6);
+    expect(cost.directProvisions).toBeCloseTo(274.4444444, 6);
   });
 
   it("inclui FGTS sobre provisões somente quando a opção está habilitada", () => {
@@ -144,7 +144,7 @@ describe("regras de custo da equipe da Precificação", () => {
     expect(cost.riskExposure).toBeCloseTo(58, 6);
   });
 
-  it("inclui complemento classificado como remuneratório nas provisões e FGTS", () => {
+  it("mantém complemento fora da folha fora das provisões diretas mesmo se classificado como remuneratório", () => {
     const without = regras.employeeMonthlyCostInfo(employee({
       monthlyRemuneration: "1000",
       monthlyOffBookPay: "200",
@@ -157,7 +157,7 @@ describe("regras de custo da equipe da Precificação", () => {
       offBookPayNature: "remuneratory",
       monthlyEmployerCharges: "0",
     }));
-    expect(withPayNature.directProvisions).toBeGreaterThan(without.directProvisions);
+    expect(withPayNature.directProvisions).toBeCloseTo(without.directProvisions, 6);
     expect(withPayNature.riskExposure).toBe(0);
     expect(withPayNature.riskFlags.length).toBeGreaterThan(0);
   });
