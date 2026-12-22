@@ -2090,7 +2090,7 @@
         var employees = defaultEmployeeRoster();
         var deletedEmployeeIds = colaboradoresExcluidosDoCadastroInicial.slice();
         return {
-          modelVersion: 36,
+          modelVersion: 37,
           deletedEmployeeIds: deletedEmployeeIds,
           profitReference: defaultProfitReference(),
           pricingPolicy: defaultPricingPolicy(),
@@ -2666,6 +2666,7 @@
         var needsVersionTwentyMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 20;
         var needsVersionTwentyOneMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 21;
         var needsVersionThirtySixMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 36;
+        var needsVersionThirtySevenMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 37;
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
           var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === center.name; });
@@ -3573,6 +3574,13 @@
             });
           });
         }
+        if (needsVersionThirtySevenMigration) {
+          centers.forEach(function (center) {
+            if (!usesEqualProcessAllocation(center)) return;
+            setEqualProcessShares(center);
+            setEqualProcessEmployeeAssignments(center, employees);
+          });
+        }
         if (months.length === 3 && months[0].label === "Setembro 2026" &&
             months[0].quantity === "1185" && months[1].label === "Outubro 2026" &&
             months[1].quantity === "1033" && months[2].label === "Novembro 2026" &&
@@ -3595,7 +3603,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 36,
+          modelVersion: 37,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
@@ -3925,6 +3933,42 @@
           rounded += process.share;
         });
         center.allocationPending = false;
+      }
+
+      function setEqualProcessEmployeeAssignments(center, employees) {
+        if (!center || center.billingMode === "orderPercent") return;
+        var processes = Array.isArray(center.processes) ? center.processes : [];
+        if (!processes.length) return;
+        var equalShare = 100 / processes.length;
+        var rounded = 0;
+        var processShares = processes.map(function (_, index) {
+          var share = index === processes.length - 1
+            ? Math.max(0, 100 - rounded)
+            : Math.round(equalShare * 100) / 100;
+          rounded += share;
+          return share;
+        });
+        (Array.isArray(employees) ? employees : []).forEach(function (employee) {
+          if (!employee || employee.status === "Inativo" || employeeCenterShare(employee, center.name) <= 0) return;
+          var hasWorkforceSlot = processes.some(function (process) {
+            return Array.isArray(process.workforceSlots) && process.workforceSlots.some(function (slot) {
+              return Array.isArray(slot.employeeIds) && slot.employeeIds.indexOf(employee.id) >= 0;
+            });
+          });
+          if (hasWorkforceSlot) return;
+          var assignments = Array.isArray(employee.assignments) ? employee.assignments : [];
+          var nextAssignments = assignments.filter(function (assignment) {
+            var target = parseProcessAllocationTarget(assignment.target);
+            return !target || target.center !== center.name;
+          });
+          processes.forEach(function (process, index) {
+            nextAssignments.push({
+              target: processAllocationTarget(center.name, process.name),
+              share: String(processShares[index])
+            });
+          });
+          employee.assignments = nextAssignments;
+        });
       }
 
       function normalizeShares(center) {
@@ -7388,6 +7432,10 @@
             var teamFeedback = input.closest("[data-center-employee-manager]").querySelector("[data-center-team-feedback]");
             if (teamFeedback) teamFeedback.textContent = centerShareError;
             if (!centerShareError) {
+              var centerForEqualAllocation = state.centers.find(function (center) { return center.name === centerEmployeeName; });
+              if (centerForEqualAllocation && centerForEqualAllocation.billingMode !== "orderPercent") {
+                setEqualProcessEmployeeAssignments(centerForEqualAllocation, state.employees);
+              }
               saveState();
               updateOutputs();
             }
@@ -7771,6 +7819,10 @@
             : setEmployeeCenterShare(employeeForCenter, managerCenterName, centerShareInput && centerShareInput.value);
           if (teamFeedback) teamFeedback.textContent = centerAddError;
           if (!centerAddError) {
+            var centerForEqualAllocation = state.centers.find(function (center) { return center.name === managerCenterName; });
+            if (centerForEqualAllocation && centerForEqualAllocation.billingMode !== "orderPercent") {
+              setEqualProcessEmployeeAssignments(centerForEqualAllocation, state.employees);
+            }
             saveState();
             render();
           }
@@ -8078,7 +8130,10 @@
             simultaneousWorkers: "1",
             workforceSlots: []
           });
-          if (center.billingMode !== "orderPercent") setEqualProcessShares(center);
+          if (center.billingMode !== "orderPercent") {
+            setEqualProcessShares(center);
+            setEqualProcessEmployeeAssignments(center, state.employees);
+          }
           processIndexToOpen = newIndex;
         } else if (action === "remove-process" && state.centers[centerIndex] && state.centers[centerIndex].processes.length > 1) {
           var selectedCenter = state.centers[centerIndex];
@@ -8091,6 +8146,7 @@
           selectedCenter.processes.splice(processIndex, 1);
           if (selectedCenter.billingMode !== "orderPercent") {
             setEqualProcessShares(selectedCenter);
+            setEqualProcessEmployeeAssignments(selectedCenter, state.employees);
           } else if (Array.isArray(selectedCenter.workforceGroups) && selectedCenter.workforceGroups.length) {
             rebalanceCenter(selectedCenter);
           } else {
@@ -8139,6 +8195,7 @@
           var needsVersionThirtyFourMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 34;
           var needsVersionThirtyFiveMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 35;
           var needsVersionThirtySixMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 36;
+          var needsVersionThirtySevenMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 37;
           state = cleanState(snapshot.modelContent);
           render();
           if (needsVersionTwentyThreeMigration && !migracaoDeExclusaoIniciada) {
@@ -8171,6 +8228,8 @@
             saveState(true);
           } else if (needsVersionThirtySixMigration) {
             saveState(true);
+          } else if (needsVersionThirtySevenMigration) {
+            saveState(true);
           }
         }
       });
@@ -8195,7 +8254,7 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 36)) saveState(true);
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 37)) saveState(true);
     })();
   </script>
 </div>

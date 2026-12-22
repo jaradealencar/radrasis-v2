@@ -25,6 +25,39 @@ function equalShares(count: number) {
   };
 }
 
+function equalEmployeeProcessAssignments(count: number) {
+  const context = vm.createContext({
+    numberValue: (value: unknown) => Number(value),
+    center: {
+      name: "Pintura",
+      billingMode: "process",
+      processes: Array.from({ length: count }, (_, index) => ({ name: "Processo " + (index + 1) })),
+    },
+    employees: [
+      {
+        id: "employee-1",
+        status: "Ativo",
+        centerAllocations: [{ centerName: "Pintura", share: "50" }],
+        assignments: [{ target: '["Pintura","Processo antigo"]', share: "100" }],
+      },
+      {
+        id: "employee-2",
+        status: "Ativo",
+        centerAllocations: [{ centerName: "Pintura", share: "50" }],
+        assignments: [],
+      },
+    ],
+  });
+  loadFunction(context, "processAllocationTarget");
+  loadFunction(context, "parseProcessAllocationTarget");
+  loadFunction(context, "employeeCenterShare");
+  loadFunction(context, "setEqualProcessEmployeeAssignments");
+  return vm.runInContext(
+    "setEqualProcessEmployeeAssignments(center, employees); employees.map(employee => employee.assignments.map(assignment => Number(assignment.share)))",
+    context,
+  ) as number[][];
+}
+
 describe("rateio igualitário dos processos", () => {
   it("divide a Pintura entre quatro processos", () => {
     expect(equalShares(4)).toEqual({
@@ -44,5 +77,19 @@ describe("rateio igualitário dos processos", () => {
     const result = equalShares(3);
     expect(result.shares).toEqual([33.33, 33.33, 33.34]);
     expect(result.shares.reduce((total, share) => total + share, 0)).toBe(100);
+  });
+
+  it("divide a disponibilidade de cada colaborador entre todos os processos", () => {
+    expect(equalEmployeeProcessAssignments(4)).toEqual([
+      [25, 25, 25, 25],
+      [25, 25, 25, 25],
+    ]);
+  });
+
+  it("redistribui a alocação dos colaboradores quando entra um novo processo", () => {
+    expect(equalEmployeeProcessAssignments(2)).toEqual([
+      [50, 50],
+      [50, 50],
+    ]);
   });
 });
