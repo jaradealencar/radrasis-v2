@@ -557,6 +557,37 @@
     #cpq-tempos-processos .employee-warning { color: #873d12; font-weight: 650; }
     #cpq-tempos-processos .employee-process-list { padding-top: .25rem; }
     #cpq-tempos-processos .employee-cost-breakdown { display: grid; gap: .35rem; padding: .75rem; border: 1px solid var(--cpq-border); border-radius: .6rem; background: var(--cpq-surface); }
+    #cpq-tempos-processos.compensation-restricted .employee-financial-summary,
+    #cpq-tempos-processos.compensation-restricted .employee-account-summary,
+    #cpq-tempos-processos.compensation-restricted [data-employee-editor-row],
+    #cpq-tempos-processos.compensation-restricted .employee-table thead th:nth-child(5),
+    #cpq-tempos-processos.compensation-restricted .employee-table thead th:nth-child(6),
+    #cpq-tempos-processos.compensation-restricted .employee-table thead th:nth-child(7),
+    #cpq-tempos-processos.compensation-restricted .employee-table thead th:nth-child(8),
+    #cpq-tempos-processos.compensation-restricted .employee-table thead th:nth-child(10),
+    #cpq-tempos-processos.compensation-restricted .employee-table [data-employee-record-row] > td:nth-child(5),
+    #cpq-tempos-processos.compensation-restricted .employee-table [data-employee-record-row] > td:nth-child(6),
+    #cpq-tempos-processos.compensation-restricted .employee-table [data-employee-record-row] > td:nth-child(7),
+    #cpq-tempos-processos.compensation-restricted .employee-table [data-employee-record-row] > td:nth-child(8),
+    #cpq-tempos-processos.compensation-restricted .employee-table [data-employee-record-row] > td:nth-child(10),
+    #cpq-tempos-processos.compensation-restricted .center-team-table thead th:nth-child(3),
+    #cpq-tempos-processos.compensation-restricted .center-team-table [data-center-employee-row] > td:nth-child(3),
+    #cpq-tempos-processos.compensation-restricted [data-workforce-candidate-cost],
+    #cpq-tempos-processos.compensation-restricted [data-workforce-slot-cost],
+    #cpq-tempos-processos.compensation-restricted [data-center-cost-labor],
+    #cpq-tempos-processos.compensation-restricted [data-center-cost-total],
+    #cpq-tempos-processos.compensation-restricted [data-center-cost-hour],
+    #cpq-tempos-processos.compensation-restricted [data-center-cost-minute],
+    #cpq-tempos-processos.compensation-restricted [data-center-period-cost],
+    #cpq-tempos-processos.compensation-restricted [data-expedition-cost-team],
+    #cpq-tempos-processos.compensation-restricted [data-expedition-cost-center-total],
+    #cpq-tempos-processos.compensation-restricted [data-expedition-center-cost-sqm],
+    #cpq-tempos-processos.compensation-restricted [data-expedition-quote-cost],
+    #cpq-tempos-processos.compensation-restricted [data-cost-portfolio-labor],
+    #cpq-tempos-processos.compensation-restricted [data-cost-portfolio-total],
+    #cpq-tempos-processos.compensation-restricted [data-memory-cost] { display: none !important; }
+    #cpq-tempos-processos.compensation-restricted .employee-name-actions { grid-template-columns: minmax(0, 1fr); }
+    #cpq-tempos-processos.compensation-restricted .employee-delete-button { display: none !important; }
     #cpq-tempos-processos .process-employee-panel { display: grid; gap: .45rem; padding: .65rem; border: 1px solid var(--cpq-border); border-radius: .6rem; }
     #cpq-tempos-processos .process-employee-controls { display: grid; grid-template-columns: minmax(12rem, 1fr) auto; gap: .65rem; align-items: end; }
     #cpq-tempos-processos .process-employee-table { width: 100%; min-width: 30rem; }
@@ -914,6 +945,7 @@
   <details id="cpq-employees-section" class="disclosure" aria-labelledby="cpq-employees-summary">
     <summary id="cpq-employees-summary">Cadastro de colaboradores <span class="text-small text-muted" data-employees-compact-count></span> <span class="text-small text-muted">· Clique para abrir ou recolher</span></summary>
     <div class="disclosure-body employee-section">
+    <p class="employee-callout text-small" data-employee-privacy-notice hidden>Valores de remuneração e custos derivados da folha estão restritos nesta conta. Os dados cadastrados continuam preservados.</p>
     <div>
       <h2 id="cpq-employees-title">Colaboradores e custo efetivo da mão de obra</h2>
       <p class="text-small text-muted">Cadastre aqui uma única ficha salarial por pessoa. Primeiro, distribua o custo dentro dos centros de custo; depois, escolha os participantes de cada processo no próprio centro.</p>
@@ -1379,6 +1411,15 @@
     (function () {
       var root = document.getElementById("cpq-tempos-processos");
       if (!root) return;
+      function atualizarPrivacidadeRemuneracao() {
+        salaryAccessRestricted = Boolean(window.openai && window.openai.ocultarRemuneracoes === true);
+        root.classList.toggle("compensation-restricted", salaryAccessRestricted);
+        var aviso = root.querySelector("[data-employee-privacy-notice]");
+        if (aviso) aviso.hidden = !salaryAccessRestricted;
+      }
+      var salaryAccessRestricted = false;
+      window.addEventListener("radrasys:precificacao:privacy", atualizarPrivacidadeRemuneracao);
+      atualizarPrivacidadeRemuneracao();
       var consumptionUnits = ["m²", "metro linear", "unidade", "pedido", "projeto", "perímetro", "Objetos"];
       var processPricingTables = [
         { key: "basic", label: "Básica" },
@@ -5414,7 +5455,7 @@
           : "Defina aqui quem compõe o centro e quanto do custo mensal de cada pessoa fica alocado nele. Depois, em cada processo, escolha somente participantes desta equipe.";
         var accountBasisMarkup = '<div class="center-financial-basis" aria-label="Contas financeiras deste centro"><h4>Contas financeiras incluídas no custo do centro</h4><p class="text-small text-muted">Os itens 3 e 6 já contêm seus subtotais; a seleção evita somá-los duas vezes. O passivo acumulado informado não entra na provisão mensal.</p><div class="center-financial-basis-grid"><label class="form-label">Despesas mensais<select class="form-control" data-center-account-basis="expenses" data-center-name="' + escapeHtml(centerName) + '">' + centerAccountBasisOptions("expenses", center.employeeExpenseBasis || "total") + '</select></label><label class="form-label">Passivos mensais<select class="form-control" data-center-account-basis="liabilities" data-center-name="' + escapeHtml(centerName) + '">' + centerAccountBasisOptions("liabilities", center.employeeLiabilityBasis || "total") + '</select></label></div></div>';
         return '<details class="center-team-manager" data-center-employee-manager data-center-name="' + escapeHtml(centerName) + '"' + (isExpedition ? ' open' : '') + '>' +
-          '<summary data-center-team-summary>' + teamTitle + ' · ' + assigned.length + (assigned.length === 1 ? ' colaborador' : ' colaboradores') + ' · ' + activeCount + ' ativos · ' + escapeHtml(totalCost) + '/mês</summary>' +
+          '<summary data-center-team-summary>' + teamTitle + ' · ' + assigned.length + (assigned.length === 1 ? ' colaborador' : ' colaboradores') + ' · ' + activeCount + ' ativos' + (salaryAccessRestricted ? '' : ' · ' + escapeHtml(totalCost) + '/mês') + '</summary>' +
           '<div class="center-team-body"><p class="text-small text-muted">' + teamDescription + '</p>' + accountBasisMarkup +
             '<div class="center-team-add"><label class="form-label">Buscar colaborador<input class="form-control" type="search" autocomplete="off" placeholder="Digite nome ou número" data-center-employee-search data-center-name="' + escapeHtml(centerName) + '" aria-label="Buscar colaborador para ' + escapeHtml(centerName) + '"></label>' +
               '<label class="form-label">Adicionar pessoa do cadastro<select class="form-control" data-center-employee-picker data-center-name="' + escapeHtml(centerName) + '">' + renderCenterEmployeeOptions(centerName, "") + '</select></label>' +
@@ -5636,7 +5677,7 @@
           var roster = employeeCenterCost(centerName);
           var totalCost = roster.hasAssignments && roster.allocationValid && roster.costComplete ? formatCurrency(roster.monthlyCost) + "/mês" : "custo pendente";
           var summary = manager.querySelector("[data-center-team-summary]");
-          if (summary) summary.textContent = "1. Equipe deste centro · " + assigned.length + (assigned.length === 1 ? " colaborador" : " colaboradores") + " · " + activeCount + " ativos · " + totalCost;
+          if (summary) summary.textContent = "1. Equipe deste centro · " + assigned.length + (assigned.length === 1 ? " colaborador" : " colaboradores") + " · " + activeCount + " ativos" + (salaryAccessRestricted ? "" : " · " + totalCost);
           var picker = manager.querySelector("[data-center-employee-picker]");
           if (picker) {
             var selectedId = picker.value;

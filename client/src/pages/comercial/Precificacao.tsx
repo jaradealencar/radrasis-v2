@@ -21,6 +21,7 @@ type JanelaCalculadora = Window &
   typeof globalThis & {
     openai?: {
       widgetState?: { modelContent: EstadoModelo } | null;
+      ocultarRemuneracoes?: boolean;
       setWidgetState?: (value: {
         modelContent: EstadoModelo;
         privateContent?: null;
@@ -101,12 +102,31 @@ export default function Precificacao() {
     onError: error => setMensagemCompartilhamento(error.message),
   });
 
+  const aplicarPrivacidadeRemuneracao = (ocultar: boolean) => {
+    const frameWindow = frameRef.current?.contentWindow as
+      | JanelaCalculadora
+      | undefined;
+    if (!frameWindow) return;
+    if (!frameWindow.openai) frameWindow.openai = {};
+    frameWindow.openai.ocultarRemuneracoes = ocultar;
+    if (frameWindow.document.readyState === "complete") {
+      frameWindow.document.dispatchEvent(
+        new frameWindow.CustomEvent("radrasys:precificacao:privacy")
+      );
+    }
+  };
+
   const aplicarEstado = (estado: EstadoModelo) => {
     const frameWindow = frameRef.current?.contentWindow as
       JanelaCalculadora | undefined;
     if (!frameWindow) return;
     if (!frameWindow.openai) frameWindow.openai = {};
+    frameWindow.openai.ocultarRemuneracoes =
+      estadoQuery.data?.ocultarRemuneracoes ?? false;
     frameWindow.openai.widgetState = { modelContent: estado };
+    frameWindow.document.dispatchEvent(
+      new frameWindow.CustomEvent("radrasys:precificacao:privacy")
+    );
     const evento = new frameWindow.CustomEvent("openai:set_globals", {
       detail: { globals: { widgetState: { modelContent: estado } } },
     });
@@ -121,6 +141,8 @@ export default function Precificacao() {
     if (!frameWindow) return false;
     frameWindow.openai = {
       widgetState: null,
+      ocultarRemuneracoes:
+        estadoQuery.data?.ocultarRemuneracoes ?? false,
       setWidgetState: ({ modelContent }) =>
         agendarSalvamentoRef.current(modelContent),
       flushWidgetState: () => {
@@ -321,6 +343,7 @@ export default function Precificacao() {
     )
       return;
     const dados = estadoQuery.data;
+    aplicarPrivacidadeRemuneracao(dados.ocultarRemuneracoes);
 
     if (versaoAplicadaRef.current === null) {
       versaoAtualRef.current = dados.versao;

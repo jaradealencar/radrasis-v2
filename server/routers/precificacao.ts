@@ -8,7 +8,10 @@ import {
   ehObjetoJson,
 } from "../services/estudioConfigCompartilhada";
 import {
+  ocultarRemuneracaoNoEstado,
+  preservarRemuneracaoArmazenada,
   lerRegistroPrecificacaoCompartilhada,
+  usuarioTemRemuneracaoRestrita,
   type RegistroPrecificacaoCompartilhada,
 } from "../services/precificacaoCompartilhada";
 import { protectedProcedure, requireRole, router } from "../_core/trpc";
@@ -236,6 +239,7 @@ export const precificacaoRouter = router({
   }),
 
   getSharedState: protectedProcedure.query(async ({ ctx }) => {
+    const ocultarRemuneracoes = usuarioTemRemuneracaoRestrita(ctx.user);
     const db = await obterBanco();
     const armazenamento = await carregarRegistro(db);
     if (!armazenamento.linhaExiste) {
@@ -268,6 +272,7 @@ export const precificacaoRouter = router({
         atualizadoEm: null,
         atualizadoPorNome: null,
         canManageSharing,
+        ocultarRemuneracoes,
       };
     }
 
@@ -290,13 +295,16 @@ export const precificacaoRouter = router({
       .limit(1);
 
     return {
-      estado: registro.state,
+      estado: ocultarRemuneracoes
+        ? ocultarRemuneracaoNoEstado(registro.state)
+        : registro.state,
       criadoPor: registro.createdBy,
       compartilhadoCom: canManageSharing ? registro.sharedWith : [],
       versao: registro.revision,
       atualizadoEm: new Date(registro.updatedAt),
       atualizadoPorNome: autorAtualizacao?.name ?? null,
       canManageSharing,
+      ocultarRemuneracoes,
     };
   }),
 
@@ -386,6 +394,12 @@ export const precificacaoRouter = router({
       })
     )
     .mutation(async ({ input, ctx }) => {
+      if (usuarioTemRemuneracaoRestrita(ctx.user)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Esta conta não pode excluir cadastros de colaboradores.",
+        });
+      }
       const db = await obterBanco();
       for (let tentativa = 0; tentativa < 4; tentativa += 1) {
         const armazenamento = await carregarRegistro(db);
@@ -455,6 +469,7 @@ export const precificacaoRouter = router({
             versao: atualizado.revision,
             atualizadoEm: new Date(agora),
             atualizadoPorNome: ctx.user.name,
+            ocultarRemuneracoes: false,
           };
         } catch (erro) {
           if (!(erro instanceof TRPCError) || erro.code !== "CONFLICT") throw erro;
@@ -471,6 +486,7 @@ export const precificacaoRouter = router({
       })
     )
     .mutation(async ({ input, ctx }) => {
+      const ocultarRemuneracoes = usuarioTemRemuneracaoRestrita(ctx.user);
       const bytes = Buffer.byteLength(JSON.stringify(input.estado), "utf8");
       if (bytes > MAX_ESTADO_BYTES) {
         throw new TRPCError({
@@ -497,7 +513,18 @@ export const precificacaoRouter = router({
       if (!registro) {
         if (!podeGerenciar(ctx.user.role) || input.versaoEsperada !== 0)
           conflitoVersao();
-        const estado = estadoComHistoricoDeColaboradores(input.estado, null);
+        let estado = estadoComHistoricoDeColaboradores(input.estado, null);
+        if (ocultarRemuneracoes) {
+          const preservado = preservarRemuneracaoArmazenada(estado, {});
+          if (!preservado) {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message:
+                "A conta não pode inicializar dados de remuneração.",
+            });
+          }
+          estado = preservado;
+        }
         if (Buffer.byteLength(JSON.stringify(estado), "utf8") > MAX_ESTADO_BYTES) {
           throw new TRPCError({
             code: "BAD_REQUEST",
@@ -516,10 +543,13 @@ export const precificacaoRouter = router({
         };
         await persistirRegistro(db, criado, 0);
         return {
-          estado,
+          estado: ocultarRemuneracoes
+            ? ocultarRemuneracaoNoEstado(estado)
+            : estado,
           versao: criado.revision,
           atualizadoEm: new Date(agora),
           atualizadoPorNome: ctx.user.name,
+          ocultarRemuneracoes,
         };
       }
 
@@ -537,7 +567,18 @@ export const precificacaoRouter = router({
       if (registro.revision !== input.versaoEsperada) conflitoVersao();
 
       validarNumerosDeIdentificacao(input.estado, registro.state);
-      const estado = estadoComHistoricoDeColaboradores(input.estado, registro.state);
+      let estado = estadoComHistoricoDeColaboradores(input.estado, registro.state);
+      if (ocultarRemuneracoes) {
+        const preservado = preservarRemuneracaoArmazenada(estado, registro.state);
+        if (!preservado) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message:
+              "A conta não pode editar ou remover remunerações cadastradas.",
+          });
+        }
+        estado = preservado;
+      }
       if (Buffer.byteLength(JSON.stringify(estado), "utf8") > MAX_ESTADO_BYTES) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -555,10 +596,13 @@ export const precificacaoRouter = router({
       };
       await persistirRegistro(db, atualizado, input.versaoEsperada);
       return {
-        estado,
+        estado: ocultarRemuneracoes
+          ? ocultarRemuneracaoNoEstado(estado)
+          : estado,
         versao: atualizado.revision,
         atualizadoEm: new Date(agora),
         atualizadoPorNome: ctx.user.name,
+        ocultarRemuneracoes,
       };
     }),
 });
