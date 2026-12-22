@@ -6056,7 +6056,11 @@
 
       function renderOrderPercentCenter(center, centerIndex) {
         var toneClass = centerToneClass(center.name);
-        var processModeNote = '<p class="text-small text-muted">Este centro é calculado por percentual do pedido; processos por tempo ficam nos centros de trabalho com cobrança por hora-pessoa.</p>';
+        var processCount = Array.isArray(center.processes) ? center.processes.length : 0;
+        var processModeAction = processCount
+          ? '<button type="button" class="btn btn-ghost" data-action="enable-process-mode" data-center-index="' + centerIndex + '">Abrir processos</button>'
+          : '<button type="button" class="btn" data-action="add-process" data-center-index="' + centerIndex + '">Cadastrar processo</button>';
+        var processModeNote = '<div class="process-list-toolbar"><div><h3>Equipe e processos</h3><p class="text-small text-muted">Este centro est&aacute; em cobran&ccedil;a percentual. Para cadastrar ou abrir processos, troque a base deste centro para hora-pessoa. A taxa percentual permanece salva no cadastro, mas deixa de ser aplicada enquanto o modo por processos estiver ativo.</p></div>' + processModeAction + '</div>';
         var orderCenterWorkforceHtml = '<div class="center-summary"><div class="card viz-stat"><span class="text-muted">Custo mensal do centro (equipe + adicionais)</span><strong class="viz-stat-value tabular-nums" data-order-center-monthly-labor>Pendente</strong></div></div>' +
           '<p class="text-small text-muted">O custo da equipe fica registrado neste centro para controle interno. A cobrança percentual do pedido continua configurada separadamente.</p>' +
           renderCenterEmployeeManager(center.name);
@@ -8250,8 +8254,22 @@
           if (!centerBeingRemoved || !window.confirm("Excluir o centro de custo \"" + centerBeingRemoved.name + "\"? Ele será removido de Custos por centro e de Equipe e processos. Esta ação não pode ser desfeita.")) return;
           if (!removeCenterFromState(state, centerIndex)) return;
           saveImmediately = true;
+        } else if (action === "enable-process-mode" && state.centers[centerIndex]) {
+          var processModeCenter = state.centers[centerIndex];
+          processModeCenter.billingMode = "process";
+          processModeCenter.allocationPending = true;
+          if (!Array.isArray(processModeCenter.processes)) processModeCenter.processes = [];
+          setEqualProcessShares(processModeCenter);
+          setEqualProcessEmployeeAssignments(processModeCenter, state.employees);
+          centerIndexToOpen = centerIndex;
+          saveImmediately = true;
         } else if (action === "add-process" && state.centers[centerIndex]) {
           var center = state.centers[centerIndex];
+          if (center.billingMode === "orderPercent") {
+            center.billingMode = "process";
+            center.allocationPending = true;
+          }
+          if (!Array.isArray(center.processes)) center.processes = [];
           var newIndex = center.processes.length;
           var nextProcessNumber = 1;
           while (center.processes.some(function (process) { return process.name === "Processo " + nextProcessNumber; })) nextProcessNumber += 1;
@@ -8272,10 +8290,9 @@
             simultaneousWorkers: "1",
             workforceSlots: []
           });
-          if (center.billingMode !== "orderPercent") {
-            setEqualProcessShares(center);
-            setEqualProcessEmployeeAssignments(center, state.employees);
-          }
+          setEqualProcessShares(center);
+          setEqualProcessEmployeeAssignments(center, state.employees);
+          centerIndexToOpen = centerIndex;
           processIndexToOpen = newIndex;
         } else if (action === "remove-process" && state.centers[centerIndex] && state.centers[centerIndex].processes.length > 1) {
           var selectedCenter = state.centers[centerIndex];
