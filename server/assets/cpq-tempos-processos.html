@@ -953,7 +953,6 @@
       <div class="card viz-stat"><span class="text-muted">CLT</span><strong class="viz-stat-value tabular-nums" data-employees-clt>—</strong></div>
       <div class="card viz-stat"><span class="text-muted">PJ</span><strong class="viz-stat-value tabular-nums" data-employees-pj>—</strong></div>
       <div class="card viz-stat"><span class="text-muted">Pró-labore</span><strong class="viz-stat-value tabular-nums" data-employees-prolabore>—</strong></div>
-      <div class="card viz-stat"><span class="text-muted">Vínculo a confirmar</span><strong class="viz-stat-value tabular-nums" data-employees-contract-pending>—</strong></div>
     </div>
     <div class="employee-account-summary" aria-label="Totais mensais de custos e provisões da equipe">
       <div class="card viz-stat"><span class="text-muted">1. Despesas na folha</span><strong class="viz-stat-value tabular-nums" data-account-payroll aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Salários e encargos patronais. FGTS fica no item 4.</span><span class="text-small text-muted" data-account-payroll-status></span></div>
@@ -963,7 +962,6 @@
       <div class="card viz-stat"><span class="text-muted">5. Provisão para demissões no custo CPQ</span><strong class="viz-stat-value tabular-nums" data-account-other-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted" data-dismissal-reserve-rate-label>Incide sobre remuneração mensal de CLT e PJ ativos; pró-labore excluído.</span><span class="text-small text-muted" data-account-other-liabilities-status></span></div>
       <div class="card viz-stat"><span class="text-muted">6. Total de passivos</span><strong class="viz-stat-value tabular-nums" data-account-total-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Soma dos itens 4 + 5.</span><span class="text-small text-muted" data-account-total-liabilities-status></span></div>
       <div class="card viz-stat"><span class="text-muted">Custo mensal completo da equipe</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">R$ 0,00</strong><span class="text-small text-muted" data-employees-monthly-cost-status></span></div>
-      <div class="card viz-stat"><span class="text-muted">Saldo acumulado até hoje (opcional)</span><strong class="viz-stat-value tabular-nums" data-employees-liabilities aria-live="polite">Não informado</strong><span class="text-small text-muted">Valor já acumulado de 13º, férias e outros saldos. Não é custo do mês.</span><span class="text-small text-muted" data-employees-liabilities-status></span></div>
       <div class="card viz-stat"><span class="text-muted">Exposição potencial · fora da base CPQ</span><strong class="viz-stat-value tabular-nums" data-employees-risk>Pendente</strong><span class="text-small text-muted" data-employees-risk-status></span></div>
     </div>
     <div class="employee-callout text-small" data-employee-account-help>Os totais somam os valores já informados. “Parcial” quer dizer que há cadastros com campos em branco e o total pode aumentar. Se um custo não existe, informe 0 no cadastro.</div>
@@ -6692,7 +6690,6 @@
 
       function updateEmployeeOutputs() {
         var active = state.employees.filter(function (employee) { return employee.status === "Ativo"; });
-        var liabilitySubjects = state.employees.filter(function (employee) { return employee.status !== "A confirmar"; });
         var cltCount = state.employees.filter(function (employee) { return employee.contractType === "CLT"; }).length;
         var pjCount = state.employees.filter(function (employee) { return employee.contractType === "PJ"; }).length;
         var proLaboreCount = state.employees.filter(function (employee) { return employee.contractType === "PRO_LABORE"; }).length;
@@ -6701,17 +6698,12 @@
         root.querySelector("[data-employees-clt]").textContent = formatNumber(cltCount, 0);
         root.querySelector("[data-employees-pj]").textContent = formatNumber(pjCount, 0);
         root.querySelector("[data-employees-prolabore]").textContent = formatNumber(proLaboreCount, 0);
-        root.querySelector("[data-employees-contract-pending]").textContent = formatNumber(state.employees.filter(function (employee) { return employee.contractType === "Não informado"; }).length, 0);
         var accountTotals = { payroll: 0, outsidePayroll: 0, directLiabilities: 0, otherLiabilities: 0 };
         var accountComplete = { payroll: true, outsidePayroll: true, directLiabilities: true, otherLiabilities: true };
         var accountIncompleteCounts = { payroll: 0, outsidePayroll: 0, directLiabilities: 0, otherLiabilities: 0 };
         var expensesIncompleteCount = 0;
         var monthlyLiabilitiesIncompleteCount = 0;
         var monthlyCostIncompleteCount = 0;
-        var totalLiabilities = 0;
-        var liabilitiesComplete = true;
-        var liabilitiesIncompleteCount = 0;
-        var liabilitiesKnownCount = 0;
         var totalRiskExposure = 0;
         var riskEmployeeCount = 0;
         active.forEach(function (employee) {
@@ -6728,15 +6720,6 @@
           if (!accounting.accounts.payroll.complete || !accounting.accounts.outsidePayroll.complete) expensesIncompleteCount += 1;
           if (!accounting.accounts.directLiabilities.complete || !accounting.accounts.otherLiabilities.complete) monthlyLiabilitiesIncompleteCount += 1;
           if (!accounting.complete) monthlyCostIncompleteCount += 1;
-        });
-        liabilitySubjects.forEach(function (employee) {
-          var liability = employeeLiabilityInfo(employee);
-          if (liability.hasKnownValue) liabilitiesKnownCount += 1;
-          if (!liability.complete) {
-            liabilitiesComplete = false;
-            liabilitiesIncompleteCount += 1;
-          }
-          totalLiabilities += Number.isFinite(liability.subtotal) ? liability.subtotal : 0;
         });
         function accountTotalLabel(key) {
           return formatCurrency(accountTotals[key]);
@@ -6781,20 +6764,6 @@
           if (input.type === "checkbox") input.checked = state.workforcePolicy[field] === true;
           else input.value = state.workforcePolicy[field] == null ? "" : String(state.workforcePolicy[field]);
         });
-        var liabilityTotalValue = root.querySelector("[data-employees-liabilities]");
-        var liabilityTotalStatus = root.querySelector("[data-employees-liabilities-status]");
-        if (liabilitySubjects.length === 0) {
-          liabilityTotalValue.textContent = "—";
-          liabilityTotalStatus.textContent = "Nenhum cadastro para apurar.";
-        } else if (liabilitiesKnownCount === 0) {
-          liabilityTotalValue.textContent = "Não informado";
-          liabilityTotalStatus.textContent = "Se quiser acompanhar esse saldo, preencha os avos e saldos em “Editar remuneração”.";
-        } else {
-          liabilityTotalValue.textContent = formatCurrency(totalLiabilities) + (liabilitiesComplete ? "" : " (parcial)");
-          liabilityTotalStatus.textContent = liabilitiesComplete
-            ? "Saldo já acumulado; fica separado do custo mensal."
-            : "Parcial · faltam dados de " + formatNumber(liabilitiesIncompleteCount, 0) + (liabilitiesIncompleteCount === 1 ? " cadastro." : " cadastros.");
-        }
         root.querySelectorAll("[data-employee-record-row]").forEach(function (row) {
           var employeeId = row.getAttribute("data-employee-id");
           var employee = state.employees.find(function (candidate) { return candidate.id === employeeId; });
