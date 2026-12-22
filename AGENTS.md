@@ -71,7 +71,8 @@ esses controles já estejam implementados.
   A metodologia está registrada em `docs/configurador-inteligente-vendas.md`.
   Na aba `Precificação > Custos por centro`, os centros podem ser vinculados
   manualmente aos grupos; o grupo inicial é `Rateado`. A soma calculada é uma
-  referência para uso externo e não alimenta os simuladores ou propostas atuais.
+  referência usada pelo simulador da metodologia para calcular o rateio; o
+  cálculo ainda não alimenta os preços das propostas.
 - Validar medidas e limites físicos do nesting, desperdício e compatibilidade
   entre peças, materiais, modelos e variações antes de liberar a proposta.
   Priorizar padrões úteis, importação de dados e um resumo claro do que falta
@@ -153,24 +154,22 @@ vez como custo de origem. A participação percentual de cada centro vinculado
 é calculada como custo mensal completo dividido pela média mensal do
 faturamento oficial de 2026 (meses fechados e disponíveis, complementados pelo
 MubiSys quando aplicável). A cobertura e a origem da média ficam em
-`state.pricingPolicy`; não há
-substituição manual da média oficial. A aba `Precificação > Custos por centro`
-permite vincular manualmente os centros ao grupo inicial `Rateado`, criar
-outros grupos e consultar custo mensal e participação de cada grupo no
-faturamento médio de 2026. Esse resultado é uma referência para uso externo e
-não alimenta os simuladores ou propostas atuais. Como direção futura do CPQ,
-centros percentuais poderão ser agrupados pela base, somados e aplicados uma
-vez; a aplicação continua separada desta ferramenta de referência. As margens,
-o imposto inicial de 10% e a comissão inicial de 3,6% são
-salvos em `state.profitReference` e podem ser editados nas abas `Margens de
-lucro` e `Metodologia do CPQ`. Esses parâmetros preparam a base sem alterar o
-cálculo atual de orçamentos ou propostas. A base prevista é matéria-prima +
-processos + embalagem. Se os grupos percentuais, impostos, comissão e margem
-forem parcelas do preço de venda, o futuro CPQ calcula
-`preço = base direta ÷ (1 − soma dos percentuais)` e bloqueia soma igual ou
-superior a 100%. Exemplos e rótulos precisam deixar claro se cada taxa usa o
-preço de venda; validar alíquotas efetivas e bases tributárias antes de
-integrar o cálculo do CPQ.
+`state.pricingPolicy`; não há substituição manual da média oficial. A aba
+`Precificação > Custos por centro` permite vincular manualmente os centros ao
+grupo inicial `Rateado`, criar outros grupos e consultar custo mensal e
+participação de cada grupo no faturamento médio de 2026. O simulador didático
+usa a soma dos grupos configurados para mostrar o rateio no pedido; a formação
+ainda não alimenta os preços das propostas. A metodologia tem quatro momentos:
+(1) matéria-prima + processos de fabricação + embalagem formam a base direta;
+(2) somar as alíquotas de cada grupo com a mesma base e aplicar o rateio uma
+vez; (3) usar o ticket após o rateio para selecionar a faixa e a margem na
+tabela de lucro; (4) fechar o preço com impostos e comissão de venda. As
+margens, o imposto inicial de 10% e a comissão inicial de 3,6% são salvos em
+`state.profitReference` e podem ser editados nas abas `Margens de lucro` e
+`Metodologia do CPQ`. Como os grupos, a margem, impostos e comissão são parcelas
+do preço de venda, o preço final é `base direta ÷ (1 − soma dos percentuais)`.
+O cálculo bloqueia soma igual ou superior a 100%. Validar alíquotas efetivas
+e bases tributárias antes de integrar o cálculo às propostas.
 
 ## Gerenciador de pacotes
 

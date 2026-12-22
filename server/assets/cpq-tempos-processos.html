@@ -713,10 +713,14 @@
     #cpq-tempos-processos .pricing-example-results { display: grid; gap: .55rem; padding: .85rem; border-radius: .75rem; background: var(--cpq-tint); }
     #cpq-tempos-processos .pricing-example-results > div { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; }
     #cpq-tempos-processos .pricing-example-results strong { text-align: right; }
+    #cpq-tempos-processos .pricing-example-step { display: grid; gap: .4rem; padding-top: .65rem; border-top: 1px solid var(--cpq-border); }
+    #cpq-tempos-processos .pricing-example-step h5 { margin: 0; color: var(--cpq-primary); font-size: .92rem; }
+    #cpq-tempos-processos .pricing-example-step small { display: block; color: var(--cpq-muted); font-size: .78rem; }
+    #cpq-tempos-processos .pricing-example-detail-list { display: grid; gap: .3rem; }
+    #cpq-tempos-processos .pricing-example-detail-row { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; }
+    #cpq-tempos-processos .pricing-example-detail-row strong { flex: 0 0 auto; }
+    #cpq-tempos-processos .pricing-example-total { padding-top: .4rem; border-top: 1px dashed var(--cpq-border); }
     #cpq-tempos-processos .pricing-example-final { padding-top: .6rem; border-top: 1px solid var(--cpq-border); font-size: 1.15rem; }
-    #cpq-tempos-processos .pricing-example-breakdown { display: grid; gap: .35rem; padding-top: .6rem; border-top: 1px solid var(--cpq-border); }
-    #cpq-tempos-processos .pricing-example-results > .pricing-example-breakdown { display: grid; }
-    #cpq-tempos-processos .pricing-example-breakdown > div { display: flex; justify-content: space-between; gap: .75rem; }
     #cpq-tempos-processos .pricing-example-status { min-height: 1.3em; color: var(--cpq-muted); }
     #cpq-tempos-processos .pricing-example-status[data-state="error"] { color: #873d12; font-weight: 650; }
     #cpq-tempos-processos .pricing-example-note { padding: .65rem .8rem; border-left: 3px solid var(--cpq-primary); background: var(--cpq-tint); }
@@ -924,7 +928,7 @@
         <h2>Sobre a venda</h2>
         <p>Cada grupo tem função percentual sobre o faturamento. Você escolhe manualmente quais centros entram em cada grupo; todos os grupos podem compartilhar essa mesma função.</p>
         <p class="pricing-rule-formula">Alíquota individual = custo mensal do centro ÷ faturamento médio × 100<br>Alíquota do grupo = soma das alíquotas dos centros vinculados</p>
-        <p>O grupo inicial é “Rateado”. O percentual calculado fica como referência para uso externo na precificação e nas propostas.</p>
+        <p>O grupo inicial é “Rateado”. A alíquota combinada entra no simulador desta metodologia; ainda não é aplicada aos preços das propostas.</p>
       </article>
     </div>
   </section>
@@ -1238,20 +1242,20 @@
   <section id="pricing-panel-methodology" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-methodology" data-pricing-panel="methodology" hidden>
     <div>
       <h2>Metodologia de precificação para o CPQ</h2>
-      <p class="text-small text-muted">Guia da metodologia de referência. Cada centro mantém sua alíquota individual e os grupos exibem a soma dos centros vinculados manualmente. Use os percentuais fora deste sistema na formação de preço e nas propostas.</p>
+      <p class="text-small text-muted">O simulador percorre quatro momentos: forma a base direta, aplica o rateio dos centros, escolhe o lucro pela faixa do pedido e fecha o preço com impostos e comissão. Cada centro mantém sua alíquota individual; grupos com a mesma base têm as alíquotas somadas e rateadas uma vez. O simulador atualiza as etapas a cada ajuste; a formação ainda não está ligada aos preços das propostas.</p>
     </div>
     <section class="pricing-infographic" aria-labelledby="pricing-infographic-title">
       <div>
         <h3 id="pricing-infographic-title">O caminho do custo até o preço</h3>
-        <p class="text-small text-muted">A taxa dos grupos é calculada para consulta externa; ela não entra nos exemplos nem nos cálculos desta tela.</p>
+        <p class="text-small text-muted">As quatro etapas são recalculadas automaticamente, nesta ordem.</p>
       </div>
       <div class="pricing-infographic-flow">
         <div class="pricing-infographic-step"><strong>Some os custos do pedido</strong><span>Matéria-prima + processos de fabricação + embalagem = base direta.</span></div>
-        <div class="pricing-infographic-step"><strong>Separe as fatias percentuais</strong><span>Some as alíquotas de cada grupo de centros e considere também impostos e comissão.</span></div>
-        <div class="pricing-infographic-step"><strong>Descubra a faixa do pedido</strong><span>Divida a base direta pelo que sobra após os grupos percentuais, impostos e comissão. Esse ticket escolhe a faixa.</span></div>
-        <div class="pricing-infographic-step"><strong>Escolha a margem e calcule</strong><span>A base usa uma das três classes de produto; serviços e projetos complexos usam a quarta faixa, em tabela própria.</span></div>
+        <div class="pricing-infographic-step"><strong>Aplique o rateio dos centros</strong><span>Some as alíquotas de cada grupo com a mesma base e calcule a parcela rateada de cada grupo no pedido.</span></div>
+        <div class="pricing-infographic-step"><strong>Defina o lucro pela faixa</strong><span>O ticket após o rateio dos centros escolhe automaticamente a faixa e a margem na tabela de lucro.</span></div>
+        <div class="pricing-infographic-step"><strong>Finalize com impostos e comissão</strong><span>Aplique os impostos e a comissão de venda e apresente o preço final do pedido.</span></div>
       </div>
-      <p class="pricing-example-note text-small"><strong>Fórmula de referência externa:</strong> preço final = base direta ÷ [1 − (percentual dos grupos + impostos% + comissão% + margem%)]. Os percentuais dos grupos precisam ser copiados manualmente; esta tela não os aplica.</p>
+      <p class="pricing-example-note text-small"><strong>Fórmula:</strong> preço final = base direta ÷ [1 − (alíquotas dos grupos de centros + margem da faixa + impostos% + comissão%)]. Cada parcela percentual incide uma vez sobre o preço final; a soma precisa ser menor que 100%.</p>
     </section>
     <section class="admin-pricing-policy" aria-labelledby="methodology-current-rates-title">
       <h3 id="methodology-current-rates-title">Comece por estes percentuais</h3>
@@ -1305,19 +1309,41 @@
         </div>
         <div class="pricing-example-results" aria-live="polite" aria-atomic="true">
           <h4>Resultado do exemplo</h4>
-          <div><span>Custo de embalagem no pedido</span><strong data-pricing-example-packaging>—</strong></div>
-          <div><span>Base direta</span><strong data-pricing-example-base>—</strong></div>
-          <div><span>Ticket antes do lucro</span><strong data-pricing-example-ticket>—</strong></div>
-          <div><span>Faixa da tabela</span><strong data-pricing-example-tier>—</strong></div>
-          <div><span>Margem escolhida</span><strong data-pricing-example-margin>—</strong></div>
-          <div><span>Fator que sobra</span><strong data-pricing-example-factor>—</strong></div>
-          <div class="pricing-example-final"><span>Preço final sugerido</span><strong data-pricing-example-final>—</strong></div>
-          <div class="pricing-example-breakdown">
-            <div><span data-pricing-example-percentage-group-label>Grupo percentual externo</span><strong data-pricing-example-percentage-group>Não aplicado</strong></div>
-            <div><span>Impostos no preço</span><strong data-pricing-example-tax>—</strong></div>
-            <div><span>Comissão no preço</span><strong data-pricing-example-commission>—</strong></div>
-            <div><span>Lucro no preço</span><strong data-pricing-example-profit>—</strong></div>
-          </div>
+          <section class="pricing-example-step" aria-labelledby="pricing-example-step-1">
+            <h5 id="pricing-example-step-1">1. Matéria-prima + fabricação + embalagem</h5>
+            <div class="pricing-example-detail-list">
+              <div class="pricing-example-detail-row"><span>Matéria-prima</span><strong data-pricing-example-material>—</strong></div>
+              <div><span>Processos de fabricação</span><div class="pricing-example-detail-list" data-pricing-example-process-rows><small>Nenhum processo informado.</small></div></div>
+              <div class="pricing-example-detail-row pricing-example-total"><span>Total dos processos</span><strong data-pricing-example-process-total>—</strong></div>
+              <div class="pricing-example-detail-row"><span>Embalagem <small data-pricing-example-packaging-formula></small></span><strong data-pricing-example-packaging>—</strong></div>
+              <div class="pricing-example-detail-row pricing-example-total"><span>Base direta do pedido</span><strong data-pricing-example-base>—</strong></div>
+            </div>
+          </section>
+          <section class="pricing-example-step" aria-labelledby="pricing-example-step-2">
+            <h5 id="pricing-example-step-2">2. Alíquotas e rateio dos centros de custo</h5>
+            <small>Os grupos com base no preço de venda são somados e cada alíquota incide uma vez sobre o preço final.</small>
+            <div class="pricing-example-detail-list" data-pricing-example-group-rows><small>Percentuais dos grupos pendentes.</small></div>
+            <div class="pricing-example-detail-row pricing-example-total"><span>Alíquota combinada · valor rateado</span><strong data-pricing-example-percentage-group>—</strong></div>
+          </section>
+          <section class="pricing-example-step" aria-labelledby="pricing-example-step-3">
+            <h5 id="pricing-example-step-3">3. Faixa do pedido e lucro</h5>
+            <small>Ticket para selecionar a faixa = base direta ÷ [1 − (alíquota combinada dos centros ÷ 100)].</small>
+            <div class="pricing-example-detail-list">
+              <div class="pricing-example-detail-row"><span>Ticket usado para encontrar a faixa</span><strong data-pricing-example-ticket>—</strong></div>
+              <div class="pricing-example-detail-row"><span>Faixa da tabela</span><strong data-pricing-example-tier>—</strong></div>
+              <div class="pricing-example-detail-row"><span>Margem da classe escolhida</span><strong data-pricing-example-margin>—</strong></div>
+              <div class="pricing-example-detail-row pricing-example-total"><span>Lucro no preço final</span><strong data-pricing-example-profit>—</strong></div>
+            </div>
+          </section>
+          <section class="pricing-example-step" aria-labelledby="pricing-example-step-4">
+            <h5 id="pricing-example-step-4">4. Impostos, comissão e preço final</h5>
+            <small>Preço final = base direta ÷ [1 − (grupos dos centros + margem + impostos + comissão) ÷ 100].</small>
+            <div class="pricing-example-detail-list">
+              <div class="pricing-example-detail-row"><span>Impostos no preço</span><strong data-pricing-example-tax>—</strong></div>
+              <div class="pricing-example-detail-row"><span>Comissão de venda no preço</span><strong data-pricing-example-commission>—</strong></div>
+            </div>
+            <div class="pricing-example-detail-row pricing-example-final"><span>Preço final sugerido</span><strong data-pricing-example-final>—</strong></div>
+          </section>
           <p class="pricing-example-status text-small" data-pricing-example-status role="status">Preencha pelo menos um custo para iniciar a simulação.</p>
         </div>
       </div>
@@ -1326,13 +1352,13 @@
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-margin-title">
       <h3 id="methodology-margin-title">Escolha e edite a margem de lucro</h3>
-      <p class="text-small">Cada linha é o valor do pedido antes de colocar o lucro. Escolha a coluna pelo material e pela complexidade da base semiacabada. Colagem de acrílico, fixação de LED e pintura são precificadas à parte na quinta aba.</p>
+      <p class="text-small">Cada linha é o ticket após o rateio dos centros e antes do lucro. Escolha a coluna pela classe do produto ou serviço. Colagem de acrílico, fixação de LED e pintura são precificadas à parte na quinta aba.</p>
       <p class="text-small profit-reference-mobile-legend">Produto: Básica (PVC cru/colorido de fábrica, galvanizado cru e impressão 3D simples), Intermediária (inox, latão, acrílicos e ACM), Avançada (acrílico montado e fabricação complexa). Acabamentos e projetos complexos: quarta margem.</p>
       <div class="table-responsive">
         <table class="profit-reference-table">
           <caption class="text-small text-muted">Digite as margens desejadas. Cada percentual é uma parte do preço de venda.</caption>
           <thead><tr>
-            <th scope="col">Valor do pedido antes do lucro</th>
+            <th scope="col">Ticket após rateio dos centros</th>
         <th scope="col" class="profit-basic">Margem básica<small>PVC cru/colorido de fábrica, galvanizado cru e impressão 3D simples</small></th>
             <th scope="col" class="profit-intermediate">Margem intermediária<small>ACM, inox cru e base mais exigente</small></th>
             <th scope="col" class="profit-special">Margem avançada<small>Montagem ou projeto complexo</small></th>
@@ -1360,34 +1386,41 @@
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-admin-title">
       <div>
-        <h3 id="methodology-admin-title">Passo 2 — Como agrupar custos percentuais?</h3>
-        <p class="text-small">Em “Custos por centro”, você vincula manualmente cada centro a um grupo. Todos os grupos atuais usam a mesma função: custo mensal do centro dividido pelo faturamento médio mensal de 2026. Comece pelo grupo “Rateado” e crie outros quando quiser comparar conjuntos diferentes.</p>
+        <h3 id="methodology-admin-title">Passo 2 — Ratear os centros de custo</h3>
+        <p class="text-small">Em “Custos por centro”, vincule cada centro ao grupo correspondente. Cada grupo calcula a alíquota de seus centros pelo custo mensal ÷ faturamento médio de 2026. O simulador soma os grupos que compartilham a base de venda do pedido e calcula o rateio uma vez.</p>
       </div>
       <ol>
-        <li><strong>Custo do ADM:</strong> salário e custos mensais cadastrados para o centro ADM Geral.</li>
-        <li><strong>Custo do Marketing:</strong> equipe e custos mensais cadastrados para o centro Marketing.</li>
+        <li><strong>Custos dos centros:</strong> salários e outros custos mensais de cada centro vinculado ao grupo.</li>
         <li><strong>Faturamento médio:</strong> média dos meses de 2026 que já fecharam e têm informação oficial.</li>
-        <li><strong>Alíquotas individuais:</strong> custo mensal de cada centro ÷ faturamento médio mensal de 2026 × 100.</li>
-        <li><strong>Resultado do grupo:</strong> soma das alíquotas individuais dos centros vinculados, exibida como referência para uso externo.</li>
+        <li><strong>Alíquota individual:</strong> custo mensal de cada centro ÷ faturamento médio mensal de 2026 × 100.</li>
+        <li><strong>Alíquota do grupo:</strong> soma das alíquotas individuais dos centros que usam a mesma base.</li>
+        <li><strong>Valor rateado:</strong> parcela do grupo em reais = preço final × alíquota combinada ÷ 100.</li>
       </ol>
-      <p class="text-small text-muted">Se faltar o custo de um centro ou o faturamento médio de 2026, a alíquota fica “Pendente”. O agrupamento e seus percentuais ficam nesta aba como referência; a associação não altera o motor de propostas.</p>
+      <p class="text-small text-muted">Se faltar o custo de um centro, o faturamento ou uma base compatível, o rateio fica “Pendente”. Os centros continuam separados para gestão; cada grupo entra uma só vez e não deve ser lançado de novo por hora ou por m².</p>
     </section>
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-percent-title">
       <div>
-        <h3 id="methodology-percent-title">Passo 3 — Dividir pelo que sobra</h3>
-      <p class="text-small">Esta conta é uma referência para uso externo. Os grupos e suas participações são calculados nesta aba, mas não entram no simulador nem nas propostas atuais.</p>
-      <p class="text-small">Imagine que o preço de venda é uma pizza inteira: 100%. Impostos, comissão, grupos percentuais de custos e lucro ficam com suas fatias. O material, o trabalho e a embalagem precisam caber no pedaço que sobra.</p>
+        <h3 id="methodology-percent-title">Passo 3 — Aplicar o lucro da faixa do pedido</h3>
+        <p class="text-small">Depois de somar a base direta e o rateio dos centros, o ticket resultante escolhe a faixa. A tabela aplica automaticamente a margem da classe do produto ou do serviço.</p>
       </div>
-      <p><strong>Preço final = base direta ÷ [1 − (alíquotas dos grupos percentuais + impostos% + comissão% + margem%)]</strong></p>
-      <p class="text-small">Primeiro, descubra o valor do letreiro semiacabado antes do lucro. Some as alíquotas dos grupos, imposto e comissão; subtraia essa soma de 100%; depois divida a base direta pelo que sobrou. A conta é: <strong>valor antes do lucro = base direta semiacabada ÷ [1 − (alíquotas dos grupos percentuais + impostos% + comissão%)]</strong>. Use esse valor para encontrar a faixa da tabela. Os acabamentos entram depois, cada um com custo e margem de lucro próprios.</p>
+      <p><strong>Ticket para a faixa = base direta ÷ [1 − (soma das alíquotas dos grupos de centros ÷ 100)]</strong></p>
+      <p class="text-small">O ticket usado para escolher a faixa inclui o efeito do rateio dos centros, antes do lucro, dos impostos e da comissão. Em seguida, a margem correspondente à faixa entra no cálculo do preço. Acabamentos e serviços também usam a faixa do pedido e a coluna de margem definida para sua classe.</p>
       <p class="text-small">Classifique o letreiro base como <strong>Básico</strong> (PVC cru, PVC colorido de fábrica, galvanizado cru e impressão 3D simples), <strong>Intermediário</strong> (ACM, inox, latão e acrílicos) ou <strong>Avançado</strong> (acrílico colorido montado e bases com fabricação mais complexa). PVC pintado não é produto: pintura é serviço de acabamento e usa a quarta margem, conforme a faixa do pedido completo.</p>
       <p class="text-small text-muted">Use a tabela editável acima. Os valores aparecem também nas abas “Margens de lucro” e “Portfólio e classes de margem”. Na passagem de faixa, o simulador impede uma queda de preço.</p>
-      <div class="center-cost-portfolio-grid">
-      <div><span class="text-small text-muted">Exemplo sem grupo percentual</span><strong>R$ 100 ÷ 0,564 = R$ 177,30</strong><span class="text-small">Imposto 10% + comissão 3,6% + margem básica de 30%. Sobram 56,4% do preço.</span></div>
-      <div><span class="text-small text-muted">Exemplo externo com grupo percentual de 5%</span><strong>R$ 100 ÷ 0,514 = R$ 194,55</strong><span class="text-small">Grupo percentual 5% + imposto 10% + comissão 3,6% + margem básica de 30%. Sobram 51,4% do preço.</span></div>
+    </section>
+
+    <section class="center-cost-portfolio" aria-labelledby="methodology-final-price-title">
+      <div>
+        <h3 id="methodology-final-price-title">Passo 4 — Finalizar com impostos e comissão</h3>
+        <p class="text-small">Depois de definir o lucro pela faixa, o cálculo aplica impostos e comissão de venda sobre o preço final. Os percentuais de cada etapa entram uma vez, sem repetir o rateio dos centros.</p>
       </div>
-      <p class="allocation-warning" role="note">Validação obrigatória no futuro CPQ: bloquear percentuais negativos ou cuja soma seja igual ou superior a 100%; exibir cada grupo, a base usada, os centros participantes, as alíquotas individuais e os valores em reais. Confirmar com a contabilidade as alíquotas efetivas e a base tributária antes de ativar o cálculo.</p>
+      <p><strong>Preço final = base direta ÷ [1 − (alíquotas dos grupos de centros + margem da faixa + impostos% + comissão%)]</strong></p>
+      <div class="center-cost-portfolio-grid">
+        <div><span class="text-small text-muted">Exemplo sem grupo percentual</span><strong>R$ 100 ÷ 0,564 = R$ 177,30</strong><span class="text-small">Imposto 10% + comissão 3,6% + margem básica de 30%. Sobram 56,4% do preço.</span></div>
+        <div><span class="text-small text-muted">Exemplo com grupo percentual de 5% (ADM + Marketing hoje)</span><strong>R$ 100 ÷ 0,514 = R$ 194,55</strong><span class="text-small">Grupo percentual 5% + imposto 10% + comissão 3,6% + margem básica de 30%. Sobram 51,4% do preço.</span></div>
+      </div>
+      <p class="allocation-warning" role="note">O cálculo bloqueia percentuais negativos ou cuja soma seja igual ou superior a 100%. A memória mostra cada grupo, a base usada, os centros participantes, as alíquotas individuais e os valores em reais. Confirme as alíquotas efetivas e as bases tributárias com a contabilidade.</p>
     </section>
 
     <section class="pricing-memory" aria-labelledby="methodology-margin-impact-title">
@@ -1398,15 +1431,15 @@
         </div>
         <div class="pricing-memory-base"><span>Ticket comparado</span><strong>R$ 100</strong></div>
       </div>
-      <div class="pricing-memory-formula"><span>Fórmula</span><strong>Preço final = ticket antes do lucro ÷ (1 − margem ÷ 100)</strong></div>
+      <div class="pricing-memory-formula"><span>Margem isolada</span><strong>Preço sobre R$ 100 = R$ 100 ÷ (1 − margem ÷ 100)</strong></div>
       <div class="pricing-memory-band-grid" data-pricing-price-memory></div>
-      <p class="pricing-memory-note">A comparação isola o efeito da margem. Custos, grupos percentuais, impostos e comissão permanecem iguais no ticket de cada faixa.</p>
+      <p class="pricing-memory-note">A comparação mostra só o efeito da margem em uma base comum. No cálculo do pedido, o preço final também considera o rateio dos centros, impostos e comissão conforme a fórmula acima.</p>
     </section>
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-open-title">
-      <h3 id="methodology-open-title">Decisões para concluir na integração</h3>
+      <h3 id="methodology-open-title">Regras para concluir a integração</h3>
       <ul>
-        <li>Definir se a faixa de ticket será escolhida por produto/configuração ou pelo valor total da proposta.</li>
+        <li>Escolher a faixa pelo ticket do pedido após o rateio dos centros e aplicar a margem correspondente na tabela.</li>
         <li>Definir a política de arredondamento e de descontos, preservando o detalhamento de base, percentuais, fator e preço final.</li>
         <li>Guardar um snapshot dos custos e percentuais usados em cada cotação, sem substituir custos ausentes por zero.</li>
       </ul>
@@ -1980,7 +2013,7 @@
                 return component.centerName + " " + (Number.isFinite(component.percent) ? formatNumber(component.percent, 4) + "%" : "pendente");
               }).join(" + ");
               return group.label + ": " + groupComponents + " = " + formatNumber(group.percent, 4) + "%";
-            }).join("; ") + ". Referência sobre " + pricing.baseLabel + "; use externamente."
+              }).join("; ") + ". As alíquotas são somadas e rateadas uma vez sobre " + pricing.baseLabel + "."
             : "Vincule centros manualmente e complete seus custos e o faturamento médio de 2026 para calcular os grupos.";
         }
 
@@ -2019,11 +2052,15 @@
       }
 
       function updatePricingExample() {
-        var outputNames = ["packaging", "base", "ticket", "tier", "margin", "factor", "final", "percentage-group", "tax", "commission", "profit"];
+        var outputNames = ["material", "process-total", "packaging", "packaging-formula", "base", "ticket", "tier", "margin", "final", "percentage-group", "tax", "commission", "profit"];
         outputNames.forEach(function (name) {
           var output = root.querySelector('[data-pricing-example-' + name + ']');
           if (output) output.textContent = "—";
         });
+        var processRowsOutput = root.querySelector("[data-pricing-example-process-rows]");
+        if (processRowsOutput) processRowsOutput.innerHTML = "<small>Nenhum processo informado.</small>";
+        var groupRowsOutput = root.querySelector("[data-pricing-example-group-rows]");
+        if (groupRowsOutput) groupRowsOutput.innerHTML = "<small>Percentuais dos grupos pendentes.</small>";
         root.querySelectorAll("[data-action='pricing-example-select-family']").forEach(function (button) {
           button.setAttribute("aria-pressed", String(button.getAttribute("data-margin-group") === pricingExample.marginGroup));
         });
@@ -2044,22 +2081,44 @@
         var packagingCost = packagingInputsValid ? packagingRate * packagingArea : NaN;
         var packagingOutput = root.querySelector("[data-pricing-example-packaging]");
         if (packagingOutput && packagingRateEntered && packagingInputsValid) packagingOutput.textContent = formatCurrency(packagingCost);
+        var packagingFormulaOutput = root.querySelector("[data-pricing-example-packaging-formula]");
+        if (packagingFormulaOutput && packagingRateEntered && packagingInputsValid) packagingFormulaOutput.textContent = formatCurrency(packagingRate) + "/m² × " + formatNumber(packagingArea, 2) + " m²";
         if (packagingAreaMissing) {
           status.textContent = "Informe uma metragem maior que zero para calcular a embalagem.";
           status.setAttribute("data-state", "error");
           return;
         }
-        var processCosts = pricingExample.processes.map(function (process) {
+        var processDetails = pricingExample.processes.map(function (process) {
+          var nameInput = root.querySelector('[data-pricing-example-process-field="name"][data-process-id="' + process.id + '"]');
           var processInput = root.querySelector('[data-pricing-example-process-field="cost"][data-process-id="' + process.id + '"]');
-          return inputCost(processInput, false);
+          return { name: nameInput && String(nameInput.value).trim() || process.name || "Processo", cost: inputCost(processInput, false) };
         });
-        var percentageGroup = 0;
-        var percentageGroupLabel = root.querySelector("[data-pricing-example-percentage-group-label]");
-        if (percentageGroupLabel) percentageGroupLabel.textContent = "Grupo percentual externo (não aplicado)";
+        var processCosts = processDetails.map(function (process) { return process.cost; });
+        var materialCost = inputCost(materialInput, true);
+        var directInputsValid = Number.isFinite(materialCost) && materialCost >= 0 && Number.isFinite(packagingCost) && packagingCost >= 0 && processCosts.every(function (cost) { return Number.isFinite(cost) && cost >= 0; });
+        if (directInputsValid) {
+          var processTotal = processCosts.reduce(function (total, cost) { return total + cost; }, 0);
+          var directBase = materialCost + processTotal + packagingCost;
+          var materialOutput = root.querySelector("[data-pricing-example-material]");
+          var processTotalOutput = root.querySelector("[data-pricing-example-process-total]");
+          var baseOutput = root.querySelector("[data-pricing-example-base]");
+          if (materialOutput) materialOutput.textContent = formatCurrency(materialCost);
+          if (processTotalOutput) processTotalOutput.textContent = formatCurrency(processTotal);
+          if (packagingOutput) packagingOutput.textContent = formatCurrency(packagingCost);
+          if (baseOutput) baseOutput.textContent = formatCurrency(directBase);
+          if (processRowsOutput) {
+            processRowsOutput.innerHTML = processDetails.length
+              ? processDetails.map(function (process) { return '<div class="pricing-example-detail-row"><span>' + escapeHtml(process.name) + '</span><strong>' + formatCurrency(process.cost) + '</strong></div>'; }).join("")
+              : "<small>Nenhum processo informado.</small>";
+          }
+        }
+        var percentageGroupPricing = orderSalePercentageIncidenceCalculation(state.pricingPolicy.averageMonthlyRevenue2026);
+        var percentageGroup = percentageGroupPricing.percent;
+        var percentageGroups = percentageIncidenceGroupsCalculation(state.pricingPolicy.averageMonthlyRevenue2026).filter(function (group) { return group.baseKey === "venda-pedido"; });
         var taxPercent = numberValue(state.profitReference.taxPercent);
         var commissionPercent = numberValue(state.profitReference.commissionPercent);
         var result = calculatePricingExample({
-          materialCost: inputCost(materialInput, true),
+          materialCost: materialCost,
           processCosts: processCosts,
           packagingCost: packagingCost,
           percentageIncidencePercent: percentageGroup,
@@ -2068,10 +2127,22 @@
           marginGroup: pricingExample.marginGroup,
           tiers: state.profitReference.tiers
         });
+        if (groupRowsOutput) {
+          groupRowsOutput.innerHTML = percentageGroups.length
+            ? percentageGroups.map(function (group) {
+              var componentText = group.components.map(function (component) {
+                return component.centerName + " " + (Number.isFinite(component.percent) ? formatNumber(component.percent, 4) + "%" : "pendente");
+              }).join(" + ");
+              var groupPercentText = Number.isFinite(group.percent) ? formatNumber(group.percent, 4) + "%" : "Pendente";
+              var groupAmountText = !result.error && Number.isFinite(group.percent) ? formatCurrency(result.finalPrice * group.percent / 100) : "valor pendente";
+              return '<div class="pricing-example-detail-row"><span><strong>' + escapeHtml(group.label) + '</strong><small>' + escapeHtml(componentText) + '</small></span><strong>' + groupPercentText + ' · ' + groupAmountText + '</strong></div>';
+            }).join("")
+            : "<small>Nenhum grupo de centros está configurado com base no preço de venda do pedido.</small>";
+        }
         var errorMessages = {
           "invalid-cost": "Preencha todos os custos visíveis com valores iguais ou maiores que zero. Remova os processos que não fazem parte do pedido.",
           "empty-cost": "Preencha pelo menos um custo maior que zero para iniciar a simulação.",
-          "missing-rate": "Informe percentuais válidos para impostos e comissão na própria página.",
+          "missing-rate": "Complete as alíquotas dos grupos de centros, impostos e comissão na própria página.",
           "missing-margin": "Preencha a margem da faixa escolhida e das faixas anteriores para manter o preço crescente.",
           "percentages-exceed-price": "A soma dos grupos percentuais, impostos, comissão e margem precisa ser menor que 100%."
         };
@@ -2087,9 +2158,8 @@
           ticket: formatCurrency(result.ticketBeforeProfit),
           tier: tierLabels[result.tierIndex],
           margin: formatNumber(result.marginPercent, 2) + "%" + (result.continuityApplied ? " · efetiva: " + formatNumber(result.effectiveMarginPercent, 2) + "%" : ""),
-          factor: formatNumber(result.factor * 100, 2) + "%",
           final: formatCurrency(result.finalPrice),
-          "percentage-group": "Não aplicado",
+          "percentage-group": formatNumber(percentageGroup, 4) + "% · " + formatCurrency(result.percentageIncidenceAmount),
           tax: formatCurrency(result.taxAmount) + " (" + formatNumber(taxPercent, 2) + "%)",
           commission: formatCurrency(result.commissionAmount) + " (" + formatNumber(commissionPercent, 2) + "%)",
           profit: formatCurrency(result.profitAmount) + " (" + formatNumber(result.effectiveMarginPercent, 2) + "%)"
@@ -2100,7 +2170,7 @@
         });
         status.textContent = result.continuityApplied
           ? "Preço mantido no limite da faixa anterior para que um pedido maior não fique mais barato. A margem efetiva aparece no resultado."
-          : "Cálculo atualizado com as porcentagens e a margem da tabela selecionada. O ticket antes do lucro definiu a faixa aplicada.";
+          : "Cálculo atualizado: o ticket após o rateio dos centros definiu a faixa de lucro; impostos e comissão fecham o preço.";
         status.removeAttribute("data-state");
       }
 
@@ -3838,10 +3908,10 @@
         var commissionPercent = input.commissionPercent;
         var rates = [percentageIncidencePercent, taxPercent, commissionPercent];
         if (rates.some(function (rate) { return !Number.isFinite(rate) || rate < 0; })) return { error: "missing-rate" };
-        var beforeProfitFactor = 1 - rates.reduce(function (total, rate) { return total + rate; }, 0) / 100;
-        if (!(beforeProfitFactor > 0)) return { error: "percentages-exceed-price" };
+        var centerAllocationFactor = 1 - percentageIncidencePercent / 100;
+        if (!(centerAllocationFactor > 0)) return { error: "percentages-exceed-price" };
 
-        var ticketBeforeProfit = directBase / beforeProfitFactor;
+        var ticketBeforeProfit = directBase / centerAllocationFactor;
         var thresholds = [1500, 3000, 6000, 10000, 20000, 35000];
         var tierIndex = thresholds.findIndex(function (threshold) { return ticketBeforeProfit <= threshold; });
         if (tierIndex < 0) tierIndex = thresholds.length;
@@ -3849,6 +3919,8 @@
         var tier = Array.isArray(input.tiers) && input.tiers[tierIndex];
         var marginPercent = tier && ["basic", "intermediate", "special"].includes(marginGroup) ? numberValue(tier[marginGroup]) : NaN;
         if (!Number.isFinite(marginPercent) || marginPercent < 0 || marginPercent > 100) return { error: "missing-margin" };
+        var beforeProfitFactor = 1 - rates.reduce(function (total, rate) { return total + rate; }, 0) / 100;
+        if (!(beforeProfitFactor > 0)) return { error: "percentages-exceed-price" };
         var totalRate = percentageIncidencePercent + taxPercent + commissionPercent + marginPercent;
         var factor = 1 - totalRate / 100;
         if (!(factor > 0)) return { error: "percentages-exceed-price" };
@@ -3861,7 +3933,8 @@
           if (!Number.isFinite(priorMargin) || priorMargin < 0 || priorMargin > 100) return { error: "missing-margin" };
           var priorFactor = beforeProfitFactor - priorMargin / 100;
           if (!(priorFactor > 0)) return { error: "percentages-exceed-price" };
-          var boundaryPrice = thresholds[priorIndex] * beforeProfitFactor / priorFactor;
+          var boundaryDirectBase = thresholds[priorIndex] * centerAllocationFactor;
+          var boundaryPrice = boundaryDirectBase / priorFactor;
           finalPrice = Math.max(finalPrice, boundaryPrice);
         }
         var continuityApplied = finalPrice > priceBeforeContinuity + 0.000001;

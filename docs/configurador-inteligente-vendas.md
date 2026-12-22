@@ -54,12 +54,29 @@ Os custos dos centros entram no preço do pedido por três incidências:
 Na aba `Comercial > Precificação > Custos por centro`, cada centro pode ser
 vinculado manualmente ao grupo inicial `Rateado`; novos grupos usam a mesma
 função de custo mensal ÷ faturamento médio mensal de 2026. A tela mostra a
-participação individual e a soma do grupo como referência para uso externo.
-Esse vínculo não alimenta os simuladores de preço nem as propostas atuais.
+participação individual e a soma dos grupos. O simulador da metodologia usa os
+grupos configurados para calcular o rateio; a formação ainda não alimenta os
+preços das propostas.
 
-O desenho acima continua sendo a direção para uma futura integração do motor
-central de preço. Ele não indica que a formação completa do preço da proposta
-já esteja implementada.
+## Quatro momentos da precificação
+
+1. **Base direta:** matéria-prima + processos de fabricação + embalagem.
+2. **Rateio dos centros:** somar as alíquotas dos centros de cada grupo com a
+   mesma base, aplicar cada grupo uma vez e mostrar a parcela rateada no pedido.
+3. **Lucro pela faixa:** usar o ticket depois do rateio dos centros para
+   escolher automaticamente a faixa e a margem correspondente na tabela de
+   lucro.
+4. **Fechamento comercial:** aplicar impostos e comissão de venda e apresentar
+   o preço final.
+
+Quando as alíquotas dos grupos, a margem, os impostos e a comissão representam
+parcelas do preço de venda, cada percentual entra uma vez no denominador:
+`preço final = base direta ÷ (1 − soma dos percentuais)`. A faixa é determinada
+antes de incluir lucro, impostos e comissão; a validação bloqueia uma soma de
+100% ou mais.
+
+Essa definição orienta o motor central de preço do servidor. Ela não indica que
+a formação completa do preço da proposta já esteja implementada.
 
 ## Estado em 03/10/2026
 
