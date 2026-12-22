@@ -504,6 +504,8 @@
     #cpq-tempos-processos .center-team-table [data-center-employee-cost] { font-variant-numeric: tabular-nums; white-space: nowrap; }
     #cpq-tempos-processos .employee-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; }
     #cpq-tempos-processos .employee-account-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; }
+    #cpq-tempos-processos .employee-total-cost-card { border: 2px solid #c99500; background: #fff4bf; box-shadow: 0 .15rem .35rem rgba(128, 91, 0, .14); }
+    #cpq-tempos-processos .employee-total-cost-card .viz-stat-value { color: #5b4300; }
     #cpq-tempos-processos .employee-policy-panel { margin-top: .75rem; padding: .9rem 1rem; border: 1px solid var(--cpq-border); border-radius: .75rem; background: var(--cpq-tint); }
     #cpq-tempos-processos .employee-policy-panel summary { cursor: pointer; font-weight: 700; }
     #cpq-tempos-processos .employee-policy-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .65rem; margin-top: .75rem; }
@@ -961,7 +963,7 @@
       <div class="card viz-stat"><span class="text-muted">4. Passivos diretos da folha</span><strong class="viz-stat-value tabular-nums" data-account-direct-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Provisão mensal de 13º, férias + 1/3 e FGTS.</span><span class="text-small text-muted" data-account-direct-liabilities-status></span></div>
       <div class="card viz-stat"><span class="text-muted">5. Provisão para demissões no custo CPQ</span><strong class="viz-stat-value tabular-nums" data-account-other-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted" data-dismissal-reserve-rate-label>Incide sobre remuneração mensal de CLT e PJ ativos; pró-labore excluído.</span><span class="text-small text-muted" data-account-other-liabilities-status></span></div>
       <div class="card viz-stat"><span class="text-muted">6. Total de passivos</span><strong class="viz-stat-value tabular-nums" data-account-total-liabilities aria-live="polite">R$ 0,00</strong><span class="text-small text-muted">Soma dos itens 4 + 5.</span><span class="text-small text-muted" data-account-total-liabilities-status></span></div>
-      <div class="card viz-stat"><span class="text-muted">Custo mensal completo da equipe</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">R$ 0,00</strong><span class="text-small text-muted" data-employees-monthly-cost-status></span></div>
+      <div class="card viz-stat employee-total-cost-card"><span class="text-muted">Custo mensal completo da equipe</span><strong class="viz-stat-value tabular-nums" data-employees-monthly-cost aria-live="polite">R$ 0,00</strong><span class="text-small text-muted" data-employees-monthly-cost-status></span></div>
     </div>
     <div class="employee-callout text-small" data-employee-account-help>Os totais somam os valores já informados. “Parcial” quer dizer que há cadastros com campos em branco e o total pode aumentar. Se um custo não existe, informe 0 no cadastro.</div>
     <details class="employee-policy-panel">
