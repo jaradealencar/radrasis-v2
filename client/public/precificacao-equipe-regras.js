@@ -8,6 +8,19 @@
     return Number(raw.replace(",", "."));
   }
 
+  function parsePayrollRemuneration(value) {
+    if (value == null || String(value).trim() === "") return NaN;
+    var raw = String(value).trim();
+    var groupedBrazilianAmount = raw.match(/^(\d{1,3}(?:\.\d{3})+)(?:,(\d{1,2}))?$/);
+    if (groupedBrazilianAmount) {
+      var whole = groupedBrazilianAmount[1].replace(/\./g, "");
+      return Number(whole + (groupedBrazilianAmount[2] ? "." + groupedBrazilianAmount[2] : ""));
+    }
+    var extraTrailingZero = raw.match(/^(\d{1,3}\.\d{3})0$/);
+    if (extraTrailingZero) return Number(extraTrailingZero[1].replace(".", ""));
+    return parseDecimal(raw);
+  }
+
   function optionalDecimal(value) {
     return value == null || String(value).trim() === "" ? 0 : parseDecimal(value);
   }
@@ -84,6 +97,38 @@
       legacyFine: newEstimate.complete ? 0 : oldFine.value,
       multiplier: multiplier,
       estimateComplete: newEstimate.complete
+    };
+  }
+
+  function payrollPercentageReserveInfo(employee, policy) {
+    var manualReserve = optionalDecimal(employee && employee.monthlyRiskReserve);
+    var legacyNotice = optionalDecimal(employee && employee.monthlyNoticeProvision);
+    var baseComplete = Number.isFinite(manualReserve) && manualReserve >= 0 && Number.isFinite(legacyNotice) && legacyNotice >= 0;
+    var additionalReserve = baseComplete ? manualReserve + legacyNotice : 0;
+    var configuredPercent = policy && policy.dismissalReservePercent;
+    var percent = configuredPercent == null ? 12.2 : parseDecimal(configuredPercent);
+    if (!employee || employee.status !== "Ativo") {
+      return { complete: false, value: NaN, estimated: 0, payrollBase: 0, percent: percent, estimateComplete: false };
+    }
+    if (employee.contractType === "PRO_LABORE") {
+      return { complete: baseComplete, value: 0, estimated: 0, payrollBase: 0, percent: percent, estimateComplete: true };
+    }
+    if (employee.contractType !== "CLT" && employee.contractType !== "PJ") {
+      return { complete: false, value: additionalReserve, estimated: 0, payrollBase: 0, percent: percent, estimateComplete: false };
+    }
+
+    var pay = parsePayrollRemuneration(employee.monthlyRemuneration);
+    var payComplete = Number.isFinite(pay) && pay >= 0;
+    var percentComplete = inRange(percent, 0, 100);
+    var payrollBase = payComplete ? pay : 0;
+    var estimated = payComplete && percentComplete ? payrollBase * percent / 100 : 0;
+    return {
+      complete: baseComplete && payComplete && percentComplete,
+      value: additionalReserve + estimated,
+      estimated: estimated,
+      payrollBase: payrollBase,
+      percent: percent,
+      estimateComplete: payComplete && percentComplete
     };
   }
 
@@ -224,18 +269,30 @@
         (uncertainRemuneration * (1 + 1 / 12 + 4 / 3 / 12) * fgtsRate / 100);
     }
 
-    var reserveEstimate = type === "CLT" ? monthlyContingency(employee, legalBase, policy) : { value: 0, complete: true };
-    var legacyFine = type === "CLT" && !reserveEstimate.complete ? legacyDismissalFine(employee, pay, fgtsRate) : { value: 0, complete: true };
-    var estimatedReserve = reserveEstimate.value + legacyFine.value;
-    var reserveMultiplier = parseDecimal(policy && policy.dismissalReserveMultiplier);
+    var usesPayrollReserve = Boolean(policy && Object.prototype.hasOwnProperty.call(policy, "dismissalReservePercent"));
+    var reserveEstimate = usesPayrollReserve
+      ? payrollPercentageReserveInfo(employee, policy)
+      : type === "CLT" ? monthlyContingency(employee, legalBase, policy) : { value: 0, complete: true };
+    var legacyFine = usesPayrollReserve
+      ? { value: 0, complete: true }
+      : type === "CLT" && !reserveEstimate.complete ? legacyDismissalFine(employee, pay, fgtsRate) : { value: 0, complete: true };
+    var estimatedReserve = usesPayrollReserve
+      ? reserveEstimate.estimated
+      : reserveEstimate.value + legacyFine.value;
+    var reserveMultiplier = usesPayrollReserve ? 1 : parseDecimal(policy && policy.dismissalReserveMultiplier);
     if (!Number.isFinite(reserveMultiplier)) reserveMultiplier = 3;
     if (!inRange(reserveMultiplier, 0, 10)) {
       return { complete: false, monthlyCost: NaN, operatingMonthlyCost: operatingMonthlyCost, directProvisions: directProvisions, riskReserve: manualReserve, riskExposure: riskExposure, riskFlags: riskFlags, components: null, reason: "Informe um fator de reserva de demissão entre 0 e 10." };
     }
     var scaledEstimatedReserve = estimatedReserve * reserveMultiplier;
-    var riskReserve = manualReserve + scaledEstimatedReserve;
+    var riskReserve = usesPayrollReserve
+      ? reserveEstimate.value
+      : manualReserve + scaledEstimatedReserve;
     var includeReserve = policy && policy.includeContingencyInPricing === true;
-    if (includeReserve && !reserveEstimate.complete && !legacyFine.complete) {
+    if (includeReserve && usesPayrollReserve && !reserveEstimate.complete) {
+      return { complete: false, monthlyCost: NaN, operatingMonthlyCost: operatingMonthlyCost, directProvisions: directProvisions, riskReserve: riskReserve, riskExposure: riskExposure, riskFlags: riskFlags, components: null, reason: "Complete a remuneracao mensal e a aliquota da reserva para incluir a provisao de demissoes." };
+    }
+    if (includeReserve && !usesPayrollReserve && !reserveEstimate.complete && !legacyFine.complete) {
       return { complete: false, monthlyCost: NaN, operatingMonthlyCost: operatingMonthlyCost, directProvisions: directProvisions, riskReserve: riskReserve, riskExposure: riskExposure, riskFlags: riskFlags, components: null, reason: "Configure rotatividade, aviso médio e saldo de FGTS para incluir a reserva no custo de precificação." };
     }
 
@@ -246,7 +303,7 @@
       directProvisions: directProvisions,
       riskReserve: riskReserve,
       riskReserveEstimated: estimatedReserve,
-      reserveEstimateComplete: reserveEstimate.complete,
+      reserveEstimateComplete: usesPayrollReserve ? reserveEstimate.estimateComplete : reserveEstimate.complete,
       riskExposure: riskExposure,
       riskFlags: riskFlags,
       components: {
@@ -274,9 +331,11 @@
         estimatedReserve: estimatedReserve,
         scaledEstimatedReserve: scaledEstimatedReserve,
         reserveMultiplier: reserveMultiplier,
-        newEstimatedReserve: reserveEstimate.value,
+        newEstimatedReserve: usesPayrollReserve ? reserveEstimate.estimated : reserveEstimate.value,
+        riskReservePercent: usesPayrollReserve ? reserveEstimate.percent : 0,
+        riskReservePayrollBase: usesPayrollReserve ? reserveEstimate.payrollBase : 0,
         legacyFineReserve: legacyFine.value,
-        legacyFineFallback: !reserveEstimate.complete && legacyFine.complete,
+        legacyFineFallback: !usesPayrollReserve && !reserveEstimate.complete && legacyFine.complete,
         includeReserve: includeReserve
       }
     };
@@ -313,7 +372,9 @@
 
   root.PrecificacaoEquipeRegras = Object.freeze({
     parseDecimal: parseDecimal,
+    parsePayrollRemuneration: parsePayrollRemuneration,
     dismissalReserveInfo: dismissalReserveInfo,
+    payrollPercentageReserveInfo: payrollPercentageReserveInfo,
     employeeMonthlyCostInfo: employeeMonthlyCostInfo,
     employeeLiabilityInfo: employeeLiabilityInfo,
     aggregateByCenter: aggregateByCenter
