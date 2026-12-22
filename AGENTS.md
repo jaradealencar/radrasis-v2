@@ -63,12 +63,15 @@ esses controles já estejam implementados.
   pela base de referência do grupo (o grupo atual de venda usa a média mensal
   do faturamento oficial de 2026); somar uma vez as alíquotas válidas de cada
   grupo e aplicar o total uma vez à base daquele grupo. Centros na mesma base
-  podem compartilhar um grupo (o grupo atual reúne ADM Geral e Marketing);
-  grupos com bases diferentes ficam separados. Preservar no snapshot o grupo,
+  podem compartilhar um grupo; grupos com bases diferentes ficam separados.
+  Preservar no snapshot o grupo,
   a base de incidência, a base de referência, os centros participantes, as
   alíquotas individuais, a soma e o valor resultante. Alíquota ausente ou base
   incompatível fica pendente de revisão.
   A metodologia está registrada em `docs/configurador-inteligente-vendas.md`.
+  Na aba `Precificação > Custos por centro`, os centros podem ser vinculados
+  manualmente aos grupos; o grupo inicial é `Rateado`. A soma calculada é uma
+  referência para uso externo e não alimenta os simuladores ou propostas atuais.
 - Validar medidas e limites físicos do nesting, desperdício e compatibilidade
   entre peças, materiais, modelos e variações antes de liberar a proposta.
   Priorizar padrões úteis, importação de dados e um resumo claro do que falta
@@ -146,16 +149,19 @@ visualização; não substitui o custo definitivo usado pelos processos. Sem
 capacidade útil válida, mantenha o custo por hora pendente.
 O custo mensal do ADM Geral fica centralizado e não é rateado nos custos por
 hora ou por m² dos setores. O resumo mensal da operação inclui o ADM uma única
-vez como custo de origem. As participações de ADM Geral e Marketing para o
-futuro CPQ são calculadas separadamente como custo mensal completo de cada
-centro dividido pela mesma média mensal do faturamento oficial de 2026 (meses
-fechados e disponíveis, complementados pelo MubiSys quando aplicável). A
-cobertura e a origem da média ficam em `state.pricingPolicy`; não há
-substituição manual da média oficial. Para precificar, atribuir centros
-percentuais a grupos pela base de cálculo, somar as alíquotas individuais de
-cada grupo e aplicar o grupo uma vez. ADM e Marketing hoje compartilham a base
-de venda do pedido; outros centros podem entrar nesse grupo ou usar outra
-base. As margens, o imposto inicial de 10% e a comissão inicial de 3,6% são
+vez como custo de origem. A participação percentual de cada centro vinculado
+é calculada como custo mensal completo dividido pela média mensal do
+faturamento oficial de 2026 (meses fechados e disponíveis, complementados pelo
+MubiSys quando aplicável). A cobertura e a origem da média ficam em
+`state.pricingPolicy`; não há
+substituição manual da média oficial. A aba `Precificação > Custos por centro`
+permite vincular manualmente os centros ao grupo inicial `Rateado`, criar
+outros grupos e consultar custo mensal e participação de cada grupo no
+faturamento médio de 2026. Esse resultado é uma referência para uso externo e
+não alimenta os simuladores ou propostas atuais. Como direção futura do CPQ,
+centros percentuais poderão ser agrupados pela base, somados e aplicados uma
+vez; a aplicação continua separada desta ferramenta de referência. As margens,
+o imposto inicial de 10% e a comissão inicial de 3,6% são
 salvos em `state.profitReference` e podem ser editados nas abas `Margens de
 lucro` e `Metodologia do CPQ`. Esses parâmetros preparam a base sem alterar o
 cálculo atual de orçamentos ou propostas. A base prevista é matéria-prima +

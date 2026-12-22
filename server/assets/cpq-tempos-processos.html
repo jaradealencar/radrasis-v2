@@ -815,6 +815,18 @@
     #cpq-tempos-processos .center-cost-portfolio-grid > div { display: grid; gap: .15rem; min-width: 0; padding: .7rem; border-radius: .55rem; background: var(--cpq-tint); }
     #cpq-tempos-processos .center-cost-portfolio-grid strong { overflow-wrap: anywhere; font-size: 1.12rem; }
     #cpq-tempos-processos .center-cost-portfolio-status { color: var(--cpq-muted); }
+    #cpq-tempos-processos .percentage-group-list { display: grid; gap: .7rem; }
+    #cpq-tempos-processos .percentage-group-heading { display: grid; grid-template-columns: minmax(14rem, 1fr) auto; gap: .7rem; align-items: end; }
+    #cpq-tempos-processos .percentage-group-heading .form-label { max-width: 30rem; }
+    #cpq-tempos-processos .percentage-group-heading .badge { justify-self: start; margin-bottom: .4rem; }
+    #cpq-tempos-processos .percentage-group-create-field { flex: 1 1 16rem; max-width: 30rem; }
+    #cpq-tempos-processos .percentage-group-table { margin: 0; }
+    #cpq-tempos-processos .center-pricing-group-field { max-width: 30rem; }
+    #cpq-tempos-processos [data-percentage-group-feedback]:empty { display: none; }
+    @media (max-width: 680px) {
+      #cpq-tempos-processos .percentage-group-heading { grid-template-columns: 1fr; }
+      #cpq-tempos-processos .percentage-group-heading .badge { margin: 0; }
+    }
     #cpq-tempos-processos .admin-pricing-policy { display: grid; gap: .65rem; padding: .9rem; margin-block: .8rem; border: 1px solid var(--cpq-border); border-radius: .75rem; background: var(--cpq-surface); }
     #cpq-tempos-processos .admin-pricing-policy h3 { margin: 0; }
     #cpq-tempos-processos .admin-pricing-policy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; }
@@ -910,9 +922,9 @@
       <article class="pricing-rule">
         <span class="pricing-rule-label">Incidência percentual · grupo por base</span>
         <h2>Sobre a venda</h2>
-        <p>Cada centro mantém seu custo e sua alíquota para gestão. Centros com a mesma base entram no mesmo grupo; hoje, ADM Geral e Marketing compõem o grupo de venda do pedido.</p>
-        <p class="pricing-rule-formula">Alíquota individual = custo mensal ÷ faturamento médio × 100<br>Parcela = base do grupo × soma das alíquotas ÷ 100</p>
-        <p>Outros centros podem entrar no grupo existente ou formar um grupo próprio quando a base de incidência for diferente.</p>
+        <p>Cada grupo tem função percentual sobre o faturamento. Você escolhe manualmente quais centros entram em cada grupo; todos os grupos podem compartilhar essa mesma função.</p>
+        <p class="pricing-rule-formula">Alíquota individual = custo mensal do centro ÷ faturamento médio × 100<br>Alíquota do grupo = soma das alíquotas dos centros vinculados</p>
+        <p>O grupo inicial é “Rateado”. O percentual calculado fica como referência para uso externo na precificação e nas propostas.</p>
       </article>
     </div>
   </section>
@@ -1147,7 +1159,7 @@
   <section id="pricing-panel-costs" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-costs" data-pricing-panel="costs" hidden>
     <div>
       <h2>Custos mensais por centro de custo</h2>
-      <p class="text-small text-muted">Cadastre os custos recorrentes de cada centro. O custo mensal e o custo por hora ou por m² incluem somente a mão de obra e os custos próprios de cada setor. O ADM Geral permanece centralizado. Cada centro percentual conserva seu valor individual para gestão e pode ser associado a um grupo de incidência no CPQ.</p>
+      <p class="text-small text-muted">Cadastre os custos recorrentes de cada centro e escolha manualmente o grupo de incidência. O custo mensal e o custo por hora ou por m² continuam separados por centro; os grupos mostram quanto os centros escolhidos representam do faturamento médio de 2026.</p>
     </div>
     <p class="allocation-warning" role="note">Informe descrição e valor mensal em cada item. Um item incompleto deixa o custo total do centro pendente até a revisão.</p>
     <section class="center-cost-portfolio" aria-labelledby="center-cost-portfolio-title">
@@ -1160,6 +1172,21 @@
         <div><span class="text-small text-muted">Custos adicionais, estrutura e embalagem</span><strong data-cost-portfolio-other>Pendente</strong><span class="text-small center-cost-portfolio-status" data-cost-portfolio-other-status></span></div>
         <div><span class="text-small text-muted">Total mensal da operação + ADM</span><strong data-cost-portfolio-total>Pendente</strong><span class="text-small center-cost-portfolio-status" data-cost-portfolio-total-status></span></div>
       </div>
+    </section>
+    <section class="center-cost-portfolio" aria-labelledby="percentage-groups-title">
+      <div>
+        <h3 id="percentage-groups-title">Grupos percentuais por centro</h3>
+        <p class="text-small center-cost-note">A função atual de cada grupo é percentual sobre o faturamento médio de 2026. A associação é manual e não altera diretamente propostas.</p>
+      </div>
+      <div class="section-actions">
+        <label class="form-label percentage-group-create-field" for="percentage-group-new-name">Nome do grupo
+          <input id="percentage-group-new-name" class="form-control" type="text" maxlength="80" data-percentage-group-new-name placeholder="Ex.: Rateado">
+        </label>
+        <button type="button" class="btn" data-action="add-percentage-group">Criar grupo</button>
+      </div>
+      <p class="text-small employee-warning" data-percentage-group-feedback role="status" aria-live="polite"></p>
+      <div class="percentage-group-list" data-percentage-group-list></div>
+      <p class="text-small center-cost-note" data-percentage-group-unassigned></p>
     </section>
     <div class="center-cost-list" data-center-cost-list></div>
     <div class="section-actions">
@@ -1211,12 +1238,12 @@
   <section id="pricing-panel-methodology" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-methodology" data-pricing-panel="methodology" hidden>
     <div>
       <h2>Metodologia de precificação para o CPQ</h2>
-      <p class="text-small text-muted">Um guia passo a passo para você e o programador. Cada centro percentual mantém sua alíquota individual; na precificação, centros agrupados pela mesma base têm as alíquotas somadas e aplicadas uma vez. Hoje, ADM Geral e Marketing compõem o grupo da venda do pedido. As alíquotas e margens ficam registradas aqui; o sistema ainda não calcula preços de propostas.</p>
+      <p class="text-small text-muted">Guia da metodologia de referência. Cada centro mantém sua alíquota individual e os grupos exibem a soma dos centros vinculados manualmente. Use os percentuais fora deste sistema na formação de preço e nas propostas.</p>
     </div>
     <section class="pricing-infographic" aria-labelledby="pricing-infographic-title">
       <div>
         <h3 id="pricing-infographic-title">O caminho do custo até o preço</h3>
-        <p class="text-small text-muted">Leia da esquerda para a direita. Cada etapa explica uma parte do preço de venda.</p>
+        <p class="text-small text-muted">A taxa dos grupos é calculada para consulta externa; ela não entra nos exemplos nem nos cálculos desta tela.</p>
       </div>
       <div class="pricing-infographic-flow">
         <div class="pricing-infographic-step"><strong>Some os custos do pedido</strong><span>Matéria-prima + processos de fabricação + embalagem = base direta.</span></div>
@@ -1224,7 +1251,7 @@
         <div class="pricing-infographic-step"><strong>Descubra a faixa do pedido</strong><span>Divida a base direta pelo que sobra após os grupos percentuais, impostos e comissão. Esse ticket escolhe a faixa.</span></div>
         <div class="pricing-infographic-step"><strong>Escolha a margem e calcule</strong><span>A base usa uma das três classes de produto; serviços e projetos complexos usam a quarta faixa, em tabela própria.</span></div>
       </div>
-      <p class="pricing-example-note text-small"><strong>Fórmula:</strong> preço final = base direta ÷ [1 − (alíquotas dos grupos percentuais + impostos% + comissão% + margem%)]. A soma das porcentagens precisa ser menor que 100%.</p>
+      <p class="pricing-example-note text-small"><strong>Fórmula de referência externa:</strong> preço final = base direta ÷ [1 − (percentual dos grupos + impostos% + comissão% + margem%)]. Os percentuais dos grupos precisam ser copiados manualmente; esta tela não os aplica.</p>
     </section>
     <section class="admin-pricing-policy" aria-labelledby="methodology-current-rates-title">
       <h3 id="methodology-current-rates-title">Comece por estes percentuais</h3>
@@ -1243,7 +1270,7 @@
         <div><span class="text-small text-muted">Média mensal do faturamento geral em 2026</span><strong data-method-revenue-2026>Pendente</strong></div>
         <div><span class="text-small text-muted">Alíquota de ADM sobre o faturamento</span><strong data-method-admin-percent>Pendente</strong><span class="text-small" data-method-admin-formula></span></div>
         <div><span class="text-small text-muted">Alíquota de Marketing sobre o faturamento</span><strong data-method-marketing-percent>Pendente</strong><span class="text-small" data-method-marketing-formula></span></div>
-        <div><span class="text-small text-muted">Incidência única do grupo no CPQ</span><strong data-method-combined-percent>Pendente</strong><span class="text-small" data-method-combined-formula></span></div>
+        <div><span class="text-small text-muted">Soma dos grupos para referência</span><strong data-method-combined-percent>Pendente</strong><span class="text-small" data-method-combined-formula></span></div>
       </div>
       <p class="text-small admin-pricing-policy-status" data-method-revenue-source aria-live="polite">Consultando o faturamento de 2026.</p>
     </section>
@@ -1286,7 +1313,7 @@
           <div><span>Fator que sobra</span><strong data-pricing-example-factor>—</strong></div>
           <div class="pricing-example-final"><span>Preço final sugerido</span><strong data-pricing-example-final>—</strong></div>
           <div class="pricing-example-breakdown">
-            <div><span data-pricing-example-percentage-group-label>Incidência do grupo no preço</span><strong data-pricing-example-percentage-group>—</strong></div>
+            <div><span data-pricing-example-percentage-group-label>Grupo percentual externo</span><strong data-pricing-example-percentage-group>Não aplicado</strong></div>
             <div><span>Impostos no preço</span><strong data-pricing-example-tax>—</strong></div>
             <div><span>Comissão no preço</span><strong data-pricing-example-commission>—</strong></div>
             <div><span>Lucro no preço</span><strong data-pricing-example-profit>—</strong></div>
@@ -1334,21 +1361,22 @@
     <section class="center-cost-portfolio" aria-labelledby="methodology-admin-title">
       <div>
         <h3 id="methodology-admin-title">Passo 2 — Como agrupar custos percentuais?</h3>
-        <p class="text-small">O custo mensal de cada centro é dividido pela média de faturamento mensal de 2026 para gerar uma alíquota individual. Centros que usam a mesma base de cálculo podem compartilhar um grupo; hoje, ADM Geral e Marketing formam o grupo da venda do pedido.</p>
+        <p class="text-small">Em “Custos por centro”, você vincula manualmente cada centro a um grupo. Todos os grupos atuais usam a mesma função: custo mensal do centro dividido pelo faturamento médio mensal de 2026. Comece pelo grupo “Rateado” e crie outros quando quiser comparar conjuntos diferentes.</p>
       </div>
       <ol>
         <li><strong>Custo do ADM:</strong> salário e custos mensais cadastrados para o centro ADM Geral.</li>
         <li><strong>Custo do Marketing:</strong> equipe e custos mensais cadastrados para o centro Marketing.</li>
         <li><strong>Faturamento médio:</strong> média dos meses de 2026 que já fecharam e têm informação oficial.</li>
         <li><strong>Alíquotas individuais:</strong> custo mensal de cada centro ÷ faturamento médio mensal de 2026 × 100.</li>
-        <li><strong>Incidência no preço:</strong> soma das alíquotas de todos os centros atribuídos ao grupo, aplicada uma vez sobre a base de venda definida para ele.</li>
+        <li><strong>Resultado do grupo:</strong> soma das alíquotas individuais dos centros vinculados, exibida como referência para uso externo.</li>
       </ol>
-      <p class="text-small text-muted">Se faltar o custo de um centro, o faturamento ou uma base compatível, a alíquota do grupo fica “Pendente”. Os centros continuam separados para gestão; cada grupo aparece uma só vez no preço e não deve ser lançado de novo por hora ou por m².</p>
+      <p class="text-small text-muted">Se faltar o custo de um centro ou o faturamento médio de 2026, a alíquota fica “Pendente”. O agrupamento e seus percentuais ficam nesta aba como referência; a associação não altera o motor de propostas.</p>
     </section>
 
     <section class="center-cost-portfolio" aria-labelledby="methodology-percent-title">
       <div>
         <h3 id="methodology-percent-title">Passo 3 — Dividir pelo que sobra</h3>
+      <p class="text-small">Esta conta é uma referência para uso externo. Os grupos e suas participações são calculados nesta aba, mas não entram no simulador nem nas propostas atuais.</p>
       <p class="text-small">Imagine que o preço de venda é uma pizza inteira: 100%. Impostos, comissão, grupos percentuais de custos e lucro ficam com suas fatias. O material, o trabalho e a embalagem precisam caber no pedaço que sobra.</p>
       </div>
       <p><strong>Preço final = base direta ÷ [1 − (alíquotas dos grupos percentuais + impostos% + comissão% + margem%)]</strong></p>
@@ -1357,7 +1385,7 @@
       <p class="text-small text-muted">Use a tabela editável acima. Os valores aparecem também nas abas “Margens de lucro” e “Portfólio e classes de margem”. Na passagem de faixa, o simulador impede uma queda de preço.</p>
       <div class="center-cost-portfolio-grid">
       <div><span class="text-small text-muted">Exemplo sem grupo percentual</span><strong>R$ 100 ÷ 0,564 = R$ 177,30</strong><span class="text-small">Imposto 10% + comissão 3,6% + margem básica de 30%. Sobram 56,4% do preço.</span></div>
-      <div><span class="text-small text-muted">Exemplo com grupo percentual de 5% (ADM + Marketing hoje)</span><strong>R$ 100 ÷ 0,514 = R$ 194,55</strong><span class="text-small">Grupo percentual 5% + imposto 10% + comissão 3,6% + margem básica de 30%. Sobram 51,4% do preço.</span></div>
+      <div><span class="text-small text-muted">Exemplo externo com grupo percentual de 5%</span><strong>R$ 100 ÷ 0,514 = R$ 194,55</strong><span class="text-small">Grupo percentual 5% + imposto 10% + comissão 3,6% + margem básica de 30%. Sobram 51,4% do preço.</span></div>
       </div>
       <p class="allocation-warning" role="note">Validação obrigatória no futuro CPQ: bloquear percentuais negativos ou cuja soma seja igual ou superior a 100%; exibir cada grupo, a base usada, os centros participantes, as alíquotas individuais e os valores em reais. Confirmar com a contabilidade as alíquotas efetivas e a base tributária antes de ativar o cálculo.</p>
     </section>
@@ -1522,6 +1550,9 @@
       function defaultPricingPolicy() {
         return {
           averageMonthlyRevenue2026: "",
+          percentageGroups: [
+            { id: "rateado", name: "Rateado", functionKey: "percentual-faturamento", baseKey: "venda-pedido", baseLabel: "preço de venda do pedido" }
+          ],
           source: "official",
           referenceSource: "Painel Financeiro",
           period: "",
@@ -1543,8 +1574,27 @@
             : null;
         var monthsExpected = Number(saved.monthsExpected);
         var monthsAvailable = Number(saved.monthsAvailable);
+        var savedGroups = Array.isArray(saved.percentageGroups) ? saved.percentageGroups : defaults.percentageGroups;
+        var usedGroupIds = new Set();
+        var percentageGroups = savedGroups.slice(0, 100).map(function (group, index) {
+          group = group && typeof group === "object" && !Array.isArray(group) ? group : {};
+          var id = String(group.id || "grupo-" + (index + 1)).trim().slice(0, 80);
+          if (!/^[a-zA-Z0-9_-]+$/.test(id) || usedGroupIds.has(id)) id = "grupo-" + (index + 1);
+          while (usedGroupIds.has(id)) id += "-2";
+          usedGroupIds.add(id);
+          var name = String(group.name == null ? "" : group.name).trim().slice(0, 80);
+          return {
+            id: id,
+            name: name || "Grupo " + (index + 1),
+            functionKey: "percentual-faturamento",
+            baseKey: "venda-pedido",
+            baseLabel: "preço de venda do pedido"
+          };
+        });
+        if (!percentageGroups.length) percentageGroups = defaults.percentageGroups.map(function (group) { return Object.assign({}, group); });
         return {
           averageMonthlyRevenue2026: averageMonthlyRevenue2026 === null ? defaults.averageMonthlyRevenue2026 : averageMonthlyRevenue2026,
+          percentageGroups: percentageGroups,
           source: "official",
           referenceSource: textValue(saved.referenceSource, defaults.referenceSource).slice(0, 100),
           period: textValue(saved.period, defaults.period).slice(0, 100),
@@ -1884,9 +1934,9 @@
 
       function updateMethodologyPolicySummary() {
         var pricing = orderSalePercentageIncidenceCalculation(state.pricingPolicy.averageMonthlyRevenue2026);
-        var admin = pricing.components.find(function (component) { return component.centerName === "ADM Geral"; }) || { monthlyCost: NaN, estimated: false, percent: NaN, cost: null };
-        var marketing = pricing.components.find(function (component) { return component.centerName === "Marketing"; }) || { monthlyCost: NaN, estimated: false, percent: NaN, cost: null };
         var averageRevenue = numberValue(state.pricingPolicy.averageMonthlyRevenue2026);
+        var admin = pricingCenterCalculation("ADM Geral", averageRevenue);
+        var marketing = pricingCenterCalculation("Marketing", averageRevenue);
         var adminPercent = admin.percent;
         var marketingPercent = marketing.percent;
         var combinedPercent = pricing.percent;
@@ -1923,9 +1973,15 @@
         }
         var combinedFormula = root.querySelector("[data-method-combined-formula]");
         if (combinedFormula) {
+          var percentageGroups = percentageIncidenceGroupsCalculation(averageRevenue).filter(function (group) { return group.baseKey === "venda-pedido"; });
           combinedFormula.textContent = Number.isFinite(combinedPercent)
-            ? pricing.components.map(function (component) { return component.centerName + " " + formatNumber(component.percent, 4) + "%"; }).join(" + ") + " = " + combinedPercentText + " sobre a base " + pricing.baseLabel + "."
-            : "Todas as alíquotas do grupo precisam estar disponíveis para calcular a incidência.";
+            ? percentageGroups.map(function (group) {
+              var groupComponents = group.components.map(function (component) {
+                return component.centerName + " " + (Number.isFinite(component.percent) ? formatNumber(component.percent, 4) + "%" : "pendente");
+              }).join(" + ");
+              return group.label + ": " + groupComponents + " = " + formatNumber(group.percent, 4) + "%";
+            }).join("; ") + ". Referência sobre " + pricing.baseLabel + "; use externamente."
+            : "Vincule centros manualmente e complete seus custos e o faturamento médio de 2026 para calcular os grupos.";
         }
 
         var tax = numberValue(state.profitReference.taxPercent);
@@ -1997,10 +2053,9 @@
           var processInput = root.querySelector('[data-pricing-example-process-field="cost"][data-process-id="' + process.id + '"]');
           return inputCost(processInput, false);
         });
-        var percentageGroupPricing = orderSalePercentageIncidenceCalculation(state.pricingPolicy.averageMonthlyRevenue2026);
-        var percentageGroup = percentageGroupPricing.percent;
+        var percentageGroup = 0;
         var percentageGroupLabel = root.querySelector("[data-pricing-example-percentage-group-label]");
-        if (percentageGroupLabel) percentageGroupLabel.textContent = percentageGroupPricing.label + " no preço";
+        if (percentageGroupLabel) percentageGroupLabel.textContent = "Grupo percentual externo (não aplicado)";
         var taxPercent = numberValue(state.profitReference.taxPercent);
         var commissionPercent = numberValue(state.profitReference.commissionPercent);
         var result = calculatePricingExample({
@@ -2016,9 +2071,7 @@
         var errorMessages = {
           "invalid-cost": "Preencha todos os custos visíveis com valores iguais ou maiores que zero. Remova os processos que não fazem parte do pedido.",
           "empty-cost": "Preencha pelo menos um custo maior que zero para iniciar a simulação.",
-          "missing-rate": !Number.isFinite(percentageGroup)
-            ? "A incidência percentual do grupo está pendente. Complete os custos dos centros atribuídos e o faturamento de 2026."
-            : "Informe percentuais válidos para impostos e comissão na própria página.",
+          "missing-rate": "Informe percentuais válidos para impostos e comissão na própria página.",
           "missing-margin": "Preencha a margem da faixa escolhida e das faixas anteriores para manter o preço crescente.",
           "percentages-exceed-price": "A soma dos grupos percentuais, impostos, comissão e margem precisa ser menor que 100%."
         };
@@ -2036,7 +2089,7 @@
           margin: formatNumber(result.marginPercent, 2) + "%" + (result.continuityApplied ? " · efetiva: " + formatNumber(result.effectiveMarginPercent, 2) + "%" : ""),
           factor: formatNumber(result.factor * 100, 2) + "%",
           final: formatCurrency(result.finalPrice),
-          "percentage-group": formatCurrency(result.percentageIncidenceAmount) + " (" + formatNumber(percentageGroup, 2) + "%)",
+          "percentage-group": "Não aplicado",
           tax: formatCurrency(result.taxAmount) + " (" + formatNumber(taxPercent, 2) + "%)",
           commission: formatCurrency(result.commissionAmount) + " (" + formatNumber(commissionPercent, 2) + "%)",
           profit: formatCurrency(result.profitAmount) + " (" + formatNumber(result.effectiveMarginPercent, 2) + "%)"
@@ -2721,6 +2774,8 @@
         var needsVersionTwentyMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 20;
         var needsVersionTwentyOneMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 21;
         var needsVersionThirtySixMigration = !Number.isFinite(Number(saved.modelVersion)) || Number(saved.modelVersion) < 36;
+        var cleanedPricingPolicy = cleanPricingPolicy(saved.pricingPolicy);
+        var percentageGroupIds = new Set(cleanedPricingPolicy.percentageGroups.map(function (group) { return group.id; }));
         var centers = Array.isArray(saved.centers) ? saved.centers : initial.centers;
         centers = centers.map(function (center, centerIndex) {
           var defaultCenter = initial.centers.find(function (candidate) { return candidate.name === center.name; });
@@ -2745,6 +2800,7 @@
                   ? "orderPercent"
                   : "process",
             orderPercent: textValue(center.orderPercent, defaultCenter ? textValue(defaultCenter.orderPercent, "") : ""),
+            pricingGroupId: percentageGroupIds.has(String(center.pricingGroupId || "")) ? String(center.pricingGroupId) : "",
             employees: textValue(center.employees, "1"),
             workforceGroups: Array.isArray(center.workforceGroups)
               ? center.workforceGroups.map(function (group) {
@@ -3660,7 +3716,7 @@
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
-          pricingPolicy: cleanPricingPolicy(saved.pricingPolicy),
+          pricingPolicy: cleanedPricingPolicy,
           commercialPricing: cleanCommercialPricing(saved.commercialPricing),
           portfolio: cleanPortfolio(saved.portfolio),
           workforcePolicy: {
@@ -3925,19 +3981,18 @@
         if (!state.commercialPricing) return;
         var taxPercent = numberValue(state.profitReference.taxPercent);
         var commissionPercent = numberValue(state.profitReference.commissionPercent);
-        var percentageGroupPricing = orderSalePercentageIncidenceCalculation(state.pricingPolicy.averageMonthlyRevenue2026);
-        var percentageGroup = percentageGroupPricing.percent;
+        var percentageGroup = 0;
         root.querySelectorAll("[data-finishing-price-card]").forEach(function (card) {
           var item = state.commercialPricing.finishServices.find(function (entry) { return entry.id === card.getAttribute("data-finish-service-id"); });
           if (!item) return;
           var finishMarginPercent = finishServiceMarginPercent(item);
           var incidenceLabel = card.querySelector("[data-finish-price-incidence-label]");
-          if (incidenceLabel) incidenceLabel.textContent = "Grupo " + percentageGroupPricing.label + " aplicado";
+          if (incidenceLabel) incidenceLabel.textContent = "Grupo percentual externo (não aplicado)";
           var result = calculateFinishAddOnPrice(item, percentageGroup, taxPercent, commissionPercent, finishMarginPercent);
           card.querySelector("[data-finish-price-cost]").textContent = Number.isFinite(result.unitCost) ? formatCurrency(result.unitCost) : "Pendente";
           card.querySelector("[data-finish-price-labor-minutes]").textContent = Number.isFinite(result.laborSupplementMinutes) ? formatNumber(result.laborSupplementMinutes, 1) + " min" : "Pendente";
           card.querySelector("[data-finish-price-labor-cost]").textContent = Number.isFinite(result.laborSupplementCost) ? formatCurrency(result.laborSupplementCost) : "Pendente";
-          card.querySelector("[data-finish-price-incidence]").textContent = Number.isFinite(result.percentageIncidencePercent) ? formatNumber(result.percentageIncidencePercent, 2) + "%" + (percentageGroupPricing.estimated ? " · estimado" : "") : "Pendente";
+          card.querySelector("[data-finish-price-incidence]").textContent = "Não aplicado";
           card.querySelector("[data-finish-price-margin]").textContent = Number.isFinite(finishMarginPercent) ? formatNumber(finishMarginPercent, 2) + "%" : "Pendente";
           card.querySelector("[data-finish-price-unit]").textContent = Number.isFinite(result.unitPrice) ? formatCurrency(result.unitPrice) : "Pendente";
           card.querySelector("[data-finish-price-setup]").textContent = Number.isFinite(result.setupFee) ? formatCurrency(result.setupFee) : "Pendente";
@@ -3948,12 +4003,12 @@
             "invalid-quantity": "A quantidade precisa ser maior que zero.",
             "invalid-object-count": "A contagem deve usar números inteiros; a quantidade abaixo de 11 cm não pode superar o total de objetos.",
             "missing-margin": "Escolha a faixa total do pedido para usar a margem de acabamentos e projetos complexos.",
-            "missing-rate": "Complete os custos dos centros atribuídos ao grupo e os percentuais de imposto e comissão.",
-            "rates-exceed-price": "A soma do grupo percentual, imposto, comissão e margem deve ficar abaixo de 100%.",
+            "missing-rate": "Complete os percentuais de imposto e comissão.",
+            "rates-exceed-price": "A soma de imposto, comissão e margem deve ficar abaixo de 100%.",
             "empty-cost": "O custo unitário precisa ser maior que zero."
           };
           var finishStatus = card.querySelector("[data-finish-price-status]");
-          setCommercialPricingStatus(finishStatus, result.error ? finishMessages[result.error] || "Revise os dados do adicional." : "Preço calculado com os custos informados." + (percentageGroupPricing.estimated ? " O grupo usa subtotal estimado; valide antes de adotar." : ""), Boolean(result.error));
+          setCommercialPricingStatus(finishStatus, result.error ? finishMessages[result.error] || "Revise os dados do adicional." : "Preço calculado com os custos informados. O percentual dos grupos é apenas uma referência externa." , Boolean(result.error));
         });
       }
 
@@ -4946,6 +5001,54 @@
         return { center: center, cost: cost, monthlyCost: pricing.monthlyCost, estimated: pricing.estimated, percent: pricing.percent };
       }
 
+      function configuredPercentageIncidenceDefinitions() {
+        var groups = Array.isArray(state.pricingPolicy.percentageGroups) ? state.pricingPolicy.percentageGroups : [];
+        return state.centers.map(function (center) {
+          var group = groups.find(function (candidate) { return candidate.id === center.pricingGroupId; });
+          if (!group) return null;
+          return {
+            centerId: center.name,
+            centerName: center.name,
+            groupId: group.id,
+            groupLabel: group.name,
+            baseKey: group.baseKey,
+            baseLabel: group.baseLabel
+          };
+        }).filter(Boolean);
+      }
+
+      function percentageGroupCalculation(group) {
+        var averageRevenue = numberValue(state.pricingPolicy.averageMonthlyRevenue2026);
+        var assignedCenters = state.centers.filter(function (center) { return center.pricingGroupId === group.id; });
+        var components = assignedCenters.map(function (center) {
+          var pricing = pricingCenterCalculation(center.name, averageRevenue);
+          return {
+            centerId: center.name,
+            centerName: center.name,
+            monthlyCost: pricing.monthlyCost,
+            percent: pricing.percent,
+            estimated: pricing.estimated,
+            cost: pricing.cost
+          };
+        });
+        var knownMonthlyCost = components.reduce(function (total, component) {
+          return total + (Number.isFinite(component.monthlyCost) ? component.monthlyCost : 0);
+        }, 0);
+        var allCostsComplete = components.length > 0 && components.every(function (component) { return Number.isFinite(component.monthlyCost); });
+        var complete = components.length > 0 && Number.isFinite(averageRevenue) && averageRevenue > 0 &&
+          components.every(function (component) { return Number.isFinite(component.percent); });
+        return {
+          group: group,
+          components: components,
+          complete: complete,
+          estimated: components.some(function (component) { return component.estimated; }),
+          monthlyCost: allCostsComplete ? knownMonthlyCost : NaN,
+          knownMonthlyCost: knownMonthlyCost,
+          percent: complete ? components.reduce(function (total, component) { return total + component.percent; }, 0) : NaN,
+          averageRevenue: averageRevenue
+        };
+      }
+
       function groupPercentageIncidences(components) {
         var groups = new Map();
         var assignedCenters = new Map();
@@ -5010,11 +5113,8 @@
       }
 
       function percentageIncidenceGroupsCalculation(averageRevenue, definitions, referenceBases) {
-        // Centros com o mesmo grupo e base compartilham a incidência; bases distintas ficam separadas.
-        definitions = Array.isArray(definitions) ? definitions : [
-          { centerId: "adm-geral", centerName: "ADM Geral", groupId: "pedido-venda", groupLabel: "venda do pedido", baseKey: "venda-pedido", baseLabel: "preço de venda do pedido" },
-          { centerId: "marketing", centerName: "Marketing", groupId: "pedido-venda", groupLabel: "venda do pedido", baseKey: "venda-pedido", baseLabel: "preço de venda do pedido" }
-        ];
+        // O vínculo dos centros aos grupos é cadastrado manualmente na aba Custos por centro.
+        definitions = Array.isArray(definitions) ? definitions : configuredPercentageIncidenceDefinitions();
         referenceBases = referenceBases && typeof referenceBases === "object" && !Array.isArray(referenceBases) ? referenceBases : {};
         var availableBases = Object.assign({ "venda-pedido": numberValue(averageRevenue) }, referenceBases);
         var components = definitions.map(function (definition) {
@@ -5032,9 +5132,26 @@
       }
 
       function orderSalePercentageIncidenceCalculation(averageRevenue, definitions, referenceBases) {
-        return percentageIncidenceGroupsCalculation(averageRevenue, definitions, referenceBases).find(function (group) {
-          return group.id === "pedido-venda";
-        }) || {
+        var groups = percentageIncidenceGroupsCalculation(averageRevenue, definitions, referenceBases)
+          .filter(function (group) { return group.baseKey === "venda-pedido"; });
+        if (groups.length) {
+          var referenceBaseValue = groups[0].referenceBaseValue;
+          var complete = groups.every(function (group) {
+            return group.complete && Number.isFinite(referenceBaseValue) && group.referenceBaseValue === referenceBaseValue;
+          });
+          return {
+            id: "pedido-venda",
+            label: groups.map(function (group) { return group.label; }).join(" + "),
+            baseKey: "venda-pedido",
+            baseLabel: "preço de venda do pedido",
+            referenceBaseValue: referenceBaseValue,
+            components: groups.reduce(function (all, group) { return all.concat(group.components); }, []),
+            complete: complete,
+            percent: complete ? groups.reduce(function (total, group) { return total + group.percent; }, 0) : NaN,
+            estimated: groups.some(function (group) { return group.estimated; })
+          };
+        }
+        return {
           id: "pedido-venda",
           label: "venda do pedido",
           baseKey: "venda-pedido",
@@ -6199,6 +6316,73 @@
         }).join("");
       }
 
+      function centerPricingGroupSummaryText(center) {
+        var group = state.pricingPolicy.percentageGroups.find(function (candidate) { return candidate.id === center.pricingGroupId; });
+        if (!group) return "Sem grupo";
+        var pricing = pricingCenterCalculation(center.name, state.pricingPolicy.averageMonthlyRevenue2026);
+        if (!Number.isFinite(pricing.percent)) return group.name + " · Pendente";
+        return group.name + " · " + formatNumber(pricing.percent, 4) + "%" + (pricing.estimated ? " · estimada" : "");
+      }
+
+      function renderPercentageGroupManager() {
+        var container = root.querySelector("[data-percentage-group-list]");
+        if (!container) return;
+        var groups = state.pricingPolicy.percentageGroups;
+        container.innerHTML = groups.map(function (group) {
+          var pricing = percentageGroupCalculation(group);
+          var assignedCount = pricing.components.length;
+          var costText = Number.isFinite(pricing.monthlyCost)
+            ? formatCurrency(pricing.monthlyCost)
+            : assignedCount && Number.isFinite(pricing.knownMonthlyCost)
+              ? formatCurrency(pricing.knownMonthlyCost) + " (parcial)"
+              : assignedCount ? "Pendente" : "Sem centros vinculados";
+          var percentText = Number.isFinite(pricing.percent)
+            ? formatNumber(pricing.percent, 4) + "%" + (pricing.estimated ? " · estimada" : "")
+            : assignedCount ? "Pendente" : "—";
+          var rows = pricing.components.length
+            ? '<div class="table-responsive"><table class="table percentage-group-table"><thead><tr><th>Centro de custo</th><th class="text-right">Custo mensal</th><th class="text-right">% do faturamento</th></tr></thead><tbody>' +
+              pricing.components.map(function (component) {
+                return '<tr><td>' + escapeHtml(component.centerName) + (component.estimated ? ' <span class="text-small text-muted">estimativa</span>' : '') + '</td><td class="text-right">' + (Number.isFinite(component.monthlyCost) ? formatCurrency(component.monthlyCost) : 'Pendente') + '</td><td class="text-right">' + (Number.isFinite(component.percent) ? formatNumber(component.percent, 4) + '%' : 'Pendente') + '</td></tr>';
+              }).join("") +
+              '</tbody></table></div>'
+            : '<p class="text-small center-cost-note">Nenhum centro vinculado. Escolha este grupo no cadastro de cada centro abaixo.</p>';
+          var formula = Number.isFinite(pricing.averageRevenue) && pricing.averageRevenue > 0
+            ? costText + ' ÷ ' + formatCurrency(pricing.averageRevenue) + ' de faturamento médio = ' + percentText
+            : 'Faturamento médio de 2026 pendente; o percentual aparecerá quando houver base válida.';
+          return '<article class="center-cost-portfolio percentage-group-card" data-percentage-group-card data-percentage-group-id="' + escapeHtml(group.id) + '">' +
+            '<div class="percentage-group-heading"><label class="form-label">Nome do grupo<input class="form-control" type="text" maxlength="80" data-percentage-group-name="' + escapeHtml(group.id) + '" value="' + escapeHtml(group.name) + '"><span class="text-small employee-warning" data-percentage-group-name-feedback aria-live="polite"></span></label><span class="badge">Percentual sobre faturamento</span></div>' +
+            '<div class="center-cost-portfolio-grid"><div><span class="text-small text-muted">Centros vinculados</span><strong>' + assignedCount + '</strong></div><div><span class="text-small text-muted">Custo mensal do grupo</span><strong>' + costText + '</strong></div><div><span class="text-small text-muted">Participação no faturamento</span><strong>' + percentText + '</strong></div></div>' +
+            '<p class="text-small center-cost-note">' + formula + (pricing.estimated ? ' · Há custos estimados; confira os dados dos centros.' : '') + '</p>' +
+            rows +
+            '<button type="button" class="btn btn-ghost" data-action="remove-percentage-group" data-percentage-group-id="' + escapeHtml(group.id) + '"' + (assignedCount || groups.length <= 1 ? ' disabled title="Desvincule os centros; mantenha pelo menos um grupo cadastrado."' : '') + '>Remover grupo</button>' +
+            '</article>';
+        }).join("");
+        var unassignedNode = root.querySelector("[data-percentage-group-unassigned]");
+        if (unassignedNode) {
+          var unassigned = state.centers.filter(function (center) {
+            return !groups.some(function (group) { return group.id === center.pricingGroupId; });
+          });
+          unassignedNode.textContent = unassigned.length
+            ? unassigned.length + ' centro(s) ainda sem grupo: ' + unassigned.slice(0, 8).map(function (center) { return center.name; }).join(', ') + (unassigned.length > 8 ? ' e mais ' + (unassigned.length - 8) : '') + '. Faça o vínculo manual no cadastro de cada centro.'
+            : 'Todos os centros estão vinculados a um grupo.';
+        }
+      }
+
+      function renderCenterPricingGroupAssignment(center, centerIndex) {
+        var groups = state.pricingPolicy.percentageGroups;
+        var assignedGroupExists = groups.some(function (group) { return group.id === center.pricingGroupId; });
+        var selectedGroupId = assignedGroupExists ? center.pricingGroupId : "";
+        var options = groups.map(function (group) {
+          return '<option value="' + escapeHtml(group.id) + '"' + (group.id === selectedGroupId ? ' selected' : '') + '>' + escapeHtml(group.name) + '</option>';
+        }).join("");
+        return '<label class="form-label center-pricing-group-field">Grupo de incidência percentual' +
+          '<select class="form-control" data-center-pricing-group data-center-index="' + centerIndex + '">' +
+            '<option value="">Sem grupo</option>' + options +
+          '</select>' +
+          '<span class="text-small form-hint">Vínculo manual. O grupo calcula custo mensal do centro ÷ faturamento médio de 2026.</span>' +
+        '</label>';
+      }
+
       function renderCenterCostCard(center, centerIndex) {
         var cost = centerMonthlyCostInfo(center);
         var hourly = centerHourlyCostInfo(center, cost);
@@ -6220,6 +6404,7 @@
             '<div><span class="text-small text-muted">Custos adicionais</span><strong data-center-cost-additional>' + (Number.isFinite(cost.additionalCost) ? formatCurrency(cost.additionalCost) : 'Pendente') + '</strong></div>' +
             '<div class="center-total-highlight"><span class="text-small text-muted">Total mensal do centro</span><strong data-center-cost-total>' + escapeHtml(summary.totalLabel) + '</strong></div>' +
             '<div><span class="text-small text-muted">Custo por hora útil</span><strong data-center-cost-hour>' + escapeHtml(summary.hourlyLabel) + '</strong></div>' +
+            '<div><span class="text-small text-muted">Grupo e participação</span><strong data-center-pricing-summary>' + escapeHtml(centerPricingGroupSummaryText(center)) + '</strong></div>' +
           '</div>' +
           '</summary>' +
           '<p class="text-small center-cost-note" data-center-cost-status' + (summary.note ? '' : ' hidden') + '>' + escapeHtml(summary.note) + '</p>' +
@@ -6228,6 +6413,7 @@
               '<input class="form-control" type="text" maxlength="120" data-field="center-name" data-original-center-name="' + escapeHtml(center.name) + '" data-center-index="' + centerIndex + '" value="' + escapeHtml(center.name) + '">' +
               '<span class="text-small employee-warning" data-center-name-feedback aria-live="polite"></span>' +
             '</label>' +
+            renderCenterPricingGroupAssignment(center, centerIndex) +
             '<div class="center-cost-rows" data-center-cost-rows>' + renderMonthlyCostItems(center.monthlyCosts, "center", centerIndex, center.name) + '</div>' +
             '<button type="button" class="btn center-cost-add" data-action="add-monthly-cost" data-cost-type="center" data-center-index="' + centerIndex + '">Adicionar custo mensal</button>' +
           '</div>' +
@@ -6266,6 +6452,7 @@
         });
         var expeditionCard = list.querySelector("[data-expedition-cost-card]");
         if (expeditionCard) expeditionCard.open = expeditionWasOpen;
+        renderPercentageGroupManager();
       }
 
       function updatePricingTabs() {
@@ -6296,6 +6483,8 @@
           card.querySelector("[data-center-cost-additional]").textContent = Number.isFinite(cost.additionalCost) ? formatCurrency(cost.additionalCost) : "Pendente";
           card.querySelector("[data-center-cost-total]").textContent = summary.totalLabel;
           card.querySelector("[data-center-cost-hour]").textContent = summary.hourlyLabel;
+          var pricingSummary = card.querySelector("[data-center-pricing-summary]");
+          if (pricingSummary) pricingSummary.textContent = centerPricingGroupSummaryText(center);
           var status = card.querySelector("[data-center-cost-status]");
           status.textContent = summary.note;
           status.hidden = !summary.note;
@@ -6309,6 +6498,7 @@
               : "Área ou custos pendentes";
           }
         }
+        renderPercentageGroupManager();
       }
 
       function updateCostCenterPortfolioSummary() {
@@ -7756,6 +7946,47 @@
 
       root.addEventListener("change", function (event) {
         var input = event.target;
+        if (input.matches("[data-center-pricing-group]")) {
+          var pricingGroupCenter = state.centers[Number(input.getAttribute("data-center-index"))];
+          if (!pricingGroupCenter) return;
+          var nextPricingGroupId = input.value;
+          var validPricingGroup = !nextPricingGroupId || state.pricingPolicy.percentageGroups.some(function (group) { return group.id === nextPricingGroupId; });
+          if (!validPricingGroup) {
+            input.setAttribute("aria-invalid", "true");
+            input.value = state.pricingPolicy.percentageGroups.some(function (group) { return group.id === pricingGroupCenter.pricingGroupId; }) ? pricingGroupCenter.pricingGroupId : "";
+            return;
+          }
+          input.removeAttribute("aria-invalid");
+          pricingGroupCenter.pricingGroupId = nextPricingGroupId;
+          saveState();
+          updateOutputs();
+          return;
+        }
+        if (input.matches("[data-percentage-group-name]")) {
+          var groupIdToRename = input.getAttribute("data-percentage-group-name");
+          var groupToRename = state.pricingPolicy.percentageGroups.find(function (group) { return group.id === groupIdToRename; });
+          if (!groupToRename) return;
+          var nextPercentageGroupName = input.value.trim().slice(0, 80);
+          var groupNameFeedback = input.parentElement.querySelector("[data-percentage-group-name-feedback]");
+          var duplicatePercentageGroupName = state.pricingPolicy.percentageGroups.some(function (group) {
+            return group.id !== groupIdToRename && group.name.trim().toLocaleLowerCase() === nextPercentageGroupName.toLocaleLowerCase();
+          });
+          if (!nextPercentageGroupName || duplicatePercentageGroupName) {
+            input.setAttribute("aria-invalid", "true");
+            if (groupNameFeedback) groupNameFeedback.textContent = !nextPercentageGroupName ? "Informe um nome para o grupo." : "Já existe um grupo com esse nome.";
+            input.value = groupToRename.name;
+            return;
+          }
+          input.removeAttribute("aria-invalid");
+          if (groupNameFeedback) groupNameFeedback.textContent = "";
+          if (nextPercentageGroupName !== groupToRename.name) {
+            groupToRename.name = nextPercentageGroupName;
+            saveState();
+            renderCenterCostManager();
+            updateOutputs();
+          }
+          return;
+        }
         if (input.matches('[data-employee-field="name"]')) {
           state.employees = sortEmployeesByName(state.employees);
           saveState();
@@ -7874,6 +8105,55 @@
         var processIndexToOpen = null;
         var centerIndexToOpen = null;
         var saveImmediately = false;
+
+        if (action === "add-percentage-group") {
+          var newPercentageGroupInput = root.querySelector("[data-percentage-group-new-name]");
+          var percentageGroupFeedback = root.querySelector("[data-percentage-group-feedback]");
+          var newPercentageGroupName = newPercentageGroupInput ? newPercentageGroupInput.value.trim().slice(0, 80) : "";
+          var duplicateNewPercentageGroup = state.pricingPolicy.percentageGroups.some(function (group) {
+            return group.name.trim().toLocaleLowerCase() === newPercentageGroupName.toLocaleLowerCase();
+          });
+          if (!newPercentageGroupName || duplicateNewPercentageGroup) {
+            if (percentageGroupFeedback) percentageGroupFeedback.textContent = !newPercentageGroupName ? "Informe o nome do grupo." : "Já existe um grupo com esse nome.";
+            if (newPercentageGroupInput) {
+              newPercentageGroupInput.setAttribute("aria-invalid", "true");
+              newPercentageGroupInput.focus();
+            }
+            return;
+          }
+          var newPercentageGroupId = "grupo-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+          state.pricingPolicy.percentageGroups.push({
+            id: newPercentageGroupId,
+            name: newPercentageGroupName,
+            functionKey: "percentual-faturamento",
+            baseKey: "venda-pedido",
+            baseLabel: "preço de venda do pedido"
+          });
+          if (newPercentageGroupInput) {
+            newPercentageGroupInput.value = "";
+            newPercentageGroupInput.removeAttribute("aria-invalid");
+          }
+          if (percentageGroupFeedback) percentageGroupFeedback.textContent = "Grupo criado. Agora vincule os centros manualmente.";
+          saveState();
+          renderCenterCostManager();
+          updateOutputs();
+          var newPercentageGroupNameInput = root.querySelector('[data-percentage-group-name="' + newPercentageGroupId + '"]');
+          if (newPercentageGroupNameInput) newPercentageGroupNameInput.focus();
+          return;
+        }
+
+        if (action === "remove-percentage-group") {
+          var removePercentageGroupId = button.getAttribute("data-percentage-group-id");
+          var canRemovePercentageGroup = state.pricingPolicy.percentageGroups.length > 1 && !state.centers.some(function (center) {
+            return center.pricingGroupId === removePercentageGroupId;
+          });
+          if (!canRemovePercentageGroup) return;
+          state.pricingPolicy.percentageGroups = state.pricingPolicy.percentageGroups.filter(function (group) { return group.id !== removePercentageGroupId; });
+          saveState();
+          renderCenterCostManager();
+          updateOutputs();
+          return;
+        }
 
         if (action === "open-expedition-editor") {
           activePricingTab = "processes";

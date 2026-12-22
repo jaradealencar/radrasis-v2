@@ -51,8 +51,15 @@ Os custos dos centros entram no preço do pedido por três incidências:
   alíquota válida, grupo sem base ou componentes atribuídos a bases diferentes
   ficam pendentes de revisão, sem assumir custo ou percentual zero.
 
-Essa definição orienta o motor central de preço do servidor. Ela não indica que
-a formação completa do preço da proposta já esteja implementada.
+Na aba `Comercial > Precificação > Custos por centro`, cada centro pode ser
+vinculado manualmente ao grupo inicial `Rateado`; novos grupos usam a mesma
+função de custo mensal ÷ faturamento médio mensal de 2026. A tela mostra a
+participação individual e a soma do grupo como referência para uso externo.
+Esse vínculo não alimenta os simuladores de preço nem as propostas atuais.
+
+O desenho acima continua sendo a direção para uma futura integração do motor
+central de preço. Ele não indica que a formação completa do preço da proposta
+já esteja implementada.
 
 ## Estado em 03/10/2026
 
