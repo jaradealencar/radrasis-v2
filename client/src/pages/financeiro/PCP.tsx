@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import PCPCalendario from "./PCPCalendario";
 import PCPEditarOrdemDialog from "./PCPEditarOrdemDialog";
-import { urlOrdemServicoMubiSys } from "@/lib/mubisys";
+import PCPLinkMubiSys from "@/components/PCPLinkMubiSys";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -362,17 +362,12 @@ export default function PCPPage() {
                     <div className="flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="text-lg font-bold text-gray-900">OS {ordem.osNumero}</h3>
-                        {ordem.mubisysOsId && (
-                          <a
-                            href={urlOrdemServicoMubiSys(ordem.mubisysOsId)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(event) => event.stopPropagation()}
-                            className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-900 hover:underline"
-                          >
-                            <ExternalLink size={13} />Abrir no MubiSys
-                          </a>
-                        )}
+                        <PCPLinkMubiSys
+                          ordemId={ordem.id}
+                          osNumero={ordem.osNumero}
+                          mubisysOsId={ordem.mubisysOsId}
+                          compacto
+                        />
                         <span className={`px-2 py-1 rounded text-xs font-semibold ${STATUS_COLORS[ordem.statusGeral]}`}>
                           {STATUS_LABELS[ordem.statusGeral]}
                         </span>

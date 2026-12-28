@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ExternalLink, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { urlOrdemServicoMubiSys } from "@/lib/mubisys";
+import PCPLinkMubiSys from "@/components/PCPLinkMubiSys";
 
 type Ordem = RouterOutputs["pcp"]["listar"][number];
 type StatusSetor = "nao_iniciado" | "em_andamento" | "concluido" | "atrasado" | "bloqueado";
@@ -105,15 +105,12 @@ export default function PCPEditarOrdemDialog({
         <DialogHeader>
           <DialogTitle>Editar O.S. {ordem?.osNumero} no PCP</DialogTitle>
           <DialogDescription>Revise as etapas identificadas, ajuste o andamento e defina o prazo de entrega.</DialogDescription>
-          {ordem?.mubisysOsId && (
-            <a
-              href={urlOrdemServicoMubiSys(ordem.mubisysOsId)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-blue-700 hover:text-blue-900 hover:underline"
-            >
-              <ExternalLink size={14} />Abrir O.S. no MubiSys
-            </a>
+          {ordem && (
+            <PCPLinkMubiSys
+              ordemId={ordem.id}
+              osNumero={ordem.osNumero}
+              mubisysOsId={ordem.mubisysOsId}
+            />
           )}
         </DialogHeader>
 

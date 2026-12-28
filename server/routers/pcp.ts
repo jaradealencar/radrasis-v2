@@ -28,6 +28,7 @@ import {
   listarOSMubiSys,
   buscarOSPorId,
   buscarOSPorNumero,
+  urlOrdemServicoMubiSys,
   verificarConexaoMubiSys,
 } from "../integrations/mubisys-client";
 import { obterStatusSincronizacaoPcp } from "../sync/pcp-automatico";
@@ -222,6 +223,18 @@ export const pcpRouter = router({
         proximoId: lote.at(-1)?.id ?? input.aposId,
         concluido: lote.length < 6,
       };
+    }),
+
+  resolverLinkMubiSys: protectedProcedure
+    .input(z.object({ ordemId: z.number().int().positive() }).strict())
+    .mutation(async ({ input }) => {
+      const ordem = await getOrdemProducaoById(input.ordemId);
+      if (!ordem) throw new Error("O.S. não encontrada no PCP.");
+      const os = ordem.mubisysOsId
+        ? await buscarOSPorId(ordem.mubisysOsId)
+        : await buscarOSPorNumero(ordem.osNumero);
+      if (!os) throw new Error("Não foi possível localizar essa O.S. no MubiSys.");
+      return { url: urlOrdemServicoMubiSys(os.id) };
     }),
 
   editarOrdem: protectedProcedure

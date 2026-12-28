@@ -16,6 +16,11 @@ export function urlOrcamentoMubiSys(id: number): string {
   return `https://mubisys.com/index.php?modulo=NovosOrcamentos&item=${id}`;
 }
 
+/** URL da tela web da O.S.; usa o ID interno devolvido pela API do MubiSys. */
+export function urlOrdemServicoMubiSys(id: number): string {
+  return `https://mubisys.com/index.php?modulo=NovasOrdensdeServicos&item=${id}`;
+}
+
 // ─── Tipos da API MubiSys ────────────────────────────────────────────────────
 
 export interface MubiSysOSItem {
