@@ -10,13 +10,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   AlertCircle, Plus, RefreshCw, Zap, Download, CheckCircle2,
   Clock, Factory, Wifi, WifiOff, Search, Calendar, User, Package,
-  ArrowRight, Loader2, ExternalLink, Pencil,
+  ArrowRight, Loader2, ExternalLink, Pencil, LayoutGrid, ListChecks, BarChart3,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import PCPCalendario from "./PCPCalendario";
 import PCPEditarOrdemDialog from "./PCPEditarOrdemDialog";
 import PCPLinkMubiSys from "@/components/PCPLinkMubiSys";
+import {
+  PCPCalendarioComparativo,
+  PCPGestorAtrasosView,
+  PCPOperadorView,
+} from "./PCPAcompanhamentoTabs";
+import {
+  PCP_ALL_STAGE_KEYS,
+  toDateKey,
+  type PCPStageKey,
+  type PCPStatusSetor,
+} from "./pcp-acompanhamento-model";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -125,6 +136,47 @@ export default function PCPPage() {
     onError: (error) => toast.error(error.message),
   });
   const reclassificarAtivasMutation = trpc.pcp.reclassificarAtivas.useMutation();
+  const utils = trpc.useUtils();
+  const salvarStatusEtapaMutation = trpc.pcp.editarOrdem.useMutation({
+    onSuccess: async () => {
+      toast.success("Etapa atualizada. O quadro recalculou dependências e previsões.");
+      await utils.pcp.listar.invalidate();
+    },
+    onError: (error) => toast.error(error.message || "Não foi possível atualizar a etapa."),
+  });
+
+  const atualizarStatusEtapa = async (
+    ordem: OrdemProducao,
+    setorNome: PCPStageKey,
+    status: PCPStatusSetor
+  ) => {
+    if (setorNome === "expedicao") {
+      if (!podeDespachar || !ordem.dataFaturamento) {
+        toast.error(
+          ordem.dataFaturamento
+            ? "Somente admin pode confirmar o despacho."
+            : "A expedição só pode ser concluída após a emissão da NF."
+        );
+        return;
+      }
+      await marcarDespachadoMutation.mutateAsync({ ordemId: ordem.id });
+      return;
+    }
+
+    const setores = PCP_ALL_STAGE_KEYS.map((nome) => {
+      const existente = ordem.setores.find((setor) => setor.setorNome === nome);
+      return {
+        setorNome: nome,
+        ativo: existente?.ativo ?? (nome === "projeto" || nome === "expedicao"),
+        status: (nome === setorNome ? status : (existente?.status ?? "nao_iniciado")) as PCPStatusSetor,
+      };
+    });
+    await salvarStatusEtapaMutation.mutateAsync({
+      ordemId: ordem.id,
+      dataPrazo: toDateKey(ordem.dataPrazo),
+      setores,
+    });
+  };
 
   useEffect(() => {
     inicializarMutation.mutate(undefined);
@@ -285,7 +337,7 @@ export default function PCPPage() {
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="mb-6">
+        <TabsList className="mb-6 h-auto flex-wrap justify-start gap-1">
           <TabsTrigger value="producao" className="gap-2">
             <Factory size={16} />
             Em Produção ({ordens.length})
@@ -302,6 +354,18 @@ export default function PCPPage() {
                 {osMubiSysQuery.data.itens.length}
               </Badge>
             )}
+          </TabsTrigger>
+          <TabsTrigger value="comparativo" className="gap-2">
+            <LayoutGrid size={16} />
+            Calendário comparativo
+          </TabsTrigger>
+          <TabsTrigger value="operador" className="gap-2">
+            <ListChecks size={16} />
+            O que fazer agora
+          </TabsTrigger>
+          <TabsTrigger value="gestor-atrasos" className="gap-2">
+            <BarChart3 size={16} />
+            Gestor de Atrasos
           </TabsTrigger>
         </TabsList>
 
@@ -478,6 +542,23 @@ export default function PCPPage() {
 
         <TabsContent value="calendario">
           <PCPCalendario ordens={ordens} />
+        </TabsContent>
+
+        <TabsContent value="comparativo">
+          <PCPCalendarioComparativo ordens={ordens} />
+        </TabsContent>
+
+        <TabsContent value="operador">
+          <PCPOperadorView
+            ordens={ordens}
+            busy={salvarStatusEtapaMutation.isPending || marcarDespachadoMutation.isPending}
+            podeDespachar={podeDespachar}
+            onStatusChange={atualizarStatusEtapa}
+          />
+        </TabsContent>
+
+        <TabsContent value="gestor-atrasos">
+          <PCPGestorAtrasosView ordens={ordens} />
         </TabsContent>
 
         {/* ─── Aba: OSs MubiSys ─── */}
