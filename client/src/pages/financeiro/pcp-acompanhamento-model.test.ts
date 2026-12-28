@@ -6,6 +6,7 @@ import {
   dateFromKey,
   PCP_STAGES,
   type PCPOrdemLike,
+  toDateKeyPcpTimestamp,
 } from "./pcp-acompanhamento-model";
 
 function order(overrides: Partial<PCPOrdemLike> = {}): PCPOrdemLike {
@@ -96,6 +97,36 @@ describe("modelo de acompanhamento do PCP", () => {
     );
     expect(byKey.get("expedicao")?.metaInterna.toISOString().slice(0, 10)).toBe(
       "2027-01-14"
+    );
+  });
+
+  it("usa a entrega prometida no MubiSys como prazo final do calendário", () => {
+    const plan = calcularPlanoOrdem(
+      order({ dataEntregaMubiSys: "2027-01-15" }),
+      dateFromKey("2027-01-04")
+    );
+    expect(plan?.fonteDataEntrega).toBe("mubisys");
+    expect(plan?.dataEntregaOs.toISOString().slice(0, 10)).toBe("2027-01-15");
+    expect(
+      plan?.etapas
+        .find(etapa => etapa.key === "expedicao")
+        ?.metaInterna.toISOString()
+        .slice(0, 10)
+    ).toBe("2027-01-15");
+  });
+
+  it("conta o atraso final em dias úteis depois da data prometida", () => {
+    expect(
+      businessDaysBetween(dateFromKey("2027-01-15"), dateFromKey("2027-01-19"))
+    ).toBe(2);
+    expect(
+      businessDaysBetween(dateFromKey("2027-01-15"), dateFromKey("2027-01-15"))
+    ).toBe(0);
+  });
+
+  it("usa o dia civil de Cuiabá ao avaliar o timestamp do despacho", () => {
+    expect(toDateKeyPcpTimestamp(new Date("2027-01-16T02:00:00.000Z"))).toBe(
+      "2027-01-15"
     );
   });
 

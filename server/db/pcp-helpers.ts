@@ -143,6 +143,7 @@ interface MubiSysOS {
   };
   descricao?: string;
   dataCriacao: string;
+  dataEntrega?: Date | null;
   dataFaturamento?: string | null;
   itens?: Array<{
     descricao: string;
@@ -166,6 +167,7 @@ export async function buscarOSMubiSys(osNumero: string): Promise<MubiSysOS | nul
       cliente: { nome: os.cliente, id: String(os.cliente_id) },
       descricao: os.nome_trabalho || os.observacao_geral || "",
       dataCriacao: os.data_cadastro,
+      dataEntrega: dataErp(os.data_entrega),
       dataFaturamento: os.data_faturamento,
       itens: (os.itens || []).map((item) => ({
         descricao: item.descricao || item.item || "",
@@ -907,6 +909,32 @@ function dataErp(data: string | null | undefined): Date | null {
   return new Date(Date.UTC(Number(ano), Number(mes) - 1, Number(dia), 12));
 }
 
+async function calcularAtrasoEntregaMubiSys(
+  dataEntregaMubiSys: Date,
+  dataConclusao: Date,
+): Promise<number> {
+  const partesDataConclusao = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Campo_Grande",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(dataConclusao);
+  const parte = (tipo: string) => partesDataConclusao.find(item => item.type === tipo)?.value ?? "0";
+  const diaDepoisDoPrazo = new Date(Date.UTC(
+    dataEntregaMubiSys.getUTCFullYear(),
+    dataEntregaMubiSys.getUTCMonth(),
+    dataEntregaMubiSys.getUTCDate() + 1,
+    12,
+  ));
+  const diaConclusao = new Date(Date.UTC(
+    Number(parte("year")),
+    Number(parte("month")) - 1,
+    Number(parte("day")),
+    12,
+  ));
+  return calcularDiasUteis(diaDepoisDoPrazo, diaConclusao);
+}
+
 function diasDesde(data: Date, referencia = new Date()): number {
   const dataUtc = Date.UTC(data.getUTCFullYear(), data.getUTCMonth(), data.getUTCDate());
   const referenciaUtc = Date.UTC(referencia.getUTCFullYear(), referencia.getUTCMonth(), referencia.getUTCDate());
@@ -979,6 +1007,7 @@ export async function sincronizarOrdemPcp(
   if (snapshotsPcp.some((snapshot) => (numeroFinito(snapshot.pinturaPecas?.pecasPintadas) ?? 0) > 0)) setoresConfig.temPintura = true;
   const dataEntrada = dataErp(os.data_cadastro) ?? dataErp(os.data_aprovacao) ?? new Date();
   const dataFaturamento = dataErp(os.data_faturamento);
+  const dataEntregaMubiSys = dataErp(os.data_entrega);
   const { dataPrazo, diasUteisTotais } = await calcularPrazoEntrega(
     dataEntrada,
     setoresConfig.temPintura,
@@ -995,6 +1024,18 @@ export async function sincronizarOrdemPcp(
   let criada = false;
   if (ordemAnterior) {
     const despachoJaConcluido = ordemAnterior.despachoStatus === "despachado";
+    const dataEntregaMubiSysComparacao = despachoJaConcluido
+      ? ordemAnterior.dataEntregaMubiSys ?? dataEntregaMubiSys
+      : dataEntregaMubiSys ?? ordemAnterior.dataEntregaMubiSys;
+    const atrasoEntregaMubiSys = ordemAnterior.diasUteisAtrasoEntrega ?? (
+      despachoJaConcluido && !ordemAnterior.despachoAutomatico &&
+      ordemAnterior.despachadoEm && dataEntregaMubiSysComparacao
+        ? await calcularAtrasoEntregaMubiSys(
+            dataEntregaMubiSysComparacao,
+            ordemAnterior.despachadoEm,
+          )
+        : null
+    );
     const despachoStatus = despachoJaConcluido
       ? "despachado"
       : faturamentoLegadoAntigo
@@ -1022,6 +1063,8 @@ export async function sincronizarOrdemPcp(
       temGabarito: setoresConfig.temGabarito ?? false,
       materiaisSolda: setoresConfig.materiaisSolda ?? [],
       dataFaturamento: dataFaturamento ?? ordemAnterior.dataFaturamento,
+      dataEntregaMubiSys: dataEntregaMubiSysComparacao,
+      diasUteisAtrasoEntrega: atrasoEntregaMubiSys,
       despachoStatus,
       despachoAutomatico,
       despachadoEm: faturamentoLegadoAntigo && !despachoJaConcluido
@@ -1048,6 +1091,7 @@ export async function sincronizarOrdemPcp(
       descricaoPedido: os.nome_trabalho || os.observacao_geral || null,
       dataEntrada,
       dataPrazo,
+      dataEntregaMubiSys,
       diasUteisTotais,
       statusGeral: "nao_iniciado",
       temPintura: setoresConfig.temPintura,
@@ -1235,10 +1279,14 @@ export async function marcarOrdemComoDespachada(
   if (ordem.despachoStatus === "despachado") return ordem;
 
   const agora = new Date();
+  const diasUteisAtrasoEntrega = ordem.dataEntregaMubiSys
+    ? await calcularAtrasoEntregaMubiSys(ordem.dataEntregaMubiSys, agora)
+    : null;
   await db.update(producaoOrdens).set({
     despachoStatus: "despachado",
     despachoAutomatico: false,
     despachadoEm: agora,
+    diasUteisAtrasoEntrega,
     despachadoPorId: usuario.id,
     despachadoPorNome: usuario.nome,
     atualizadoEm: agora,
@@ -1302,6 +1350,37 @@ export async function listarOrdensProducao(filtro?: { status?: string; cliente?:
     console.error("[PCP] Erro ao listar ordens:", safeErrorType(error));
     return [];
   }
+}
+
+export async function atualizarDataEntregaMubiSysPcp(
+  ordemId: number,
+  dataEntrega: string | null,
+): Promise<boolean> {
+  const db = await getDb();
+  const dataEntregaNormalizada = dataErp(dataEntrega);
+  const [atualizada] = await db.update(producaoOrdens).set({
+    ...(dataEntregaNormalizada ? { dataEntregaMubiSys: dataEntregaNormalizada } : {}),
+    atualizadoEm: new Date(),
+  }).where(and(
+    eq(producaoOrdens.id, ordemId),
+    ne(producaoOrdens.despachoStatus, "despachado"),
+  )).returning({ id: producaoOrdens.id });
+  return Boolean(atualizada);
+}
+
+export async function listarOrdensDespachadas(
+  dataInicial: Date,
+  dataFinal: Date,
+): Promise<ProducaoOrdem[]> {
+  const db = await getDb();
+  return db.select().from(producaoOrdens)
+    .where(and(
+      eq(producaoOrdens.despachoStatus, "despachado"),
+      gte(producaoOrdens.despachadoEm, dataInicial),
+      lte(producaoOrdens.despachadoEm, dataFinal),
+    ))
+    .orderBy(desc(producaoOrdens.despachadoEm))
+    .limit(1000);
 }
 
 export async function listarOrdensAtivasParaReclassificar(aposId: number, limite: number): Promise<ProducaoOrdem[]> {

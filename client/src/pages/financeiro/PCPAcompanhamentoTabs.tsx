@@ -11,11 +11,12 @@ import {
   Factory,
   LockKeyhole,
   Play,
+  RefreshCw,
   ShieldAlert,
   TrendingUp,
 } from "lucide-react";
 import { toast } from "sonner";
-import type { RouterOutputs } from "@/lib/trpc";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -46,17 +47,20 @@ import {
   addBusinessDays,
   businessDaysBetween,
   calcularPlanoOrdem,
+  dateFromKey,
   formatarDataPcp,
   inicioPeriodo,
   normalizeBusinessDay,
   PCP_STAGES,
   toDateKey,
+  toDateKeyPcpTimestamp,
   type PCPOrderPlan,
   type PCPStageKey,
   type PCPStatusSetor,
 } from "./pcp-acompanhamento-model";
 
 type Ordem = RouterOutputs["pcp"]["listar"][number];
+type OrdemDespachada = RouterOutputs["pcp"]["listarDespachadas"][number];
 
 const stageLabel = new Map(PCP_STAGES.map(stage => [stage.key, stage.label]));
 const statusColors: Record<string, string> = {
@@ -119,18 +123,20 @@ function PCPOrdemTimelineDialog({
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
-              Prazo final atual no PCP
+              Entrega prometida no MubiSys
             </p>
             <p className="mt-1 text-lg font-semibold text-slate-950">
               {formatarDataPcp(plano.dataEntregaOs)}
             </p>
             <p className="mt-1 text-[10px] text-slate-500">
-              Data final gravada no PCP
+              {plano.fonteDataEntrega === "mubisys"
+                ? "Data cadastrada na O.S. do MubiSys"
+                : "MubiSys sem data; usando o prazo interno do PCP"}
             </p>
           </div>
           <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-3">
             <p className="text-xs font-medium uppercase tracking-wide text-cyan-800">
-              Previsão do novo cálculo
+              Previsão de conclusão pelo PCP
             </p>
             <p className="mt-1 text-lg font-semibold text-cyan-950">
               {formatarDataPcp(plano.dataPrevistaEntrega)}
@@ -159,7 +165,7 @@ function PCPOrdemTimelineDialog({
                 Etapas e metas internas
               </h3>
               <p className="text-xs text-slate-500">
-                O cálculo reverso parte do prazo final gravado no PCP.
+                O cálculo reverso parte da data de entrega da O.S. no MubiSys.
               </p>
             </div>
             {plano.gargalo && (
@@ -259,7 +265,15 @@ function bucketFor(date: Date, base: Date): number {
   return offset + 1;
 }
 
-export function PCPCalendarioComparativo({ ordens }: { ordens: Ordem[] }) {
+export function PCPCalendarioComparativo({
+  ordens,
+  atualizandoPrazos,
+  onAtualizarPrazos,
+}: {
+  ordens: Ordem[];
+  atualizandoPrazos: boolean;
+  onAtualizarPrazos: () => void;
+}) {
   const [filtro, setFiltro] = useState<FiltroCalendario>("todos");
   const [deslocamento, setDeslocamento] = useState(0);
   const [limiteOsDia, setLimiteOsDia] = useState(0);
@@ -272,6 +286,9 @@ export function PCPCalendarioComparativo({ ordens }: { ordens: Ordem[] }) {
   const datas = Array.from({ length: 6 }, (_, index) =>
     addBusinessDays(inicio, index)
   );
+  const semPrazoMubiSys = ordens.filter(
+    ordem => !ordem.dataEntregaMubiSys
+  ).length;
   const itens = useMemo(() => {
     const resultado: ItemCalendario[] = [];
     for (const { ordem, plano } of planosDasOrdens(ordens, hoje)) {
@@ -356,8 +373,8 @@ export function PCPCalendarioComparativo({ ordens }: { ordens: Ordem[] }) {
             <div>
               <h2 className="text-lg font-semibold">Calendário comparativo</h2>
               <p className="mt-1 max-w-2xl text-sm text-slate-300">
-                Compare o cronograma gravado no PCP com as metas internas
-                calculadas de trás para frente.
+                Compare as datas de cada etapa gravadas no PCP com as metas
+                reversas calculadas a partir da entrega prometida no MubiSys.
               </p>
             </div>
           </div>
@@ -425,6 +442,31 @@ export function PCPCalendarioComparativo({ ordens }: { ordens: Ordem[] }) {
           </span>
         </div>
       </Card>
+
+      {semPrazoMubiSys > 0 && (
+        <Card className="flex flex-col gap-3 border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            <strong>
+              {semPrazoMubiSys} O.S. sem data de entrega no MubiSys.
+            </strong>{" "}
+            Para essas ordens, a tela sinaliza que está usando o prazo interno
+            antigo do PCP; a previsão não substitui a promessa do MubiSys.
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={atualizandoPrazos}
+            onClick={onAtualizarPrazos}
+            className="shrink-0 gap-2 border-amber-300 bg-white"
+          >
+            <RefreshCw
+              size={14}
+              className={atualizandoPrazos ? "animate-spin" : ""}
+            />
+            Atualizar pelo MubiSys
+          </Button>
+        </Card>
+      )}
 
       <div
         className="flex flex-wrap gap-2"
@@ -569,7 +611,10 @@ export function PCPCalendarioComparativo({ ordens }: { ordens: Ordem[] }) {
                               {item.ordem.clienteNome}
                             </span>
                             <span className="mt-1 block text-[9px] text-slate-500">
-                              {formatarDataPcp(item.data)} · entrega{" "}
+                              {formatarDataPcp(item.data)} ·{" "}
+                              {item.plano.fonteDataEntrega === "mubisys"
+                                ? "MubiSys"
+                                : "prazo PCP"}{" "}
                               {formatarDataPcp(item.plano.dataEntregaOs)}
                             </span>
                           </button>
@@ -589,9 +634,9 @@ export function PCPCalendarioComparativo({ ordens }: { ordens: Ordem[] }) {
         </div>
       </div>
       <p className="text-xs text-slate-500">
-        A comparação usa as datas de etapa já gravadas no PCP e o prazo final
-        registrado no mesmo cadastro. Os cartões “Atual” representam o
-        cronograma salvo; “Reverso” mostra as metas internas estimadas.
+        Os cartões “Atual” representam as datas de etapa salvas no PCP;
+        “Reverso” usa a entrega prometida no MubiSys para calcular as metas
+        internas de cada setor.
       </p>
       {selecionado && (
         <PCPOrdemTimelineDialog
@@ -855,8 +900,31 @@ function downloadCsv(rows: string[][], filename: string) {
 
 export function PCPGestorAtrasosView({ ordens }: { ordens: Ordem[] }) {
   const [periodo, setPeriodo] = useState<PeriodoGestor>("7dias");
-  const hoje = normalizeBusinessDay(new Date(), 1);
-  const inicio = inicioPeriodo(periodo, hoje);
+  const hojeKey = toDateKeyPcpTimestamp(new Date());
+  const hojeCalendario = dateFromKey(hojeKey);
+  const hoje = normalizeBusinessDay(hojeCalendario, 1);
+  const inicio = inicioPeriodo(periodo, hojeCalendario);
+  const ordensDespachadasQuery = trpc.pcp.listarDespachadas.useQuery({
+    dataInicial: toDateKey(inicio),
+    dataFinal: hojeKey,
+  });
+  const ordensDespachadas = (ordensDespachadasQuery.data ??
+    []) as OrdemDespachada[];
+  const entregasComPrazo = ordensDespachadas.filter(
+    ordem => ordem.dataEntregaMubiSys && ordem.diasUteisAtrasoEntrega !== null
+  );
+  const entregasAtrasadas = entregasComPrazo.filter(
+    ordem => (ordem.diasUteisAtrasoEntrega ?? 0) > 0
+  );
+  const entregasNoPrazo = entregasComPrazo.filter(
+    ordem => ordem.diasUteisAtrasoEntrega === 0
+  );
+  const mediaAtrasoEntrega = entregasAtrasadas.length
+    ? entregasAtrasadas.reduce(
+        (total, ordem) => total + (ordem.diasUteisAtrasoEntrega ?? 0),
+        0
+      ) / entregasAtrasadas.length
+    : 0;
   const planos = useMemo(() => planosDasOrdens(ordens, hoje), [ordens, hoje]);
   const conclusoes = useMemo(
     () =>
@@ -954,6 +1022,41 @@ export function PCPGestorAtrasosView({ ordens }: { ordens: Ordem[] }) {
     toast.success("Log de conclusões atrasadas exportado.");
   };
 
+  const exportarEntregas = () => {
+    const rows = [
+      [
+        "os_id",
+        "os_numero",
+        "cliente",
+        "entrega_mubisys",
+        "despacho_real",
+        "dias_uteis_atraso",
+        "resultado",
+      ],
+      ...ordensDespachadas.map(ordem => [
+        String(ordem.id),
+        ordem.osNumero,
+        ordem.clienteNome,
+        toDateKey(ordem.dataEntregaMubiSys),
+        toDateKeyPcpTimestamp(ordem.despachadoEm),
+        ordem.diasUteisAtrasoEntrega === null
+          ? ""
+          : String(ordem.diasUteisAtrasoEntrega),
+        !ordem.dataEntregaMubiSys
+          ? "sem data MubiSys"
+          : ordem.despachoAutomatico && ordem.diasUteisAtrasoEntrega === null
+            ? "despacho legado sem confirmação manual"
+            : ordem.diasUteisAtrasoEntrega === null
+              ? "sem cálculo"
+              : ordem.diasUteisAtrasoEntrega > 0
+                ? "atrasado"
+                : "no prazo",
+      ]),
+    ];
+    downloadCsv(rows, `pcp-entregas-${toDateKey(inicio)}-${hojeKey}.csv`);
+    toast.success("Comparativo de entregas exportado.");
+  };
+
   return (
     <div className="space-y-5">
       <Card className="flex flex-col gap-3 border-slate-200 bg-gradient-to-r from-violet-950 via-indigo-950 to-slate-950 p-4 text-white sm:flex-row sm:items-center sm:justify-between">
@@ -991,6 +1094,15 @@ export function PCPGestorAtrasosView({ ordens }: { ordens: Ordem[] }) {
           >
             <Download size={14} />
             Exportar log
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="gap-2"
+            onClick={exportarEntregas}
+          >
+            <Download size={14} />
+            Exportar entregas
           </Button>
         </div>
       </Card>
@@ -1051,6 +1163,127 @@ export function PCPGestorAtrasosView({ ordens }: { ordens: Ordem[] }) {
           </p>
         </Card>
       </div>
+
+      <Card className="overflow-hidden border-cyan-200">
+        <div className="border-b bg-cyan-50/70 px-4 py-3">
+          <h3 className="font-semibold text-cyan-950">
+            Entregas concluídas comparadas ao prazo do MubiSys
+          </h3>
+          <p className="text-xs text-cyan-800">
+            O atraso é contado em dias úteis entre a data prometida e a
+            confirmação do despacho.
+          </p>
+        </div>
+        <div className="grid gap-3 border-b p-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-xl border bg-white p-3">
+            <p className="text-xs font-medium text-slate-500">
+              O.S. finalizadas
+            </p>
+            <p className="mt-1 text-2xl font-bold text-slate-950">
+              {ordensDespachadasQuery.isLoading
+                ? "…"
+                : ordensDespachadas.length}
+            </p>
+          </div>
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+            <p className="text-xs font-medium text-emerald-800">
+              No prazo MubiSys
+            </p>
+            <p className="mt-1 text-2xl font-bold text-emerald-950">
+              {entregasNoPrazo.length}
+            </p>
+          </div>
+          <div className="rounded-xl border border-rose-200 bg-rose-50 p-3">
+            <p className="text-xs font-medium text-rose-800">Atrasadas</p>
+            <p className="mt-1 text-2xl font-bold text-rose-950">
+              {entregasAtrasadas.length}
+            </p>
+          </div>
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
+            <p className="text-xs font-medium text-amber-900">
+              Média de atraso
+            </p>
+            <p className="mt-1 text-2xl font-bold text-amber-950">
+              {mediaAtrasoEntrega
+                ? `${mediaAtrasoEntrega.toFixed(1)} dias úteis`
+                : "—"}
+            </p>
+          </div>
+        </div>
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>O.S.</TableHead>
+                <TableHead>Entrega MubiSys</TableHead>
+                <TableHead>Despacho confirmado</TableHead>
+                <TableHead>Resultado</TableHead>
+                <TableHead className="text-right">Atraso útil</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {ordensDespachadas.map(ordem => {
+                const atraso = ordem.diasUteisAtrasoEntrega;
+                return (
+                  <TableRow key={ordem.id}>
+                    <TableCell>
+                      <span className="font-semibold">{ordem.osNumero}</span>
+                      <span className="ml-2 text-xs text-slate-500">
+                        {ordem.clienteNome}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      {formatarDataPcp(ordem.dataEntregaMubiSys)}
+                    </TableCell>
+                    <TableCell>
+                      {formatarDataPcp(
+                        toDateKeyPcpTimestamp(ordem.despachadoEm)
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={
+                          !ordem.dataEntregaMubiSys || atraso === null
+                            ? "border-slate-200 bg-slate-50 text-slate-600"
+                            : atraso > 0
+                              ? "border-rose-200 bg-rose-50 text-rose-800"
+                              : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        }
+                      >
+                        {!ordem.dataEntregaMubiSys
+                          ? "Sem data MubiSys"
+                          : ordem.despachoAutomatico && atraso === null
+                            ? "Conclusão legada sem confirmação manual"
+                            : atraso === null
+                              ? "Sem cálculo"
+                              : atraso > 0
+                                ? "Atrasada"
+                                : "No prazo"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right font-semibold">
+                      {atraso === null ? "—" : `${atraso} dias`}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+              {!ordensDespachadas.length && (
+                <TableRow>
+                  <TableCell
+                    colSpan={5}
+                    className="h-20 text-center text-sm text-slate-500"
+                  >
+                    {ordensDespachadasQuery.isLoading
+                      ? "Carregando O.S. finalizadas…"
+                      : "Nenhuma O.S. finalizada neste período."}
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </Card>
 
       <Card className="overflow-hidden border-slate-200">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">

@@ -24,6 +24,7 @@ import {
 } from "./PCPAcompanhamentoTabs";
 import {
   PCP_ALL_STAGE_KEYS,
+  formatarDataPcp,
   toDateKey,
   type PCPStageKey,
   type PCPStatusSetor,
@@ -82,6 +83,7 @@ export default function PCPPage() {
   const [ordemEditada, setOrdemEditada] = useState<OrdemProducao | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [importandoId, setImportandoId] = useState<number | null>(null);
+  const [atualizandoPrazosMubiSys, setAtualizandoPrazosMubiSys] = useState(false);
   const [buscaMubiSys, setBuscaMubiSys] = useState("");
 
   // Filtros MubiSys
@@ -121,8 +123,15 @@ export default function PCPPage() {
   const verificarAtrasosM = trpc.pcp.verificarAtrasos.useMutation();
   const inicializarMutation = trpc.pcp.inicializar.useMutation();
   const marcarDespachadoMutation = trpc.pcp.marcarDespachado.useMutation({
-    onSuccess: async () => {
-      toast.success("Despacho confirmado. A ordem saiu do fluxo ativo do PCP.");
+    onSuccess: async ({ ordem }) => {
+      const resultadoEntrega = ordem.dataEntregaMubiSys
+        ? ordem.diasUteisAtrasoEntrega === null || ordem.diasUteisAtrasoEntrega === undefined
+          ? `Prazo MubiSys: ${formatarDataPcp(ordem.dataEntregaMubiSys)}.`
+          : ordem.diasUteisAtrasoEntrega > 0
+            ? `Concluída ${ordem.diasUteisAtrasoEntrega} dia${ordem.diasUteisAtrasoEntrega === 1 ? "" : "s"} útil${ordem.diasUteisAtrasoEntrega === 1 ? "" : "eis"} após o prazo MubiSys (${formatarDataPcp(ordem.dataEntregaMubiSys)}).`
+            : `Concluída dentro do prazo MubiSys (${formatarDataPcp(ordem.dataEntregaMubiSys)}).`
+        : "Esta O.S. está sem data de entrega no MubiSys; o resultado de prazo não foi calculado.";
+      toast.success(`Despacho confirmado. ${resultadoEntrega}`);
       setSelectedOrdem(null);
       await listarOrdensQuery.refetch();
     },
@@ -137,6 +146,7 @@ export default function PCPPage() {
   });
   const reclassificarAtivasMutation = trpc.pcp.reclassificarAtivas.useMutation();
   const utils = trpc.useUtils();
+  const atualizarPrazosMubiSysMutation = trpc.pcp.atualizarPrazosMubiSys.useMutation();
   const salvarStatusEtapaMutation = trpc.pcp.editarOrdem.useMutation({
     onSuccess: async () => {
       toast.success("Etapa atualizada. O quadro recalculou dependências e previsões.");
@@ -252,6 +262,30 @@ export default function PCPPage() {
     } catch (error: any) {
       toast.error(error.message || "Não foi possível reclassificar as O.S. ativas.");
       await listarOrdensQuery.refetch();
+    }
+  };
+
+  const handleAtualizarPrazosMubiSys = async () => {
+    setAtualizandoPrazosMubiSys(true);
+    let cursor = 0;
+    let atualizadas = 0;
+    let falhas = 0;
+    try {
+      while (true) {
+        const lote = await atualizarPrazosMubiSysMutation.mutateAsync({ aposId: cursor });
+        atualizadas += lote.atualizadas;
+        falhas += lote.falhas;
+        if (lote.concluido || lote.proximoId <= cursor) break;
+        cursor = lote.proximoId;
+      }
+      await utils.pcp.listar.invalidate();
+      toast.success(
+        `Prazos MubiSys atualizados: ${atualizadas} O.S.${falhas ? `; ${falhas} sem atualização` : ""}.`
+      );
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível atualizar os prazos do MubiSys.");
+    } finally {
+      setAtualizandoPrazosMubiSys(false);
     }
   };
 
@@ -450,11 +484,15 @@ export default function PCPPage() {
                       <p className="text-sm text-gray-600 mt-1">{ordem.clienteNome}</p>
                     </div>
                     <div className="flex flex-col md:text-right">
-                      <p className="text-sm text-gray-500">Prazo de Entrega</p>
+                      <p className="text-sm text-gray-500">Entrega prometida no MubiSys</p>
                       <p className="font-semibold text-gray-900">
-                        {new Date(ordem.dataPrazo).toLocaleDateString("pt-BR")}
+                        {ordem.dataEntregaMubiSys
+                          ? formatarDataPcp(ordem.dataEntregaMubiSys)
+                          : "Não informada"}
                       </p>
-                      <p className="text-xs text-gray-400 mt-1">{ordem.diasUteisTotais} dias úteis</p>
+                      <p className="text-xs text-gray-400 mt-1">
+                        Prazo interno PCP: {formatarDataPcp(ordem.dataPrazo)}
+                      </p>
                     </div>
                   </div>
 
@@ -545,7 +583,11 @@ export default function PCPPage() {
         </TabsContent>
 
         <TabsContent value="comparativo">
-          <PCPCalendarioComparativo ordens={ordens} />
+          <PCPCalendarioComparativo
+            ordens={ordens}
+            atualizandoPrazos={atualizandoPrazosMubiSys}
+            onAtualizarPrazos={handleAtualizarPrazosMubiSys}
+          />
         </TabsContent>
 
         <TabsContent value="operador">
@@ -816,8 +858,16 @@ export default function PCPPage() {
                   </span>
                 </div>
                 <div>
-                  <p className="text-sm text-gray-500">Prazo de Entrega</p>
-                  <p className="font-semibold">{new Date(selectedOrdem.dataPrazo).toLocaleDateString("pt-BR")}</p>
+                  <p className="text-sm text-gray-500">Entrega prometida no MubiSys</p>
+                  <p className="font-semibold">
+                    {selectedOrdem.dataEntregaMubiSys
+                      ? formatarDataPcp(selectedOrdem.dataEntregaMubiSys)
+                      : "Não informada"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500">Prazo interno PCP</p>
+                  <p className="font-semibold">{formatarDataPcp(selectedOrdem.dataPrazo)}</p>
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">Dias Úteis</p>

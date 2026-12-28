@@ -106,8 +106,11 @@ export interface PCPOrdemLike {
   clienteNome: string;
   dataEntrada: Date | string;
   dataPrazo: Date | string;
+  dataEntregaMubiSys?: Date | string | null;
   dataFaturamento?: Date | string | null;
   despachoStatus?: string | null;
+  despachadoEm?: Date | string | null;
+  diasUteisAtrasoEntrega?: number | null;
   setores: PCPSetorLike[];
 }
 
@@ -131,6 +134,7 @@ export interface PCPStagePlan {
 export interface PCPOrderPlan {
   ordemId: number;
   dataEntregaOs: Date;
+  fonteDataEntrega: "mubisys" | "pcp";
   dataPrevistaEntrega: Date;
   folgaDiasUteis: number;
   emRisco: boolean;
@@ -156,6 +160,23 @@ export function toDateKey(value: Date | string | null | undefined): string {
   return Number.isFinite(parsed.getTime())
     ? parsed.toISOString().slice(0, 10)
     : "";
+}
+
+export function toDateKeyPcpTimestamp(
+  value: Date | string | null | undefined
+): string {
+  if (!value) return "";
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Campo_Grande",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const part = (type: string) =>
+    parts.find(item => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
 }
 
 export function dateFromKey(key: string): Date {
@@ -282,7 +303,9 @@ export function calcularPlanoOrdem(
   ordem: PCPOrdemLike,
   hoje = new Date()
 ): PCPOrderPlan | null {
-  const dataEntregaOsRaw = parseDate(ordem.dataPrazo);
+  const dataEntregaMubiSys = parseDate(ordem.dataEntregaMubiSys);
+  const dataEntregaOsRaw = dataEntregaMubiSys ?? parseDate(ordem.dataPrazo);
+  const fonteDataEntrega = dataEntregaMubiSys ? "mubisys" : "pcp";
   if (!dataEntregaOsRaw) return null;
   const dataEntregaOs = normalizeBusinessDay(dataEntregaOsRaw, -1);
   const hojeUtil = normalizeBusinessDay(hoje, 1);
@@ -405,6 +428,7 @@ export function calcularPlanoOrdem(
   return {
     ordemId: ordem.id,
     dataEntregaOs,
+    fonteDataEntrega,
     dataPrevistaEntrega,
     folgaDiasUteis,
     emRisco,

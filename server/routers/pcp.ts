@@ -10,6 +10,8 @@ import {
   getOrdemProducaoById,
   getOrdemProducaoPorOS,
   listarOrdensProducao,
+  listarOrdensDespachadas,
+  atualizarDataEntregaMubiSysPcp,
   listarOrdensAtivasParaReclassificar,
   verificarAtrasos,
   listarMotivosAtraso,
@@ -105,6 +107,7 @@ export const pcpRouter = router({
             },
             descricao: input.descricaoPedido || "Pedido sem descrição",
             dataCriacao: new Date().toISOString(),
+            dataEntrega: null,
             itens: [],
           };
         }
@@ -132,6 +135,7 @@ export const pcpRouter = router({
           descricaoPedido: osMubisys.descricao,
           dataEntrada,
           dataPrazo,
+          dataEntregaMubiSys: osMubisys.dataEntrega,
           diasUteisTotais,
           statusGeral: "nao_iniciado",
           temPintura: setoresConfig.temPintura,
@@ -362,6 +366,58 @@ export const pcpRouter = router({
     }),
 
   // Buscar OS específica do MubiSys por ID interno
+  atualizarPrazosMubiSys: protectedProcedure
+    .input(z.object({ aposId: z.number().int().nonnegative().default(0) }).strict())
+    .mutation(async ({ input }) => {
+      const ordens = await listarOrdensAtivasParaReclassificar(input.aposId, 6);
+      let atualizadas = 0;
+      let falhas = 0;
+      for (const [indice, ordem] of ordens.entries()) {
+        if (indice > 0) await new Promise(resolve => setTimeout(resolve, 2_300));
+        try {
+          const os = ordem.mubisysOsId
+            ? await buscarOSPorId(ordem.mubisysOsId)
+            : await buscarOSPorNumero(ordem.osNumero);
+          if (!os) {
+            falhas++;
+            continue;
+          }
+          await atualizarDataEntregaMubiSysPcp(ordem.id, os.data_entrega);
+          atualizadas++;
+        } catch (error) {
+          falhas++;
+          console.error("[PCP] Falha ao atualizar prazo MubiSys da O.S.", safeErrorType(error));
+        }
+      }
+      return {
+        atualizadas,
+        falhas,
+        proximoId: ordens.at(-1)?.id ?? input.aposId,
+        concluido: ordens.length < 6,
+      };
+    }),
+
+  listarDespachadas: protectedProcedure
+    .input(z.object({
+      dataInicial: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      dataFinal: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    }).strict())
+    .query(async ({ input }) => {
+      const dataInicial = new Date(`${input.dataInicial}T00:00:00.000Z`);
+      const dataFinal = new Date(`${input.dataFinal}T23:59:59.999Z`);
+      if (
+        !Number.isFinite(dataInicial.getTime()) ||
+        !Number.isFinite(dataFinal.getTime()) ||
+        dataInicial.toISOString().slice(0, 10) !== input.dataInicial ||
+        dataFinal.toISOString().slice(0, 10) !== input.dataFinal ||
+        dataInicial > dataFinal ||
+        dataFinal.getTime() - dataInicial.getTime() > 366 * 86_400_000
+      ) {
+        throw new Error("Informe um período válido de até 366 dias.");
+      }
+      return listarOrdensDespachadas(dataInicial, dataFinal);
+    }),
+
   buscarOSMubiSysPorId: protectedProcedure
     .input(z.object({ id: z.number() }))
     .query(async ({ input }) => {
