@@ -3533,6 +3533,7 @@ export const producaoOrdens = pgTable("producao_ordens", {
   temLed: boolean("temLed").default(false).notNull(),
   temAdesivo: boolean("temAdesivo").default(false).notNull(),
   temGabarito: boolean("temGabarito").default(false).notNull(),
+  materiaisSolda: text("materiais_solda").array().notNull().default([]),
   dataFaturamento: date("dataFaturamento", { mode: "date" }),
   despachoStatus: varchar("despachoStatus", { length: 32 }).default("aguardando_nf").notNull(),
   despachoAutomatico: boolean("despachoAutomatico").default(false).notNull(),

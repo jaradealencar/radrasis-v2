@@ -18,6 +18,23 @@ export function urlOrcamentoMubiSys(id: number): string {
 
 // ─── Tipos da API MubiSys ────────────────────────────────────────────────────
 
+export interface MubiSysOSItem {
+  id: number;
+  item?: string | null;
+  modelo?: string | null;
+  modelo_id?: number | string | null;
+  modeloId?: number | string | null;
+  id_modelo?: number | string | null;
+  variacao?: string | null;
+  variacao_id?: number | string | null;
+  variacaoId?: number | string | null;
+  id_variacao?: number | string | null;
+  descricao?: string | null;
+  quantidade?: number | string | null;
+  unidade?: string | null;
+  [campo: string]: unknown;
+}
+
 export interface MubiSysOS {
   id: number;
   empresa: string;
@@ -63,19 +80,7 @@ export interface MubiSysOS {
   tempo_total_previsto: number;
   vendedor: string;
   atendente: string;
-  itens: Array<{
-    id: number;
-    posicao: number;
-    item: string;
-    modelo: string;
-    variacao: string;
-    descricao: string;
-    largura: string;
-    altura: string;
-    quantidade: number;
-    valor_unitario: number;
-    valor_total: number;
-  }>;
+  itens: MubiSysOSItem[];
   imagens: string[];
 }
 

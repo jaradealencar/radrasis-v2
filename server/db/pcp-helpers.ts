@@ -1,4 +1,4 @@
-import { and, eq, gte, lte, desc, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, gte, gt, lte, desc, inArray, ne, or } from "drizzle-orm";
 import { getDb as getApplicationDb } from "./db";
 import { safeErrorType } from "./db-connection";
 import {
@@ -149,6 +149,7 @@ interface MubiSysOS {
     material?: string;
     modelo?: string;
     variacao?: string;
+    textosComposicao?: string[];
   }>;
 }
 
@@ -167,8 +168,11 @@ export async function buscarOSMubiSys(osNumero: string): Promise<MubiSysOS | nul
       dataCriacao: os.data_cadastro,
       dataFaturamento: os.data_faturamento,
       itens: (os.itens || []).map((item) => ({
-        descricao: item.descricao || item.item,
-        material: item.item,
+        descricao: item.descricao || item.item || "",
+        material: item.item || undefined,
+        modelo: item.modelo || undefined,
+        variacao: item.variacao || undefined,
+        textosComposicao: textosComposicaoMubiSysItem(item),
       })),
     };
   } catch (error) {
@@ -200,6 +204,8 @@ interface SetoresConfig {
   temLed?: boolean;
   temAdesivo?: boolean;
   temGabarito?: boolean;
+  materiaisSolda?: string[];
+  perimetroSoldaM?: number | null;
 }
 
 type SetorCorte = "corte_router" | "corte_laser_co2" | "corte_laser";
@@ -215,6 +221,7 @@ function normalizarTextoPcp(value: string): string {
 
 function setorCortePorMaterial(value: string): SetorCorte | null {
   const texto = normalizarTextoPcp(value);
+  if (/galvaniz|latao|inox|laser\s*fibra|corte\s*fibra/.test(texto)) return "corte_laser";
   const perfil = /\bperfil\b/.test(texto);
   if (perfil) {
     if (/\bacm\b/.test(texto)) return "corte_router";
@@ -223,15 +230,121 @@ function setorCortePorMaterial(value: string): SetorCorte | null {
   }
   if (/\bacm\b|\bpvc\b|policarbonato|policabornato|router/.test(texto)) return "corte_router";
   if (/acril|papelao|eucadur|laser\s*co2|corte\s*co2/.test(texto)) return "corte_laser_co2";
-  if (/galvaniz|latao|inox|laser\s*fibra|corte\s*fibra/.test(texto)) return "corte_laser";
   return null;
 }
 
+function textoPositivoPcp(value: string): string {
+  return normalizarTextoPcp(value).replace(
+    /\b(?:nao\s+(?:esta\s+)?inclus[oa]|nao\s+inclui)\b\s*:?[^.;\n]*/g,
+    " ",
+  );
+}
+
+function textosComposicaoMubiSysItem(item: unknown): string[] {
+  const encontrados = new Set<string>();
+  const ignorarChave = /(?:^id$|sku|imagem|arquivo|url|cliente|contato|telefone|email|cnpj|cpf|data|preco|valor|status|codigo|posicao|largura|altura|espessura|peso|vendedor|atendente)/i;
+  const visitar = (valor: unknown, profundidade: number) => {
+    if (profundidade > 8 || valor == null) return;
+    if (typeof valor === "string") {
+      const texto = valor.trim();
+      if (texto) encontrados.add(texto);
+      return;
+    }
+    if (Array.isArray(valor)) {
+      for (const filho of valor) visitar(filho, profundidade + 1);
+      return;
+    }
+    if (typeof valor !== "object") return;
+    for (const [chave, filho] of Object.entries(valor)) {
+      if (ignorarChave.test(chave)) continue;
+      visitar(filho, profundidade + 1);
+    }
+  };
+  visitar(item, 0);
+  return [...encontrados];
+}
+
+function registrosComposicaoMubiSys(itens: unknown[]): Array<Record<string, unknown>> {
+  const registros: Array<Record<string, unknown>> = [];
+  const vistos = new Set<object>();
+  const visitar = (valor: unknown, profundidade: number) => {
+    if (profundidade > 8 || valor == null) return;
+    if (Array.isArray(valor)) {
+      for (const filho of valor) visitar(filho, profundidade + 1);
+      return;
+    }
+    if (typeof valor !== "object") return;
+    if (vistos.has(valor)) return;
+    vistos.add(valor);
+    const registro = valor as Record<string, unknown>;
+    registros.push(registro);
+    for (const filho of Object.values(registro)) visitar(filho, profundidade + 1);
+  };
+  visitar(itens, 0);
+  return registros;
+}
+
+function textoRegistroComposicao(registro: Record<string, unknown>, chaves: string[]): string {
+  return chaves
+    .map((chave) => registro[chave])
+    .filter((valor): valor is string => typeof valor === "string")
+    .join(" ");
+}
+
+function perimetroSoldaMubiSys(itens: unknown[]): number | null {
+  const somas = new Map<object, number>();
+  const chavesQuantidade = /^(?:perimetro(?:_m)?|perimetrom|quantidade|qtd|consumo_quantidade|quantidade_consumo)$/i;
+  const chavesUnidade = /^(?:unidade|unidade_consumo|unidadeconsumo|unid|unidade_medida)$/i;
+  type RegistroPercorrido = { registro: Record<string, unknown>; textoDireto: string };
+  const textoDireto = (registro: Record<string, unknown>) => Object.entries(registro)
+    .filter(([, valor]) => typeof valor === "string")
+    .map(([, valor]) => valor as string)
+    .join(" ");
+  const acharMedida = (registro: Record<string, unknown>) => {
+    const unidades = Object.entries(registro).filter(([chave, valor]) => chavesUnidade.test(chave) && typeof valor === "string");
+    const unidadeMetro = unidades.some(([, valor]) => /^(?:m|metros?)$/i.test(String(valor).trim()));
+    const quantidades = Object.entries(registro).filter(([chave, valor]) => chavesQuantidade.test(chave)
+      && (typeof valor === "number" || typeof valor === "string"));
+    for (const [chave, bruto] of quantidades) {
+      const numero = typeof bruto === "number"
+        ? bruto
+        : typeof bruto === "string" ? Number(bruto.trim().replace(",", ".")) : NaN;
+      if (Number.isFinite(numero) && numero > 0 && (unidadeMetro || /perimetro/i.test(chave))) return numero;
+    }
+    return null;
+  };
+  const percorrer = (valor: unknown, ancestrais: RegistroPercorrido[], profundidade: number) => {
+    if (profundidade > 8 || valor == null) return;
+    if (Array.isArray(valor)) {
+      for (const filho of valor) percorrer(filho, ancestrais, profundidade + 1);
+      return;
+    }
+    if (typeof valor !== "object") return;
+    const registro = valor as Record<string, unknown>;
+    const atual = { registro, textoDireto: textoDireto(registro) };
+    const cadeia = [...ancestrais, atual];
+    if (/produtividade\s+solda/i.test(normalizarTextoPcp(atual.textoDireto))) {
+      for (const candidato of [...cadeia].reverse()) {
+        const medida = acharMedida(candidato.registro);
+        if (medida === null) continue;
+        somas.set(candidato.registro, medida);
+        break;
+      }
+    }
+    for (const filho of Object.values(registro)) percorrer(filho, cadeia, profundidade + 1);
+  };
+  percorrer(itens, [], 0);
+  const valores = [...somas.values()];
+  return valores.length > 0 ? valores.reduce((total, valor) => total + valor, 0) : null;
+}
+
 export function identificarSetores(os: MubiSysOS, materiaisComposicao: string[] = []): SetoresConfig {
-  const descricao = normalizarTextoPcp(os.descricao || "");
+  const descricao = textoPositivoPcp(os.descricao || "");
   const itens = [
-    ...(os.itens || []).map((item) => normalizarTextoPcp(`${item.material || ""} ${item.descricao || ""}`)),
-    ...materiaisComposicao.map(normalizarTextoPcp),
+    ...(os.itens || []).flatMap((item) => [item.material, item.modelo, item.variacao, item.descricao, ...(item.textosComposicao ?? [])]
+      .filter((texto): texto is string => typeof texto === "string")
+      .map(textoPositivoPcp)),
+    ...materiaisComposicao.map(textoPositivoPcp),
   ];
   const texto = `${descricao} ${itens.join(" ")}`;
   const textoParaImpressao3D = `${texto} ${(os.itens || []).map((item) => item.material || "").join(" ")}`
@@ -243,8 +356,17 @@ export function identificarSetores(os: MubiSysOS, materiaisComposicao: string[] 
   const temMaterialRouter = temRotaMaterial("corte_router");
   const temMaterialCo2 = temRotaMaterial("corte_laser_co2");
   const temMaterialFibra = temRotaMaterial("corte_laser");
-  const dobraParaMaterial = (value: string) => /\bperfil\b/.test(value)
-    && !(/\bacm\b/.test(value) || /acril/.test(value));
+  const dobraParaMaterial = (value: string) => /\bperfil\b/.test(value);
+  const temSolda = /solda/.test(texto);
+  const textosSolda = temSolda ? itens.filter((item) => /produtividade\s+solda/.test(item)) : [];
+  const textosMetalSolda = textosSolda.length > 0 ? textosSolda : (temSolda ? itens : []);
+  const materiaisSolda = [...new Set(textosMetalSolda.flatMap((item) => {
+    const metais: string[] = [];
+    if (/galvaniz|\bgal\b/.test(item)) metais.push("Galvanizado");
+    if (/inox/.test(item)) metais.push("Inox");
+    if (/latao/.test(item)) metais.push("Latão");
+    return metais;
+  }))];
 
   return {
     temProjeto: true, // Todos têm projeto
@@ -256,19 +378,21 @@ export function identificarSetores(os: MubiSysOS, materiaisComposicao: string[] 
     temDobra: itens.some(dobraParaMaterial) || /dobradeira|dobra(?:r)?\s+(?:de\s+)?perfil/.test(descricao),
     // Chapa de inox/galvanizado passa na fibra; isso, por si sÃ³, nÃ£o significa solda.
     // A etapa sÃ³ entra quando o pedido/composiÃ§Ã£o identifica solda explicitamente.
-    temSolda: /solda/.test(texto),
+    temSolda,
     temPintura: /pintura|pintado|pintar/.test(texto),
     temMontagem: /led|montagem|montar/.test(texto),
     temExpedicao: true, // Todos têm expedição
     temCorteLaserCO2: itens.some(temMaterialCo2) || temMaterialCo2(descricao),
     temPvcExpandido: /pvc expandido/.test(texto),
     temAcrilico: /acril|\bacr\b/.test(texto),
-    temGalvanizado: /galvanizado/.test(texto),
+    temGalvanizado: /galvaniz/.test(texto),
     temInox: /inox/.test(texto),
     temPerfil: /perfil/.test(texto),
     temLed: /led/.test(texto),
     temAdesivo: /adesivo/.test(texto),
     temGabarito: /gabarito/.test(texto),
+    materiaisSolda,
+    perimetroSoldaM: perimetroSoldaMubiSys(os.itens ?? []),
   };
 }
 
@@ -323,7 +447,7 @@ export const PCP_SETOR_MEDIDAS: Record<string, { rotulo: string; unidade: string
   projeto: { rotulo: "Projeto", unidade: "projeto" },
   corte_router: { rotulo: "Corte Router", unidade: "m²" },
   corte_laser_co2: { rotulo: "Corte CO₂", unidade: "m²" },
-  corte_laser: { rotulo: "Corte laser fibra", unidade: "m²" },
+  corte_laser: { rotulo: "Laser Fibra", unidade: "m²" },
   dobra_perfil: { rotulo: "Dobra de perfil", unidade: "m" },
   solda: { rotulo: "Solda", unidade: "m" },
   pintura: { rotulo: "Pintura", unidade: "peças" },
@@ -427,14 +551,34 @@ function nomesMateriaisSnapshot(snapshots: SnapshotCarga[]): string[] {
  * as matÃ©rias-primas usadas na composiÃ§Ã£o. Cruza esses nomes com o espelho local
  * do catÃ¡logo CPQ; quando a correspondÃªncia nÃ£o Ã© inequÃ­voca, nÃ£o inventa uma rota.
  */
-async function nomesMateriaisComposicaoOS(itensOS: Array<{
-  item?: string | null;
-  modelo?: string | null;
-  variacao?: string | null;
-}>): Promise<string[]> {
-  const itens = itensOS.filter((item) => item.modelo?.trim());
-  const nomesModelo = [...new Set(itens.map((item) => item.modelo!.trim()))];
-  if (nomesModelo.length === 0) return [];
+async function nomesMateriaisComposicaoOS(itensOS: unknown[]): Promise<string[]> {
+  const lerTexto = (registro: Record<string, unknown>, chaves: string[]) => {
+    for (const chave of chaves) if (typeof registro[chave] === "string") return registro[chave] as string;
+    return "";
+  };
+  const lerId = (registro: Record<string, unknown>, chaves: string[]) => {
+    for (const chave of chaves) {
+      const valor = registro[chave];
+      const numero = typeof valor === "number" ? valor : typeof valor === "string" ? Number(valor) : NaN;
+      if (Number.isInteger(numero) && numero > 0) return numero;
+    }
+    return null;
+  };
+  const itens = registrosComposicaoMubiSys(itensOS).map((registro) => ({
+    registro,
+    item: lerTexto(registro, ["item", "produto", "nome"]),
+    modelo: lerTexto(registro, ["modelo", "modelo_nome", "modeloNome"]),
+    variacao: lerTexto(registro, ["variacao", "variação", "variacao_nome", "variacaoNome"]),
+    modeloId: lerId(registro, ["modelo_id", "modeloId", "id_modelo", "model_id"]),
+    variacaoId: lerId(registro, ["variacao_id", "variacaoId", "id_variacao", "variant_id"]),
+  })).filter((item) => item.modeloId !== null || item.modelo.trim().length > 0);
+  const nomesModelo = [...new Set(itens.map((item) => item.modelo.trim()).filter(Boolean))];
+  const modelosId = [...new Set(itens.map((item) => item.modeloId).filter((id): id is number => id !== null))];
+  const filtros = [
+    ...(nomesModelo.length > 0 ? [inArray(mubisysVariacoes.modeloNome, nomesModelo)] : []),
+    ...(modelosId.length > 0 ? [inArray(mubisysVariacoes.mubisysModeloId, modelosId)] : []),
+  ];
+  if (filtros.length === 0) return [];
 
   const db = await getDb();
   const catalogo = await db.select({
@@ -445,13 +589,14 @@ async function nomesMateriaisComposicaoOS(itensOS: Array<{
     variacaoNome: mubisysVariacoes.variacaoNome,
     modeloId: mubisysVariacoes.mubisysModeloId,
     variacaoId: mubisysVariacoes.mubisysVariacaoId,
-  }).from(mubisysVariacoes).where(inArray(mubisysVariacoes.modeloNome, nomesModelo));
+  }).from(mubisysVariacoes).where(filtros.length === 1 ? filtros[0] : or(...filtros));
 
   const normalizar = (value: string | null | undefined) => value ? normalizarTextoPcp(value).trim().replace(/\s+/g, " ") : "";
   const selecionadas = new Map<string, { modeloId: number; variacaoId: number | null }>();
   for (const item of itens) {
-    const modelo = normalizar(item.modelo);
-    let candidatas = catalogo.filter((linha) => normalizar(linha.modeloNome) === modelo);
+    let candidatas = catalogo.filter((linha) => item.modeloId !== null
+      ? linha.modeloId === item.modeloId
+      : normalizar(linha.modeloNome) === normalizar(item.modelo));
     const produto = normalizar(item.item);
     if (produto) {
       const exatas = candidatas.filter((linha) => normalizar(linha.produtoNome) === produto);
@@ -462,8 +607,10 @@ async function nomesMateriaisComposicaoOS(itensOS: Array<{
     }
 
     const variacao = normalizar(item.variacao);
-    if (variacao) {
-      const exatas = candidatas.filter((linha) => linha.variacaoId !== null && normalizar(linha.variacaoNome) === variacao);
+    if (item.variacaoId !== null || variacao) {
+      const exatas = candidatas.filter((linha) => linha.variacaoId !== null && (item.variacaoId !== null
+        ? linha.variacaoId === item.variacaoId
+        : normalizar(linha.variacaoNome) === variacao));
       if (exatas.length > 0) candidatas = exatas;
       else candidatas = candidatas.filter((linha) => linha.tipo === "modelo");
     } else {
@@ -590,6 +737,7 @@ async function atualizarCargasSetores(
   ordemId: number,
   mubisysOsId: number | null | undefined,
   snapshotsDaOS?: SnapshotCarga[],
+  perimetroSoldaMubiSys?: number | null,
 ): Promise<void> {
   const db = await getDb();
   const setores = (await db.select().from(producaoSetores).where(eq(producaoSetores.ordemId, ordemId))).filter((setor) => setor.ativo);
@@ -598,7 +746,9 @@ async function atualizarCargasSetores(
     if (setor.cargaManual) continue;
     const medida = PCP_SETOR_MEDIDAS[setor.setorNome];
     if (!medida) continue;
-    const carga = cargas[setor.setorNome] ?? { valor: 0, fonte: "pendente" as const };
+    const carga = setor.setorNome === "solda" && perimetroSoldaMubiSys && perimetroSoldaMubiSys > 0
+      ? { valor: perimetroSoldaMubiSys, fonte: "mubisys" }
+      : cargas[setor.setorNome] ?? { valor: 0, fonte: "pendente" as const };
     await db.update(producaoSetores).set({
       cargaPrevista: carga.valor.toFixed(4),
       cargaUnidade: medida.unidade,
@@ -614,7 +764,7 @@ export async function criarSetoresOrdem(
   dataPrazoFinal: Date,
   diasUteisTotais: number,
   dataEntrada: Date,
-  opcoes: { setoresForcados?: string[] } = {},
+  opcoes: { setoresForcados?: string[]; reconciliarAutomaticos?: boolean } = {},
 ): Promise<ProducaoSetor[]> {
   const db = await getDb();
   const setoresAtivosCandidatos: string[] = [];
@@ -636,7 +786,21 @@ export async function criarSetoresOrdem(
     if (SETORES_CONFIG[setor] && !setoresAtivosCandidatos.includes(setor)) setoresAtivosCandidatos.push(setor);
   }
 
-  const existentes = await db.select().from(producaoSetores).where(eq(producaoSetores.ordemId, ordemId));
+  let existentes = await db.select().from(producaoSetores).where(eq(producaoSetores.ordemId, ordemId));
+  if (opcoes.reconciliarAutomaticos) {
+    const candidatos = new Set(setoresAtivosCandidatos);
+    const desativados = new Set<number>();
+    for (const setor of existentes) {
+      if (!setor.configManual && setor.ativo && !candidatos.has(setor.setorNome)) {
+        await db.update(producaoSetores).set({ ativo: false, atualizadoEm: new Date() })
+          .where(eq(producaoSetores.id, setor.id));
+        desativados.add(setor.id);
+      }
+    }
+    if (desativados.size > 0) {
+      existentes = existentes.map((setor) => desativados.has(setor.id) ? { ...setor, ativo: false } : setor);
+    }
+  }
   const existentesPorNome = new Map(existentes.map((setor) => [setor.setorNome, setor]));
   const forcados = new Set(opcoes.setoresForcados ?? []);
   const setoresAtivosValidos = setoresAtivosCandidatos.filter((nome) => {
@@ -645,8 +809,8 @@ export async function criarSetoresOrdem(
   });
   const setoresAtivos = setoresAtivosValidos.filter((nome) => !existentesPorNome.has(nome));
   const nomesAtivos = new Set([
-    ...existentes.filter((setor) => setor.ativo && (!setor.configManual || forcados.has(setor.setorNome))).map((setor) => setor.setorNome),
-    ...setoresAtivosValidos,
+    ...existentes.filter((setor) => setor.ativo).map((setor) => setor.setorNome),
+    ...setoresAtivos,
   ]);
   for (const setor of existentes) {
     if (setoresAtivosValidos.includes(setor.setorNome) && !setor.ativo) {
@@ -759,9 +923,10 @@ function ordemPcpInput(os: MubiSysOSReal) {
     dataCriacao: os.data_cadastro,
     itens: (os.itens || []).map((item) => ({
       descricao: [item.item, item.modelo, item.variacao, item.descricao].filter(Boolean).join(" "),
-      material: item.item,
-      modelo: item.modelo,
-      variacao: item.variacao,
+      material: item.item || undefined,
+      modelo: item.modelo || undefined,
+      variacao: item.variacao || undefined,
+      textosComposicao: textosComposicaoMubiSysItem(item),
     })),
   };
 }
@@ -809,6 +974,7 @@ export async function sincronizarOrdemPcp(
     ...nomesMateriaisSnapshot(snapshotsPcp),
     ...materiaisComposicao,
   ]);
+  setoresConfig.perimetroSoldaM = perimetroSoldaMubiSys(os.itens ?? []) ?? setoresConfig.perimetroSoldaM;
   if (snapshotsPcp.some((snapshot) => (snapshot.soldaProdutividade?.faixas?.length ?? 0) > 0)) setoresConfig.temSolda = true;
   if (snapshotsPcp.some((snapshot) => (numeroFinito(snapshot.pinturaPecas?.pecasPintadas) ?? 0) > 0)) setoresConfig.temPintura = true;
   const dataEntrada = dataErp(os.data_cadastro) ?? dataErp(os.data_aprovacao) ?? new Date();
@@ -854,6 +1020,7 @@ export async function sincronizarOrdemPcp(
       temLed: setoresConfig.temLed ?? false,
       temAdesivo: setoresConfig.temAdesivo ?? false,
       temGabarito: setoresConfig.temGabarito ?? false,
+      materiaisSolda: setoresConfig.materiaisSolda ?? [],
       dataFaturamento: dataFaturamento ?? ordemAnterior.dataFaturamento,
       despachoStatus,
       despachoAutomatico,
@@ -862,8 +1029,10 @@ export async function sincronizarOrdemPcp(
         : ordemAnterior.despachadoEm,
       atualizadoEm: new Date(),
     }).where(eq(producaoOrdens.id, ordemAnterior.id));
-    await criarSetoresOrdem(ordemAnterior.id, setoresConfig, ordemAnterior.dataPrazo, ordemAnterior.diasUteisTotais, ordemAnterior.dataEntrada);
-    await atualizarCargasSetores(ordemAnterior.id, os.id, snapshotsPcp);
+    await criarSetoresOrdem(ordemAnterior.id, setoresConfig, ordemAnterior.dataPrazo, ordemAnterior.diasUteisTotais, ordemAnterior.dataEntrada, {
+      reconciliarAutomaticos: true,
+    });
+    await atualizarCargasSetores(ordemAnterior.id, os.id, snapshotsPcp, setoresConfig.perimetroSoldaM);
     ordem = (await getOrdemProducaoById(ordemAnterior.id)) ?? ordemAnterior;
   } else {
     const despachoStatus = !dataFaturamento
@@ -890,6 +1059,7 @@ export async function sincronizarOrdemPcp(
       temLed: setoresConfig.temLed ?? false,
       temAdesivo: setoresConfig.temAdesivo ?? false,
       temGabarito: setoresConfig.temGabarito ?? false,
+      materiaisSolda: setoresConfig.materiaisSolda ?? [],
       dataFaturamento,
       despachoStatus,
       despachoAutomatico: faturamentoLegadoAntigo,
@@ -905,8 +1075,10 @@ export async function sincronizarOrdemPcp(
     }
 
     criada = true;
-    await criarSetoresOrdem(inserida.id, setoresConfig, dataPrazo, diasUteisTotais, dataEntrada);
-    await atualizarCargasSetores(inserida.id, os.id, snapshotsPcp);
+    await criarSetoresOrdem(inserida.id, setoresConfig, dataPrazo, diasUteisTotais, dataEntrada, {
+      reconciliarAutomaticos: true,
+    });
+    await atualizarCargasSetores(inserida.id, os.id, snapshotsPcp, setoresConfig.perimetroSoldaM);
     ordem = (await getOrdemProducaoById(inserida.id)) ?? inserida;
   }
 
@@ -1130,6 +1302,16 @@ export async function listarOrdensProducao(filtro?: { status?: string; cliente?:
     console.error("[PCP] Erro ao listar ordens:", safeErrorType(error));
     return [];
   }
+}
+
+export async function listarOrdensAtivasParaReclassificar(aposId: number, limite: number): Promise<ProducaoOrdem[]> {
+  const db = await getDb();
+  const filtros = [ne(producaoOrdens.despachoStatus, "despachado")];
+  if (aposId > 0) filtros.push(gt(producaoOrdens.id, aposId));
+  return db.select().from(producaoOrdens)
+    .where(and(...filtros))
+    .orderBy(asc(producaoOrdens.id))
+    .limit(limite);
 }
 
 // ─── Alertas ────────────────────────────────────────────────────────────────

@@ -1,0 +1,1 @@
+ALTER TABLE "producao_ordens" ADD COLUMN "materiais_solda" text[] DEFAULT '{}' NOT NULL;

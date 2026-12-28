@@ -10,6 +10,7 @@ import {
   getOrdemProducaoById,
   getOrdemProducaoPorOS,
   listarOrdensProducao,
+  listarOrdensAtivasParaReclassificar,
   verificarAtrasos,
   listarMotivosAtraso,
   seedFeriados,
@@ -80,7 +81,12 @@ export const pcpRouter = router({
             cliente: { nome: osCompleta.cliente, id: String(osCompleta.cliente_id) },
             descricao: osCompleta.nome_trabalho || osCompleta.observacao_geral || "",
             dataCriacao: osCompleta.data_cadastro,
-            itens: (osCompleta.itens || []).map((item) => ({ descricao: item.descricao || item.item, material: item.item })),
+            itens: (osCompleta.itens || []).map((item) => ({
+              descricao: item.descricao || item.item || "",
+              material: item.item || undefined,
+              modelo: item.modelo || undefined,
+              variacao: item.variacao || undefined,
+            })),
           }) };
         }
 
@@ -182,6 +188,40 @@ export const pcpRouter = router({
       const syncStatus = await obterStatusSincronizacaoPcp();
       await sincronizarOrdemPcp(os, syncStatus.implantadoEm, ctx.user.name ?? ctx.user.email ?? "sistema");
       return { success: true };
+    }),
+
+  reclassificarAtivas: protectedProcedure
+    .input(z.object({ aposId: z.number().int().nonnegative().default(0) }).strict())
+    .mutation(async ({ input, ctx }) => {
+      const lote = await listarOrdensAtivasParaReclassificar(input.aposId, 6);
+      let atualizadas = 0;
+      let falhas = 0;
+      const nomeUsuario = ctx.user.name ?? ctx.user.email ?? "sistema";
+      const syncStatus = await obterStatusSincronizacaoPcp();
+      for (const [indice, ordem] of lote.entries()) {
+        if (indice > 0) await new Promise((resolve) => setTimeout(resolve, 2_300));
+        try {
+          const os = ordem.mubisysOsId
+            ? await buscarOSPorId(ordem.mubisysOsId)
+            : await buscarOSPorNumero(ordem.osNumero);
+          if (!os) {
+            falhas++;
+            continue;
+          }
+          const resultado = await sincronizarOrdemPcp(os, syncStatus.implantadoEm, nomeUsuario);
+          if (resultado.ordem) atualizadas++;
+          else falhas++;
+        } catch (error) {
+          falhas++;
+          console.error("[PCP] Falha ao reclassificar uma OS ativa:", safeErrorType(error));
+        }
+      }
+      return {
+        atualizadas,
+        falhas,
+        proximoId: lote.at(-1)?.id ?? input.aposId,
+        concluido: lote.length < 6,
+      };
     }),
 
   editarOrdem: protectedProcedure

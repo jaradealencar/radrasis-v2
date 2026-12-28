@@ -6,3 +6,8 @@
 export function urlOrcamentoMubiSys(id: string | number): string {
   return `https://mubisys.com/index.php?modulo=NovosOrcamentos&item=${id}`;
 }
+
+/** Abre a O.S. pelo id interno do MubiSys (não pelo sequencial exibido ao cliente). */
+export function urlOrdemServicoMubiSys(id: string | number): string {
+  return `https://mubisys.com/index.php?modulo=NovasOrdensdeServicos&item=${id}`;
+}

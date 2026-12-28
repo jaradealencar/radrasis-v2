@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import PCPCalendario from "./PCPCalendario";
 import PCPEditarOrdemDialog from "./PCPEditarOrdemDialog";
+import { urlOrdemServicoMubiSys } from "@/lib/mubisys";
 
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
@@ -51,7 +52,7 @@ function nomeSetor(setorNome: string) {
     expedicao: "Despacho",
     corte_router: "Corte Router",
     corte_laser_co2: "Corte CO₂",
-    corte_laser: "Corte laser fibra",
+    corte_laser: "Laser Fibra",
     dobra_perfil: "Dobra de perfil",
     impressao_3d: "Impressão 3D",
   };
@@ -123,6 +124,7 @@ export default function PCPPage() {
     },
     onError: (error) => toast.error(error.message),
   });
+  const reclassificarAtivasMutation = trpc.pcp.reclassificarAtivas.useMutation();
 
   useEffect(() => {
     inicializarMutation.mutate(undefined);
@@ -178,6 +180,26 @@ export default function PCPPage() {
       listarOrdensQuery.refetch();
     } catch {
       toast.error("Erro ao verificar atrasos");
+    }
+  };
+
+  const handleReclassificarAtivas = async () => {
+    let cursor = 0;
+    let atualizadas = 0;
+    let falhas = 0;
+    try {
+      while (true) {
+        const lote = await reclassificarAtivasMutation.mutateAsync({ aposId: cursor });
+        atualizadas += lote.atualizadas;
+        falhas += lote.falhas;
+        if (lote.concluido || lote.proximoId <= cursor) break;
+        cursor = lote.proximoId;
+      }
+      await listarOrdensQuery.refetch();
+      toast.success(`Reclassificação concluída: ${atualizadas} O.S. atualizadas${falhas ? `, ${falhas} com falha` : ""}.`);
+    } catch (error: any) {
+      toast.error(error.message || "Não foi possível reclassificar as O.S. ativas.");
+      await listarOrdensQuery.refetch();
     }
   };
 
@@ -296,6 +318,16 @@ export default function PCPPage() {
               <RefreshCw size={16} className={listarOrdensQuery.isLoading ? "animate-spin" : ""} />
               Atualizar
             </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleReclassificarAtivas}
+              disabled={reclassificarAtivasMutation.isPending || listarOrdensQuery.isLoading}
+              className="gap-2"
+            >
+              <RefreshCw size={16} className={reclassificarAtivasMutation.isPending ? "animate-spin" : ""} />
+              {reclassificarAtivasMutation.isPending ? "Lendo composições do MubiSys..." : "Reclassificar O.S. ativas"}
+            </Button>
           </div>
 
           <div className="space-y-4">
@@ -330,6 +362,17 @@ export default function PCPPage() {
                     <div className="flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
                         <h3 className="text-lg font-bold text-gray-900">OS {ordem.osNumero}</h3>
+                        {ordem.mubisysOsId && (
+                          <a
+                            href={urlOrdemServicoMubiSys(ordem.mubisysOsId)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(event) => event.stopPropagation()}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-900 hover:underline"
+                          >
+                            <ExternalLink size={13} />Abrir no MubiSys
+                          </a>
+                        )}
                         <span className={`px-2 py-1 rounded text-xs font-semibold ${STATUS_COLORS[ordem.statusGeral]}`}>
                           {STATUS_LABELS[ordem.statusGeral]}
                         </span>
@@ -368,7 +411,15 @@ export default function PCPPage() {
                           >
                             <div className="flex items-center gap-1">
                               {setor.emRisco && <Zap size={11} />}
-                              <span>{nomeSetor(setor.setorNome)}</span>
+                              <span>
+                                {nomeSetor(setor.setorNome)}
+                                {setor.setorNome === "solda" && ordem.materiaisSolda?.length
+                                  ? ` · ${ordem.materiaisSolda.join(", ")}`
+                                  : ""}
+                                {setor.setorNome === "solda" && Number(setor.cargaPrevista) > 0
+                                  ? ` · ${Number(setor.cargaPrevista).toLocaleString("pt-BR")} ${setor.cargaUnidade}`
+                                  : ""}
+                              </span>
                             </div>
                           </div>
                         ))
