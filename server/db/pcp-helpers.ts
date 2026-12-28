@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, gt, lte, desc, inArray, ne, or } from "drizzle-orm";
+import { and, asc, eq, gte, gt, lte, desc, inArray, isNull, isNotNull, ne, or } from "drizzle-orm";
 import { getDb as getApplicationDb } from "./db";
 import { safeErrorType } from "./db-connection";
 import {
@@ -911,7 +911,17 @@ function dataErp(data: string | Date | null | undefined): Date | null {
   const match = data?.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!match) return null;
   const [, ano, mes, dia] = match;
-  return new Date(Date.UTC(Number(ano), Number(mes) - 1, Number(dia), 12));
+  const year = Number(ano);
+  const month = Number(mes);
+  const day = Number(dia);
+  if (year < 1000 || month < 1 || month > 12 || day < 1 || day > 31) return null;
+  const parsed = new Date(Date.UTC(year, month - 1, day, 12));
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) return null;
+  return parsed;
 }
 
 async function salvarPrazoMubiSysCache(osNumero: string, dataEntrega: string | Date | null | undefined): Promise<void> {
@@ -967,10 +977,98 @@ async function calcularAtrasoEntregaMubiSys(
   return calcularDiasUteis(diaDepoisDoPrazo, diaConclusao);
 }
 
-function diasDesde(data: Date, referencia = new Date()): number {
-  const dataUtc = Date.UTC(data.getUTCFullYear(), data.getUTCMonth(), data.getUTCDate());
-  const referenciaUtc = Date.UTC(referencia.getUTCFullYear(), referencia.getUTCMonth(), referencia.getUTCDate());
-  return Math.floor((referenciaUtc - dataUtc) / 86_400_000);
+type StatusLiberacaoPcp = "aguardando_revisao" | "liberada";
+
+async function salvarEstadoLiberacaoPcp(
+  ordemId: number,
+  status: StatusLiberacaoPcp,
+  usuario: string,
+  motivo: string,
+): Promise<void> {
+  const db = await getDb();
+  await db.insert(producaoHistoricoAltracoes).values({
+    ordemId,
+    setorId: null,
+    tipoAlteracao: "pcp_liberacao_producao",
+    valorNovo: status,
+    motivo,
+    alteradoPor: usuario,
+  });
+}
+
+async function registrarFechamentoPorFaturamento(
+  ordemId: number,
+  osNumero: string,
+  dataFaturamento: Date,
+): Promise<void> {
+  const db = await getDb();
+  const dataFaturamentoIso = dataFaturamento.toISOString().slice(0, 10);
+  const [ultimoFechamento] = await db.select({ valorNovo: producaoHistoricoAltracoes.valorNovo })
+    .from(producaoHistoricoAltracoes)
+    .where(and(
+      eq(producaoHistoricoAltracoes.ordemId, ordemId),
+      eq(producaoHistoricoAltracoes.tipoAlteracao, "entrega_mubisys_fechada"),
+    ))
+    .orderBy(desc(producaoHistoricoAltracoes.criadoEm))
+    .limit(1);
+  if (ultimoFechamento?.valorNovo) {
+    try {
+      const snapshot = JSON.parse(ultimoFechamento.valorNovo) as { dataFaturamento?: unknown };
+      if (snapshot.dataFaturamento === dataFaturamentoIso) return;
+    } catch {
+      // Substitui snapshots antigos ou inválidos pela data oficial da NF.
+    }
+  }
+
+  const dataEntregaMubiSys = await buscarPrazoMubiSysCache(osNumero);
+  const diasUteisAtrasoEntrega = dataEntregaMubiSys
+    ? await calcularAtrasoEntregaMubiSys(dataEntregaMubiSys, dataFaturamento)
+    : null;
+  await db.insert(producaoHistoricoAltracoes).values({
+    ordemId,
+    setorId: null,
+    tipoAlteracao: "entrega_mubisys_fechada",
+    valorNovo: JSON.stringify({
+      dataEntregaMubiSys: dataEntregaMubiSys?.toISOString().slice(0, 10) ?? null,
+      dataFaturamento: dataFaturamentoIso,
+      diasUteisAtrasoEntrega,
+    }),
+    motivo: "Prazo MubiSys comparado com a data de emissão da NF",
+    alteradoPor: "sistema (MubiSys)",
+    criadoEm: new Date(),
+  });
+}
+
+export async function liberarOrdemPcp(
+  ordemId: number,
+  usuario: { id: string; nome: string },
+): Promise<void> {
+  const db = await getDb();
+  const [ordem] = await db.select().from(producaoOrdens)
+    .where(eq(producaoOrdens.id, ordemId))
+    .limit(1);
+  if (!ordem) throw new Error("O.S. não encontrada no PCP.");
+  if (ordem.dataFaturamento || ordem.despachoStatus === "despachado") {
+    throw new Error("Esta O.S. já foi concluída pela emissão da NF.");
+  }
+  const [ultimoEstado] = await db.select({ valorNovo: producaoHistoricoAltracoes.valorNovo })
+    .from(producaoHistoricoAltracoes)
+    .where(and(
+      eq(producaoHistoricoAltracoes.ordemId, ordemId),
+      eq(producaoHistoricoAltracoes.tipoAlteracao, "pcp_liberacao_producao"),
+    ))
+    .orderBy(desc(producaoHistoricoAltracoes.criadoEm))
+    .limit(1);
+  if (ultimoEstado?.valorNovo === "liberada" || !ultimoEstado) {
+    throw new Error("Esta O.S. já está liberada para produção.");
+  }
+  await recalcularCronogramaPcp(ordemId, new Date());
+  await salvarEstadoLiberacaoPcp(
+    ordemId,
+    "liberada",
+    `${usuario.nome} (${usuario.id})`,
+    "Supervisor liberou a O.S. após a revisão no PCP",
+  );
 }
 
 function ordemPcpInput(os: MubiSysOSReal) {
@@ -991,7 +1089,12 @@ function ordemPcpInput(os: MubiSysOSReal) {
   };
 }
 
-async function atualizarSetorExpedicao(ordemId: number, concluido: boolean, dataReferencia: Date): Promise<void> {
+async function atualizarSetorExpedicao(
+  ordemId: number,
+  concluido: boolean,
+  dataReferencia: Date,
+  usarDataReferenciaComoFim = false,
+): Promise<void> {
   const db = await getDb();
   const [expedicao] = await db.select().from(producaoSetores).where(and(
     eq(producaoSetores.ordemId, ordemId),
@@ -1009,7 +1112,7 @@ async function atualizarSetorExpedicao(ordemId: number, concluido: boolean, data
   await db.update(producaoSetores).set({
     status: finalizado ? "concluido" : "em_andamento",
     dataInicio: inicioDespacho,
-    dataFim: finalizado ? (expedicao.dataFim ?? dataReferencia) : null,
+    dataFim: finalizado ? (usarDataReferenciaComoFim ? dataReferencia : expedicao.dataFim ?? dataReferencia) : null,
     dataFimPrevista: fimPrevistoDespacho,
     atualizadoEm: new Date(),
   }).where(eq(producaoSetores.id, expedicao.id));
@@ -1047,25 +1150,18 @@ export async function sincronizarOrdemPcp(
     setoresConfig.temAcrilico ?? false,
   );
   const ordemAnterior = await getOrdemProducaoPorOS(osNumero);
-  const dataCadastro = dataErp(os.data_cadastro);
-  // As datas do ERP vêm sem hora: compara dias de calendário no corte da implantação.
-  const legado = !!dataCadastro && diasDesde(dataCadastro, implantadoEm) > 0;
-  const faturamentoLegadoAntigo = !!dataFaturamento && legado && diasDesde(dataFaturamento, implantadoEm) > 5;
+  void implantadoEm;
 
   let ordem: ProducaoOrdem;
   let criada = false;
   if (ordemAnterior) {
     const despachoJaConcluido = ordemAnterior.despachoStatus === "despachado";
-    const despachoStatus = despachoJaConcluido
+    const despachoStatus = dataFaturamento || despachoJaConcluido
       ? "despachado"
-      : faturamentoLegadoAntigo
-        ? "despachado"
-        : dataFaturamento
-          ? "aguardando_despacho"
-          : ordemAnterior.despachoStatus;
-    const despachoAutomatico = despachoJaConcluido
-      ? ordemAnterior.despachoAutomatico
-      : faturamentoLegadoAntigo;
+      : ordemAnterior.despachoStatus;
+    const despachoAutomatico = dataFaturamento
+      ? true
+      : ordemAnterior.despachoAutomatico;
 
     await db.update(producaoOrdens).set({
       mubisysOsId: os.id,
@@ -1085,9 +1181,7 @@ export async function sincronizarOrdemPcp(
       dataFaturamento: dataFaturamento ?? ordemAnterior.dataFaturamento,
       despachoStatus,
       despachoAutomatico,
-      despachadoEm: faturamentoLegadoAntigo && !despachoJaConcluido
-        ? dataFaturamento
-        : ordemAnterior.despachadoEm,
+      despachadoEm: dataFaturamento ?? ordemAnterior.despachadoEm,
       atualizadoEm: new Date(),
     }).where(eq(producaoOrdens.id, ordemAnterior.id));
     await criarSetoresOrdem(ordemAnterior.id, setoresConfig, ordemAnterior.dataPrazo, ordemAnterior.diasUteisTotais, ordemAnterior.dataEntrada, {
@@ -1096,11 +1190,7 @@ export async function sincronizarOrdemPcp(
     await atualizarCargasSetores(ordemAnterior.id, os.id, snapshotsPcp, setoresConfig.perimetroSoldaM);
     ordem = (await getOrdemProducaoById(ordemAnterior.id)) ?? ordemAnterior;
   } else {
-    const despachoStatus = !dataFaturamento
-      ? "aguardando_nf"
-      : faturamentoLegadoAntigo
-        ? "despachado"
-        : "aguardando_despacho";
+    const despachoStatus = dataFaturamento ? "despachado" : "aguardando_nf";
     const [inserida] = await db.insert(producaoOrdens).values({
       osNumero,
       mubisysOsId: os.id,
@@ -1123,8 +1213,8 @@ export async function sincronizarOrdemPcp(
       materiaisSolda: setoresConfig.materiaisSolda ?? [],
       dataFaturamento,
       despachoStatus,
-      despachoAutomatico: faturamentoLegadoAntigo,
-      despachadoEm: faturamentoLegadoAntigo ? dataFaturamento : null,
+      despachoAutomatico: Boolean(dataFaturamento),
+      despachadoEm: dataFaturamento,
       criadoPor,
     }).onConflictDoNothing({ target: producaoOrdens.osNumero }).returning();
 
@@ -1136,6 +1226,14 @@ export async function sincronizarOrdemPcp(
     }
 
     criada = true;
+    if (!dataFaturamento) {
+      await salvarEstadoLiberacaoPcp(
+        inserida.id,
+        "aguardando_revisao",
+        "sistema (MubiSys)",
+        "O.S. entrou automaticamente no PCP e aguarda revisão do supervisor",
+      );
+    }
     await criarSetoresOrdem(inserida.id, setoresConfig, dataPrazo, diasUteisTotais, dataEntrada, {
       reconciliarAutomaticos: true,
     });
@@ -1144,7 +1242,8 @@ export async function sincronizarOrdemPcp(
   }
 
   if (dataFaturamento) {
-    await atualizarSetorExpedicao(ordem.id, ordem.despachoStatus === "despachado", ordem.despachadoEm ?? dataFaturamento);
+    await atualizarSetorExpedicao(ordem.id, true, dataFaturamento, true);
+    await registrarFechamentoPorFaturamento(ordem.id, ordem.osNumero, dataFaturamento);
   }
   return { ordem, criada, ignorada: false };
 }
@@ -1298,7 +1397,7 @@ export async function marcarOrdemComoDespachada(
     return { ...ordem, dataEntregaMubiSys, diasUteisAtrasoEntrega: null };
   }
 
-  const agora = new Date();
+  const agora = ordem.dataFaturamento;
   const dataEntregaMubiSys = await buscarPrazoMubiSysCache(ordem.osNumero);
   const diasUteisAtrasoEntrega = dataEntregaMubiSys
     ? await calcularAtrasoEntregaMubiSys(dataEntregaMubiSys, agora)
@@ -1318,6 +1417,7 @@ export async function marcarOrdemComoDespachada(
       tipoAlteracao: "entrega_mubisys_fechada",
       valorNovo: JSON.stringify({
         dataEntregaMubiSys: dataEntregaMubiSys?.toISOString().slice(0, 10) ?? null,
+        dataFaturamento: agora.toISOString().slice(0, 10),
         diasUteisAtrasoEntrega,
       }),
       motivo: "Snapshot do prazo MubiSys na confirmação de despacho",
@@ -1325,7 +1425,7 @@ export async function marcarOrdemComoDespachada(
       criadoEm: agora,
     });
   });
-  await atualizarSetorExpedicao(ordemId, true, agora);
+  await atualizarSetorExpedicao(ordemId, true, agora, true);
   return {
     ...((await getOrdemProducaoById(ordemId)) ?? ordem),
     dataEntregaMubiSys,
@@ -1337,6 +1437,14 @@ export async function criarOrdemProducao(input: InsertProducaoOrdem): Promise<Pr
   const db = await getDb();
   try {
     const [resultado] = await db.insert(producaoOrdens).values(input).returning({ id: producaoOrdens.id });
+    if (!input.dataFaturamento) {
+      await salvarEstadoLiberacaoPcp(
+        resultado.id,
+        "aguardando_revisao",
+        input.criadoPor ? `sistema (${input.criadoPor})` : "sistema (PCP)",
+        "O.S. entrou automaticamente no PCP e aguarda revisão do supervisor",
+      );
+    }
     return getOrdemProducaoById(resultado.id);
   } catch (error) {
     console.error("[PCP] Erro ao criar ordem:", safeErrorType(error));
@@ -1366,21 +1474,47 @@ export async function getOrdemProducaoPorOS(osNumero: string): Promise<ProducaoO
   }
 }
 
-export async function listarOrdensProducao(filtro?: { status?: string; cliente?: string }): Promise<Array<ProducaoOrdem & { setores: ProducaoSetor[]; dataEntregaMubiSys: Date | null }>> {
+export async function listarOrdensProducao(filtro?: { status?: string; cliente?: string }): Promise<Array<ProducaoOrdem & {
+  setores: ProducaoSetor[];
+  dataEntregaMubiSys: Date | null;
+  statusLiberacaoPcp: StatusLiberacaoPcp;
+  liberadaEm: Date | null;
+}>> {
   const db = await getDb();
   try {
     const conditions: any[] = [];
     if (filtro?.status) conditions.push(eq(producaoOrdens.statusGeral, filtro.status as any));
     if (filtro?.cliente) conditions.push(eq(producaoOrdens.clienteNome, filtro.cliente));
-    conditions.push(ne(producaoOrdens.despachoStatus, "despachado"));
+    conditions.push(isNull(producaoOrdens.dataFaturamento));
     const ordens = await db.select().from(producaoOrdens).where(and(...conditions)).orderBy(desc(producaoOrdens.criadoEm));
     if (ordens.length === 0) return [];
 
-    const setores = await db.select().from(producaoSetores).where(inArray(producaoSetores.ordemId, ordens.map((ordem) => ordem.id)));
-    const prazos = await db.select({ numeroOs: erpOsCache.numeroOs, dataEntregaPrevista: erpOsCache.dataEntregaPrevista })
-      .from(erpOsCache)
-      .where(inArray(erpOsCache.numeroOs, ordens.map((ordem) => ordem.osNumero)));
+    const [setores, prazos, historicosLiberacao] = await Promise.all([
+      db.select().from(producaoSetores).where(inArray(producaoSetores.ordemId, ordens.map((ordem) => ordem.id))),
+      db.select({ numeroOs: erpOsCache.numeroOs, dataEntregaPrevista: erpOsCache.dataEntregaPrevista })
+        .from(erpOsCache)
+        .where(inArray(erpOsCache.numeroOs, ordens.map((ordem) => ordem.osNumero))),
+      db.select({
+        ordemId: producaoHistoricoAltracoes.ordemId,
+        valorNovo: producaoHistoricoAltracoes.valorNovo,
+        criadoEm: producaoHistoricoAltracoes.criadoEm,
+      }).from(producaoHistoricoAltracoes).where(and(
+        inArray(producaoHistoricoAltracoes.ordemId, ordens.map((ordem) => ordem.id)),
+        eq(producaoHistoricoAltracoes.tipoAlteracao, "pcp_liberacao_producao"),
+      )).orderBy(desc(producaoHistoricoAltracoes.criadoEm)),
+    ]);
     const prazoPorOs = new Map(prazos.map((prazo) => [prazo.numeroOs, dataErp(prazo.dataEntregaPrevista)]));
+    const liberacaoPorOrdem = new Map<number, { status: StatusLiberacaoPcp; liberadaEm: Date | null }>();
+    for (const historico of historicosLiberacao) {
+      if (liberacaoPorOrdem.has(historico.ordemId)) continue;
+      const status: StatusLiberacaoPcp = historico.valorNovo === "aguardando_revisao"
+        ? "aguardando_revisao"
+        : "liberada";
+      liberacaoPorOrdem.set(historico.ordemId, {
+        status,
+        liberadaEm: status === "liberada" ? historico.criadoEm : null,
+      });
+    }
     const setoresPorOrdem = new Map<number, ProducaoSetor[]>();
     for (const setor of setores) {
       const lista = setoresPorOrdem.get(setor.ordemId) ?? [];
@@ -1391,6 +1525,8 @@ export async function listarOrdensProducao(filtro?: { status?: string; cliente?:
       ...ordem,
       setores: setoresPorOrdem.get(ordem.id) ?? [],
       dataEntregaMubiSys: prazoPorOs.get(ordem.osNumero) ?? null,
+      statusLiberacaoPcp: liberacaoPorOrdem.get(ordem.id)?.status ?? "liberada",
+      liberadaEm: liberacaoPorOrdem.get(ordem.id)?.liberadaEm ?? null,
     }));
   } catch (error) {
     console.error("[PCP] Erro ao listar ordens:", safeErrorType(error));
@@ -1415,6 +1551,7 @@ export async function atualizarDataEntregaMubiSysPcp(
 }
 
 export type OrdemDespachadaPcp = ProducaoOrdem & {
+  dataConclusaoPcp: Date | null;
   dataEntregaMubiSys: Date | null;
   diasUteisAtrasoEntrega: number | null;
   prazoHistoricoSalvo: boolean;
@@ -1427,11 +1564,11 @@ export async function listarOrdensDespachadas(
   const db = await getDb();
   const ordens = await db.select().from(producaoOrdens)
     .where(and(
-      eq(producaoOrdens.despachoStatus, "despachado"),
-      gte(producaoOrdens.despachadoEm, dataInicial),
-      lte(producaoOrdens.despachadoEm, dataFinal),
+      isNotNull(producaoOrdens.dataFaturamento),
+      gte(producaoOrdens.dataFaturamento, dataInicial),
+      lte(producaoOrdens.dataFaturamento, dataFinal),
     ))
-    .orderBy(desc(producaoOrdens.despachadoEm))
+    .orderBy(desc(producaoOrdens.dataFaturamento))
     .limit(1000);
   if (ordens.length === 0) return [];
 
@@ -1449,11 +1586,18 @@ export async function listarOrdensDespachadas(
       .orderBy(desc(producaoHistoricoAltracoes.criadoEm)),
   ]);
   const prazoAtualPorOs = new Map(prazos.map((prazo) => [prazo.numeroOs, dataErp(prazo.dataEntregaPrevista)]));
+  const dataConclusaoPorOrdem = new Map(ordens.map((ordem) => [ordem.id, ordem.dataFaturamento]));
   const snapshotPorOrdem = new Map<number, { dataEntregaMubiSys: Date | null; diasUteisAtrasoEntrega: number | null }>();
   for (const historico of historicos) {
     if (snapshotPorOrdem.has(historico.ordemId) || !historico.valorNovo) continue;
     try {
-      const valor = JSON.parse(historico.valorNovo) as { dataEntregaMubiSys?: unknown; diasUteisAtrasoEntrega?: unknown };
+      const valor = JSON.parse(historico.valorNovo) as {
+        dataEntregaMubiSys?: unknown;
+        dataFaturamento?: unknown;
+        diasUteisAtrasoEntrega?: unknown;
+      };
+      const dataConclusao = dataConclusaoPorOrdem.get(historico.ordemId);
+      if (!dataConclusao || valor.dataFaturamento !== dataConclusao.toISOString().slice(0, 10)) continue;
       const data = typeof valor.dataEntregaMubiSys === "string" ? dataErp(valor.dataEntregaMubiSys) : null;
       const atraso = typeof valor.diasUteisAtrasoEntrega === "number" && Number.isFinite(valor.diasUteisAtrasoEntrega)
         ? valor.diasUteisAtrasoEntrega
@@ -1466,16 +1610,18 @@ export async function listarOrdensDespachadas(
 
   return await Promise.all(ordens.map(async (ordem) => {
     const snapshot = snapshotPorOrdem.get(ordem.id);
+    const dataConclusaoPcp = ordem.dataFaturamento;
     const dataEntregaMubiSys = snapshot
       ? snapshot.dataEntregaMubiSys
       : prazoAtualPorOs.get(ordem.osNumero) ?? null;
     const diasUteisAtrasoEntrega = snapshot
       ? snapshot.diasUteisAtrasoEntrega
-      : ordem.despachadoEm && dataEntregaMubiSys
-        ? await calcularAtrasoEntregaMubiSys(dataEntregaMubiSys, ordem.despachadoEm)
+      : dataConclusaoPcp && dataEntregaMubiSys
+        ? await calcularAtrasoEntregaMubiSys(dataEntregaMubiSys, dataConclusaoPcp)
         : null;
     return {
       ...ordem,
+      dataConclusaoPcp,
       dataEntregaMubiSys,
       diasUteisAtrasoEntrega,
       prazoHistoricoSalvo: Boolean(snapshot),

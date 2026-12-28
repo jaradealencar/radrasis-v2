@@ -1029,7 +1029,7 @@ export function PCPGestorAtrasosView({ ordens }: { ordens: Ordem[] }) {
         "os_numero",
         "cliente",
         "entrega_mubisys",
-        "despacho_real",
+        "conclusao_nf",
         "dias_uteis_atraso",
         "resultado",
       ],
@@ -1038,15 +1038,13 @@ export function PCPGestorAtrasosView({ ordens }: { ordens: Ordem[] }) {
         ordem.osNumero,
         ordem.clienteNome,
         toDateKey(ordem.dataEntregaMubiSys),
-        toDateKeyPcpTimestamp(ordem.despachadoEm),
+        toDateKey(ordem.dataConclusaoPcp),
         ordem.diasUteisAtrasoEntrega === null
           ? ""
           : String(ordem.diasUteisAtrasoEntrega),
         !ordem.dataEntregaMubiSys
           ? "sem data MubiSys"
-          : ordem.despachoAutomatico && ordem.diasUteisAtrasoEntrega === null
-            ? "despacho legado sem confirmação manual"
-            : ordem.diasUteisAtrasoEntrega === null
+          : ordem.diasUteisAtrasoEntrega === null
               ? "sem cálculo"
               : ordem.diasUteisAtrasoEntrega > 0
                 ? "atrasado"
@@ -1171,7 +1169,7 @@ export function PCPGestorAtrasosView({ ordens }: { ordens: Ordem[] }) {
           </h3>
           <p className="text-xs text-cyan-800">
             O atraso é contado em dias úteis entre a data prometida e a
-            confirmação do despacho.
+            emissão da nota fiscal.
           </p>
         </div>
         <div className="grid gap-3 border-b p-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -1216,7 +1214,7 @@ export function PCPGestorAtrasosView({ ordens }: { ordens: Ordem[] }) {
               <TableRow>
                 <TableHead>O.S.</TableHead>
                 <TableHead>Entrega MubiSys</TableHead>
-                <TableHead>Despacho confirmado</TableHead>
+                <TableHead>Conclusão (NF)</TableHead>
                 <TableHead>Resultado</TableHead>
                 <TableHead className="text-right">Atraso útil</TableHead>
               </TableRow>
@@ -1236,9 +1234,7 @@ export function PCPGestorAtrasosView({ ordens }: { ordens: Ordem[] }) {
                       {formatarDataPcp(ordem.dataEntregaMubiSys)}
                     </TableCell>
                     <TableCell>
-                      {formatarDataPcp(
-                        toDateKeyPcpTimestamp(ordem.despachadoEm)
-                      )}
+                      {formatarDataPcp(ordem.dataConclusaoPcp)}
                     </TableCell>
                     <TableCell>
                       <Badge
@@ -1253,9 +1249,7 @@ export function PCPGestorAtrasosView({ ordens }: { ordens: Ordem[] }) {
                       >
                         {!ordem.dataEntregaMubiSys
                           ? "Sem data MubiSys"
-                          : ordem.despachoAutomatico && atraso === null
-                            ? "Conclusão legada sem confirmação manual"
-                            : atraso === null
+                          : atraso === null
                               ? "Sem cálculo"
                               : atraso > 0
                                 ? "Atrasada"

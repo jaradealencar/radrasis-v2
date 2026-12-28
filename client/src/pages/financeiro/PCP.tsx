@@ -76,6 +76,7 @@ function nomeSetor(setorNome: string) {
 export default function PCPPage() {
   const { user } = useAuth();
   const podeDespachar = user?.role === "admin" || user?.role === "master";
+  const podeLiberarPcp = user?.role === "admin" || user?.role === "master" || user?.role === "gestor";
   const [activeTab, setActiveTab] = useState("producao");
   const [osNumero, setOsNumero] = useState("");
   const [ordens, setOrdens] = useState<OrdemProducao[]>([]);
@@ -99,6 +100,11 @@ export default function PCPPage() {
 
   const listarOrdensQuery = trpc.pcp.listar.useQuery({}, { refetchInterval: 60_000 });
   const sincronizacaoQuery = trpc.pcp.sincronizacaoStatus.useQuery(undefined, { refetchInterval: 60_000 });
+  const ordensParaCalendarios = useMemo(
+    () => ordens.filter(ordem => ordem.statusLiberacaoPcp === "liberada"),
+    [ordens],
+  );
+  const aguardandoLiberacaoPcp = ordens.filter(ordem => ordem.statusLiberacaoPcp === "aguardando_revisao").length;
 
   const osMubiSysQuery = trpc.pcp.listarOSMubiSys.useQuery(
     {
@@ -136,6 +142,13 @@ export default function PCPPage() {
       await listarOrdensQuery.refetch();
     },
     onError: (error) => toast.error(error.message || "Não foi possível confirmar o despacho"),
+  });
+  const liberarParaProducaoMutation = trpc.pcp.liberarParaProducao.useMutation({
+    onSuccess: async () => {
+      toast.success("O.S. liberada para produção e adicionada aos calendários.");
+      await listarOrdensQuery.refetch();
+    },
+    onError: error => toast.error(error.message || "Não foi possível liberar esta O.S."),
   });
   const reclassificarMutation = trpc.pcp.reclassificarOrdem.useMutation({
     onSuccess: async () => {
@@ -374,7 +387,10 @@ export default function PCPPage() {
         <TabsList className="mb-6 h-auto flex-wrap justify-start gap-1">
           <TabsTrigger value="producao" className="gap-2">
             <Factory size={16} />
-            Em Produção ({ordens.length})
+            Ordens PCP ({ordens.length})
+            {aguardandoLiberacaoPcp > 0 && (
+              <Badge variant="secondary" className="ml-1">{aguardandoLiberacaoPcp} para revisar</Badge>
+            )}
           </TabsTrigger>
           <TabsTrigger value="calendario" className="gap-2">
             <Calendar size={16} />
@@ -434,17 +450,8 @@ export default function PCPPage() {
                 <Factory className="mx-auto mb-3 text-gray-300" size={40} />
                 <p className="text-gray-600 font-medium">Nenhuma ordem de produção ativa</p>
                 <p className="text-sm text-gray-500 mt-1">
-                  Importe OSs da aba <strong>OSs MubiSys</strong> ou clique em <strong>Nova Ordem</strong>
+                  As O.S. sem nota fiscal entram automaticamente aqui após a sincronização com o MubiSys.
                 </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-4 gap-2"
-                  onClick={() => setActiveTab("mubisys")}
-                >
-                  <ExternalLink size={14} />
-                  Ver OSs do MubiSys
-                </Button>
               </Card>
             ) : (
               ordens.map((ordem) => {
@@ -478,6 +485,11 @@ export default function PCPPage() {
                           <span className="px-2 py-1 rounded text-xs font-semibold bg-gray-100 text-gray-700">
                             Aguardando NF
                           </span>
+                        )}
+                        {ordem.statusLiberacaoPcp === "aguardando_revisao" && (
+                          <Badge variant="outline" className="border-sky-300 bg-sky-50 text-sky-800">
+                            Aguardando revisão do supervisor
+                          </Badge>
                         )}
                         {precisaRevisao && <Badge variant="outline" className="border-amber-400 text-amber-800">Revisar setores</Badge>}
                       </div>
@@ -535,6 +547,19 @@ export default function PCPPage() {
                     >
                       <Pencil size={14} />Editar O.S.
                     </Button>
+                    {ordem.statusLiberacaoPcp === "aguardando_revisao" && podeLiberarPcp && (
+                      <Button
+                        size="sm"
+                        onClick={event => {
+                          event.stopPropagation();
+                          liberarParaProducaoMutation.mutate({ ordemId: ordem.id });
+                        }}
+                        disabled={liberarParaProducaoMutation.isPending}
+                        className="gap-1 bg-emerald-700 hover:bg-emerald-800"
+                      >
+                        <CheckCircle2 size={14} />Liberar para produção
+                      </Button>
+                    )}
                     {precisaRevisao && (
                       <Button
                         size="sm"
@@ -579,12 +604,12 @@ export default function PCPPage() {
         </TabsContent>
 
         <TabsContent value="calendario">
-          <PCPCalendario ordens={ordens} />
+          <PCPCalendario ordens={ordensParaCalendarios} />
         </TabsContent>
 
         <TabsContent value="comparativo">
           <PCPCalendarioComparativo
-            ordens={ordens}
+            ordens={ordensParaCalendarios}
             atualizandoPrazos={atualizandoPrazosMubiSys}
             onAtualizarPrazos={handleAtualizarPrazosMubiSys}
           />
@@ -592,7 +617,7 @@ export default function PCPPage() {
 
         <TabsContent value="operador">
           <PCPOperadorView
-            ordens={ordens}
+            ordens={ordensParaCalendarios}
             busy={salvarStatusEtapaMutation.isPending || marcarDespachadoMutation.isPending}
             podeDespachar={podeDespachar}
             onStatusChange={atualizarStatusEtapa}
@@ -600,7 +625,7 @@ export default function PCPPage() {
         </TabsContent>
 
         <TabsContent value="gestor-atrasos">
-          <PCPGestorAtrasosView ordens={ordens} />
+          <PCPGestorAtrasosView ordens={ordensParaCalendarios} />
         </TabsContent>
 
         {/* ─── Aba: OSs MubiSys ─── */}
@@ -880,8 +905,10 @@ export default function PCPPage() {
                   {selectedOrdem.despachoStatus === "aguardando_despacho"
                     ? "Aguardando confirmação"
                     : selectedOrdem.despachoStatus === "despachado"
-                      ? selectedOrdem.despachoAutomatico
-                        ? "Concluído pela regra de carga histórica"
+                      ? selectedOrdem.dataFaturamento
+                        ? "Concluído na emissão da NF"
+                        : selectedOrdem.despachoAutomatico
+                          ? "Concluído automaticamente"
                         : `Concluído${selectedOrdem.despachadoPorNome ? ` por ${selectedOrdem.despachadoPorNome}` : ""}`
                       : "Aguardando NF"}
                 </p>

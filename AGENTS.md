@@ -458,7 +458,7 @@ client/public/precificacao-equipe-regras.js  regras puras e testáveis de custo 
   lib/                 trpc.ts, auth-client.ts (client do Better Auth)
   cpq3d/               ilha React + Three.js da Visualização 3D do CPQ (fora do tsconfig principal)
 client/cpq-letreiros-express.html  página do CPQ (HTML monolítico, entrada própria do Vite; mesma URL pública)
-client/src/pages/financeiro/PCP.tsx  PCP operacional em /pcp; lê recursivamente composições de O.S. agrupadas no MubiSys, classifica setores e mostra materiais/perímetro de solda, abre cada O.S. no MubiSys (resolve o ID interno pelo número se faltar) e permite reclassificar em lotes as O.S. não despachadas; inclui Impressão 3D, dependências de cronograma e alertas de prazo, acompanha status da NF e mantém Despacho aberto até Admin/Master confirmar a saída
+client/src/pages/financeiro/PCP.tsx  PCP operacional em /pcp; sincroniza O.S. do MubiSys automaticamente, inicia O.S. novas aguardando revisão do supervisor e só inclui as liberadas nos calendários; compara a data prometida no MubiSys com a emissão da NF, que conclui a O.S. e a remove da lista ativa; usa o cache MubiSys e o histórico já existentes, sem coluna ou tabela nova
 client/src/pages/financeiro/PCPCalendario.tsx  calendário semanal do PCP com abas por setor, índice de ocupação versus capacidade, previsão diária de O.S./caixas para expedição e arraste para reagendar
 client/src/pages/financeiro/PCPEditarOrdemDialog.tsx  editor por O.S. para prazo, setores ativos e andamento, com atalho à O.S. no MubiSys; setores removidos manualmente não são reativados pela sincronização
 client/src/components/PCPLinkMubiSys.tsx  link da O.S. para a tela do MubiSys; resolve sob demanda o ID interno pela API quando o PCP ainda não o tem salvo

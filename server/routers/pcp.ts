@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { router, protectedProcedure, publicProcedure, adminProcedure } from "../_core/trpc";
+import { router, protectedProcedure, publicProcedure, adminProcedure, requireRole } from "../_core/trpc";
 import { safeErrorType } from "../db/db-connection";
 import {
   buscarOSMubiSys,
@@ -25,6 +25,7 @@ import {
   salvarCargaManualPcp,
   reagendarSetorPcp,
   editarOrdemPcp,
+  liberarOrdemPcp,
 } from "../db/pcp-helpers";
 import {
   listarOSMubiSys,
@@ -255,6 +256,17 @@ export const pcpRouter = router({
       await editarOrdemPcp(input.ordemId, input.dataPrazo, input.setores, {
         id: ctx.user.id,
         nome: ctx.user.name ?? ctx.user.email ?? "Usuário",
+      });
+      return { success: true };
+    }),
+
+  liberarParaProducao: protectedProcedure
+    .use(requireRole("admin", "master", "gestor"))
+    .input(z.object({ ordemId: z.number().int().positive() }).strict())
+    .mutation(async ({ input, ctx }) => {
+      await liberarOrdemPcp(input.ordemId, {
+        id: ctx.user.id,
+        nome: ctx.user.name ?? ctx.user.email ?? "Supervisor",
       });
       return { success: true };
     }),
