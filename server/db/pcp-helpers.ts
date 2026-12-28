@@ -13,6 +13,7 @@ import {
   mubisysVariacoes,
   feriados,
   motivosAtraso,
+  erpOsCache,
   InsertProducaoOrdem,
   InsertProducaoSetor,
   InsertProducaoAlerta,
@@ -902,11 +903,42 @@ export async function criarSetoresOrdem(
 
 // ─── CRUD de Ordens ─────────────────────────────────────────────────────────
 
-function dataErp(data: string | null | undefined): Date | null {
+function dataErp(data: string | Date | null | undefined): Date | null {
+  if (data instanceof Date) {
+    if (!Number.isFinite(data.getTime())) return null;
+    return new Date(Date.UTC(data.getUTCFullYear(), data.getUTCMonth(), data.getUTCDate(), 12));
+  }
   const match = data?.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!match) return null;
   const [, ano, mes, dia] = match;
   return new Date(Date.UTC(Number(ano), Number(mes) - 1, Number(dia), 12));
+}
+
+async function salvarPrazoMubiSysCache(osNumero: string, dataEntrega: string | Date | null | undefined): Promise<void> {
+  const normalizada = dataErp(dataEntrega);
+  if (!normalizada) return;
+  const db = await getDb();
+  await db.insert(erpOsCache).values({
+    numeroOs: osNumero,
+    dataEntregaPrevista: normalizada.toISOString().slice(0, 10),
+    status: "ativa",
+    sincronizadoEm: new Date(),
+  }).onConflictDoUpdate({
+    target: erpOsCache.numeroOs,
+    set: {
+      dataEntregaPrevista: normalizada.toISOString().slice(0, 10),
+      sincronizadoEm: new Date(),
+    },
+  });
+}
+
+async function buscarPrazoMubiSysCache(osNumero: string): Promise<Date | null> {
+  const db = await getDb();
+  const [cache] = await db.select({ dataEntregaPrevista: erpOsCache.dataEntregaPrevista })
+    .from(erpOsCache)
+    .where(eq(erpOsCache.numeroOs, osNumero))
+    .limit(1);
+  return dataErp(cache?.dataEntregaPrevista);
 }
 
 async function calcularAtrasoEntregaMubiSys(
@@ -1007,7 +1039,7 @@ export async function sincronizarOrdemPcp(
   if (snapshotsPcp.some((snapshot) => (numeroFinito(snapshot.pinturaPecas?.pecasPintadas) ?? 0) > 0)) setoresConfig.temPintura = true;
   const dataEntrada = dataErp(os.data_cadastro) ?? dataErp(os.data_aprovacao) ?? new Date();
   const dataFaturamento = dataErp(os.data_faturamento);
-  const dataEntregaMubiSys = dataErp(os.data_entrega);
+  await salvarPrazoMubiSysCache(osNumero, os.data_entrega);
   const { dataPrazo, diasUteisTotais } = await calcularPrazoEntrega(
     dataEntrada,
     setoresConfig.temPintura,
@@ -1024,18 +1056,6 @@ export async function sincronizarOrdemPcp(
   let criada = false;
   if (ordemAnterior) {
     const despachoJaConcluido = ordemAnterior.despachoStatus === "despachado";
-    const dataEntregaMubiSysComparacao = despachoJaConcluido
-      ? ordemAnterior.dataEntregaMubiSys ?? dataEntregaMubiSys
-      : dataEntregaMubiSys ?? ordemAnterior.dataEntregaMubiSys;
-    const atrasoEntregaMubiSys = ordemAnterior.diasUteisAtrasoEntrega ?? (
-      despachoJaConcluido && !ordemAnterior.despachoAutomatico &&
-      ordemAnterior.despachadoEm && dataEntregaMubiSysComparacao
-        ? await calcularAtrasoEntregaMubiSys(
-            dataEntregaMubiSysComparacao,
-            ordemAnterior.despachadoEm,
-          )
-        : null
-    );
     const despachoStatus = despachoJaConcluido
       ? "despachado"
       : faturamentoLegadoAntigo
@@ -1063,8 +1083,6 @@ export async function sincronizarOrdemPcp(
       temGabarito: setoresConfig.temGabarito ?? false,
       materiaisSolda: setoresConfig.materiaisSolda ?? [],
       dataFaturamento: dataFaturamento ?? ordemAnterior.dataFaturamento,
-      dataEntregaMubiSys: dataEntregaMubiSysComparacao,
-      diasUteisAtrasoEntrega: atrasoEntregaMubiSys,
       despachoStatus,
       despachoAutomatico,
       despachadoEm: faturamentoLegadoAntigo && !despachoJaConcluido
@@ -1091,7 +1109,6 @@ export async function sincronizarOrdemPcp(
       descricaoPedido: os.nome_trabalho || os.observacao_geral || null,
       dataEntrada,
       dataPrazo,
-      dataEntregaMubiSys,
       diasUteisTotais,
       statusGeral: "nao_iniciado",
       temPintura: setoresConfig.temPintura,
@@ -1271,28 +1288,49 @@ export async function editarOrdemPcp(
 export async function marcarOrdemComoDespachada(
   ordemId: number,
   usuario: { id: string; nome: string },
-): Promise<ProducaoOrdem> {
+): Promise<ProducaoOrdem & { dataEntregaMubiSys: Date | null; diasUteisAtrasoEntrega: number | null }> {
   const db = await getDb();
   const ordem = await getOrdemProducaoById(ordemId);
   if (!ordem) throw new Error("Ordem de produção não encontrada");
   if (!ordem.dataFaturamento) throw new Error("A ordem só pode ser despachada após a emissão da NF");
-  if (ordem.despachoStatus === "despachado") return ordem;
+  if (ordem.despachoStatus === "despachado") {
+    const dataEntregaMubiSys = await buscarPrazoMubiSysCache(ordem.osNumero);
+    return { ...ordem, dataEntregaMubiSys, diasUteisAtrasoEntrega: null };
+  }
 
   const agora = new Date();
-  const diasUteisAtrasoEntrega = ordem.dataEntregaMubiSys
-    ? await calcularAtrasoEntregaMubiSys(ordem.dataEntregaMubiSys, agora)
+  const dataEntregaMubiSys = await buscarPrazoMubiSysCache(ordem.osNumero);
+  const diasUteisAtrasoEntrega = dataEntregaMubiSys
+    ? await calcularAtrasoEntregaMubiSys(dataEntregaMubiSys, agora)
     : null;
-  await db.update(producaoOrdens).set({
-    despachoStatus: "despachado",
-    despachoAutomatico: false,
-    despachadoEm: agora,
-    diasUteisAtrasoEntrega,
-    despachadoPorId: usuario.id,
-    despachadoPorNome: usuario.nome,
-    atualizadoEm: agora,
-  }).where(eq(producaoOrdens.id, ordemId));
+  await db.transaction(async (tx) => {
+    await tx.update(producaoOrdens).set({
+      despachoStatus: "despachado",
+      despachoAutomatico: false,
+      despachadoEm: agora,
+      despachadoPorId: usuario.id,
+      despachadoPorNome: usuario.nome,
+      atualizadoEm: agora,
+    }).where(eq(producaoOrdens.id, ordemId));
+    await tx.insert(producaoHistoricoAltracoes).values({
+      ordemId,
+      setorId: null,
+      tipoAlteracao: "entrega_mubisys_fechada",
+      valorNovo: JSON.stringify({
+        dataEntregaMubiSys: dataEntregaMubiSys?.toISOString().slice(0, 10) ?? null,
+        diasUteisAtrasoEntrega,
+      }),
+      motivo: "Snapshot do prazo MubiSys na confirmação de despacho",
+      alteradoPor: `${usuario.nome} (${usuario.id})`,
+      criadoEm: agora,
+    });
+  });
   await atualizarSetorExpedicao(ordemId, true, agora);
-  return (await getOrdemProducaoById(ordemId)) ?? ordem;
+  return {
+    ...((await getOrdemProducaoById(ordemId)) ?? ordem),
+    dataEntregaMubiSys,
+    diasUteisAtrasoEntrega,
+  };
 }
 
 export async function criarOrdemProducao(input: InsertProducaoOrdem): Promise<ProducaoOrdem | null> {
@@ -1328,7 +1366,7 @@ export async function getOrdemProducaoPorOS(osNumero: string): Promise<ProducaoO
   }
 }
 
-export async function listarOrdensProducao(filtro?: { status?: string; cliente?: string }): Promise<Array<ProducaoOrdem & { setores: ProducaoSetor[] }>> {
+export async function listarOrdensProducao(filtro?: { status?: string; cliente?: string }): Promise<Array<ProducaoOrdem & { setores: ProducaoSetor[]; dataEntregaMubiSys: Date | null }>> {
   const db = await getDb();
   try {
     const conditions: any[] = [];
@@ -1339,13 +1377,21 @@ export async function listarOrdensProducao(filtro?: { status?: string; cliente?:
     if (ordens.length === 0) return [];
 
     const setores = await db.select().from(producaoSetores).where(inArray(producaoSetores.ordemId, ordens.map((ordem) => ordem.id)));
+    const prazos = await db.select({ numeroOs: erpOsCache.numeroOs, dataEntregaPrevista: erpOsCache.dataEntregaPrevista })
+      .from(erpOsCache)
+      .where(inArray(erpOsCache.numeroOs, ordens.map((ordem) => ordem.osNumero)));
+    const prazoPorOs = new Map(prazos.map((prazo) => [prazo.numeroOs, dataErp(prazo.dataEntregaPrevista)]));
     const setoresPorOrdem = new Map<number, ProducaoSetor[]>();
     for (const setor of setores) {
       const lista = setoresPorOrdem.get(setor.ordemId) ?? [];
       lista.push(setor);
       setoresPorOrdem.set(setor.ordemId, lista);
     }
-    return ordens.map((ordem) => ({ ...ordem, setores: setoresPorOrdem.get(ordem.id) ?? [] }));
+    return ordens.map((ordem) => ({
+      ...ordem,
+      setores: setoresPorOrdem.get(ordem.id) ?? [],
+      dataEntregaMubiSys: prazoPorOs.get(ordem.osNumero) ?? null,
+    }));
   } catch (error) {
     console.error("[PCP] Erro ao listar ordens:", safeErrorType(error));
     return [];
@@ -1354,26 +1400,32 @@ export async function listarOrdensProducao(filtro?: { status?: string; cliente?:
 
 export async function atualizarDataEntregaMubiSysPcp(
   ordemId: number,
-  dataEntrega: string | null,
+  dataEntrega: string | Date | null | undefined,
 ): Promise<boolean> {
   const db = await getDb();
-  const dataEntregaNormalizada = dataErp(dataEntrega);
-  const [atualizada] = await db.update(producaoOrdens).set({
-    ...(dataEntregaNormalizada ? { dataEntregaMubiSys: dataEntregaNormalizada } : {}),
-    atualizadoEm: new Date(),
-  }).where(and(
+  const [ordem] = await db.select({ osNumero: producaoOrdens.osNumero })
+    .from(producaoOrdens)
+    .where(and(
     eq(producaoOrdens.id, ordemId),
     ne(producaoOrdens.despachoStatus, "despachado"),
-  )).returning({ id: producaoOrdens.id });
-  return Boolean(atualizada);
+  )).limit(1);
+  if (!ordem || !dataErp(dataEntrega)) return false;
+  await salvarPrazoMubiSysCache(ordem.osNumero, dataEntrega);
+  return true;
 }
+
+export type OrdemDespachadaPcp = ProducaoOrdem & {
+  dataEntregaMubiSys: Date | null;
+  diasUteisAtrasoEntrega: number | null;
+  prazoHistoricoSalvo: boolean;
+};
 
 export async function listarOrdensDespachadas(
   dataInicial: Date,
   dataFinal: Date,
-): Promise<ProducaoOrdem[]> {
+): Promise<OrdemDespachadaPcp[]> {
   const db = await getDb();
-  return db.select().from(producaoOrdens)
+  const ordens = await db.select().from(producaoOrdens)
     .where(and(
       eq(producaoOrdens.despachoStatus, "despachado"),
       gte(producaoOrdens.despachadoEm, dataInicial),
@@ -1381,6 +1433,54 @@ export async function listarOrdensDespachadas(
     ))
     .orderBy(desc(producaoOrdens.despachadoEm))
     .limit(1000);
+  if (ordens.length === 0) return [];
+
+  const numerosOs = ordens.map((ordem) => ordem.osNumero);
+  const ids = ordens.map((ordem) => ordem.id);
+  const [prazos, historicos] = await Promise.all([
+    db.select({ numeroOs: erpOsCache.numeroOs, dataEntregaPrevista: erpOsCache.dataEntregaPrevista })
+      .from(erpOsCache).where(inArray(erpOsCache.numeroOs, numerosOs)),
+    db.select({ ordemId: producaoHistoricoAltracoes.ordemId, valorNovo: producaoHistoricoAltracoes.valorNovo })
+      .from(producaoHistoricoAltracoes)
+      .where(and(
+        inArray(producaoHistoricoAltracoes.ordemId, ids),
+        eq(producaoHistoricoAltracoes.tipoAlteracao, "entrega_mubisys_fechada"),
+      ))
+      .orderBy(desc(producaoHistoricoAltracoes.criadoEm)),
+  ]);
+  const prazoAtualPorOs = new Map(prazos.map((prazo) => [prazo.numeroOs, dataErp(prazo.dataEntregaPrevista)]));
+  const snapshotPorOrdem = new Map<number, { dataEntregaMubiSys: Date | null; diasUteisAtrasoEntrega: number | null }>();
+  for (const historico of historicos) {
+    if (snapshotPorOrdem.has(historico.ordemId) || !historico.valorNovo) continue;
+    try {
+      const valor = JSON.parse(historico.valorNovo) as { dataEntregaMubiSys?: unknown; diasUteisAtrasoEntrega?: unknown };
+      const data = typeof valor.dataEntregaMubiSys === "string" ? dataErp(valor.dataEntregaMubiSys) : null;
+      const atraso = typeof valor.diasUteisAtrasoEntrega === "number" && Number.isFinite(valor.diasUteisAtrasoEntrega)
+        ? valor.diasUteisAtrasoEntrega
+        : null;
+      snapshotPorOrdem.set(historico.ordemId, { dataEntregaMubiSys: data, diasUteisAtrasoEntrega: atraso });
+    } catch {
+      // Ignora registros de histórico inválidos e usa o prazo disponível no cache.
+    }
+  }
+
+  return await Promise.all(ordens.map(async (ordem) => {
+    const snapshot = snapshotPorOrdem.get(ordem.id);
+    const dataEntregaMubiSys = snapshot
+      ? snapshot.dataEntregaMubiSys
+      : prazoAtualPorOs.get(ordem.osNumero) ?? null;
+    const diasUteisAtrasoEntrega = snapshot
+      ? snapshot.diasUteisAtrasoEntrega
+      : ordem.despachadoEm && dataEntregaMubiSys
+        ? await calcularAtrasoEntregaMubiSys(dataEntregaMubiSys, ordem.despachadoEm)
+        : null;
+    return {
+      ...ordem,
+      dataEntregaMubiSys,
+      diasUteisAtrasoEntrega,
+      prazoHistoricoSalvo: Boolean(snapshot),
+    };
+  }));
 }
 
 export async function listarOrdensAtivasParaReclassificar(aposId: number, limite: number): Promise<ProducaoOrdem[]> {

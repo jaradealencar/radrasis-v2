@@ -135,7 +135,6 @@ export const pcpRouter = router({
           descricaoPedido: osMubisys.descricao,
           dataEntrada,
           dataPrazo,
-          dataEntregaMubiSys: osMubisys.dataEntrega,
           diasUteisTotais,
           statusGeral: "nao_iniciado",
           temPintura: setoresConfig.temPintura,
@@ -153,6 +152,7 @@ export const pcpRouter = router({
         if (!ordem) {
           throw new Error("Falha ao criar ordem de produção");
         }
+        await atualizarDataEntregaMubiSysPcp(ordem.id, osMubisys.dataEntrega);
 
         // Criar setores
         await criarSetoresOrdem(ordem.id, setoresConfig, dataPrazo, diasUteisTotais, dataEntrada);
