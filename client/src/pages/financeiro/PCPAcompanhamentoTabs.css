@@ -3,22 +3,30 @@
 }
 
 @media print {
-  @page {
+  @page pcp-afazeres {
     size: A4 portrait;
     margin: 12mm;
   }
 
-  body * {
+  @page pcp-list {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+
+  body[data-pcp-print] * {
     visibility: hidden !important;
   }
 
-  #pcp-afazeres-impressao,
-  #pcp-afazeres-impressao * {
+  body[data-pcp-print="afazeres"] #pcp-afazeres-impressao,
+  body[data-pcp-print="afazeres"] #pcp-afazeres-impressao *,
+  body[data-pcp-print="prazos"] #pcp-prazos-impressao,
+  body[data-pcp-print="prazos"] #pcp-prazos-impressao * {
     visibility: visible !important;
   }
 
-  #pcp-afazeres-impressao {
+  body[data-pcp-print="afazeres"] #pcp-afazeres-impressao {
     position: fixed !important;
+    page: pcp-afazeres !important;
     top: 0 !important;
     left: 0 !important;
     width: 100% !important;
@@ -30,23 +38,42 @@
     color: #0f172a !important;
   }
 
-  #pcp-afazeres-controles {
+  body[data-pcp-print="prazos"] #pcp-prazos-impressao {
+    position: fixed !important;
+    page: pcp-list !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    border: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+    display: block !important;
+  }
+
+  body[data-pcp-print="afazeres"] #pcp-afazeres-controles {
     display: none !important;
   }
 
-  #pcp-afazeres-impressao .pcp-afazeres-tabela {
+  #pcp-afazeres-impressao .pcp-afazeres-tabela,
+  #pcp-prazos-impressao .pcp-prazos-tabela {
     width: 100%;
     min-width: 0 !important;
     border-collapse: collapse;
     font-size: 10pt;
   }
 
-  #pcp-afazeres-impressao [data-slot="table-container"] {
+  #pcp-afazeres-impressao [data-slot="table-container"],
+  #pcp-prazos-impressao [data-slot="table-container"] {
     overflow: visible !important;
   }
 
   #pcp-afazeres-impressao .pcp-afazeres-tabela th,
-  #pcp-afazeres-impressao .pcp-afazeres-tabela td {
+  #pcp-afazeres-impressao .pcp-afazeres-tabela td,
+  #pcp-prazos-impressao .pcp-prazos-tabela th,
+  #pcp-prazos-impressao .pcp-prazos-tabela td {
     border: 1px solid #64748b;
     padding: 7px;
     color: #0f172a !important;
@@ -56,18 +83,19 @@
     white-space: normal !important;
   }
 
-  #pcp-afazeres-impressao .pcp-afazeres-tabela tr {
+  #pcp-afazeres-impressao .pcp-afazeres-tabela tr,
+  #pcp-prazos-impressao .pcp-prazos-tabela tr {
     break-inside: avoid;
     page-break-inside: avoid;
   }
 
-  #pcp-afazeres-impressao .pcp-afazeres-caixa {
+  body[data-pcp-print="afazeres"] #pcp-afazeres-impressao .pcp-afazeres-caixa {
     width: 13px;
     height: 13px;
     border-color: #0f172a !important;
   }
 
-  #pcp-afazeres-impressao .pcp-afazeres-check-col {
+  body[data-pcp-print="afazeres"] #pcp-afazeres-impressao .pcp-afazeres-check-col {
     display: table-cell !important;
   }
 }

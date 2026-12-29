@@ -1,11 +1,23 @@
 # Tabela de Preços - Abril 2026 vs.05 [09/04/2026]
 
+## Valores Mínimos (29/12/2026)
+
+- Letra soldada: R$ 700,00
+- Letra em materiais diversos, apenas corte: R$ 450,00
+- Pintura: R$ 350,00
+- Montagem (instalação de LED ou colagem de acrílico): R$ 300,00
+- Gabarito: R$ 60,00. Não vendemos avulso para letreiros não fabricados por nós.
+- Embalagem: R$ 60,00.
+  - Cobrar valor mínimo de R$ 85,00 para embalar serviços de clientes do MS que queiram enviar algo junto com o pedido.
+  - Chapas de ACM grandes têm preço diferenciado por m².
+
+Para fontes, LEDs e outros acessórios, não há valor mínimo. Os valores mínimos dos produtos são o preço dos produtos, não um valor mínimo de venda. Embalagem e gabarito são cobrados à parte e não estão incluídos nos preços mínimos dos produtos. O perfil Master pode editar os valores e observações ou acrescentar itens pelo painel, com atualização compartilhada em todas as páginas. Esta regra substitui os valores mínimos comerciais antigos registrados nas páginas históricas abaixo. As faixas e margens do restante do documento continuam sendo a referência da versão datada de 09/04/2026.
+
 ## PÁGINAS EDITÁVEIS (1-3)
 
 ### PÁGINA 1 — Letreiro Frontlight Galvanizado / Inox / Somente Aro
 
 **Desconto máximo: 2% — SOMENTE COM APROVAÇÃO DANIEL**
-**Valor Mínimo: R$160,00**
 
 Produtos referência:
 - Letreiro Frontlight Galvanizado (aro normal ou recuado)
@@ -55,8 +67,6 @@ Produtos referência:
 
 ### PÁGINA 2 — Letreiro Inox Padrão / Acrílico com Inox / PVC / Acrílico Montado
 
-**Valor Mínimo Inox: R$170,00**
-**Valor Mínimo PVC/Acrílico: R$120,00**
 
 #### Letreiro Inox Padrão (22, 24 ou 26) — Inox somente corte (sem solda), mas com polimento
 | Faixa de Valor | Até $330 | $335~750 | $760~1.090 | $1.100~5.490 | $5.500~R$8.000 | $8.010~12.000 | $12k+ |
@@ -110,9 +120,6 @@ Produtos referência:
 ### PÁGINA 3 — Pintura / Serviços Especiais
 
 **SEM VERNIZ**
-**Valor Mínimo Pintura Galvanizado: R$200,00**
-**Valor Mínimo Verniz Dourado Inox: R$340,00**
-**Pintura Mínima - Objeto Pequeno - Complementar R$95,00**
 
 #### Serviço de Pintura Galvanizado - PU (Poliuretano)
 *NÃO REALIZAMOS MAIS PINTURA DEGRADÊ*
@@ -165,12 +172,7 @@ Produtos referência:
 | Entre 8,1m² e 12m² | 24% |
 | Acima de 12,1m² | 24% |
 
-#### Mínimos e Serviços Especiais
-- Mínimo gabarito kraft: R$39,90
-- Mínimo gabarito Eucadur: R$49,90
-- Mínimo gabarito papelão: R$44,90
-- Mínimo montagem de LEDs backlight: R$80,00
-- Mínimo montagem de LEDs frontlight: R$100,00
+#### Serviços Especiais
 - Acabamentos especiais:
   a) Aplicação de adesivo em acrílico
   b) Aplicação Verniz Brilho

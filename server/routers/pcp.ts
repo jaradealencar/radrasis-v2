@@ -396,9 +396,17 @@ export const pcpRouter = router({
 
   // Buscar OS específica do MubiSys por ID interno
   atualizarPrazosMubiSys: protectedProcedure
-    .input(z.object({ aposId: z.number().int().nonnegative().default(0) }).strict())
+    .input(z.object({
+      aposId: z.number().int().nonnegative().default(0),
+      somenteSemPrazo: z.boolean().default(false),
+    }).strict())
     .mutation(async ({ input }) => {
-      const ordens = await listarOrdensAtivasParaReclassificar(input.aposId, 6);
+      const ordens = input.somenteSemPrazo
+        ? (await listarOrdensProducao())
+          .filter(ordem => ordem.id > input.aposId && !ordem.dataEntregaMubiSys)
+          .sort((a, b) => a.id - b.id)
+          .slice(0, 6)
+        : await listarOrdensAtivasParaReclassificar(input.aposId, 6);
       let atualizadas = 0;
       let falhas = 0;
       for (const [indice, ordem] of ordens.entries()) {

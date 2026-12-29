@@ -86,12 +86,14 @@ import {
   listRegulations, getRegulationById, createRegulation, updateRegulation, deleteRegulation,
   listPops, getPopById, createPop, updatePop, deletePop,
   listPriceTableSections, updatePriceTableSection, getPriceTableMeta, listPriceTableHistory,
+  getPriceTableMinimums, savePriceTableMinimums,
   addPriceTableSection, deletePriceTableSection, criarTabelaUnificada2027,
   listKnowledgeComments, createKnowledgeComment, deleteKnowledgeComment,
   insertAuditLog,
   listKnowledgeSuggestions, createKnowledgeSuggestion, updateKnowledgeSuggestion, deleteKnowledgeSuggestion,
   listArquivosBibliotecaComConteudo,
 } from "./db/db";
+import { PAGINA_CONFIG_VALORES_MINIMOS } from "../shared/price-table";
 
 async function countUsers(): Promise<number> {
   const db = await getDb();
@@ -129,6 +131,21 @@ const filterSchema = z.object({
   dataFim: z.date().optional(),
   search: z.string().optional(),
   tipoRegistro: z.enum(["retrabalho", "cnq"]).optional(),
+});
+
+const valorMinimoItemSchema = z.object({
+  id: z.string().trim().min(1).max(100),
+  servico: z.string().trim().min(1).max(120),
+  valor: z.number().finite().min(0).max(99_999_999),
+  observacoes: z.array(z.string().trim().min(1).max(500)).max(10),
+});
+
+const valoresMinimosSchema = z.object({
+  items: z.array(valorMinimoItemSchema).min(1).max(50),
+}).superRefine(({ items }, ctx) => {
+  if (new Set(items.map(item => item.id)).size !== items.length) {
+    ctx.addIssue({ code: "custom", path: ["items"], message: "Os itens precisam ter identificadores únicos." });
+  }
 });
 
 const MAX_NFE_PDF_BYTES = 32 * 1024 * 1024;
@@ -1656,7 +1673,23 @@ O POP deve:
     list: protectedProcedure
       .input(z.object({ page: z.number().optional() }))
       .query(async ({ input }) => {
-        return listPriceTableSections(input.page);
+        const secoes = await listPriceTableSections(input.page);
+        return secoes.filter(secao => secao.page !== PAGINA_CONFIG_VALORES_MINIMOS);
+      }),
+    getMinimums: protectedProcedure.query(async () => ({
+      items: await getPriceTableMinimums(),
+    })),
+    updateMinimums: protectedProcedure
+      .use(requireRole("master"))
+      .input(valoresMinimosSchema)
+      .mutation(async ({ input, ctx }) => {
+        const items = input.items.map(item => ({
+          ...item,
+          servico: item.servico.trim(),
+          observacoes: item.observacoes.map(observacao => observacao.trim()),
+        }));
+        await savePriceTableMinimums(items, ctx.user.name ?? ctx.user.email ?? "usuário");
+        return { ok: true };
       }),
     getMeta: protectedProcedure
       .query(async () => {
@@ -1670,6 +1703,11 @@ O POP deve:
         notes: z.string().nullable().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
+        const configMinimum = (await listPriceTableSections(PAGINA_CONFIG_VALORES_MINIMOS))
+          .some(secao => secao.id === input.id);
+        if (configMinimum) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Edite os valores mínimos pelo painel próprio." });
+        }
         const { id, ...data } = input;
         await updatePriceTableSection(id, data, ctx.user.name ?? ctx.user.email ?? "usuário");
         return { ok: true };
@@ -1682,6 +1720,9 @@ O POP deve:
         notes: z.string().nullable().optional(),
       }))
       .mutation(async ({ input, ctx }) => {
+        if (input.page === PAGINA_CONFIG_VALORES_MINIMOS) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Esta página é reservada à configuração dos valores mínimos." });
+        }
         const id = await addPriceTableSection(input, ctx.user.name ?? ctx.user.email ?? "usuário");
         return { ok: true, id };
       }),
@@ -1693,6 +1734,11 @@ O POP deve:
     deleteSection: protectedProcedure
       .input(z.object({ id: z.number() }))
       .mutation(async ({ input, ctx }) => {
+        const configMinimum = (await listPriceTableSections(PAGINA_CONFIG_VALORES_MINIMOS))
+          .some(secao => secao.id === input.id);
+        if (configMinimum) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "A configuração compartilhada não pode ser removida por aqui." });
+        }
         await deletePriceTableSection(input.id, ctx.user.name ?? ctx.user.email ?? "usuário");
         return { ok: true };
       }),

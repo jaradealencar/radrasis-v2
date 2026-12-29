@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -100,7 +100,10 @@ export default function PCPPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [importandoId, setImportandoId] = useState<number | null>(null);
   const [atualizandoPrazosMubiSys, setAtualizandoPrazosMubiSys] = useState(false);
+  const [falhaAtualizacaoPrazosMubiSys, setFalhaAtualizacaoPrazosMubiSys] = useState(false);
   const [buscaMubiSys, setBuscaMubiSys] = useState("");
+  const prazosAutomaticamenteVerificadosRef = useRef(new Set<number>());
+  const atualizacaoPrazosMubiSysEmAndamentoRef = useRef(false);
 
   // Filtros MubiSys
   const [statusFiltro, setStatusFiltro] = useState<string>("PRODUCAO");
@@ -307,29 +310,46 @@ export default function PCPPage() {
     }
   };
 
-  const handleAtualizarPrazosMubiSys = async () => {
+  const handleAtualizarPrazosMubiSys = async (somenteSemPrazo = false, notificar = true) => {
+    if (atualizacaoPrazosMubiSysEmAndamentoRef.current) return;
+    atualizacaoPrazosMubiSysEmAndamentoRef.current = true;
     setAtualizandoPrazosMubiSys(true);
+    setFalhaAtualizacaoPrazosMubiSys(false);
     let cursor = 0;
     let atualizadas = 0;
     let falhas = 0;
     try {
       while (true) {
-        const lote = await atualizarPrazosMubiSysMutation.mutateAsync({ aposId: cursor });
+        const lote = await atualizarPrazosMubiSysMutation.mutateAsync({ aposId: cursor, somenteSemPrazo });
         atualizadas += lote.atualizadas;
         falhas += lote.falhas;
         if (lote.concluido || lote.proximoId <= cursor) break;
         cursor = lote.proximoId;
       }
       await utils.pcp.listar.invalidate();
-      toast.success(
-        `Prazos MubiSys atualizados: ${atualizadas} O.S.${falhas ? `; ${falhas} sem atualização` : ""}.`
-      );
+      setFalhaAtualizacaoPrazosMubiSys(falhas > 0);
+      if (notificar) {
+        toast.success(
+          `Prazos MubiSys atualizados: ${atualizadas} O.S.${falhas ? `; ${falhas} sem atualização` : ""}.`
+        );
+      }
     } catch (error: any) {
-      toast.error(error.message || "Não foi possível atualizar os prazos do MubiSys.");
+      setFalhaAtualizacaoPrazosMubiSys(true);
+      if (notificar) toast.error(error.message || "Não foi possível atualizar os prazos do MubiSys.");
     } finally {
+      atualizacaoPrazosMubiSysEmAndamentoRef.current = false;
       setAtualizandoPrazosMubiSys(false);
     }
   };
+
+  useEffect(() => {
+    const semPrazo = (listarOrdensQuery.data ?? []).filter(ordem => !ordem.dataEntregaMubiSys);
+    const novas = semPrazo.filter(ordem => !prazosAutomaticamenteVerificadosRef.current.has(ordem.id));
+    if (novas.length === 0 || atualizacaoPrazosMubiSysEmAndamentoRef.current) return;
+
+    for (const ordem of novas) prazosAutomaticamenteVerificadosRef.current.add(ordem.id);
+    void handleAtualizarPrazosMubiSys(true, false);
+  }, [listarOrdensQuery.data]);
 
   // ─── Dados filtrados ───────────────────────────────────────────────────────
 
@@ -556,7 +576,11 @@ export default function PCPPage() {
                       <p className="font-semibold text-gray-900">
                         {ordem.dataEntregaMubiSys
                           ? formatarDataPcp(ordem.dataEntregaMubiSys)
-                          : "Não informada"}
+                          : atualizandoPrazosMubiSys
+                            ? "Verificando no MubiSys…"
+                            : falhaAtualizacaoPrazosMubiSys
+                              ? "Não foi possível confirmar"
+                              : "Não informada"}
                       </p>
                       <p className="text-xs text-gray-400 mt-1">
                         Prazo interno PCP: {formatarDataPcp(ordem.dataPrazo)}
@@ -1020,7 +1044,11 @@ export default function PCPPage() {
                   <p className="font-semibold">
                     {selectedOrdem.dataEntregaMubiSys
                       ? formatarDataPcp(selectedOrdem.dataEntregaMubiSys)
-                      : "Não informada"}
+                      : atualizandoPrazosMubiSys
+                        ? "Verificando no MubiSys…"
+                        : falhaAtualizacaoPrazosMubiSys
+                          ? "Não foi possível confirmar"
+                          : "Não informada"}
                   </p>
                 </div>
                 <div>

@@ -16,9 +16,16 @@
 
 import { timingSafeEqual } from "crypto";
 import type { Express, NextFunction, Request, Response } from "express";
-import { getDb, listPriceTableSections, getPriceTableMeta } from "../db/db";
+import { getDb, listPriceTableSections, getPriceTableMeta, getPriceTableMinimums } from "../db/db";
 import { priceTableAffiliations, priceTableBlockPairs } from "../../drizzle/schema";
-import type { ConfigItem, MarginRow } from "../../shared/price-table";
+import {
+  OBSERVACAO_PRECOS_MINIMOS_PRODUTOS,
+  OBSERVACAO_VALORES_MINIMOS_SERVICOS,
+  PAGINA_CONFIG_VALORES_MINIMOS,
+  removerRegrasValorMinimoLegadas,
+  type ConfigItem,
+  type MarginRow,
+} from "../../shared/price-table";
 
 function chaveConfere(recebida: string, esperada: string): boolean {
   const a = Buffer.from(recebida);
@@ -63,11 +70,12 @@ export function registrarRotasPriceTableApi(app: Express) {
     try {
       const db = await getDb();
       if (!db) throw new Error("Banco local indisponivel.");
-      const [secoes, meta, pares, afiliacoes] = await Promise.all([
-        listPriceTableSections(),
+      const [secoes, meta, pares, afiliacoes, valoresMinimos] = await Promise.all([
+        listPriceTableSections().then(rows => rows.filter(row => row.page !== PAGINA_CONFIG_VALORES_MINIMOS)),
         getPriceTableMeta(),
         db.select().from(priceTableBlockPairs),
         db.select().from(priceTableAffiliations),
+        getPriceTableMinimums(),
       ]);
       const parPorSecao = new Map<number, typeof pares[number]>();
       const produtosPorPar = new Map<number, Array<{ id: number; mubisys_produto_id: number; mubisys_modelo_ids: number[] | null; nome: string; categoria: string | null }>>();
@@ -123,7 +131,7 @@ export function registrarRotasPriceTableApi(app: Express) {
               }))
             : null,
           regras: isConfig
-            ? (conteudo.items ?? []).map(it => ({
+            ? removerRegrasValorMinimoLegadas(conteudo.items ?? []).map(it => ({
                 id: it.id,
                 rotulo: it.label,
                 valor: it.value,
@@ -136,6 +144,9 @@ export function registrarRotasPriceTableApi(app: Express) {
       res.json({
         versao: meta?.versao ?? null,
         atualizado_em: meta?.dataModificacao ?? null,
+        valores_minimos_servicos: valoresMinimos,
+        observacao_valores_minimos_servicos: OBSERVACAO_VALORES_MINIMOS_SERVICOS,
+        observacao_precos_minimos_produtos: OBSERVACAO_PRECOS_MINIMOS_PRODUTOS,
         secoes: resultado,
       });
     } catch (erro) {
