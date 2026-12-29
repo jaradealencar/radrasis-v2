@@ -39,6 +39,7 @@ import {
   verificarConexaoMubiSys,
 } from "../integrations/mubisys-client";
 import { obterStatusSincronizacaoPcp } from "../sync/pcp-automatico";
+import { listarTemposPrecificacaoParaPcp } from "../services/pcpProcessTime";
 
 function temDataFaturamento(data: string | null | undefined): boolean {
   const valor = data?.trim();
@@ -47,6 +48,9 @@ function temDataFaturamento(data: string | null | undefined): boolean {
 
 export const pcpRouter = router({
   listarProcessos: protectedProcedure.query(async () => listarProcessosPcp()),
+  listarTemposPrecificacao: protectedProcedure.query(async () =>
+    listarTemposPrecificacaoParaPcp()
+  ),
 
   criarProcesso: protectedProcedure
     .use(requireRole("admin", "master", "gestor"))

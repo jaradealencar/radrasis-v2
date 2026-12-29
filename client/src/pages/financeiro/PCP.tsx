@@ -33,6 +33,117 @@ import {
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
 type OrdemProducao = RouterOutputs["pcp"]["listar"][number];
+type TemposPrecificacaoPcp = RouterOutputs["pcp"]["listarTemposPrecificacao"];
+
+type SimulacaoEtapaPcp = {
+  setorNome: string;
+  carga: number | null;
+  unidade: string;
+  minutosPessoa: number | null;
+  minutosRelogio: number | null;
+  diasUteis: number | null;
+  pendencia: string | null;
+  dependencias: string[];
+};
+
+function unidadeComparavel(unidade: string): string {
+  const normalizada = unidade.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+  const compacta = normalizada.replace(/\s+/g, "");
+  if (["m2", "m²", "metroquadrado", "metrosquadrados"].includes(compacta)) return "area";
+  if (["m", "metro", "metros", "metrolinear", "metroslineares", "perimetro"].includes(compacta)) return "comprimento";
+  if (["os", "ordem", "pedido", "projeto"].includes(compacta)) return "ordem";
+  if (["un", "unid", "unidade", "unidades", "objeto", "objetos", "peca", "pecas"].includes(compacta)) return "unidade";
+  if (["caixa", "caixas"].includes(compacta)) return "caixa";
+  return compacta;
+}
+
+function calcularSimulacaoOrdem(
+  ordem: OrdemProducao,
+  processosPcp: RouterOutputs["pcp"]["listarProcessos"],
+  precificacao: TemposPrecificacaoPcp | undefined,
+) {
+  const processosPrecificacao = new Map<string, TemposPrecificacaoPcp["centros"][number]["processos"][number]>();
+  for (const centro of precificacao?.centros ?? []) {
+    for (const processo of centro.processos) {
+      processosPrecificacao.set(JSON.stringify([centro.nome, processo.nome]), processo);
+    }
+  }
+  const etapas = ordem.setores.filter(setor => setor.ativo).slice().sort((a, b) => a.sequencia - b.sequencia).map((setor): SimulacaoEtapaPcp => {
+    const processoPcp = processosPcp.find(processo => processo.chave === setor.setorNome || processo.nome === setor.setorNome);
+    const processoPrecificacao = processoPcp?.precificacaoCentro && processoPcp.precificacaoProcesso
+      ? processosPrecificacao.get(JSON.stringify([processoPcp.precificacaoCentro, processoPcp.precificacaoProcesso]))
+      : undefined;
+    const cargaLida = Number(setor.cargaPrevista);
+    const carga = setor.cargaFonte !== "pendente" && Number.isFinite(cargaLida) && cargaLida > 0 ? cargaLida : null;
+    const unidade = setor.cargaUnidade || "un";
+    let pendencia: string | null = null;
+    if (!processoPcp?.precificacaoCentro || !processoPcp.precificacaoProcesso) {
+      pendencia = "Sem vínculo com a Precificação";
+    } else if (!processoPrecificacao) {
+      pendencia = "Processo não disponível na Precificação";
+    } else if (!carga) {
+      pendencia = "Carga da etapa pendente";
+    } else if (unidadeComparavel(unidade) !== unidadeComparavel(processoPrecificacao.unidade)) {
+      pendencia = `Unidades diferentes: ${unidade} e ${processoPrecificacao.unidade}`;
+    } else if (processoPrecificacao.statusTempo !== "calculado" || processoPrecificacao.minutosPessoaPorUnidade === null) {
+      pendencia = processoPrecificacao.statusTempo === "rateio_pendente"
+        ? "Rateio de capacidade pendente na Precificação"
+        : processoPrecificacao.statusTempo === "volume_pendente"
+          ? "Volume de referência pendente na Precificação"
+          : "Equipe ou jornada pendente na Precificação";
+    }
+    const minutosPessoa = processoPrecificacao && !pendencia && processoPrecificacao.minutosPessoaPorUnidade !== null && carga !== null
+      ? processoPrecificacao.minutosPessoaPorUnidade * carga
+      : null;
+    const fteDisponivel = processoPrecificacao?.capacidadeEquipeFte !== null && processoPrecificacao?.capacidadeEquipeFte !== undefined
+      && processoPrecificacao.dedicacaoPercentual !== null && processoPrecificacao.dedicacaoPercentual !== undefined
+      ? processoPrecificacao.capacidadeEquipeFte * processoPrecificacao.dedicacaoPercentual / 100
+      : null;
+    const minutosRelogio = minutosPessoa !== null && fteDisponivel !== null && fteDisponivel > 0
+      ? minutosPessoa / fteDisponivel
+      : null;
+    const horasLiquidasPorDia = precificacao?.horasLiquidasPorDia ?? null;
+    const diasUteis = minutosRelogio !== null && horasLiquidasPorDia !== null && horasLiquidasPorDia > 0
+      ? minutosRelogio / (horasLiquidasPorDia * 60)
+      : null;
+    if (!pendencia && (!processoPrecificacao?.capacidadeEquipeFte || processoPrecificacao.capacidadeEquipeFte <= 0)) {
+      pendencia = "Capacidade da equipe pendente na Precificação";
+    } else if (!pendencia && diasUteis === null) {
+      pendencia = "Jornada líquida diária pendente na Precificação";
+    }
+    let dependencias: string[] = [];
+    if (setor.dependeDe) {
+      try {
+        const parsed: unknown = JSON.parse(setor.dependeDe);
+        if (Array.isArray(parsed)) dependencias = parsed.filter((item): item is string => typeof item === "string");
+      } catch {
+        dependencias = [];
+      }
+    }
+    return { setorNome: setor.setorNome, carga, unidade, minutosPessoa, minutosRelogio, diasUteis, pendencia, dependencias };
+  });
+  const minutosPessoaConhecidos = etapas.reduce((sum, etapa) => sum + (etapa.minutosPessoa ?? 0), 0);
+  const etapasPendentes = etapas.filter(etapa => etapa.pendencia !== null).length;
+  const fimPorEtapa = new Map<string, number>();
+  const etapasResolvidas = new Set<string>();
+  for (const etapa of etapas) {
+    if (etapa.diasUteis === null || etapa.pendencia) continue;
+    const dependenciasAtivas = etapa.dependencias.filter(nome => etapas.some(candidata => candidata.setorNome === nome));
+    if (dependenciasAtivas.some(nome => !etapasResolvidas.has(nome))) continue;
+    const inicio = Math.max(0, ...dependenciasAtivas.map(nome => fimPorEtapa.get(nome) ?? 0));
+    fimPorEtapa.set(etapa.setorNome, inicio + etapa.diasUteis);
+    etapasResolvidas.add(etapa.setorNome);
+  }
+  const caminhoCriticoDias = etapas.length > 0 && etapasPendentes === 0 && etapasResolvidas.size === etapas.length
+    ? Math.max(...fimPorEtapa.values())
+    : null;
+  return { etapas, minutosPessoaConhecidos, etapasPendentes, caminhoCriticoDias };
+}
+
+function formatarDuracao(minutos: number): string {
+  if (minutos < 60) return `${minutos.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} min`;
+  return `${(minutos / 60).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} h`;
+}
 
 const STATUS_COLORS: Record<string, string> = {
   nao_iniciado: "bg-gray-100 text-gray-700",
@@ -127,17 +238,17 @@ export default function PCPPage() {
       retry: false,
     }
   );
-  const processosPrecificacaoQuery = trpc.precificacao.listarProcessos.useQuery(
+  const processosPrecificacaoQuery = trpc.pcp.listarTemposPrecificacao.useQuery(
     undefined,
     {
-      enabled: activeTab === "processos",
-      refetchInterval: activeTab === "processos" ? 60_000 : false,
+      enabled: activeTab === "processos" || activeTab === "producao",
+      refetchInterval: activeTab === "processos" || activeTab === "producao" ? 60_000 : false,
       refetchOnWindowFocus: false,
     },
   );
   const processosPcpQuery = trpc.pcp.listarProcessos.useQuery(
     undefined,
-    { enabled: activeTab === "processos" },
+    { enabled: activeTab === "processos" || activeTab === "producao" },
   );
   const erroLimiteMubiSys = osMubiSysQuery.error?.message.includes("429") ?? false;
   const quantidadeProcessosPrecificacao = processosPrecificacaoQuery.data?.centros.reduce(
@@ -147,8 +258,8 @@ export default function PCPPage() {
   const opcoesProcessosPrecificacao = processosPrecificacaoQuery.data?.centros.flatMap((centro) =>
     centro.processos.map((processo) => ({
       centro: centro.nome,
-      processo,
-      value: JSON.stringify([centro.nome, processo]),
+      processo: processo.nome,
+      value: JSON.stringify([centro.nome, processo.nome]),
     })),
   ) ?? [];
 
@@ -547,6 +658,11 @@ export default function PCPPage() {
               ordens.map((ordem) => {
                 const setoresAtivos = ordem.setores.filter((setor) => setor.ativo);
                 const precisaRevisao = setoresAtivos.every((setor) => ["projeto", "expedicao"].includes(setor.setorNome));
+                const simulacao = calcularSimulacaoOrdem(
+                  ordem,
+                  processosPcpQuery.data ?? [],
+                  processosPrecificacaoQuery.data,
+                );
                 return (
                 <Card
                   key={ordem.id}
@@ -631,6 +747,56 @@ export default function PCPPage() {
                       )}
                     </div>
                   </div>
+
+                  <section
+                    className="mt-4 rounded-lg border border-sky-200 bg-sky-50/70 p-3"
+                    aria-label={`Simulação de tempo da O.S. ${ordem.osNumero}`}
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-sky-950">Simulação de fabricação pela Precificação</p>
+                        <p className="text-xs text-sky-800">
+                          Esforço conhecido: {(simulacao.minutosPessoaConhecidos / 60).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} h-pessoa
+                          {simulacao.etapasPendentes > 0 && ` · ${simulacao.etapasPendentes} etapa(s) pendente(s)`}
+                        </p>
+                      </div>
+                      <div className="text-sm font-semibold text-sky-950 sm:text-right">
+                        {simulacao.caminhoCriticoDias !== null
+                          ? `Duração teórica: ${simulacao.caminhoCriticoDias.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} dias úteis`
+                          : "Duração total incompleta"}
+                      </div>
+                    </div>
+                    <details className="mt-2 border-t border-sky-200 pt-2">
+                      <summary className="cursor-pointer text-xs font-medium text-sky-900">Ver cálculo por etapa</summary>
+                      {simulacao.etapas.length === 0 ? (
+                        <p className="mt-2 text-xs text-sky-900">Esta O.S. ainda não tem etapas ativas para simular.</p>
+                      ) : (
+                        <ul className="mt-2 space-y-1.5">
+                          {simulacao.etapas.map((etapa) => (
+                            <li key={`${ordem.id}-${etapa.setorNome}`} className="flex flex-col gap-0.5 text-xs text-sky-950 sm:flex-row sm:items-center sm:justify-between">
+                              <span>
+                                {nomeSetor(etapa.setorNome)}
+                                {etapa.carga !== null && ` · ${etapa.carga.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${etapa.unidade}`}
+                              </span>
+                              {etapa.pendencia ? (
+                                <span className="text-amber-800">{etapa.pendencia}</span>
+                              ) : (
+                                <span>
+                                  {formatarDuracao(etapa.minutosPessoa ?? 0)}-pessoa · {formatarDuracao(etapa.minutosRelogio ?? 0)} de relógio
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <p className="mt-2 text-[11px] text-sky-800">
+                        Jornada líquida da Precificação: {processosPrecificacaoQuery.data?.horasLiquidasPorDia !== null && processosPrecificacaoQuery.data?.horasLiquidasPorDia !== undefined
+                          ? `${processosPrecificacaoQuery.data.horasLiquidasPorDia.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} h por pessoa/dia`
+                          : "pendente"}. O cálculo segue as dependências entre etapas e ainda não inclui fila de outras O.S. nem ausências da equipe.
+                      </p>
+                    </details>
+                  </section>
 
                   <div className="flex gap-2 mt-4 pt-4 border-t">
                     <Button
@@ -1066,8 +1232,17 @@ export default function PCPPage() {
                       </div>
                       <ul className="divide-y rounded-lg border px-3">
                         {centro.processos.map((processo, index) => (
-                          <li key={`${processo}-${index}`} className="flex min-h-10 items-center py-2 text-sm text-gray-700">
-                            {processo}
+                          <li key={`${processo.nome}-${index}`} className="flex min-h-14 flex-col justify-center gap-1 py-2 text-sm text-gray-700 sm:flex-row sm:items-center sm:justify-between">
+                            <span>{processo.nome}</span>
+                            <span className="text-xs text-gray-500">
+                              {processo.minutosPessoaPorUnidade !== null
+                                ? `${processo.minutosPessoaPorUnidade.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} min-pessoa/${processo.unidade} · ${(processo.minutosPessoaPorUnidade / processo.trabalhadoresSimultaneos).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} min de relógio/${processo.unidade}`
+                                : processo.statusTempo === "rateio_pendente"
+                                  ? "Rateio de capacidade pendente"
+                                  : processo.statusTempo === "volume_pendente"
+                                    ? "Volume de referência pendente"
+                                    : "Equipe ou jornada pendente"}
+                            </span>
                           </li>
                         ))}
                       </ul>
