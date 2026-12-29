@@ -30,6 +30,21 @@ import {
   type PCPStatusSetor,
 } from "./pcp-acompanhamento-model";
 
+const PCP_PROCESS_LABELS: Record<(typeof PCP_ALL_STAGE_KEYS)[number], string> = {
+  projeto: "Projeto",
+  corte_laser: "Laser Fibra",
+  corte_router: "Corte Router",
+  corte_laser_co2: "Corte CO₂",
+  impressao_adesivo: "Impressão de adesivo",
+  impressao_gabarito: "Impressão de gabarito",
+  dobra_perfil: "Dobra de perfil",
+  solda: "Solda",
+  pintura: "Pintura",
+  montagem: "Montagem",
+  expedicao: "Despacho",
+  impressao_3d: "Impressão 3D",
+};
+
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
 type OrdemProducao = RouterOutputs["pcp"]["listar"][number];
@@ -125,7 +140,19 @@ export default function PCPPage() {
       retry: false,
     }
   );
+  const processosPrecificacaoQuery = trpc.precificacao.listarProcessos.useQuery(
+    undefined,
+    {
+      enabled: activeTab === "processos",
+      refetchInterval: activeTab === "processos" ? 60_000 : false,
+      refetchOnWindowFocus: false,
+    },
+  );
   const erroLimiteMubiSys = osMubiSysQuery.error?.message.includes("429") ?? false;
+  const quantidadeProcessosPrecificacao = processosPrecificacaoQuery.data?.centros.reduce(
+    (total, centro) => total + centro.processos.length,
+    0,
+  ) ?? 0;
 
   // ─── Mutations ────────────────────────────────────────────────────────────
 
@@ -461,6 +488,10 @@ export default function PCPPage() {
           <TabsTrigger value="gestor-atrasos" className="gap-2">
             <BarChart3 size={16} />
             Gestor de Atrasos
+          </TabsTrigger>
+          <TabsTrigger value="processos" className="gap-2">
+            <ListChecks size={16} />
+            Processos
           </TabsTrigger>
         </TabsList>
 
@@ -878,6 +909,82 @@ export default function PCPPage() {
               })}
             </div>
           )}
+        </TabsContent>
+
+        <TabsContent value="processos">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <Card className="p-4 md:p-5">
+              <div className="mb-4 flex items-start justify-between gap-3 border-b pb-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-gray-900">Processos do PCP</h2>
+                  <p className="mt-1 text-sm text-gray-600">Etapas disponíveis no fluxo atual de produção.</p>
+                </div>
+                <Badge variant="secondary">{PCP_ALL_STAGE_KEYS.length}</Badge>
+              </div>
+              <ol className="divide-y" aria-label="Processos configurados no PCP">
+                {PCP_ALL_STAGE_KEYS.map((processo, index) => (
+                  <li key={processo} className="flex min-h-11 items-center gap-3 py-2">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-600">
+                      {index + 1}
+                    </span>
+                    <span className="text-sm font-medium text-gray-800">{PCP_PROCESS_LABELS[processo]}</span>
+                  </li>
+                ))}
+              </ol>
+            </Card>
+
+            <Card className="p-4 md:p-5">
+              <div className="mb-4 flex items-start justify-between gap-3 border-b pb-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-gray-900">Processos da Precificação</h2>
+                  <p className="mt-1 text-sm text-gray-600">Cadastros agrupados pelos centros de custo.</p>
+                </div>
+                {processosPrecificacaoQuery.data?.configurado && (
+                  <Badge variant="secondary">{quantidadeProcessosPrecificacao}</Badge>
+                )}
+              </div>
+
+              {processosPrecificacaoQuery.isLoading ? (
+                <div className="flex min-h-24 items-center justify-center gap-2 text-sm text-gray-600" role="status">
+                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  Carregando os processos cadastrados...
+                </div>
+              ) : processosPrecificacaoQuery.isError ? (
+                <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+                  <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <p>{processosPrecificacaoQuery.error.message}</p>
+                </div>
+              ) : !processosPrecificacaoQuery.data?.configurado ? (
+                <p className="rounded-lg border border-dashed p-4 text-sm text-gray-600">
+                  A Precificação ainda não tem um cadastro compartilhado.
+                </p>
+              ) : processosPrecificacaoQuery.data.centros.length === 0 ? (
+                <p className="rounded-lg border border-dashed p-4 text-sm text-gray-600">
+                  Nenhum processo foi cadastrado nos centros de custo.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {processosPrecificacaoQuery.data.centros.map((centro) => (
+                    <section key={centro.nome} aria-label={`Processos do centro ${centro.nome}`}>
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <h3 className="text-sm font-semibold text-gray-800">{centro.nome}</h3>
+                        <span className="text-xs text-gray-500">
+                          {centro.processos.length} {centro.processos.length === 1 ? "processo" : "processos"}
+                        </span>
+                      </div>
+                      <ul className="divide-y rounded-lg border px-3">
+                        {centro.processos.map((processo, index) => (
+                          <li key={`${processo}-${index}`} className="flex min-h-10 items-center py-2 text-sm text-gray-700">
+                            {processo}
+                          </li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              )}
+            </Card>
+          </div>
         </TabsContent>
       </Tabs>
 
