@@ -22,19 +22,33 @@ export interface ConfigItem {
 
 /** Valores mínimos comerciais aplicáveis a todas as páginas das tabelas. */
 export const VALORES_MINIMOS_SERVICOS = [
-  { servico: "Letra soldada", detalhe: null, valor: 700 },
+  { servico: "Letra soldada", valor: 700, observacoes: [] },
   {
     servico: "Letra em materiais diversos",
-    detalhe: "Apenas corte",
     valor: 450,
+    observacoes: ["Apenas corte"],
   },
-  { servico: "Pintura", detalhe: null, valor: 350 },
+  { servico: "Pintura", valor: 350, observacoes: [] },
   {
     servico: "Montagem",
-    detalhe: "Instalação de LED ou colagem de acrílico",
     valor: 300,
+    observacoes: ["Instalação de LED ou colagem de acrílico"],
   },
-  { servico: "Gabarito", detalhe: null, valor: 60 },
+  {
+    servico: "Gabarito",
+    valor: 60,
+    observacoes: [
+      "Não vendemos avulso para letreiros não fabricados por nós.",
+    ],
+  },
+  {
+    servico: "Embalagem",
+    valor: 60,
+    observacoes: [
+      "Cobrar valor mínimo de R$ 85,00 para embalar serviços de clientes do MS que queiram enviar algo junto com o pedido.",
+      "Chapas de ACM grandes têm preço diferenciado por m².",
+    ],
+  },
 ] as const;
 
 export const OBSERVACAO_VALORES_MINIMOS_SERVICOS =

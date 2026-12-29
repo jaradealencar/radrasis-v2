@@ -1,12 +1,15 @@
 # Tabela de Preços - Abril 2026 vs.05 [09/04/2026]
 
-## Valores mínimos comerciais atuais (29/12/2026)
+## Valores Mínimos (29/12/2026)
 
 - Letra soldada: R$ 700,00
 - Letra em materiais diversos, apenas corte: R$ 450,00
 - Pintura: R$ 350,00
 - Montagem (instalação de LED ou colagem de acrílico): R$ 300,00
-- Gabarito: R$ 60,00
+- Gabarito: R$ 60,00. Não vendemos avulso para letreiros não fabricados por nós.
+- Embalagem: R$ 60,00.
+  - Cobrar valor mínimo de R$ 85,00 para embalar serviços de clientes do MS que queiram enviar algo junto com o pedido.
+  - Chapas de ACM grandes têm preço diferenciado por m².
 
 Para fontes, LEDs e outros acessórios, não há valor mínimo. Esta regra substitui os valores mínimos comerciais antigos registrados nas páginas históricas abaixo. As faixas e margens do restante do documento continuam sendo a referência da versão datada de 09/04/2026.
 

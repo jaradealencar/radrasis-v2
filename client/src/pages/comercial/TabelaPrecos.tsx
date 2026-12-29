@@ -367,13 +367,13 @@ function ConfigTable({ items }: { items: ConfigItem[] }) {
 function ValoresMinimosServicos() {
   return (
     <section
-      aria-label="Valores mínimos por tipo de serviço"
+      aria-label="Valores mínimos"
       className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4"
     >
       <h2 className="mb-3 text-sm font-semibold text-amber-950">
-        Valores mínimos por tipo de serviço
+        Valores Mínimos
       </h2>
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {VALORES_MINIMOS_SERVICOS.map(item => (
           <div
             key={item.servico}
@@ -381,9 +381,11 @@ function ValoresMinimosServicos() {
           >
             <div>
               <p className="text-sm font-semibold text-slate-800">{item.servico}</p>
-              {item.detalhe && (
-                <p className="mt-0.5 text-xs text-slate-500">{item.detalhe}</p>
-              )}
+              {item.observacoes.map((observacao, index) => (
+                <p key={`${item.servico}-${index}`} className="mt-0.5 text-xs text-slate-500">
+                  {observacao}
+                </p>
+              ))}
             </div>
             <p className="mt-2 text-base font-bold tabular-nums text-amber-800">
               {fmtBrl(item.valor)}
@@ -1865,12 +1867,12 @@ function escapeHtml(s: string): string {
 
 function gerarHtmlValoresMinimosServicos(): string {
   const itens = VALORES_MINIMOS_SERVICOS.map(item => {
-    const detalhe = item.detalhe
-      ? `<span class="minimum-detail">${escapeHtml(item.detalhe)}</span>`
-      : "";
-    return `<div class="minimum-item"><span><strong>${escapeHtml(item.servico)}</strong>${detalhe}</span><strong class="minimum-value">${escapeHtml(fmtBrl(item.valor))}</strong></div>`;
+    const observacoes = item.observacoes
+      .map(observacao => `<span class="minimum-detail">${escapeHtml(observacao)}</span>`)
+      .join("");
+    return `<div class="minimum-item"><span><strong>${escapeHtml(item.servico)}</strong>${observacoes}</span><strong class="minimum-value">${escapeHtml(fmtBrl(item.valor))}</strong></div>`;
   }).join("");
-  return `<div class="minimums"><div class="minimums-title">Valores mínimos por tipo de serviço</div><div class="minimums-grid">${itens}</div><p class="minimum-note">${escapeHtml(OBSERVACAO_VALORES_MINIMOS_SERVICOS)}</p></div>`;
+  return `<div class="minimums"><div class="minimums-title">Valores Mínimos</div><div class="minimums-grid">${itens}</div><p class="minimum-note">${escapeHtml(OBSERVACAO_VALORES_MINIMOS_SERVICOS)}</p></div>`;
 }
 
 function getLedText(texts: LedPowerSourceTextOverrides, key: string, fallback: string): string {
@@ -2432,7 +2434,7 @@ function gerarPdfTabela(
   .config-value{font-weight:800;color:#1e3a5f;font-size:11.5px}
   .minimums{margin:5px 0 8px;padding:7px 9px;border:1px solid #fcd34d;border-radius:6px;background:#fffbeb}
   .minimums-title{margin-bottom:5px;color:#78350f;font-size:10.5px;font-weight:700}
-  .minimums-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .minimums-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
   .minimum-item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 7px;border:1px solid #fde68a;border-radius:5px;background:#fff;color:#334155;font-size:9.5px}
   .minimum-detail{display:block;margin-top:1px;color:#64748b;font-size:8.5px;font-weight:400}
   .minimum-value{color:#92400e;font-size:10.5px;white-space:nowrap}

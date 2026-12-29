@@ -7,19 +7,31 @@ import {
 } from "../../shared/price-table";
 
 describe("valores mínimos das tabelas de preço", () => {
-  it("mantém os cinco valores comerciais acordados", () => {
+  it("mantém os seis valores comerciais acordados", () => {
     expect(
       VALORES_MINIMOS_SERVICOS.map(item => [
         item.servico,
-        item.detalhe,
         item.valor,
+        item.observacoes,
       ])
     ).toEqual([
-      ["Letra soldada", null, 700],
-      ["Letra em materiais diversos", "Apenas corte", 450],
-      ["Pintura", null, 350],
-      ["Montagem", "Instalação de LED ou colagem de acrílico", 300],
-      ["Gabarito", null, 60],
+      ["Letra soldada", 700, []],
+      ["Letra em materiais diversos", 450, ["Apenas corte"]],
+      ["Pintura", 350, []],
+      ["Montagem", 300, ["Instalação de LED ou colagem de acrílico"]],
+      [
+        "Gabarito",
+        60,
+        ["Não vendemos avulso para letreiros não fabricados por nós."],
+      ],
+      [
+        "Embalagem",
+        60,
+        [
+          "Cobrar valor mínimo de R$ 85,00 para embalar serviços de clientes do MS que queiram enviar algo junto com o pedido.",
+          "Chapas de ACM grandes têm preço diferenciado por m².",
+        ],
+      ],
     ]);
     expect(OBSERVACAO_VALORES_MINIMOS_SERVICOS).toBe(
       "Para fontes, LEDs e outros acessórios, não há valor mínimo.",
