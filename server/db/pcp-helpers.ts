@@ -7,6 +7,8 @@ import {
   producaoAlertas,
   producaoHistoricoAltracoes,
   producaoCapacidadesSetor,
+  pcpProcessos,
+  pcpProcessosPrecificacao,
   estudioCotacaoSnapshots,
   composicoesVariacoes,
   materiasPrimas,
@@ -21,6 +23,7 @@ import {
   InsertProducaoHistoricoAlteracao,
   ProducaoOrdem,
   ProducaoSetor,
+  PcpProcesso,
 } from "../../drizzle/schema";
 import { ESTUDIO_CONFIGURACAO_ID } from "../services/estudioConfigCompartilhada";
 import {
@@ -35,6 +38,118 @@ async function getDb() {
 }
 
 // ─── Feriados (Cálculo de Dias Úteis) ────────────────────────────────────────
+
+export async function listarProcessosPcp(): Promise<Array<PcpProcesso & { vinculos: Array<{
+  precificacaoCentro: string;
+  precificacaoProcesso: string;
+  sequencia: number;
+}> }>> {
+  const db = await getDb();
+  const [processos, vinculos] = await Promise.all([
+    db.select().from(pcpProcessos).orderBy(asc(pcpProcessos.sequencia), asc(pcpProcessos.id)),
+    db.select({
+      pcpProcessoId: pcpProcessosPrecificacao.pcpProcessoId,
+      precificacaoCentro: pcpProcessosPrecificacao.precificacaoCentro,
+      precificacaoProcesso: pcpProcessosPrecificacao.precificacaoProcesso,
+      sequencia: pcpProcessosPrecificacao.sequencia,
+    }).from(pcpProcessosPrecificacao).orderBy(asc(pcpProcessosPrecificacao.sequencia), asc(pcpProcessosPrecificacao.id)),
+  ]);
+  const porProcesso = new Map<number, typeof vinculos>();
+  for (const vinculo of vinculos) {
+    porProcesso.set(vinculo.pcpProcessoId, [...(porProcesso.get(vinculo.pcpProcessoId) ?? []), vinculo]);
+  }
+  return processos.map(processo => ({
+    ...processo,
+    vinculos: (porProcesso.get(processo.id) ?? []).map(({ precificacaoCentro, precificacaoProcesso, sequencia }) => ({
+      precificacaoCentro,
+      precificacaoProcesso,
+      sequencia,
+    })),
+  }));
+}
+
+function normalizarNomeProcessoPcp(nome: string): string {
+  return nome
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+export async function criarProcessoPcp(nomeRecebido: string, criadoPor: string): Promise<PcpProcesso> {
+  const db = await getDb();
+  const nome = nomeRecebido.trim().replace(/\s+/g, " ");
+  const existentes = await db.select().from(pcpProcessos);
+  const normalizado = normalizarNomeProcessoPcp(nome);
+  if (existentes.some((processo) => normalizarNomeProcessoPcp(processo.nome) === normalizado)) {
+    throw new Error("Já existe um processo do PCP com esse nome.");
+  }
+
+  const slug = nome
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 96) || "processo";
+  const chaves = new Set(existentes.map((processo) => processo.chave));
+  let chave = `personalizado_${slug}`;
+  let sufixo = 2;
+  while (chaves.has(chave)) {
+    chave = `personalizado_${slug.slice(0, 96 - String(sufixo).length - 1)}_${sufixo}`;
+    sufixo++;
+  }
+
+  const sequencia = Math.max(0, ...existentes.map((processo) => processo.sequencia)) + 1;
+  const [criado] = await db.insert(pcpProcessos).values({
+    chave,
+    nome,
+    sequencia,
+    padrao: false,
+    criadoPor,
+  }).returning();
+  if (!criado) throw new Error("Não foi possível cadastrar o processo no PCP.");
+  return criado;
+}
+
+export async function salvarVinculosProcessoPcp(
+  id: number,
+  vinculosRecebidos: Array<{ precificacaoCentro: string; precificacaoProcesso: string }>,
+): Promise<PcpProcesso> {
+  const vinculos = vinculosRecebidos.map(vinculo => ({
+    precificacaoCentro: vinculo.precificacaoCentro.trim(),
+    precificacaoProcesso: vinculo.precificacaoProcesso.trim(),
+  }));
+  if (vinculos.some(vinculo => !vinculo.precificacaoCentro || !vinculo.precificacaoProcesso)) {
+    throw new Error("Cada vínculo precisa ter um centro e um processo da Precificação.");
+  }
+  const chaves = vinculos.map(vinculo => JSON.stringify([vinculo.precificacaoCentro, vinculo.precificacaoProcesso]));
+  if (new Set(chaves).size !== chaves.length) throw new Error("O mesmo processo da Precificação não pode ser vinculado duas vezes.");
+
+  const db = await getDb();
+  return db.transaction(async tx => {
+    const [existente] = await tx.select({ id: pcpProcessos.id }).from(pcpProcessos).where(eq(pcpProcessos.id, id)).limit(1);
+    if (!existente) throw new Error("Processo do PCP não encontrado.");
+
+    await tx.delete(pcpProcessosPrecificacao).where(eq(pcpProcessosPrecificacao.pcpProcessoId, id));
+    if (vinculos.length > 0) {
+      await tx.insert(pcpProcessosPrecificacao).values(vinculos.map((vinculo, sequencia) => ({
+        pcpProcessoId: id,
+        ...vinculo,
+        sequencia,
+      })));
+    }
+    const primeiroVinculo = vinculos[0] ?? null;
+    const [atualizado] = await tx.update(pcpProcessos).set({
+      precificacaoCentro: primeiroVinculo?.precificacaoCentro ?? null,
+      precificacaoProcesso: primeiroVinculo?.precificacaoProcesso ?? null,
+      atualizadoEm: new Date(),
+    }).where(eq(pcpProcessos.id, id)).returning();
+    if (!atualizado) throw new Error("Processo do PCP não encontrado.");
+    return atualizado;
+  });
+}
 
 function pascoaUtc(year: number): Date {
   const a = year % 19;
@@ -1789,13 +1904,20 @@ export async function salvarColaboradorPadraoPcp(
   colaborador: { id: string; nome: string } | null,
   usuario: string,
 ) {
-  const medida = PCP_SETOR_MEDIDAS[setorNome];
-  if (!medida) throw new Error("Setor do PCP não reconhecido.");
   const db = await getDb();
+  const medida = PCP_SETOR_MEDIDAS[setorNome];
+  if (!medida) {
+    const [processo] = await db.select({ id: pcpProcessos.id })
+      .from(pcpProcessos)
+      .where(eq(pcpProcessos.chave, setorNome))
+      .limit(1);
+    if (!processo) throw new Error("Setor do PCP não reconhecido.");
+  }
+  const unidade = medida?.unidade ?? "un";
   const [registro] = await db.insert(producaoCapacidadesSetor).values({
     setorNome,
     capacidadeDia: "0",
-    unidade: medida.unidade,
+    unidade,
     colaboradorPadraoId: colaborador?.id ?? null,
     colaboradorPadraoNome: colaborador?.nome ?? null,
     atualizadoPor: usuario,

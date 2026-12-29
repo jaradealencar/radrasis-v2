@@ -1,5 +1,5 @@
 {
-  "id": "705c76ef-c405-4b4f-9eff-a0020c1cb6d6",
+  "id": "2fca313a-ae31-437f-9ee4-7591aa8b100d",
   "prevId": "89032d15-a782-4cf9-a2b7-051bdf3b96e7",
   "version": "7",
   "dialect": "postgresql",
@@ -17164,6 +17164,91 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.pcp_processos": {
+      "name": "pcp_processos",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "serial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "chave": {
+          "name": "chave",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nome": {
+          "name": "nome",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sequencia": {
+          "name": "sequencia",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "padrao": {
+          "name": "padrao",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "precificacaoCentro": {
+          "name": "precificacaoCentro",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "precificacaoProcesso": {
+          "name": "precificacaoProcesso",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criadoPor": {
+          "name": "criadoPor",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "criadoEm": {
+          "name": "criadoEm",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "atualizadoEm": {
+          "name": "atualizadoEm",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "pcp_processos_chave_unique": {
+          "name": "pcp_processos_chave_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "chave"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.pcp_sincronizacao": {
       "name": "pcp_sincronizacao",
       "schema": "",
@@ -19808,18 +19893,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "colaboradorPadraoId": {
-          "name": "colaboradorPadraoId",
-          "type": "varchar(128)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "colaboradorPadraoNome": {
-          "name": "colaboradorPadraoNome",
-          "type": "varchar(160)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "capacidadeDia": {
           "name": "capacidadeDia",
           "type": "numeric(14, 4)",
@@ -20190,18 +20263,6 @@
           "type": "varchar(128)",
           "primaryKey": false,
           "notNull": true
-        },
-        "colaboradorId": {
-          "name": "colaboradorId",
-          "type": "varchar(128)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "colaboradorNome": {
-          "name": "colaboradorNome",
-          "type": "varchar(160)",
-          "primaryKey": false,
-          "notNull": false
         },
         "sequencia": {
           "name": "sequencia",

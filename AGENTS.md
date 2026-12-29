@@ -458,7 +458,7 @@ client/public/precificacao-equipe-regras.js  regras puras e testáveis de custo 
   lib/                 trpc.ts, auth-client.ts (client do Better Auth)
   cpq3d/               ilha React + Three.js da Visualização 3D do CPQ (fora do tsconfig principal)
 client/cpq-letreiros-express.html  página do CPQ (HTML monolítico, entrada própria do Vite; mesma URL pública)
-client/src/pages/financeiro/PCP.tsx  PCP operacional em /pcp; sincroniza O.S. do MubiSys automaticamente, inicia O.S. novas aguardando revisão do supervisor e só inclui as liberadas nos calendários; quando uma O.S. ativa não tem entrega no cache local, consulta a data no MubiSys antes de indicar que ela não foi informada; compara a data prometida no MubiSys com a emissão da NF, que conclui a O.S. e a remove da lista ativa; usa o cache MubiSys e o histórico já existentes, grava colaborador e nome por etapa em producao_setores e guarda o padrão de colaborador por processo em producao_capacidades_setor
+client/src/pages/financeiro/PCP.tsx  PCP operacional em /pcp; sincroniza O.S. do MubiSys automaticamente, inicia O.S. novas aguardando revisão do supervisor e só inclui as liberadas nos calendários; quando uma O.S. ativa não tem entrega no cache local, consulta a data no MubiSys antes de indicar que ela não foi informada; compara a data prometida no MubiSys com a emissão da NF, que conclui a O.S. e a remove da lista ativa; usa o cache MubiSys e o histórico já existentes; grava colaborador e nome por etapa em producao_setores e guarda o padrão de colaborador por processo em producao_capacidades_setor; a aba Processos mantém o catálogo PCP em `pcp_processos`, vincula cada processo a um ou mais processos da Precificação, permite cadastrar processos personalizados e simula esforço e duração teórica pelo caminho crítico com cargas e tempos disponíveis
 client/src/lib/pcpResumoPdf.ts  exporta o resumo executivo do PCP em PDF A4 retrato, com uma página, indicadores operacionais e O.S. ordenadas pela menor folga
 client/src/pages/financeiro/PCPAcompanhamentoTabs.tsx  Gestão de Prazos: mostra um card resumido por O.S. com prazo de saída, previsão PCP, folga ou atraso previsto e etapa crítica; os filtros organizam atrasados e próximos seis dias úteis, e a impressão em A4 paisagem gera uma tabela com o filtro atual. Na aba O que fazer agora, lista etapas programadas por setor e data e oferece impressão A4 com checklist; admin, master e gestor podem concluir manualmente a O.S., com auditoria e remoção das listagens padrão do PCP.
 client/src/pages/financeiro/PCPCalendario.tsx, PCPCalendarioMapa.tsx e PCPCalendarioSemanal.tsx  mapa expansível por O.S. com linha do tempo por etapa, prazo, progresso e colaborador; mantém a carga semanal por setor com capacidade, previsão de expedição e arraste para reagendar em uma visão própria
@@ -503,6 +503,9 @@ server/
                        comparadas a desfechos explícitos, por período e segmento
                        incluindo região; snapshots imutáveis em
                        crm_probabilidade_previsoes),
+                       pcpProcessTime.ts (lê tempos por unidade, equipe simultânea
+                       e jornada líquida da Precificação para simulações do PCP,
+                       sem retornar dados de remuneração),
                        qualificacaoLeadCnpj.ts (score de lead por CNPJ),
                        campanhasWhatsappIa.ts (qualificação e resumo de leads) e
                        campanhasWhatsappInboundBuffer.ts (filtro de bot e debounce de respostas) e

@@ -29,6 +29,9 @@ import {
   reagendarSetorPcp,
   editarOrdemPcp,
   liberarOrdemPcp,
+  listarProcessosPcp,
+  criarProcessoPcp,
+  salvarVinculosProcessoPcp,
 } from "../db/pcp-helpers";
 import {
   listarOSMubiSys,
@@ -38,6 +41,7 @@ import {
   verificarConexaoMubiSys,
 } from "../integrations/mubisys-client";
 import { obterStatusSincronizacaoPcp } from "../sync/pcp-automatico";
+import { listarTemposPrecificacaoParaPcp } from "../services/pcpProcessTime";
 
 function temDataFaturamento(data: string | null | undefined): boolean {
   const valor = data?.trim();
@@ -45,6 +49,32 @@ function temDataFaturamento(data: string | null | undefined): boolean {
 }
 
 export const pcpRouter = router({
+  listarProcessos: protectedProcedure.query(async () => listarProcessosPcp()),
+  listarTemposPrecificacao: protectedProcedure.query(async () =>
+    listarTemposPrecificacaoParaPcp()
+  ),
+
+  criarProcesso: protectedProcedure
+    .use(requireRole("admin", "master", "gestor"))
+    .input(z.object({ nome: z.string().trim().min(1).max(128) }).strict())
+    .mutation(async ({ input, ctx }) => criarProcessoPcp(
+      input.nome,
+      ctx.user.name ?? ctx.user.email ?? ctx.user.id,
+    )),
+
+  salvarVinculoProcesso: protectedProcedure
+    .use(requireRole("admin", "master", "gestor"))
+    .input(z.object({
+      id: z.number().int().positive(),
+      vinculos: z.array(z.object({
+        precificacaoCentro: z.string().trim().min(1).max(128),
+        precificacaoProcesso: z.string().trim().min(1).max(128),
+      }).strict()).max(50),
+    }).strict())
+    .mutation(async ({ input }) => salvarVinculosProcessoPcp(
+      input.id,
+      input.vinculos,
+    )),
   // Inicializar dados padrão (feriados e motivos)
   inicializar: protectedProcedure.mutation(async () => {
     try {

@@ -5,7 +5,9 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertCircle, Plus, RefreshCw, Zap, Download, CheckCircle2,
@@ -30,24 +32,120 @@ import {
   type PCPStatusSetor,
 } from "./pcp-acompanhamento-model";
 
-const PCP_PROCESS_LABELS: Record<(typeof PCP_ALL_STAGE_KEYS)[number], string> = {
-  projeto: "Projeto",
-  corte_laser: "Laser Fibra",
-  corte_router: "Corte Router",
-  corte_laser_co2: "Corte CO₂",
-  impressao_adesivo: "Impressão de adesivo",
-  impressao_gabarito: "Impressão de gabarito",
-  dobra_perfil: "Dobra de perfil",
-  solda: "Solda",
-  pintura: "Pintura",
-  montagem: "Montagem",
-  expedicao: "Despacho",
-  impressao_3d: "Impressão 3D",
-};
-
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
 type OrdemProducao = RouterOutputs["pcp"]["listar"][number];
+type TemposPrecificacaoPcp = RouterOutputs["pcp"]["listarTemposPrecificacao"];
+
+type SimulacaoEtapaPcp = {
+  setorNome: string;
+  carga: number | null;
+  unidade: string;
+  minutosPessoa: number | null;
+  minutosRelogio: number | null;
+  diasUteis: number | null;
+  pendencia: string | null;
+  dependencias: string[];
+};
+
+function unidadeComparavel(unidade: string): string {
+  const normalizada = unidade.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+  const compacta = normalizada.replace(/\s+/g, "");
+  if (["m2", "m²", "metroquadrado", "metrosquadrados"].includes(compacta)) return "area";
+  if (["m", "metro", "metros", "metrolinear", "metroslineares", "perimetro"].includes(compacta)) return "comprimento";
+  if (["os", "ordem", "pedido", "projeto"].includes(compacta)) return "ordem";
+  if (["un", "unid", "unidade", "unidades", "objeto", "objetos", "peca", "pecas"].includes(compacta)) return "unidade";
+  if (["caixa", "caixas"].includes(compacta)) return "caixa";
+  return compacta;
+}
+
+function calcularSimulacaoOrdem(
+  ordem: OrdemProducao,
+  processosPcp: RouterOutputs["pcp"]["listarProcessos"],
+  precificacao: TemposPrecificacaoPcp | undefined,
+) {
+  const processosPrecificacao = new Map<string, TemposPrecificacaoPcp["centros"][number]["processos"][number]>();
+  for (const centro of precificacao?.centros ?? []) {
+    for (const processo of centro.processos) {
+      processosPrecificacao.set(JSON.stringify([centro.nome, processo.nome]), processo);
+    }
+  }
+  const etapas = ordem.setores.filter(setor => setor.ativo).slice().sort((a, b) => a.sequencia - b.sequencia).map((setor): SimulacaoEtapaPcp => {
+    const processoPcp = processosPcp.find(processo => processo.chave === setor.setorNome || processo.nome === setor.setorNome);
+    const processoPrecificacao = processoPcp?.precificacaoCentro && processoPcp.precificacaoProcesso
+      ? processosPrecificacao.get(JSON.stringify([processoPcp.precificacaoCentro, processoPcp.precificacaoProcesso]))
+      : undefined;
+    const cargaLida = Number(setor.cargaPrevista);
+    const carga = setor.cargaFonte !== "pendente" && Number.isFinite(cargaLida) && cargaLida > 0 ? cargaLida : null;
+    const unidade = setor.cargaUnidade || "un";
+    let pendencia: string | null = null;
+    if (!processoPcp?.precificacaoCentro || !processoPcp.precificacaoProcesso) {
+      pendencia = "Sem vínculo com a Precificação";
+    } else if (!processoPrecificacao) {
+      pendencia = "Processo não disponível na Precificação";
+    } else if (!carga) {
+      pendencia = "Carga da etapa pendente";
+    } else if (unidadeComparavel(unidade) !== unidadeComparavel(processoPrecificacao.unidade)) {
+      pendencia = `Unidades diferentes: ${unidade} e ${processoPrecificacao.unidade}`;
+    } else if (processoPrecificacao.statusTempo !== "calculado" || processoPrecificacao.minutosPessoaPorUnidade === null) {
+      pendencia = processoPrecificacao.statusTempo === "rateio_pendente"
+        ? "Rateio de capacidade pendente na Precificação"
+        : processoPrecificacao.statusTempo === "volume_pendente"
+          ? "Volume de referência pendente na Precificação"
+          : "Equipe ou jornada pendente na Precificação";
+    }
+    const minutosPessoa = processoPrecificacao && !pendencia && processoPrecificacao.minutosPessoaPorUnidade !== null && carga !== null
+      ? processoPrecificacao.minutosPessoaPorUnidade * carga
+      : null;
+    const fteDisponivel = processoPrecificacao?.capacidadeEquipeFte !== null && processoPrecificacao?.capacidadeEquipeFte !== undefined
+      && processoPrecificacao.dedicacaoPercentual !== null && processoPrecificacao.dedicacaoPercentual !== undefined
+      ? processoPrecificacao.capacidadeEquipeFte * processoPrecificacao.dedicacaoPercentual / 100
+      : null;
+    const minutosRelogio = minutosPessoa !== null && fteDisponivel !== null && fteDisponivel > 0
+      ? minutosPessoa / fteDisponivel
+      : null;
+    const horasLiquidasPorDia = precificacao?.horasLiquidasPorDia ?? null;
+    const diasUteis = minutosRelogio !== null && horasLiquidasPorDia !== null && horasLiquidasPorDia > 0
+      ? minutosRelogio / (horasLiquidasPorDia * 60)
+      : null;
+    if (!pendencia && (!processoPrecificacao?.capacidadeEquipeFte || processoPrecificacao.capacidadeEquipeFte <= 0)) {
+      pendencia = "Capacidade da equipe pendente na Precificação";
+    } else if (!pendencia && diasUteis === null) {
+      pendencia = "Jornada líquida diária pendente na Precificação";
+    }
+    let dependencias: string[] = [];
+    if (setor.dependeDe) {
+      try {
+        const parsed: unknown = JSON.parse(setor.dependeDe);
+        if (Array.isArray(parsed)) dependencias = parsed.filter((item): item is string => typeof item === "string");
+      } catch {
+        dependencias = [];
+      }
+    }
+    return { setorNome: setor.setorNome, carga, unidade, minutosPessoa, minutosRelogio, diasUteis, pendencia, dependencias };
+  });
+  const minutosPessoaConhecidos = etapas.reduce((sum, etapa) => sum + (etapa.minutosPessoa ?? 0), 0);
+  const etapasPendentes = etapas.filter(etapa => etapa.pendencia !== null).length;
+  const fimPorEtapa = new Map<string, number>();
+  const etapasResolvidas = new Set<string>();
+  for (const etapa of etapas) {
+    if (etapa.diasUteis === null || etapa.pendencia) continue;
+    const dependenciasAtivas = etapa.dependencias.filter(nome => etapas.some(candidata => candidata.setorNome === nome));
+    if (dependenciasAtivas.some(nome => !etapasResolvidas.has(nome))) continue;
+    const inicio = Math.max(0, ...dependenciasAtivas.map(nome => fimPorEtapa.get(nome) ?? 0));
+    fimPorEtapa.set(etapa.setorNome, inicio + etapa.diasUteis);
+    etapasResolvidas.add(etapa.setorNome);
+  }
+  const caminhoCriticoDias = etapas.length > 0 && etapasPendentes === 0 && etapasResolvidas.size === etapas.length
+    ? Math.max(...fimPorEtapa.values())
+    : null;
+  return { etapas, minutosPessoaConhecidos, etapasPendentes, caminhoCriticoDias };
+}
+
+function formatarDuracao(minutos: number): string {
+  if (minutos < 60) return `${minutos.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} min`;
+  return `${(minutos / 60).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} h`;
+}
 
 const STATUS_COLORS: Record<string, string> = {
   nao_iniciado: "bg-gray-100 text-gray-700",
@@ -94,6 +192,8 @@ export default function PCPPage() {
   const podeLiberarPcp = user?.role === "admin" || user?.role === "master" || user?.role === "gestor";
   const [activeTab, setActiveTab] = useState("producao");
   const [osNumero, setOsNumero] = useState("");
+  const [dialogNovoProcesso, setDialogNovoProcesso] = useState(false);
+  const [novoProcessoNome, setNovoProcessoNome] = useState("");
   const [ordens, setOrdens] = useState<OrdemProducao[]>([]);
   const [selectedOrdem, setSelectedOrdem] = useState<OrdemProducao | null>(null);
   const [ordemEditada, setOrdemEditada] = useState<OrdemProducao | null>(null);
@@ -140,11 +240,11 @@ export default function PCPPage() {
       retry: false,
     }
   );
-  const processosPrecificacaoQuery = trpc.precificacao.listarProcessos.useQuery(
+  const processosPrecificacaoQuery = trpc.pcp.listarTemposPrecificacao.useQuery(
     undefined,
     {
-      enabled: activeTab === "processos",
-      refetchInterval: activeTab === "processos" ? 60_000 : false,
+      enabled: activeTab === "processos" || activeTab === "producao",
+      refetchInterval: activeTab === "processos" || activeTab === "producao" ? 60_000 : false,
       refetchOnWindowFocus: false,
     },
   );
@@ -156,6 +256,10 @@ export default function PCPPage() {
     enabled: activeTab === "processos",
     refetchOnWindowFocus: false,
   });
+  const processosPcpQuery = trpc.pcp.listarProcessos.useQuery(
+    undefined,
+    { enabled: activeTab === "processos" || activeTab === "producao" },
+  );
   const [colaboradorPadraoRascunhos, setColaboradorPadraoRascunhos] = useState<Record<string, string>>({});
   useEffect(() => {
     if (!capacidadesProcessosQuery.data) return;
@@ -174,6 +278,13 @@ export default function PCPPage() {
   const colaboradorAtivoPorId = new Map(
     (colaboradoresPcpQuery.data ?? []).map(item => [item.id, item.nome])
   );
+  const opcoesProcessosPrecificacao = processosPrecificacaoQuery.data?.centros.flatMap((centro) =>
+    centro.processos.map((processo) => ({
+      centro: centro.nome,
+      processo: processo.nome,
+      value: JSON.stringify([centro.nome, processo.nome]),
+    })),
+  ) ?? [];
 
   // ─── Mutations ────────────────────────────────────────────────────────────
 
@@ -218,6 +329,22 @@ export default function PCPPage() {
       await utils.pcp.listarCapacidades.invalidate();
     },
     onError: error => toast.error(error.message),
+  });
+  const criarProcessoPcpMutation = trpc.pcp.criarProcesso.useMutation({
+    onSuccess: async () => {
+      toast.success("Processo cadastrado no PCP.");
+      setNovoProcessoNome("");
+      setDialogNovoProcesso(false);
+      await utils.pcp.listarProcessos.invalidate();
+    },
+    onError: (error) => toast.error(error.message || "Não foi possível cadastrar o processo."),
+  });
+  const salvarVinculoProcessoMutation = trpc.pcp.salvarVinculoProcesso.useMutation({
+    onSuccess: async () => {
+      toast.success("Vínculo com a Precificação salvo.");
+      await utils.pcp.listarProcessos.invalidate();
+    },
+    onError: (error) => toast.error(error.message || "Não foi possível salvar os vínculos."),
   });
   const atualizarPrazosMubiSysMutation = trpc.pcp.atualizarPrazosMubiSys.useMutation();
   const salvarStatusEtapaMutation = trpc.pcp.editarOrdem.useMutation({
@@ -561,6 +688,11 @@ export default function PCPPage() {
               ordens.map((ordem) => {
                 const setoresAtivos = ordem.setores.filter((setor) => setor.ativo);
                 const precisaRevisao = setoresAtivos.every((setor) => ["projeto", "expedicao"].includes(setor.setorNome));
+                const simulacao = calcularSimulacaoOrdem(
+                  ordem,
+                  processosPcpQuery.data ?? [],
+                  processosPrecificacaoQuery.data,
+                );
                 return (
                 <Card
                   key={ordem.id}
@@ -645,6 +777,56 @@ export default function PCPPage() {
                       )}
                     </div>
                   </div>
+
+                  <section
+                    className="mt-4 rounded-lg border border-sky-200 bg-sky-50/70 p-3"
+                    aria-label={`Simulação de tempo da O.S. ${ordem.osNumero}`}
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="text-sm font-semibold text-sky-950">Simulação de fabricação pela Precificação</p>
+                        <p className="text-xs text-sky-800">
+                          Esforço conhecido: {(simulacao.minutosPessoaConhecidos / 60).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} h-pessoa
+                          {simulacao.etapasPendentes > 0 && ` · ${simulacao.etapasPendentes} etapa(s) pendente(s)`}
+                        </p>
+                      </div>
+                      <div className="text-sm font-semibold text-sky-950 sm:text-right">
+                        {simulacao.caminhoCriticoDias !== null
+                          ? `Duração teórica: ${simulacao.caminhoCriticoDias.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} dias úteis`
+                          : "Duração total incompleta"}
+                      </div>
+                    </div>
+                    <details className="mt-2 border-t border-sky-200 pt-2">
+                      <summary className="cursor-pointer text-xs font-medium text-sky-900">Ver cálculo por etapa</summary>
+                      {simulacao.etapas.length === 0 ? (
+                        <p className="mt-2 text-xs text-sky-900">Esta O.S. ainda não tem etapas ativas para simular.</p>
+                      ) : (
+                        <ul className="mt-2 space-y-1.5">
+                          {simulacao.etapas.map((etapa) => (
+                            <li key={`${ordem.id}-${etapa.setorNome}`} className="flex flex-col gap-0.5 text-xs text-sky-950 sm:flex-row sm:items-center sm:justify-between">
+                              <span>
+                                {nomeSetor(etapa.setorNome)}
+                                {etapa.carga !== null && ` · ${etapa.carga.toLocaleString("pt-BR", { maximumFractionDigits: 3 })} ${etapa.unidade}`}
+                              </span>
+                              {etapa.pendencia ? (
+                                <span className="text-amber-800">{etapa.pendencia}</span>
+                              ) : (
+                                <span>
+                                  {formatarDuracao(etapa.minutosPessoa ?? 0)}-pessoa · {formatarDuracao(etapa.minutosRelogio ?? 0)} de relógio
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <p className="mt-2 text-[11px] text-sky-800">
+                        Jornada líquida da Precificação: {processosPrecificacaoQuery.data?.horasLiquidasPorDia !== null && processosPrecificacaoQuery.data?.horasLiquidasPorDia !== undefined
+                          ? `${processosPrecificacaoQuery.data.horasLiquidasPorDia.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} h por pessoa/dia`
+                          : "pendente"}. O cálculo segue as dependências entre etapas e ainda não inclui fila de outras O.S. nem ausências da equipe.
+                      </p>
+                    </details>
+                  </section>
 
                   <div className="flex gap-2 mt-4 pt-4 border-t">
                     <Button
@@ -948,81 +1130,196 @@ export default function PCPPage() {
               <div className="mb-4 flex items-start justify-between gap-3 border-b pb-3">
                 <div>
                   <h2 className="text-lg font-semibold text-gray-900">Processos do PCP</h2>
-                  <p className="mt-1 text-sm text-gray-600">A estrela define quem será atribuído automaticamente às novas etapas do processo.</p>
+                  <p className="mt-1 text-sm text-gray-600">Vincule o processo à Precificação e defina o responsável padrão das novas etapas.</p>
                 </div>
-                <Badge variant="secondary">{PCP_ALL_STAGE_KEYS.length}</Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary">{processosPcpQuery.data?.length ?? 0}</Badge>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="gap-2"
+                    onClick={() => setDialogNovoProcesso(true)}
+                    disabled={!podeLiberarPcp}
+                  >
+                    <Plus size={14} aria-hidden="true" />
+                    Novo processo
+                  </Button>
+                </div>
               </div>
-              <ol className="divide-y" aria-label="Processos configurados no PCP">
-                {PCP_ALL_STAGE_KEYS.map((processo, index) => {
-                  const capacidade = capacidadePorProcesso.get(processo);
-                  const padraoId = capacidade?.colaboradorPadraoId ?? "";
-                  const selecionadoId = colaboradorPadraoRascunhos[processo] ?? padraoId;
-                  const padraoAtivo = Boolean(padraoId && padraoId === selecionadoId);
-                  const removerPadrao = Boolean(padraoId && (!selecionadoId || padraoAtivo));
-                  const selecionadoEstaAtivo = colaboradorAtivoPorId.has(selecionadoId);
-                  const estaSalvando = salvarColaboradorPadraoMutation.isPending
-                    && salvarColaboradorPadraoMutation.variables?.setorNome === processo;
-                  return (
-                    <li key={processo} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-                      <div className="flex min-w-40 flex-1 items-center gap-3">
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-600">
-                          {index + 1}
-                        </span>
-                        <span className="text-sm font-medium text-gray-800">{PCP_PROCESS_LABELS[processo]}</span>
-                      </div>
-                      <div className="flex w-full items-center gap-2 pl-10 sm:w-auto sm:pl-0">
-                        <Select
-                          value={selecionadoId || "nenhum"}
-                          onValueChange={value => setColaboradorPadraoRascunhos(atuais => ({
-                            ...atuais,
-                            [processo]: value === "nenhum" ? "" : value,
-                          }))}
-                          disabled={!podeLiberarPcp || colaboradoresPcpQuery.isLoading}
-                        >
-                          <SelectTrigger className="h-9 min-w-0 flex-1 text-xs sm:w-52 sm:flex-none" aria-label={`Colaborador padrão de ${PCP_PROCESS_LABELS[processo]}`}>
-                            <SelectValue placeholder="Colaborador padrão" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="nenhum">Sem padrão</SelectItem>
-                            {padraoId && !colaboradorAtivoPorId.has(padraoId) && (
-                              <SelectItem value={padraoId}>
-                                {capacidade?.colaboradorPadraoNome ?? "Colaborador cadastrado"} · inativo
-                              </SelectItem>
-                            )}
-                            {colaboradoresPcpQuery.data?.map(colaborador => (
-                              <SelectItem key={colaborador.id} value={colaborador.id}>{colaborador.nome}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {podeLiberarPcp ? (
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={padraoAtivo ? "secondary" : "outline"}
-                            className="h-9 shrink-0 gap-1.5 px-2.5"
-                            aria-label={removerPadrao ? `Remover padrão de ${PCP_PROCESS_LABELS[processo]}` : `Definir padrão de ${PCP_PROCESS_LABELS[processo]}`}
-                            disabled={estaSalvando || (!removerPadrao && (!selecionadoId || !selecionadoEstaAtivo))}
-                            onClick={() => salvarColaboradorPadraoMutation.mutate({
-                              setorNome: processo,
-                              colaboradorId: removerPadrao ? null : selecionadoId,
-                            })}
+              {processosPcpQuery.isLoading ? (
+                <div className="flex min-h-24 items-center justify-center gap-2 text-sm text-gray-600" role="status">
+                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  Carregando os processos do PCP...
+                </div>
+              ) : processosPcpQuery.isError ? (
+                <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+                  <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <p>{processosPcpQuery.error.message}</p>
+                </div>
+              ) : (processosPcpQuery.data?.length ?? 0) === 0 ? (
+                <p className="rounded-lg border border-dashed p-4 text-sm text-gray-600">
+                  Nenhum processo foi cadastrado no PCP.
+                </p>
+              ) : (
+                <ol className="divide-y" aria-label="Processos configurados no PCP">
+                  {processosPcpQuery.data?.map((processo, index) => {
+                    const capacidade = capacidadePorProcesso.get(processo.chave);
+                    const padraoId = capacidade?.colaboradorPadraoId ?? "";
+                    const selecionadoId = colaboradorPadraoRascunhos[processo.chave] ?? padraoId;
+                    const padraoAtivo = Boolean(padraoId && padraoId === selecionadoId);
+                    const removerPadrao = Boolean(padraoId && (!selecionadoId || padraoAtivo));
+                    const selecionadoEstaAtivo = colaboradorAtivoPorId.has(selecionadoId);
+                    const estaSalvando = salvarColaboradorPadraoMutation.isPending
+                      && salvarColaboradorPadraoMutation.variables?.setorNome === processo.chave;
+                    const vinculosAtuais = processo.vinculos.length > 0
+                      ? processo.vinculos
+                      : processo.precificacaoCentro && processo.precificacaoProcesso
+                        ? [{ precificacaoCentro: processo.precificacaoCentro, precificacaoProcesso: processo.precificacaoProcesso, sequencia: 0 }]
+                        : [];
+                    const chavesVinculadas = new Set(vinculosAtuais.map(vinculo => JSON.stringify([vinculo.precificacaoCentro, vinculo.precificacaoProcesso])));
+                    const atualizarVinculo = (chave: string, selecionado: boolean) => {
+                      const novosVinculos = new Map(vinculosAtuais.map(vinculo => [
+                        JSON.stringify([vinculo.precificacaoCentro, vinculo.precificacaoProcesso]),
+                        { precificacaoCentro: vinculo.precificacaoCentro, precificacaoProcesso: vinculo.precificacaoProcesso },
+                      ]));
+                      if (selecionado) {
+                        const opcao = opcoesProcessosPrecificacao.find(item => item.value === chave);
+                        if (opcao) novosVinculos.set(chave, { precificacaoCentro: opcao.centro, precificacaoProcesso: opcao.processo });
+                      } else {
+                        novosVinculos.delete(chave);
+                      }
+                      salvarVinculoProcessoMutation.mutate({ id: processo.id, vinculos: [...novosVinculos.values()] });
+                    };
+                    const resumoVinculos = vinculosAtuais.length === 0
+                      ? "Vincular à Precificação"
+                      : vinculosAtuais.length === 1
+                        ? vinculosAtuais[0].precificacaoProcesso
+                        : `${vinculosAtuais.length} processos vinculados`;
+                    return (
+                      <li key={processo.id} className="grid min-h-14 grid-cols-1 items-center gap-3 py-3 lg:grid-cols-[minmax(9rem,0.8fr)_minmax(16rem,1fr)_minmax(18rem,1.15fr)] lg:gap-4">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-600">
+                            {index + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <span className="block truncate text-sm font-medium text-gray-800">{processo.nome}</span>
+                            {!processo.padrao && <span className="text-xs text-gray-500">Personalizado</span>}
+                          </div>
+                        </div>
+                        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                          <Select
+                            value={selecionadoId || "nenhum"}
+                            onValueChange={value => setColaboradorPadraoRascunhos(atuais => ({
+                              ...atuais,
+                              [processo.chave]: value === "nenhum" ? "" : value,
+                            }))}
+                            disabled={!podeLiberarPcp || colaboradoresPcpQuery.isLoading}
                           >
-                            <Star size={14} className={padraoAtivo ? "fill-amber-400 text-amber-500" : ""} />
-                            <span className="text-xs">{estaSalvando ? "Salvando" : padraoAtivo ? "Padrão" : removerPadrao ? "Remover" : "Definir"}</span>
-                          </Button>
-                        ) : capacidade?.colaboradorPadraoNome ? (
-                          <Badge variant="outline" className="shrink-0 gap-1">
-                            <Star size={12} className="fill-amber-400 text-amber-500" />
-                            <span className="max-w-32 truncate">{capacidade.colaboradorPadraoNome}</span>
-                          </Badge>
-                        ) : null}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-              {!podeLiberarPcp && (
-                <p className="mt-3 text-xs text-gray-500">Somente admin, master ou gestor pode definir o colaborador padrão de um processo.</p>
+                            <SelectTrigger className="h-9 min-w-0 text-xs" aria-label={`Colaborador padrão de ${processo.nome}`}>
+                              <SelectValue placeholder="Colaborador padrão" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="nenhum">Sem padrão</SelectItem>
+                              {padraoId && !colaboradorAtivoPorId.has(padraoId) && (
+                                <SelectItem value={padraoId}>
+                                  {capacidade?.colaboradorPadraoNome ?? "Colaborador cadastrado"} · inativo
+                                </SelectItem>
+                              )}
+                              {colaboradoresPcpQuery.data?.map(colaborador => (
+                                <SelectItem key={colaborador.id} value={colaborador.id}>{colaborador.nome}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {podeLiberarPcp ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant={padraoAtivo ? "secondary" : "outline"}
+                              className="h-9 shrink-0 gap-1.5 px-2.5"
+                              aria-label={removerPadrao ? `Remover padrão de ${processo.nome}` : `Definir padrão de ${processo.nome}`}
+                              disabled={estaSalvando || (!removerPadrao && (!selecionadoId || !selecionadoEstaAtivo))}
+                              onClick={() => salvarColaboradorPadraoMutation.mutate({
+                                setorNome: processo.chave,
+                                colaboradorId: removerPadrao ? null : selecionadoId,
+                              })}
+                            >
+                              <Star size={14} className={padraoAtivo ? "fill-amber-400 text-amber-500" : ""} />
+                              <span className="text-xs">{estaSalvando ? "Salvando" : padraoAtivo ? "Padrão" : removerPadrao ? "Remover" : "Definir"}</span>
+                            </Button>
+                          ) : capacidade?.colaboradorPadraoNome ? (
+                            <Badge variant="outline" className="shrink-0 gap-1">
+                              <Star size={12} className="fill-amber-400 text-amber-500" />
+                              <span className="max-w-32 truncate">{capacidade.colaboradorPadraoNome}</span>
+                            </Badge>
+                          ) : null}
+                        </div>
+                        <div className="min-w-0">
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                className="h-9 w-full justify-between gap-2 px-3 text-left text-xs font-normal"
+                                aria-label={`Selecionar processos da Precificação para ${processo.nome}`}
+                                disabled={!podeLiberarPcp || salvarVinculoProcessoMutation.isPending || !processosPrecificacaoQuery.data?.configurado}
+                              >
+                                <span className="truncate">{resumoVinculos}</span>
+                                <span className="text-slate-500" aria-hidden="true">⌄</span>
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent align="start" collisionPadding={12} className="w-[min(24rem,calc(100vw-2rem))] p-2">
+                              <p className="px-2 pb-2 text-xs text-gray-600">Selecione um ou mais processos equivalentes.</p>
+                              <div className="max-h-72 space-y-3 overflow-y-auto">
+                                {vinculosAtuais.filter(vinculo => !opcoesProcessosPrecificacao.some(opcao => opcao.centro === vinculo.precificacaoCentro && opcao.processo === vinculo.precificacaoProcesso)).map(vinculo => {
+                                  const chave = JSON.stringify([vinculo.precificacaoCentro, vinculo.precificacaoProcesso]);
+                                  return (
+                                    <label key={chave} className="flex cursor-pointer items-start gap-2 rounded-md bg-amber-50 px-2 py-2 text-xs text-amber-900">
+                                      <Checkbox checked onCheckedChange={checked => atualizarVinculo(chave, checked === true)} disabled={salvarVinculoProcessoMutation.isPending} />
+                                      <span>{vinculo.precificacaoCentro} · {vinculo.precificacaoProcesso} <span className="font-medium">(indisponível)</span></span>
+                                    </label>
+                                  );
+                                })}
+                                {(processosPrecificacaoQuery.data?.centros ?? []).map(centro => (
+                                  <div key={centro.nome}>
+                                    <p className="px-2 pb-1 text-xs font-semibold text-gray-500">{centro.nome}</p>
+                                    <div className="space-y-0.5">
+                                      {centro.processos.map(item => {
+                                        const chave = JSON.stringify([centro.nome, item.nome]);
+                                        return (
+                                          <label key={chave} className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-2 text-xs text-gray-800 hover:bg-gray-100">
+                                            <Checkbox checked={chavesVinculadas.has(chave)} onCheckedChange={checked => atualizarVinculo(chave, checked === true)} disabled={salvarVinculoProcessoMutation.isPending} />
+                                            <span>{item.nome}</span>
+                                          </label>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                              {vinculosAtuais.length > 0 && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="mt-2 h-8 w-full justify-center text-xs"
+                                  disabled={salvarVinculoProcessoMutation.isPending}
+                                  onClick={() => salvarVinculoProcessoMutation.mutate({ id: processo.id, vinculos: [] })}
+                                >
+                                  Limpar vínculos
+                                </Button>
+                              )}
+                            </PopoverContent>
+                          </Popover>
+                          {vinculosAtuais.length > 1 && (
+                            <p className="mt-1 truncate px-1 text-[11px] text-gray-500" title={vinculosAtuais.map(vinculo => `${vinculo.precificacaoCentro} · ${vinculo.precificacaoProcesso}`).join("; ")}>
+                              {vinculosAtuais.map(vinculo => vinculo.precificacaoProcesso).join(" · ")}
+                            </p>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
               )}
             </Card>
 
@@ -1067,8 +1364,17 @@ export default function PCPPage() {
                       </div>
                       <ul className="divide-y rounded-lg border px-3">
                         {centro.processos.map((processo, index) => (
-                          <li key={`${processo}-${index}`} className="flex min-h-10 items-center py-2 text-sm text-gray-700">
-                            {processo}
+                          <li key={`${processo.nome}-${index}`} className="flex min-h-14 flex-col justify-center gap-1 py-2 text-sm text-gray-700 sm:flex-row sm:items-center sm:justify-between">
+                            <span>{processo.nome}</span>
+                            <span className="text-xs text-gray-500">
+                              {processo.minutosPessoaPorUnidade !== null
+                                ? `${processo.minutosPessoaPorUnidade.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} min-pessoa/${processo.unidade} · ${(processo.minutosPessoaPorUnidade / processo.trabalhadoresSimultaneos).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} min de relógio/${processo.unidade}`
+                                : processo.statusTempo === "rateio_pendente"
+                                  ? "Rateio de capacidade pendente"
+                                  : processo.statusTempo === "volume_pendente"
+                                    ? "Volume de referência pendente"
+                                    : "Equipe ou jornada pendente"}
+                            </span>
                           </li>
                         ))}
                       </ul>
@@ -1080,6 +1386,48 @@ export default function PCPPage() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={dialogNovoProcesso} onOpenChange={setDialogNovoProcesso}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Novo processo do PCP</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="pcp-novo-processo" className="mb-2 block text-sm font-medium text-gray-700">
+                Nome do processo
+              </label>
+              <Input
+                id="pcp-novo-processo"
+                autoFocus
+                maxLength={128}
+                placeholder="Ex.: Preparação de superfície"
+                value={novoProcessoNome}
+                onChange={(event) => setNovoProcessoNome(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && novoProcessoNome.trim() && !criarProcessoPcpMutation.isPending) {
+                    criarProcessoPcpMutation.mutate({ nome: novoProcessoNome.trim() });
+                  }
+                }}
+              />
+            </div>
+            <p className="text-xs text-gray-500">
+              Depois de cadastrar, selecione o processo equivalente da Precificação na lista.
+            </p>
+            <Button
+              className="w-full gap-2"
+              onClick={() => criarProcessoPcpMutation.mutate({ nome: novoProcessoNome.trim() })}
+              disabled={!novoProcessoNome.trim() || criarProcessoPcpMutation.isPending}
+            >
+              {criarProcessoPcpMutation.isPending ? (
+                <><Loader2 size={16} className="animate-spin" />Cadastrando...</>
+              ) : (
+                <><Plus size={16} />Cadastrar processo</>
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog: Criar Ordem Manual */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
