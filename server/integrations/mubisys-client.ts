@@ -200,7 +200,7 @@ export interface MubiSysMateriaPrima {
 
 /** Erro de comunicação com o ERP. 404 NÃO produz erro — ver mubisysGetOrNull. */
 export class MubiSysError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly contexto?: string) {
     super(message);
     this.name = "MubiSysError";
   }
@@ -252,6 +252,9 @@ const TIMEOUT_PADRAO_MS = 30_000;
 export const TIMEOUT_PONTUAL_MS = 10_000;
 /** Listagem paginada: ~25 s por mês de janela, medido em 17/08/2026. */
 export const TIMEOUT_LISTA_MS = 45_000;
+
+/** O histórico importado pelo sistema começa em 01/01/2000. */
+const DATA_MINIMA_HISTORICO_IMPORTADO = "2000-01-01";
 
 // O MubiSys degrada quando recebe consultas simultâneas. Uma fila por processo
 // cobre os schedulers, as páginas e as consultas pontuais que usam este cliente.
@@ -322,9 +325,15 @@ async function mubisysGetOrNull<T>(
     // faixa, nunca por igualdade — ver docs/integracao-mubisys.md §1.
     if (response.status < 200 || response.status >= 300) {
       const body = await response.text().catch(() => "");
+      const parametrosSeguros = new Set(["status", "filtrodata", "datainicial", "datafinal", "page", "per_page"]);
+      const consulta = Object.entries(params ?? {})
+        .filter(([nome]) => parametrosSeguros.has(nome))
+        .map(([nome, valor]) => `${nome}=${valor}`)
+        .join("&");
       throw new MubiSysError(
         `MubiSys API error ${response.status}: ${body.slice(0, 200)}`,
         response.status,
+        consulta ? `${path}?${consulta}` : path,
       );
     }
 
@@ -467,13 +476,17 @@ export async function listarOSMubiSys(opts: {
 }): Promise<{ itens: MubiSysOS[]; completo: boolean }> {
   const filtrodata = opts.filtrodata ?? "CADASTRO";
   const campo = CAMPO_DATA_OS[filtrodata];
+  const dataInicialComMargem = campo ? ajustarDias(opts.datainicial, -1) : opts.datainicial;
+  const datainicialBusca = campo && dataInicialComMargem < DATA_MINIMA_HISTORICO_IMPORTADO
+    ? DATA_MINIMA_HISTORICO_IMPORTADO
+    : dataInicialComMargem;
 
   const { itens, completo } = await listarTudo<MubiSysOS>(
     "ordem-servico",
     {
       status: opts.status ?? "TODOS",
       filtrodata,
-      datainicial: campo ? ajustarDias(opts.datainicial, -1) : opts.datainicial,
+      datainicial: datainicialBusca,
       datafinal: campo ? ajustarDias(opts.datafinal, 1) : opts.datafinal,
     },
     { timeoutMs: TIMEOUT_LISTA_MS },

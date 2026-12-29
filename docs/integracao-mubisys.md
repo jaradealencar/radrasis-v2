@@ -70,6 +70,10 @@ quem chama — a assinatura e o retorno não mudaram, só o total bate com o
 painel agora. Não se aplica a `filtrodata=PREV_ENTREGA`: o campo `prazo` é
 texto livre ("02 dias úteis"), não há data para refiltrar.
 
+Para listagens de O.S. no limite inicial do histórico importado (`2000-01-01`),
+a consulta não recua para o dia anterior. A folga continua aplicada na borda
+final e os resultados seguem refiltrados pela janela original.
+
 ### Formato dos campos de OS (medido na OS 6917)
 
 ```

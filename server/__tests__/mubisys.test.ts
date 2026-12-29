@@ -37,7 +37,7 @@ vi.mock("../_core/env", async (importOriginal) => {
   };
 });
 
-const { listarOSMubiSys, buscarOSPorNumero } = await import("../integrations/mubisys-client");
+const { listarOSMubiSys, buscarOSPorNumero, MubiSysError } = await import("../integrations/mubisys-client");
 const { buscarDadosOSParaFrete } = await import("../integrations/mubisys-frete");
 const { selectQuery } = await import("../db/db-connection");
 
@@ -110,6 +110,37 @@ describe("mubisys-client — paginação e erros (offline, fetch mockado)", () =
     const { itens } = await listarOSMubiSys({ datainicial: "2026-08-01", datafinal: "2026-08-31" });
 
     expect(itens.map((i: any) => i.id)).toEqual([2]);
+  });
+
+  it("preserva 01/01/2000 sem consultar antes do início do histórico importado", async () => {
+    const fetchMock = vi.fn(async (url: string | URL) => {
+      const params = new URL(url).searchParams;
+      expect(params.get("datainicial")).toBe("2000-01-01");
+      expect(params.get("datafinal")).toBe("2000-02-01");
+      return respostaJson(
+        {
+          pagination: { current_page: 1, last_page: 1, per_page: 500, total: 1 },
+          data: [{ id: 1, data_cadastro: "2000-01-01" }],
+        },
+        201,
+      );
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const { itens, completo } = await listarOSMubiSys({ datainicial: "2000-01-01", datafinal: "2000-01-31" });
+
+    expect(completo).toBe(true);
+    expect(itens.map((item: any) => item.id)).toEqual([1]);
+  });
+
+  it("inclui no erro o contexto seguro da consulta recusada pelo MubiSys", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => respostaJson({ error: "Parâmetros inválidos" }, 422)));
+
+    await expect(listarOSMubiSys({ datainicial: "2000-01-01", datafinal: "2000-01-31" }))
+      .rejects.toMatchObject({
+        status: 422,
+        contexto: "ordem-servico?status=TODOS&filtrodata=CADASTRO&datainicial=2000-01-01&datafinal=2000-02-01&page=1&per_page=500",
+      } satisfies Partial<InstanceType<typeof MubiSysError>>);
   });
 
   it("resposta 404 vira null, não exceção (A8)", async () => {

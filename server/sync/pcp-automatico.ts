@@ -18,7 +18,9 @@ class MubiSysListagemIncompletaError extends Error {
 
 function categoriaFalhaSincronizacao(erro: unknown): string {
   if (erro instanceof MubiSysError) {
-    return erro.status > 0 ? `MubiSys HTTP ${erro.status}` : "MubiSys sem resposta";
+    return erro.status > 0
+      ? `MubiSys HTTP ${erro.status}${erro.contexto ? ` (${erro.contexto})` : ""}`
+      : "MubiSys sem resposta";
   }
   if (erro instanceof MubiSysListagemIncompletaError) {
     return "MubiSys listagem incompleta";
