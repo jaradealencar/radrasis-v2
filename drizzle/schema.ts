@@ -3559,6 +3559,22 @@ export const pcpSincronizacao = pgTable("pcp_sincronizacao", {
 });
 export type PcpSincronizacao = typeof pcpSincronizacao.$inferSelect;
 
+/** Catálogo administrativo dos processos do PCP e seus vínculos com a Precificação. */
+export const pcpProcessos = pgTable("pcp_processos", {
+  id: serial("id").primaryKey(),
+  chave: varchar("chave", { length: 128 }).notNull().unique(),
+  nome: varchar("nome", { length: 128 }).notNull(),
+  sequencia: integer("sequencia").notNull().default(0),
+  padrao: boolean("padrao").notNull().default(false),
+  precificacaoCentro: varchar("precificacaoCentro", { length: 128 }),
+  precificacaoProcesso: varchar("precificacaoProcesso", { length: 128 }),
+  criadoPor: varchar("criadoPor", { length: 128 }),
+  criadoEm: timestamp("criadoEm").defaultNow().notNull(),
+  atualizadoEm: timestamp("atualizadoEm").defaultNow().notNull(),
+});
+export type PcpProcesso = typeof pcpProcessos.$inferSelect;
+export type InsertPcpProcesso = typeof pcpProcessos.$inferInsert;
+
 export const producaoSetores = pgTable("producao_setores", {
   id: serial("id").primaryKey(),
   ordemId: integer("ordemId").notNull().references(() => producaoOrdens.id, { onDelete: "cascade" }),

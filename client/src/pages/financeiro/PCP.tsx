@@ -30,21 +30,6 @@ import {
   type PCPStatusSetor,
 } from "./pcp-acompanhamento-model";
 
-const PCP_PROCESS_LABELS: Record<(typeof PCP_ALL_STAGE_KEYS)[number], string> = {
-  projeto: "Projeto",
-  corte_laser: "Laser Fibra",
-  corte_router: "Corte Router",
-  corte_laser_co2: "Corte CO₂",
-  impressao_adesivo: "Impressão de adesivo",
-  impressao_gabarito: "Impressão de gabarito",
-  dobra_perfil: "Dobra de perfil",
-  solda: "Solda",
-  pintura: "Pintura",
-  montagem: "Montagem",
-  expedicao: "Despacho",
-  impressao_3d: "Impressão 3D",
-};
-
 // ─── Tipos ───────────────────────────────────────────────────────────────────
 
 type OrdemProducao = RouterOutputs["pcp"]["listar"][number];
@@ -94,6 +79,8 @@ export default function PCPPage() {
   const podeLiberarPcp = user?.role === "admin" || user?.role === "master" || user?.role === "gestor";
   const [activeTab, setActiveTab] = useState("producao");
   const [osNumero, setOsNumero] = useState("");
+  const [dialogNovoProcesso, setDialogNovoProcesso] = useState(false);
+  const [novoProcessoNome, setNovoProcessoNome] = useState("");
   const [ordens, setOrdens] = useState<OrdemProducao[]>([]);
   const [selectedOrdem, setSelectedOrdem] = useState<OrdemProducao | null>(null);
   const [ordemEditada, setOrdemEditada] = useState<OrdemProducao | null>(null);
@@ -148,11 +135,22 @@ export default function PCPPage() {
       refetchOnWindowFocus: false,
     },
   );
+  const processosPcpQuery = trpc.pcp.listarProcessos.useQuery(
+    undefined,
+    { enabled: activeTab === "processos" },
+  );
   const erroLimiteMubiSys = osMubiSysQuery.error?.message.includes("429") ?? false;
   const quantidadeProcessosPrecificacao = processosPrecificacaoQuery.data?.centros.reduce(
     (total, centro) => total + centro.processos.length,
     0,
   ) ?? 0;
+  const opcoesProcessosPrecificacao = processosPrecificacaoQuery.data?.centros.flatMap((centro) =>
+    centro.processos.map((processo) => ({
+      centro: centro.nome,
+      processo,
+      value: JSON.stringify([centro.nome, processo]),
+    })),
+  ) ?? [];
 
   // ─── Mutations ────────────────────────────────────────────────────────────
 
@@ -191,6 +189,22 @@ export default function PCPPage() {
   });
   const reclassificarAtivasMutation = trpc.pcp.reclassificarAtivas.useMutation();
   const utils = trpc.useUtils();
+  const criarProcessoPcpMutation = trpc.pcp.criarProcesso.useMutation({
+    onSuccess: async () => {
+      toast.success("Processo cadastrado no PCP.");
+      setNovoProcessoNome("");
+      setDialogNovoProcesso(false);
+      await utils.pcp.listarProcessos.invalidate();
+    },
+    onError: (error) => toast.error(error.message || "Não foi possível cadastrar o processo."),
+  });
+  const salvarVinculoProcessoMutation = trpc.pcp.salvarVinculoProcesso.useMutation({
+    onSuccess: async () => {
+      toast.success("Vínculo com a Precificação salvo.");
+      await utils.pcp.listarProcessos.invalidate();
+    },
+    onError: (error) => toast.error(error.message || "Não foi possível salvar o vínculo."),
+  });
   const atualizarPrazosMubiSysMutation = trpc.pcp.atualizarPrazosMubiSys.useMutation();
   const salvarStatusEtapaMutation = trpc.pcp.editarOrdem.useMutation({
     onSuccess: async () => {
@@ -917,20 +931,98 @@ export default function PCPPage() {
               <div className="mb-4 flex items-start justify-between gap-3 border-b pb-3">
                 <div>
                   <h2 className="text-lg font-semibold text-gray-900">Processos do PCP</h2>
-                  <p className="mt-1 text-sm text-gray-600">Etapas disponíveis no fluxo atual de produção.</p>
+                  <p className="mt-1 text-sm text-gray-600">Vincule cada processo ao equivalente da Precificação ou cadastre outra etapa.</p>
                 </div>
-                <Badge variant="secondary">{PCP_ALL_STAGE_KEYS.length}</Badge>
+                <div className="flex items-center gap-2">
+                  <Badge variant="secondary">{processosPcpQuery.data?.length ?? 0}</Badge>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="gap-2"
+                    onClick={() => setDialogNovoProcesso(true)}
+                    disabled={!podeLiberarPcp}
+                  >
+                    <Plus size={14} aria-hidden="true" />
+                    Novo processo
+                  </Button>
+                </div>
               </div>
-              <ol className="divide-y" aria-label="Processos configurados no PCP">
-                {PCP_ALL_STAGE_KEYS.map((processo, index) => (
-                  <li key={processo} className="flex min-h-11 items-center gap-3 py-2">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-600">
-                      {index + 1}
-                    </span>
-                    <span className="text-sm font-medium text-gray-800">{PCP_PROCESS_LABELS[processo]}</span>
-                  </li>
-                ))}
-              </ol>
+              {processosPcpQuery.isLoading ? (
+                <div className="flex min-h-24 items-center justify-center gap-2 text-sm text-gray-600" role="status">
+                  <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                  Carregando os processos do PCP...
+                </div>
+              ) : processosPcpQuery.isError ? (
+                <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+                  <AlertCircle size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
+                  <p>{processosPcpQuery.error.message}</p>
+                </div>
+              ) : (processosPcpQuery.data?.length ?? 0) === 0 ? (
+                <p className="rounded-lg border border-dashed p-4 text-sm text-gray-600">
+                  Nenhum processo foi cadastrado no PCP.
+                </p>
+              ) : (
+                <ol className="divide-y" aria-label="Processos configurados no PCP">
+                  {processosPcpQuery.data?.map((processo, index) => {
+                    const valorVinculo = processo.precificacaoCentro && processo.precificacaoProcesso
+                      ? JSON.stringify([processo.precificacaoCentro, processo.precificacaoProcesso])
+                      : "__sem_vinculo__";
+                    const vinculoIndisponivel = valorVinculo !== "__sem_vinculo__" &&
+                      !opcoesProcessosPrecificacao.some((opcao) => opcao.value === valorVinculo);
+                    return (
+                      <li key={processo.id} className="grid min-h-14 grid-cols-1 items-center gap-2 py-2 md:grid-cols-[minmax(0,1fr)_minmax(14rem,1.1fr)] md:gap-4">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-600">
+                            {index + 1}
+                          </span>
+                          <div className="min-w-0">
+                            <span className="block truncate text-sm font-medium text-gray-800">{processo.nome}</span>
+                            {!processo.padrao && <span className="text-xs text-gray-500">Personalizado</span>}
+                          </div>
+                        </div>
+                        <Select
+                          value={valorVinculo}
+                          onValueChange={(valor) => {
+                            if (valor === "__sem_vinculo__") {
+                              salvarVinculoProcessoMutation.mutate({
+                                id: processo.id,
+                                precificacaoCentro: null,
+                                precificacaoProcesso: null,
+                              });
+                              return;
+                            }
+                            const opcao = opcoesProcessosPrecificacao.find((item) => item.value === valor);
+                            if (!opcao) return;
+                            salvarVinculoProcessoMutation.mutate({
+                              id: processo.id,
+                              precificacaoCentro: opcao.centro,
+                              precificacaoProcesso: opcao.processo,
+                            });
+                          }}
+                          disabled={!podeLiberarPcp || salvarVinculoProcessoMutation.isPending || !processosPrecificacaoQuery.data?.configurado}
+                        >
+                          <SelectTrigger className="h-9 w-full text-left text-xs" aria-label={`Processo equivalente da Precificação para ${processo.nome}`}>
+                            <SelectValue placeholder="Vincular à Precificação" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="__sem_vinculo__">Sem vínculo</SelectItem>
+                            {vinculoIndisponivel && processo.precificacaoCentro && processo.precificacaoProcesso && (
+                              <SelectItem value={valorVinculo}>
+                                {processo.precificacaoCentro} · {processo.precificacaoProcesso} (indisponível)
+                              </SelectItem>
+                            )}
+                            {opcoesProcessosPrecificacao.map((opcao) => (
+                              <SelectItem key={opcao.value} value={opcao.value}>
+                                {opcao.centro} · {opcao.processo}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
             </Card>
 
             <Card className="p-4 md:p-5">
@@ -987,6 +1079,48 @@ export default function PCPPage() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={dialogNovoProcesso} onOpenChange={setDialogNovoProcesso}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Novo processo do PCP</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="pcp-novo-processo" className="mb-2 block text-sm font-medium text-gray-700">
+                Nome do processo
+              </label>
+              <Input
+                id="pcp-novo-processo"
+                autoFocus
+                maxLength={128}
+                placeholder="Ex.: Preparação de superfície"
+                value={novoProcessoNome}
+                onChange={(event) => setNovoProcessoNome(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && novoProcessoNome.trim() && !criarProcessoPcpMutation.isPending) {
+                    criarProcessoPcpMutation.mutate({ nome: novoProcessoNome.trim() });
+                  }
+                }}
+              />
+            </div>
+            <p className="text-xs text-gray-500">
+              Depois de cadastrar, selecione o processo equivalente da Precificação na lista.
+            </p>
+            <Button
+              className="w-full gap-2"
+              onClick={() => criarProcessoPcpMutation.mutate({ nome: novoProcessoNome.trim() })}
+              disabled={!novoProcessoNome.trim() || criarProcessoPcpMutation.isPending}
+            >
+              {criarProcessoPcpMutation.isPending ? (
+                <><Loader2 size={16} className="animate-spin" />Cadastrando...</>
+              ) : (
+                <><Plus size={16} />Cadastrar processo</>
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog: Criar Ordem Manual */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

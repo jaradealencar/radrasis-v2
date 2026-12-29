@@ -27,6 +27,9 @@ import {
   reagendarSetorPcp,
   editarOrdemPcp,
   liberarOrdemPcp,
+  listarProcessosPcp,
+  criarProcessoPcp,
+  salvarVinculoProcessoPcp,
 } from "../db/pcp-helpers";
 import {
   listarOSMubiSys,
@@ -43,6 +46,28 @@ function temDataFaturamento(data: string | null | undefined): boolean {
 }
 
 export const pcpRouter = router({
+  listarProcessos: protectedProcedure.query(async () => listarProcessosPcp()),
+
+  criarProcesso: protectedProcedure
+    .use(requireRole("admin", "master", "gestor"))
+    .input(z.object({ nome: z.string().trim().min(1).max(128) }).strict())
+    .mutation(async ({ input, ctx }) => criarProcessoPcp(
+      input.nome,
+      ctx.user.name ?? ctx.user.email ?? ctx.user.id,
+    )),
+
+  salvarVinculoProcesso: protectedProcedure
+    .use(requireRole("admin", "master", "gestor"))
+    .input(z.object({
+      id: z.number().int().positive(),
+      precificacaoCentro: z.string().trim().min(1).max(128).nullable(),
+      precificacaoProcesso: z.string().trim().min(1).max(128).nullable(),
+    }).strict())
+    .mutation(async ({ input }) => salvarVinculoProcessoPcp(
+      input.id,
+      input.precificacaoCentro,
+      input.precificacaoProcesso,
+    )),
   // Inicializar dados padrão (feriados e motivos)
   inicializar: protectedProcedure.mutation(async () => {
     try {

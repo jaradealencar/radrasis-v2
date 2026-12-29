@@ -7,6 +7,7 @@ import {
   producaoAlertas,
   producaoHistoricoAltracoes,
   producaoCapacidadesSetor,
+  pcpProcessos,
   estudioCotacaoSnapshots,
   composicoesVariacoes,
   materiasPrimas,
@@ -20,6 +21,7 @@ import {
   InsertProducaoHistoricoAlteracao,
   ProducaoOrdem,
   ProducaoSetor,
+  PcpProcesso,
 } from "../../drizzle/schema";
 
 async function getDb() {
@@ -29,6 +31,74 @@ async function getDb() {
 }
 
 // ─── Feriados (Cálculo de Dias Úteis) ────────────────────────────────────────
+
+export async function listarProcessosPcp(): Promise<PcpProcesso[]> {
+  const db = await getDb();
+  return db.select().from(pcpProcessos).orderBy(asc(pcpProcessos.sequencia), asc(pcpProcessos.id));
+}
+
+function normalizarNomeProcessoPcp(nome: string): string {
+  return nome
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+export async function criarProcessoPcp(nomeRecebido: string, criadoPor: string): Promise<PcpProcesso> {
+  const db = await getDb();
+  const nome = nomeRecebido.trim().replace(/\s+/g, " ");
+  const existentes = await db.select().from(pcpProcessos);
+  const normalizado = normalizarNomeProcessoPcp(nome);
+  if (existentes.some((processo) => normalizarNomeProcessoPcp(processo.nome) === normalizado)) {
+    throw new Error("Já existe um processo do PCP com esse nome.");
+  }
+
+  const slug = nome
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 96) || "processo";
+  const chaves = new Set(existentes.map((processo) => processo.chave));
+  let chave = `personalizado_${slug}`;
+  let sufixo = 2;
+  while (chaves.has(chave)) {
+    chave = `personalizado_${slug.slice(0, 96 - String(sufixo).length - 1)}_${sufixo}`;
+    sufixo++;
+  }
+
+  const sequencia = Math.max(0, ...existentes.map((processo) => processo.sequencia)) + 1;
+  const [criado] = await db.insert(pcpProcessos).values({
+    chave,
+    nome,
+    sequencia,
+    padrao: false,
+    criadoPor,
+  }).returning();
+  if (!criado) throw new Error("Não foi possível cadastrar o processo no PCP.");
+  return criado;
+}
+
+export async function salvarVinculoProcessoPcp(
+  id: number,
+  precificacaoCentro: string | null,
+  precificacaoProcesso: string | null,
+): Promise<PcpProcesso> {
+  if (Boolean(precificacaoCentro) !== Boolean(precificacaoProcesso)) {
+    throw new Error("Selecione o centro e o processo da Precificação juntos.");
+  }
+  const db = await getDb();
+  const [atualizado] = await db.update(pcpProcessos).set({
+    precificacaoCentro,
+    precificacaoProcesso,
+    atualizadoEm: new Date(),
+  }).where(eq(pcpProcessos.id, id)).returning();
+  if (!atualizado) throw new Error("Processo do PCP não encontrado.");
+  return atualizado;
+}
 
 function pascoaUtc(year: number): Date {
   const a = year % 19;
