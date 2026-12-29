@@ -630,6 +630,7 @@ export default function PCPPage() {
             ordens={ordensParaCalendarios}
             atualizandoPrazos={atualizandoPrazosMubiSys}
             onAtualizarPrazos={handleAtualizarPrazosMubiSys}
+            podeConcluir={podeLiberarPcp}
           />
         </TabsContent>
 

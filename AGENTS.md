@@ -460,6 +460,7 @@ client/public/precificacao-equipe-regras.js  regras puras e testáveis de custo 
 client/cpq-letreiros-express.html  página do CPQ (HTML monolítico, entrada própria do Vite; mesma URL pública)
 client/src/pages/financeiro/PCP.tsx  PCP operacional em /pcp; sincroniza O.S. do MubiSys automaticamente, inicia O.S. novas aguardando revisão do supervisor e só inclui as liberadas nos calendários; compara a data prometida no MubiSys com a emissão da NF, que conclui a O.S. e a remove da lista ativa; usa o cache MubiSys e o histórico já existentes, sem coluna ou tabela nova
 client/src/lib/pcpResumoPdf.ts  exporta o resumo executivo do PCP em PDF A4 retrato, com uma página, indicadores operacionais e O.S. ordenadas pela menor folga
+client/src/pages/financeiro/PCPAcompanhamentoTabs.tsx  calendário comparativo: admin, master e gestor podem concluir manualmente uma O.S.; a ação é auditada e remove a ordem das listagens padrão do PCP.
 client/src/pages/financeiro/PCPCalendario.tsx  calendário semanal do PCP com abas por setor, índice de ocupação versus capacidade, previsão diária de O.S./caixas para expedição e arraste para reagendar
 client/src/pages/financeiro/PCPEditarOrdemDialog.tsx  editor por O.S. para prazo, setores ativos e andamento, com atalho à O.S. no MubiSys; setores removidos manualmente não são reativados pela sincronização
 client/src/components/PCPLinkMubiSys.tsx  link da O.S. para a tela do MubiSys; resolve sob demanda o ID interno pela API quando o PCP ainda não o tem salvo

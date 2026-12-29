@@ -18,6 +18,7 @@ import {
   seedFeriados,
   seedMotivosAtraso,
   deletarOrdemProducao,
+  concluirOrdemManualPcp,
   sincronizarOrdemPcp,
   marcarOrdemComoDespachada,
   listarCapacidadesPcp,
@@ -308,6 +309,22 @@ export const pcpRouter = router({
         return { success: true, ordem };
       } catch (error) {
         console.error("[PCP] Erro ao confirmar despacho:", safeErrorType(error));
+        throw error;
+      }
+    }),
+
+  concluirOrdem: protectedProcedure
+    .use(requireRole("admin", "master", "gestor"))
+    .input(z.object({ ordemId: z.number().int().positive() }).strict())
+    .mutation(async ({ input, ctx }) => {
+      try {
+        const resultado = await concluirOrdemManualPcp(input.ordemId, {
+          id: ctx.user.id,
+          nome: ctx.user.name ?? ctx.user.email ?? "Usuário",
+        });
+        return { success: true, ...resultado };
+      } catch (error) {
+        console.error("[PCP] Erro ao concluir O.S. manualmente:", safeErrorType(error));
         throw error;
       }
     }),

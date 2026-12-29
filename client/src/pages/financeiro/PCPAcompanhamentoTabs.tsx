@@ -13,6 +13,7 @@ import {
   Play,
   RefreshCw,
   ShieldAlert,
+  Trash2,
   TrendingUp,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -269,10 +270,12 @@ export function PCPCalendarioComparativo({
   ordens,
   atualizandoPrazos,
   onAtualizarPrazos,
+  podeConcluir,
 }: {
   ordens: Ordem[];
   atualizandoPrazos: boolean;
   onAtualizarPrazos: () => void;
+  podeConcluir: boolean;
 }) {
   const [filtro, setFiltro] = useState<FiltroCalendario>("todos");
   const [deslocamento, setDeslocamento] = useState(0);
@@ -281,6 +284,19 @@ export function PCPCalendarioComparativo({
     ordem: Ordem;
     plano: PCPOrderPlan;
   } | null>(null);
+  const utils = trpc.useUtils();
+  const concluirOrdemMutation = trpc.pcp.concluirOrdem.useMutation({
+    onSuccess: async ({ osNumero, jaConcluida }) => {
+      toast.success(
+        jaConcluida
+          ? `A O.S. ${osNumero} já estava concluída.`
+          : `O.S. ${osNumero} concluída e removida dos quadros do PCP.`
+      );
+      await utils.pcp.listar.invalidate();
+    },
+    onError: error =>
+      toast.error(error.message || "Não foi possível concluir esta O.S."),
+  });
   const hoje = normalizeBusinessDay(new Date(), 1);
   const inicio = addBusinessDays(hoje, deslocamento * 5);
   const datas = Array.from({ length: 6 }, (_, index) =>
@@ -581,43 +597,66 @@ export function PCPCalendarioComparativo({
                               ? "border-l-rose-400 bg-rose-50"
                               : "border-l-fuchsia-400 bg-fuchsia-50";
                         return (
-                          <button
+                          <div
                             key={`${item.ordem.id}:${item.etapa.key}:${item.tipo}`}
-                            type="button"
-                            onClick={() =>
-                              setSelecionado({
-                                ordem: item.ordem,
-                                plano: item.plano,
-                              })
-                            }
-                            className={`block w-full rounded-lg border border-slate-200 border-l-[3px] ${color} px-2.5 py-2 text-left transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500`}
+                            className="group relative"
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <span
-                                className={`text-[9px] font-bold uppercase tracking-wider ${item.tipo === "atual" ? "text-sky-800" : "text-fuchsia-800"}`}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSelecionado({
+                                  ordem: item.ordem,
+                                  plano: item.plano,
+                                })
+                              }
+                              className={`block w-full rounded-lg border border-slate-200 border-l-[3px] ${color} px-2.5 py-2 pr-8 text-left transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span
+                                  className={`text-[9px] font-bold uppercase tracking-wider ${item.tipo === "atual" ? "text-sky-800" : "text-fuchsia-800"}`}
+                                >
+                                  {item.tipo === "atual" ? "Atual" : "Reverso"}
+                                </span>
+                                <span className="text-[9px] font-semibold text-slate-500">
+                                  {diff === 0
+                                    ? "igual"
+                                    : `${diff > 0 ? "+" : "−"}${Math.abs(diff)}d`}
+                                </span>
+                              </div>
+                              <span className="mt-0.5 block text-xs font-bold text-slate-950">
+                                O.S. {item.ordem.osNumero}
+                              </span>
+                              <span className="block truncate text-[10px] text-slate-600">
+                                {item.ordem.clienteNome}
+                              </span>
+                              <span className="mt-1 block text-[9px] text-slate-500">
+                                {formatarDataPcp(item.data)} ·{" "}
+                                {item.plano.fonteDataEntrega === "mubisys"
+                                  ? "MubiSys"
+                                  : "prazo PCP"}{" "}
+                                {formatarDataPcp(item.plano.dataEntregaOs)}
+                              </span>
+                            </button>
+                            {podeConcluir && (
+                              <button
+                                type="button"
+                                title={`Concluir O.S. ${item.ordem.osNumero}`}
+                                aria-label={`Concluir O.S. ${item.ordem.osNumero}`}
+                                disabled={concluirOrdemMutation.isPending}
+                                onClick={() => {
+                                  const confirmou = window.confirm(
+                                    `Concluir a O.S. ${item.ordem.osNumero} e removê-la dos quadros do PCP?`,
+                                  );
+                                  if (confirmou) {
+                                    concluirOrdemMutation.mutate({ ordemId: item.ordem.id });
+                                  }
+                                }}
+                                className="absolute right-1.5 top-1.5 z-10 grid size-5 place-items-center rounded text-slate-400 opacity-60 transition hover:bg-rose-100 hover:text-rose-700 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-wait disabled:opacity-30"
                               >
-                                {item.tipo === "atual" ? "Atual" : "Reverso"}
-                              </span>
-                              <span className="text-[9px] font-semibold text-slate-500">
-                                {diff === 0
-                                  ? "igual"
-                                  : `${diff > 0 ? "+" : "−"}${Math.abs(diff)}d`}
-                              </span>
-                            </div>
-                            <span className="mt-0.5 block text-xs font-bold text-slate-950">
-                              O.S. {item.ordem.osNumero}
-                            </span>
-                            <span className="block truncate text-[10px] text-slate-600">
-                              {item.ordem.clienteNome}
-                            </span>
-                            <span className="mt-1 block text-[9px] text-slate-500">
-                              {formatarDataPcp(item.data)} ·{" "}
-                              {item.plano.fonteDataEntrega === "mubisys"
-                                ? "MubiSys"
-                                : "prazo PCP"}{" "}
-                              {formatarDataPcp(item.plano.dataEntregaOs)}
-                            </span>
-                          </button>
+                                <Trash2 size={11} />
+                              </button>
+                            )}
+                          </div>
                         );
                       })}
                       {entries.length === 0 && (
