@@ -1433,6 +1433,46 @@ export async function marcarOrdemComoDespachada(
   };
 }
 
+/** Marca uma O.S. como concluída manualmente no PCP, mantendo seus dados e histórico. */
+export async function concluirOrdemManualPcp(
+  ordemId: number,
+  usuario: { id: string; nome: string },
+): Promise<{ osNumero: string; jaConcluida: boolean }> {
+  const db = await getDb();
+  return db.transaction(async (tx) => {
+    const [ordem] = await tx.select({
+      id: producaoOrdens.id,
+      osNumero: producaoOrdens.osNumero,
+      statusGeral: producaoOrdens.statusGeral,
+    }).from(producaoOrdens).where(eq(producaoOrdens.id, ordemId)).limit(1);
+    if (!ordem) throw new Error("O.S. não encontrada no PCP.");
+    if (ordem.statusGeral === "concluido") {
+      return { osNumero: ordem.osNumero, jaConcluida: true };
+    }
+
+    const agora = new Date();
+    const [atualizada] = await tx.update(producaoOrdens).set({
+      statusGeral: "concluido",
+      atualizadoEm: agora,
+    }).where(and(
+      eq(producaoOrdens.id, ordemId),
+      ne(producaoOrdens.statusGeral, "concluido"),
+    )).returning({ id: producaoOrdens.id });
+    if (!atualizada) return { osNumero: ordem.osNumero, jaConcluida: true };
+    await tx.insert(producaoHistoricoAltracoes).values({
+      ordemId,
+      setorId: null,
+      tipoAlteracao: "conclusao_manual",
+      valorAnterior: ordem.statusGeral,
+      valorNovo: "concluido",
+      motivo: "Conclusão manual pelo calendário comparativo do PCP",
+      alteradoPor: `${usuario.nome} (${usuario.id})`,
+      criadoEm: agora,
+    });
+    return { osNumero: ordem.osNumero, jaConcluida: false };
+  });
+}
+
 export async function criarOrdemProducao(input: InsertProducaoOrdem): Promise<ProducaoOrdem | null> {
   const db = await getDb();
   try {
@@ -1486,6 +1526,7 @@ export async function listarOrdensProducao(filtro?: { status?: string; cliente?:
     if (filtro?.status) conditions.push(eq(producaoOrdens.statusGeral, filtro.status as any));
     if (filtro?.cliente) conditions.push(eq(producaoOrdens.clienteNome, filtro.cliente));
     conditions.push(isNull(producaoOrdens.dataFaturamento));
+    if (!filtro?.status) conditions.push(ne(producaoOrdens.statusGeral, "concluido"));
     const ordens = await db.select().from(producaoOrdens).where(and(...conditions)).orderBy(desc(producaoOrdens.criadoEm));
     if (ordens.length === 0) return [];
 
