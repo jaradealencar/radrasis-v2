@@ -712,7 +712,10 @@ export default function PCPPage() {
         </TabsContent>
 
         <TabsContent value="calendario">
-          <PCPCalendario ordens={ordensParaCalendarios} />
+          <PCPCalendario
+            ordens={ordensParaCalendarios}
+            onEditarOrdem={ordem => setOrdemEditada(ordem)}
+          />
         </TabsContent>
 
         <TabsContent value="comparativo">
