@@ -35,10 +35,12 @@ CREATE TABLE IF NOT EXISTS "pcp_processos_precificacao" (
 	"sequencia" integer DEFAULT 0 NOT NULL
 );
 --> statement-breakpoint
-ALTER TABLE "producao_capacidades_setor" ADD COLUMN IF NOT EXISTS "colaboradorPadraoId" varchar(128);--> statement-breakpoint
-ALTER TABLE "producao_capacidades_setor" ADD COLUMN IF NOT EXISTS "colaboradorPadraoNome" varchar(160);--> statement-breakpoint
-ALTER TABLE "producao_setores" ADD COLUMN IF NOT EXISTS "colaboradorId" varchar(128);--> statement-breakpoint
-ALTER TABLE "producao_setores" ADD COLUMN IF NOT EXISTS "colaboradorNome" varchar(160);--> statement-breakpoint
 ALTER TABLE "pcp_processos_precificacao" ADD CONSTRAINT "pcp_processos_precificacao_pcpProcessoId_pcp_processos_id_fk" FOREIGN KEY ("pcpProcessoId") REFERENCES "public"."pcp_processos"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "pcp_processos_precificacao_processo_idx" ON "pcp_processos_precificacao" USING btree ("pcpProcessoId","sequencia");--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "pcp_processos_precificacao_vinculo_uidx" ON "pcp_processos_precificacao" USING btree ("pcpProcessoId","precificacaoCentro","precificacaoProcesso");
+--> statement-breakpoint
+INSERT INTO "pcp_processos_precificacao" ("pcpProcessoId", "precificacaoCentro", "precificacaoProcesso", "sequencia")
+SELECT "id", "precificacaoCentro", "precificacaoProcesso", 0
+FROM "pcp_processos"
+WHERE "precificacaoCentro" IS NOT NULL AND "precificacaoProcesso" IS NOT NULL
+ON CONFLICT ("pcpProcessoId", "precificacaoCentro", "precificacaoProcesso") DO NOTHING;

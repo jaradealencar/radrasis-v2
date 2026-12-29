@@ -1,5 +1,5 @@
 {
-  "id": "506bd85e-a2d9-4ad0-83d8-d45cf77b7315",
+  "id": "4717d98e-c311-42f8-94a6-a67efdbeb27e",
   "prevId": "2fca313a-ae31-437f-9ee4-7591aa8b100d",
   "version": "7",
   "dialect": "postgresql",
@@ -20000,18 +20000,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "colaboradorPadraoId": {
-          "name": "colaboradorPadraoId",
-          "type": "varchar(128)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "colaboradorPadraoNome": {
-          "name": "colaboradorPadraoNome",
-          "type": "varchar(160)",
-          "primaryKey": false,
-          "notNull": false
-        },
         "capacidadeDia": {
           "name": "capacidadeDia",
           "type": "numeric(14, 4)",
@@ -20382,18 +20370,6 @@
           "type": "varchar(128)",
           "primaryKey": false,
           "notNull": true
-        },
-        "colaboradorId": {
-          "name": "colaboradorId",
-          "type": "varchar(128)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "colaboradorNome": {
-          "name": "colaboradorNome",
-          "type": "varchar(160)",
-          "primaryKey": false,
-          "notNull": false
         },
         "sequencia": {
           "name": "sequencia",
