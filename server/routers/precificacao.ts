@@ -98,6 +98,22 @@ function arrayStringsDoEstado(estado: Record<string, unknown>, chave: string) {
     : [];
 }
 
+function listarCentrosComProcessos(estado: Record<string, unknown>) {
+  if (!Array.isArray(estado.centers)) return [];
+  return estado.centers.flatMap(centro => {
+    if (!ehObjetoJson(centro)) return [];
+    const nome = typeof centro.name === "string" ? centro.name.trim() : "";
+    const processos = Array.isArray(centro.processes)
+      ? centro.processes.flatMap(processo => {
+          if (!ehObjetoJson(processo)) return [];
+          const nomeProcesso = typeof processo.name === "string" ? processo.name.trim() : "";
+          return nomeProcesso ? [nomeProcesso] : [];
+        })
+      : [];
+    return nome && processos.length ? [{ nome, processos }] : [];
+  });
+}
+
 function numeroIdentificacao(value: unknown): string | null {
   const text = String(value ?? "").trim();
   if (!/^\d+$/.test(text)) return null;
@@ -306,6 +322,49 @@ export const precificacaoRouter = router({
       atualizadoPorNome: autorAtualizacao?.name ?? null,
       canManageSharing,
       ocultarRemuneracoes,
+    };
+  }),
+
+  listarProcessos: protectedProcedure.query(async ({ ctx }) => {
+    const db = await obterBanco();
+    const armazenamento = await carregarRegistro(db);
+    if (!armazenamento.linhaExiste) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: "O armazenamento compartilhado da Precificação ainda não foi inicializado.",
+      });
+    }
+    if (armazenamento.blocoInvalido) {
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Os dados da Precificação estão inválidos e precisam de revisão.",
+      });
+    }
+    const registro = armazenamento.registro;
+    if (!registro) {
+      if (!podeGerenciar(ctx.user.role)) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Peça ao responsável para compartilhar a página de Precificação.",
+        });
+      }
+      return { configurado: false, centros: [] };
+    }
+
+    const temAcesso =
+      podeGerenciar(ctx.user.role) ||
+      registro.createdBy === ctx.user.id ||
+      registro.sharedWith.includes(ctx.user.id);
+    if (!temAcesso) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Peça ao responsável para compartilhar a página de Precificação.",
+      });
+    }
+
+    return {
+      configurado: true,
+      centros: listarCentrosComProcessos(registro.state),
     };
   }),
 
