@@ -4330,6 +4330,8 @@ export default function TabelaPrecos() {
           </div>
 
           {/* Tabs das páginas */}
+          <ValoresMinimosServicos podeEditar={canEditMinimums} />
+
           <Tabs value={activeTabNC} onValueChange={setActiveTabNC}>
             <TabsList className="flex flex-wrap h-auto gap-1 mb-6 bg-slate-100 p-1 rounded-lg">
               {allPagesNC.map(p => (
@@ -4346,7 +4348,6 @@ export default function TabelaPrecos() {
 
             {allPagesNC.map(p => (
               <TabsContent key={p.key} value={p.key}>
-                <ValoresMinimosServicos podeEditar={canEditMinimums} />
                 {p.key === "4" ? (
                   <div className="space-y-4">
                     <div className="flex items-center justify-end gap-2 text-xs text-slate-500">
@@ -4526,6 +4527,8 @@ export default function TabelaPrecos() {
             </p>
           </div>
 
+          <ValoresMinimosServicos podeEditar={canEditMinimums} />
+
           {!tabelaUnificadaPronta ? (
             <Card className="border-amber-200 bg-amber-50">
               <CardContent className="flex flex-col items-center gap-3 py-10 text-center">
@@ -4561,7 +4564,6 @@ export default function TabelaPrecos() {
 
               {allPagesUnificada.map(p => (
                 <TabsContent key={p.key} value={p.key}>
-                  <ValoresMinimosServicos podeEditar={canEditMinimums} />
                   {p.key === "5" ? (
                     <ProdutividadesSolda />
                   ) : p.key === "4" ? (
@@ -4854,10 +4856,11 @@ export default function TabelaPrecos() {
             )}
           </div>
 
+          <ValoresMinimosServicos podeEditar={canEditMinimums} />
+
           {/* Search Results Mode */}
           {isSearching ? (
             <div>
-              <ValoresMinimosServicos podeEditar={canEditMinimums} />
               {isLoading ? (
                 <div className="space-y-3">
                   {[1, 2, 3].map(i => (
@@ -4895,7 +4898,6 @@ export default function TabelaPrecos() {
 
             {allPages.map(p => (
               <TabsContent key={p.key} value={p.key}>
-                <ValoresMinimosServicos podeEditar={canEditMinimums} />
                 {p.key === "5" ? (
                   <ProdutividadesSolda />
                 ) : p.key === "4" ? (
