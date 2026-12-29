@@ -873,6 +873,11 @@ export function PCPOperadorView({
             <p className="mt-1 truncate text-sm text-slate-600">
               {ordem.clienteNome}
             </p>
+            {ordem.setores.find(setor => setor.setorNome === etapa.key)?.colaboradorNome && (
+              <p className="mt-1 text-xs font-medium text-cyan-800">
+                Responsável: {ordem.setores.find(setor => setor.setorNome === etapa.key)?.colaboradorNome}
+              </p>
+            )}
             <p className="mt-1 text-xs text-slate-500">
               Meta interna {formatarDataPcp(etapa.metaInterna)} · O.S.{" "}
               {formatarDataPcp(plano.dataEntregaOs)} · folga{" "}
@@ -1023,12 +1028,13 @@ export function PCPOperadorView({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <Table className="pcp-afazeres-tabela min-w-[680px]">
+            <Table className="pcp-afazeres-tabela min-w-[840px]">
               <TableHeader>
                 <TableRow>
                   <TableHead className="pcp-afazeres-check-col w-12">Feito</TableHead>
                   <TableHead className="w-28">O.S.</TableHead>
                   <TableHead>Cliente e pedido</TableHead>
+                  <TableHead className="w-44">Responsável</TableHead>
                   <TableHead className="w-40">Programação</TableHead>
                   <TableHead className="w-44">Situação</TableHead>
                 </TableRow>
@@ -1053,6 +1059,9 @@ export function PCPOperadorView({
                       <span className="mt-0.5 block max-w-xl text-xs text-slate-500">
                         {item.ordem.descricaoPedido || "Descrição não informada"}
                       </span>
+                    </TableCell>
+                    <TableCell className="text-sm text-slate-700">
+                      {item.setor.colaboradorNome ?? "Não atribuído"}
                     </TableCell>
                     <TableCell className="text-sm text-slate-700">
                       {setorSelecionado === "expedicao"

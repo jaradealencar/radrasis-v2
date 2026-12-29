@@ -13,7 +13,13 @@ import PCPLinkMubiSys from "@/components/PCPLinkMubiSys";
 
 type Ordem = RouterOutputs["pcp"]["listar"][number];
 type StatusSetor = "nao_iniciado" | "em_andamento" | "concluido" | "atrasado" | "bloqueado";
-type ConfiguracaoSetor = { setorNome: string; ativo: boolean; status: StatusSetor };
+type ConfiguracaoSetor = {
+  setorNome: string;
+  ativo: boolean;
+  status: StatusSetor;
+  colaboradorId: string | null;
+  colaboradorNome: string | null;
+};
 
 const SETORES = [
   ["projeto", "Projeto"],
@@ -43,13 +49,27 @@ function dataISO(value: Date | string): string {
   return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : "";
 }
 
-function configurarSetores(ordem: Ordem): ConfiguracaoSetor[] {
+function configurarSetores(
+  ordem: Ordem,
+  padroes: RouterOutputs["pcp"]["listarCapacidades"],
+  colaboradores: RouterOutputs["precificacao"]["listarColaboradores"],
+): ConfiguracaoSetor[] {
+  const padraoPorSetor = new Map(padroes.map(padrao => [padrao.setorNome, padrao]));
+  const nomePorId = new Map(colaboradores.map(colaborador => [colaborador.id, colaborador.nome]));
   return SETORES.map(([setorNome]) => {
     const existente = ordem.setores.find((setor) => setor.setorNome === setorNome);
+    const padrao = padraoPorSetor.get(setorNome);
+    const colaboradorId = existente
+      ? existente.colaboradorId
+      : padrao?.colaboradorPadraoId && nomePorId.has(padrao.colaboradorPadraoId)
+        ? padrao.colaboradorPadraoId
+        : null;
     return {
       setorNome,
       ativo: existente?.ativo ?? ["projeto", "expedicao"].includes(setorNome),
       status: (existente?.status ?? "nao_iniciado") as StatusSetor,
+      colaboradorId,
+      colaboradorNome: existente?.colaboradorNome ?? (colaboradorId ? nomePorId.get(colaboradorId) ?? null : null),
     };
   });
 }
@@ -66,13 +86,15 @@ export default function PCPEditarOrdemDialog({
   const utils = trpc.useUtils();
   const [prazo, setPrazo] = useState("");
   const [setores, setSetores] = useState<ConfiguracaoSetor[]>([]);
+  const capacidadesQuery = trpc.pcp.listarCapacidades.useQuery(undefined, { enabled: open });
+  const colaboradoresQuery = trpc.precificacao.listarColaboradores.useQuery(undefined, { enabled: open });
   const ordemTemClassificacaoMinima = useMemo(() => setores.filter((setor) => setor.ativo && !["projeto", "expedicao"].includes(setor.setorNome)).length === 0, [setores]);
 
   useEffect(() => {
     if (!open || !ordem) return;
     setPrazo(dataISO(ordem.dataPrazo));
-    setSetores(configurarSetores(ordem));
-  }, [open, ordem]);
+    setSetores(configurarSetores(ordem, capacidadesQuery.data ?? [], colaboradoresQuery.data ?? []));
+  }, [open, ordem, capacidadesQuery.data, colaboradoresQuery.data]);
 
   const salvar = trpc.pcp.editarOrdem.useMutation({
     onSuccess: async () => {
@@ -91,12 +113,35 @@ export default function PCPEditarOrdemDialog({
     setSetores((atuais) => atuais.map((setor) => setor.setorNome === setorNome ? { ...setor, status } : setor));
   };
 
+  const alterarColaborador = (setorNome: string, colaboradorId: string | null) => {
+    const nome = colaboradorId
+      ? colaboradoresQuery.data?.find(colaborador => colaborador.id === colaboradorId)?.nome ?? null
+      : null;
+    setSetores((atuais) => atuais.map((setor) => setor.setorNome === setorNome
+      ? { ...setor, colaboradorId, colaboradorNome: nome }
+      : setor));
+  };
+
   const enviar = () => {
     if (!ordem || !prazo) {
       toast.error("Informe o prazo de entrega.");
       return;
     }
-    salvar.mutate({ ordemId: ordem.id, dataPrazo: prazo, setores });
+    salvar.mutate({
+      ordemId: ordem.id,
+      dataPrazo: prazo,
+      setores: setores.map(({ setorNome, ativo, status, colaboradorId }) => {
+        const colaboradorInativo = Boolean(
+          colaboradorId && !colaboradoresQuery.data?.some(colaborador => colaborador.id === colaboradorId)
+        );
+        return {
+          setorNome,
+          ativo,
+          status,
+          ...(colaboradorInativo ? {} : { colaboradorId }),
+        };
+      }),
+    });
   };
 
   return (
@@ -130,25 +175,57 @@ export default function PCPEditarOrdemDialog({
           <div className="space-y-2">
             <div>
               <h3 className="text-sm font-semibold">Setores e andamento</h3>
-              <p className="text-xs text-muted-foreground">Projeto e despacho permanecem como etapas obrigatórias. As demais podem ser incluídas ou retiradas.</p>
+              <p className="text-xs text-muted-foreground">Projeto e despacho permanecem como etapas obrigatórias. As demais podem ser incluídas ou retiradas. As mudanças de responsável ficam no histórico do processo.</p>
             </div>
             <div className="grid gap-2 md:grid-cols-2">
               {setores.map((setor) => {
                 const [_, rotulo] = SETORES.find(([nome]) => nome === setor.setorNome)!;
                 const obrigatorio = ["projeto", "expedicao"].includes(setor.setorNome);
+                const colaboradorAtualEstaInativo = Boolean(
+                  setor.colaboradorId && !colaboradoresQuery.data?.some(colaborador => colaborador.id === setor.colaboradorId)
+                );
+                const colaboradorPadrao = capacidadesQuery.data?.find(item => item.setorNome === setor.setorNome);
                 return (
-                  <div key={setor.setorNome} className="flex items-center gap-3 rounded-lg border p-3">
-                    <Checkbox
-                      id={`pcp-setor-${setor.setorNome}`}
-                      checked={setor.ativo}
-                      disabled={obrigatorio}
-                      onCheckedChange={(checked) => alterarAtivo(setor.setorNome, checked === true)}
-                    />
-                    <Label htmlFor={`pcp-setor-${setor.setorNome}`} className="min-w-0 flex-1 cursor-pointer text-sm">{rotulo}</Label>
-                    <Select value={setor.status} onValueChange={(value) => alterarStatus(setor.setorNome, value as StatusSetor)} disabled={!setor.ativo}>
-                      <SelectTrigger className="h-8 w-36 text-xs"><SelectValue /></SelectTrigger>
-                      <SelectContent>{STATUS.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
-                    </Select>
+                  <div key={setor.setorNome} className="space-y-3 rounded-lg border p-3">
+                    <div className="flex items-center gap-3">
+                      <Checkbox
+                        id={`pcp-setor-${setor.setorNome}`}
+                        checked={setor.ativo}
+                        disabled={obrigatorio}
+                        onCheckedChange={(checked) => alterarAtivo(setor.setorNome, checked === true)}
+                      />
+                      <Label htmlFor={`pcp-setor-${setor.setorNome}`} className="min-w-0 flex-1 cursor-pointer text-sm">{rotulo}</Label>
+                      <Select value={setor.status} onValueChange={(value) => alterarStatus(setor.setorNome, value as StatusSetor)} disabled={!setor.ativo}>
+                        <SelectTrigger className="h-8 w-36 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectContent>{STATUS.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </div>
+                    <div className="grid gap-1.5 pl-7">
+                      <Label htmlFor={`pcp-colaborador-${setor.setorNome}`} className="text-xs text-muted-foreground">Colaborador responsável</Label>
+                      <Select
+                        value={setor.colaboradorId ?? "nenhum"}
+                        onValueChange={value => alterarColaborador(setor.setorNome, value === "nenhum" ? null : value)}
+                        disabled={!setor.ativo || colaboradoresQuery.isLoading}
+                      >
+                        <SelectTrigger id={`pcp-colaborador-${setor.setorNome}`} className="h-9 text-sm">
+                          <SelectValue placeholder="Selecionar colaborador" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="nenhum">Sem atribuição</SelectItem>
+                          {colaboradorAtualEstaInativo && setor.colaboradorId && (
+                            <SelectItem value={setor.colaboradorId}>{setor.colaboradorNome ?? "Colaborador inativo"} · inativo</SelectItem>
+                          )}
+                          {colaboradoresQuery.data?.map(colaborador => (
+                            <SelectItem key={colaborador.id} value={colaborador.id}>
+                              {colaborador.nome}{colaboradorPadrao?.colaboradorPadraoId === colaborador.id ? " · padrão" : ""}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {colaboradorPadrao?.colaboradorPadraoNome && !setor.colaboradorId && (
+                        <p className="text-xs text-muted-foreground">Padrão do processo: {colaboradorPadrao.colaboradorPadraoNome}</p>
+                      )}
+                    </div>
                   </div>
                 );
               })}

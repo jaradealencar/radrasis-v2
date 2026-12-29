@@ -22,7 +22,9 @@ import {
   sincronizarOrdemPcp,
   marcarOrdemComoDespachada,
   listarCapacidadesPcp,
+  listarColaboradoresAtivosPcp,
   salvarCapacidadePcp,
+  salvarColaboradorPadraoPcp,
   salvarCargaManualPcp,
   reagendarSetorPcp,
   editarOrdemPcp,
@@ -251,10 +253,26 @@ export const pcpRouter = router({
         setorNome: z.string().min(1).max(128),
         ativo: z.boolean(),
         status: z.enum(["nao_iniciado", "em_andamento", "concluido", "atrasado", "bloqueado"]),
+        colaboradorId: z.string().min(1).max(128).nullable().optional(),
       }).strict()).max(20),
     }).strict())
     .mutation(async ({ input, ctx }) => {
-      await editarOrdemPcp(input.ordemId, input.dataPrazo, input.setores, {
+      const colaboradoresAtivos = new Map(
+        (await listarColaboradoresAtivosPcp()).map(colaborador => [colaborador.id, colaborador.nome])
+      );
+      const setores = input.setores.map(setor => {
+        if (setor.colaboradorId === undefined) return setor;
+        if (setor.colaboradorId === null) return { ...setor, colaboradorNome: null };
+        const nome = colaboradoresAtivos.get(setor.colaboradorId);
+        if (!nome) {
+          throw new Error("Selecione um colaborador ativo cadastrado na Precificação.");
+        }
+        return {
+          ...setor,
+          colaboradorNome: nome,
+        };
+      });
+      await editarOrdemPcp(input.ordemId, input.dataPrazo, setores, {
         id: ctx.user.id,
         nome: ctx.user.name ?? ctx.user.email ?? "Usuário",
       });
@@ -281,6 +299,29 @@ export const pcpRouter = router({
       input.capacidadeDia,
       ctx.user.name ?? ctx.user.email ?? ctx.user.id,
     )),
+
+  atualizarColaboradorPadrao: protectedProcedure
+    .use(requireRole("admin", "master", "gestor"))
+    .input(z.object({
+      setorNome: z.string().min(1).max(128),
+      colaboradorId: z.string().min(1).max(128).nullable(),
+    }).strict())
+    .mutation(async ({ input, ctx }) => {
+      const colaboradoresAtivos = new Map(
+        (await listarColaboradoresAtivosPcp()).map(colaborador => [colaborador.id, colaborador.nome])
+      );
+      const nome = input.colaboradorId === null
+        ? null
+        : colaboradoresAtivos.get(input.colaboradorId);
+      if (input.colaboradorId !== null && !nome) {
+        throw new Error("Selecione um colaborador ativo cadastrado na Precificação.");
+      }
+      return salvarColaboradorPadraoPcp(
+        input.setorNome,
+        input.colaboradorId && nome ? { id: input.colaboradorId, nome } : null,
+        ctx.user.name ?? ctx.user.email ?? ctx.user.id,
+      );
+    }),
 
   atualizarCarga: protectedProcedure
     .input(z.object({ setorId: z.number().int().positive(), carga: z.number().finite().min(0).max(1_000_000) }).strict())

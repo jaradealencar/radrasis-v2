@@ -14,6 +14,7 @@ import {
   feriados,
   motivosAtraso,
   erpOsCache,
+  estudioConfiguracoes,
   InsertProducaoOrdem,
   InsertProducaoSetor,
   InsertProducaoAlerta,
@@ -21,6 +22,11 @@ import {
   ProducaoOrdem,
   ProducaoSetor,
 } from "../../drizzle/schema";
+import { ESTUDIO_CONFIGURACAO_ID } from "../services/estudioConfigCompartilhada";
+import {
+  lerRegistroPrecificacaoCompartilhada,
+  listarColaboradoresAtivosPrecificacao,
+} from "../services/precificacaoCompartilhada";
 
 async function getDb() {
   const db = await getApplicationDb();
@@ -896,7 +902,40 @@ export async function criarSetoresOrdem(
   }
 
   if (valoresSetores.length === 0) return [];
-  const inseridos = await db.insert(producaoSetores).values(valoresSetores).returning();
+  const colaboradoresAtivos = new Set(
+    (await listarColaboradoresAtivosPcp()).map(colaborador => colaborador.id)
+  );
+  const colaboradoresPadrao = await db
+    .select({
+      setorNome: producaoCapacidadesSetor.setorNome,
+      colaboradorId: producaoCapacidadesSetor.colaboradorPadraoId,
+      colaboradorNome: producaoCapacidadesSetor.colaboradorPadraoNome,
+    })
+    .from(producaoCapacidadesSetor)
+    .where(inArray(producaoCapacidadesSetor.setorNome, valoresSetores.map(setor => setor.setorNome)));
+  const padraoPorSetor = new Map(colaboradoresPadrao.map(item => [item.setorNome, item]));
+  const inseridos = await db.insert(producaoSetores).values(valoresSetores.map(setor => {
+    const padrao = padraoPorSetor.get(setor.setorNome);
+    const padraoAtivo = Boolean(padrao?.colaboradorId && colaboradoresAtivos.has(padrao.colaboradorId));
+    return {
+      ...setor,
+      colaboradorId: padraoAtivo ? padrao?.colaboradorId ?? null : null,
+      colaboradorNome: padraoAtivo ? padrao?.colaboradorNome ?? null : null,
+    };
+  })).returning();
+  const historicoAtribuicoes = inseridos
+    .filter(setor => setor.colaboradorId && setor.colaboradorNome)
+    .map(setor => ({
+      ordemId,
+      setorId: setor.id,
+      tipoAlteracao: "colaborador_setor",
+      valorNovo: setor.colaboradorNome,
+      motivo: "Colaborador padrão do processo aplicado automaticamente",
+      alteradoPor: "Sistema do PCP",
+    } satisfies InsertProducaoHistoricoAlteracao));
+  if (historicoAtribuicoes.length > 0) {
+    await db.insert(producaoHistoricoAltracoes).values(historicoAtribuicoes);
+  }
   await recalcularCronogramaPcp(ordemId, dataEntrada);
   return inseridos;
 }
@@ -1251,7 +1290,13 @@ export async function sincronizarOrdemPcp(
 export async function editarOrdemPcp(
   ordemId: number,
   dataPrazoIso: string,
-  configuracaoSetores: Array<{ setorNome: string; ativo: boolean; status: string }>,
+  configuracaoSetores: Array<{
+    setorNome: string;
+    ativo: boolean;
+    status: string;
+    colaboradorId?: string | null;
+    colaboradorNome?: string | null;
+  }>,
   usuario: { id: string; nome: string },
 ): Promise<void> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dataPrazoIso)) throw new Error("Informe um prazo de entrega válido.");
@@ -1314,6 +1359,7 @@ export async function editarOrdemPcp(
   for (const setor of setoresExistentes) {
     const configuracao = setoresPorNome.get(setor.setorNome);
     const ativo = selecionados.has(setor.setorNome);
+    const temAtribuicaoEnviada = configuracao != null && Object.hasOwn(configuracao, "colaboradorId");
     const status = ativo ? (configuracao?.status as ProducaoSetor["status"] ?? setor.status) : setor.status;
     if (setor.ativo !== ativo) {
       atualizacoesHistorico.push({
@@ -1337,10 +1383,26 @@ export async function editarOrdemPcp(
         alteradoPor: `${usuario.nome} (${usuario.id})`,
       });
     }
+    if (ativo && temAtribuicaoEnviada && (setor.colaboradorId !== (configuracao?.colaboradorId ?? null)
+      || setor.colaboradorNome !== (configuracao?.colaboradorNome ?? null))) {
+      atualizacoesHistorico.push({
+        ordemId,
+        setorId: setor.id,
+        tipoAlteracao: "colaborador_setor",
+        valorAnterior: setor.colaboradorNome ?? setor.colaboradorId,
+        valorNovo: configuracao?.colaboradorNome ?? configuracao?.colaboradorId ?? null,
+        motivo: "Atribuição ou troca do colaborador responsável pelo processo no PCP",
+        alteradoPor: `${usuario.nome} (${usuario.id})`,
+      });
+    }
     await db.update(producaoSetores).set({
       ativo,
       configManual: true,
       status,
+      ...(ativo && temAtribuicaoEnviada ? {
+        colaboradorId: configuracao?.colaboradorId ?? null,
+        colaboradorNome: configuracao?.colaboradorNome ?? null,
+      } : {}),
       dataFim: status === "concluido" ? (setor.dataFim ?? new Date()) : null,
       atualizadoEm: new Date(),
     }).where(eq(producaoSetores.id, setor.id));
@@ -1694,6 +1756,17 @@ export async function listarCapacidadesPcp() {
   return registros.map((registro) => ({ ...registro, rotulo: PCP_SETOR_MEDIDAS[registro.setorNome]?.rotulo ?? registro.setorNome }));
 }
 
+export async function listarColaboradoresAtivosPcp() {
+  const db = await getDb();
+  const [linha] = await db
+    .select({ configuracao: estudioConfiguracoes.configuracaoJson })
+    .from(estudioConfiguracoes)
+    .where(eq(estudioConfiguracoes.id, ESTUDIO_CONFIGURACAO_ID))
+    .limit(1);
+  const registro = lerRegistroPrecificacaoCompartilhada(linha?.configuracao);
+  return registro ? listarColaboradoresAtivosPrecificacao(registro.state) : [];
+}
+
 export async function salvarCapacidadePcp(setorNome: string, capacidadeDia: number, usuario: string) {
   const medida = PCP_SETOR_MEDIDAS[setorNome];
   if (!medida) throw new Error("Setor do calendário não reconhecido.");
@@ -1707,6 +1780,34 @@ export async function salvarCapacidadePcp(setorNome: string, capacidadeDia: numb
   }).onConflictDoUpdate({
     target: producaoCapacidadesSetor.setorNome,
     set: { capacidadeDia: capacidadeDia.toFixed(4), unidade: medida.unidade, atualizadoPor: usuario, atualizadoEm: new Date() },
+  }).returning();
+  return registro;
+}
+
+export async function salvarColaboradorPadraoPcp(
+  setorNome: string,
+  colaborador: { id: string; nome: string } | null,
+  usuario: string,
+) {
+  const medida = PCP_SETOR_MEDIDAS[setorNome];
+  if (!medida) throw new Error("Setor do PCP não reconhecido.");
+  const db = await getDb();
+  const [registro] = await db.insert(producaoCapacidadesSetor).values({
+    setorNome,
+    capacidadeDia: "0",
+    unidade: medida.unidade,
+    colaboradorPadraoId: colaborador?.id ?? null,
+    colaboradorPadraoNome: colaborador?.nome ?? null,
+    atualizadoPor: usuario,
+    atualizadoEm: new Date(),
+  }).onConflictDoUpdate({
+    target: producaoCapacidadesSetor.setorNome,
+    set: {
+      colaboradorPadraoId: colaborador?.id ?? null,
+      colaboradorPadraoNome: colaborador?.nome ?? null,
+      atualizadoPor: usuario,
+      atualizadoEm: new Date(),
+    },
   }).returning();
   return registro;
 }

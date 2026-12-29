@@ -12,6 +12,7 @@ import {
   ocultarRemuneracaoNoEstado,
   preservarRemuneracaoArmazenada,
   lerRegistroPrecificacaoCompartilhada,
+  listarColaboradoresAtivosPrecificacao,
   usuarioTemRemuneracaoRestrita,
   type RegistroPrecificacaoCompartilhada,
 } from "../services/precificacaoCompartilhada";
@@ -366,6 +367,20 @@ export const precificacaoRouter = router({
       configurado: true,
       centros: listarCentrosComProcessos(registro.state),
     };
+  }),
+
+  listarColaboradores: protectedProcedure.query(async () => {
+    const db = await obterBanco();
+    const armazenamento = await carregarRegistro(db);
+    if (armazenamento.blocoInvalido) {
+      throw new TRPCError({
+        code: "INTERNAL_SERVER_ERROR",
+        message: "Os dados da Precificação estão inválidos e precisam de revisão.",
+      });
+    }
+    return armazenamento.registro
+      ? listarColaboradoresAtivosPrecificacao(armazenamento.registro.state)
+      : [];
   }),
 
   listShareCandidates: gerenciadorProcedure.query(async ({ ctx }) => {

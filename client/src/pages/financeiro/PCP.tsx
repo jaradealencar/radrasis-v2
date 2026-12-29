@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   AlertCircle, Plus, RefreshCw, Zap, Download, CheckCircle2,
   Clock, Factory, Wifi, WifiOff, Search, Calendar, User, Package,
-  ArrowRight, Loader2, ExternalLink, Pencil, LayoutGrid, ListChecks, BarChart3,
+  ArrowRight, Loader2, ExternalLink, Pencil, LayoutGrid, ListChecks, BarChart3, Star,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -148,11 +148,32 @@ export default function PCPPage() {
       refetchOnWindowFocus: false,
     },
   );
+  const capacidadesProcessosQuery = trpc.pcp.listarCapacidades.useQuery(undefined, {
+    enabled: activeTab === "processos",
+    refetchOnWindowFocus: false,
+  });
+  const colaboradoresPcpQuery = trpc.precificacao.listarColaboradores.useQuery(undefined, {
+    enabled: activeTab === "processos",
+    refetchOnWindowFocus: false,
+  });
+  const [colaboradorPadraoRascunhos, setColaboradorPadraoRascunhos] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!capacidadesProcessosQuery.data) return;
+    setColaboradorPadraoRascunhos(Object.fromEntries(
+      capacidadesProcessosQuery.data.map(item => [item.setorNome, item.colaboradorPadraoId ?? ""])
+    ));
+  }, [capacidadesProcessosQuery.data]);
   const erroLimiteMubiSys = osMubiSysQuery.error?.message.includes("429") ?? false;
   const quantidadeProcessosPrecificacao = processosPrecificacaoQuery.data?.centros.reduce(
     (total, centro) => total + centro.processos.length,
     0,
   ) ?? 0;
+  const capacidadePorProcesso = new Map(
+    (capacidadesProcessosQuery.data ?? []).map(item => [item.setorNome, item])
+  );
+  const colaboradorAtivoPorId = new Map(
+    (colaboradoresPcpQuery.data ?? []).map(item => [item.id, item.nome])
+  );
 
   // ─── Mutations ────────────────────────────────────────────────────────────
 
@@ -191,6 +212,13 @@ export default function PCPPage() {
   });
   const reclassificarAtivasMutation = trpc.pcp.reclassificarAtivas.useMutation();
   const utils = trpc.useUtils();
+  const salvarColaboradorPadraoMutation = trpc.pcp.atualizarColaboradorPadrao.useMutation({
+    onSuccess: async (_resultado, input) => {
+      toast.success(input.colaboradorId ? "Colaborador padrão salvo para o processo." : "Colaborador padrão removido.");
+      await utils.pcp.listarCapacidades.invalidate();
+    },
+    onError: error => toast.error(error.message),
+  });
   const atualizarPrazosMubiSysMutation = trpc.pcp.atualizarPrazosMubiSys.useMutation();
   const salvarStatusEtapaMutation = trpc.pcp.editarOrdem.useMutation({
     onSuccess: async () => {
@@ -917,20 +945,82 @@ export default function PCPPage() {
               <div className="mb-4 flex items-start justify-between gap-3 border-b pb-3">
                 <div>
                   <h2 className="text-lg font-semibold text-gray-900">Processos do PCP</h2>
-                  <p className="mt-1 text-sm text-gray-600">Etapas disponíveis no fluxo atual de produção.</p>
+                  <p className="mt-1 text-sm text-gray-600">A estrela define quem será atribuído automaticamente às novas etapas do processo.</p>
                 </div>
                 <Badge variant="secondary">{PCP_ALL_STAGE_KEYS.length}</Badge>
               </div>
               <ol className="divide-y" aria-label="Processos configurados no PCP">
-                {PCP_ALL_STAGE_KEYS.map((processo, index) => (
-                  <li key={processo} className="flex min-h-11 items-center gap-3 py-2">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-600">
-                      {index + 1}
-                    </span>
-                    <span className="text-sm font-medium text-gray-800">{PCP_PROCESS_LABELS[processo]}</span>
-                  </li>
-                ))}
+                {PCP_ALL_STAGE_KEYS.map((processo, index) => {
+                  const capacidade = capacidadePorProcesso.get(processo);
+                  const padraoId = capacidade?.colaboradorPadraoId ?? "";
+                  const selecionadoId = colaboradorPadraoRascunhos[processo] ?? padraoId;
+                  const padraoAtivo = Boolean(padraoId && padraoId === selecionadoId);
+                  const removerPadrao = Boolean(padraoId && (!selecionadoId || padraoAtivo));
+                  const selecionadoEstaAtivo = colaboradorAtivoPorId.has(selecionadoId);
+                  const estaSalvando = salvarColaboradorPadraoMutation.isPending
+                    && salvarColaboradorPadraoMutation.variables?.setorNome === processo;
+                  return (
+                    <li key={processo} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+                      <div className="flex min-w-40 flex-1 items-center gap-3">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-600">
+                          {index + 1}
+                        </span>
+                        <span className="text-sm font-medium text-gray-800">{PCP_PROCESS_LABELS[processo]}</span>
+                      </div>
+                      <div className="flex w-full items-center gap-2 pl-10 sm:w-auto sm:pl-0">
+                        <Select
+                          value={selecionadoId || "nenhum"}
+                          onValueChange={value => setColaboradorPadraoRascunhos(atuais => ({
+                            ...atuais,
+                            [processo]: value === "nenhum" ? "" : value,
+                          }))}
+                          disabled={!podeLiberarPcp || colaboradoresPcpQuery.isLoading}
+                        >
+                          <SelectTrigger className="h-9 min-w-0 flex-1 text-xs sm:w-52 sm:flex-none" aria-label={`Colaborador padrão de ${PCP_PROCESS_LABELS[processo]}`}>
+                            <SelectValue placeholder="Colaborador padrão" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="nenhum">Sem padrão</SelectItem>
+                            {padraoId && !colaboradorAtivoPorId.has(padraoId) && (
+                              <SelectItem value={padraoId}>
+                                {capacidade?.colaboradorPadraoNome ?? "Colaborador cadastrado"} · inativo
+                              </SelectItem>
+                            )}
+                            {colaboradoresPcpQuery.data?.map(colaborador => (
+                              <SelectItem key={colaborador.id} value={colaborador.id}>{colaborador.nome}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        {podeLiberarPcp ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant={padraoAtivo ? "secondary" : "outline"}
+                            className="h-9 shrink-0 gap-1.5 px-2.5"
+                            aria-label={removerPadrao ? `Remover padrão de ${PCP_PROCESS_LABELS[processo]}` : `Definir padrão de ${PCP_PROCESS_LABELS[processo]}`}
+                            disabled={estaSalvando || (!removerPadrao && (!selecionadoId || !selecionadoEstaAtivo))}
+                            onClick={() => salvarColaboradorPadraoMutation.mutate({
+                              setorNome: processo,
+                              colaboradorId: removerPadrao ? null : selecionadoId,
+                            })}
+                          >
+                            <Star size={14} className={padraoAtivo ? "fill-amber-400 text-amber-500" : ""} />
+                            <span className="text-xs">{estaSalvando ? "Salvando" : padraoAtivo ? "Padrão" : removerPadrao ? "Remover" : "Definir"}</span>
+                          </Button>
+                        ) : capacidade?.colaboradorPadraoNome ? (
+                          <Badge variant="outline" className="shrink-0 gap-1">
+                            <Star size={12} className="fill-amber-400 text-amber-500" />
+                            <span className="max-w-32 truncate">{capacidade.colaboradorPadraoNome}</span>
+                          </Badge>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
               </ol>
+              {!podeLiberarPcp && (
+                <p className="mt-3 text-xs text-gray-500">Somente admin, master ou gestor pode definir o colaborador padrão de um processo.</p>
+              )}
             </Card>
 
             <Card className="p-4 md:p-5">
@@ -1093,9 +1183,12 @@ export default function PCPPage() {
                   <div className="space-y-2">
                     {selectedOrdem.setores.filter((setor) => setor.ativo).map((setor) => (
                       <div key={setor.id} className="flex items-center justify-between p-2 rounded-lg bg-gray-50">
-                        <div className="flex items-center gap-2">
+                        <div className="flex min-w-0 flex-col items-start gap-1">
                           {setor.emRisco && <Zap size={14} className="text-yellow-500" />}
                           <span className="text-sm font-medium capitalize">{nomeSetor(setor.setorNome)}</span>
+                          {setor.colaboradorNome && (
+                            <span className="text-xs text-gray-500">Responsável: {setor.colaboradorNome}</span>
+                          )}
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-gray-500">

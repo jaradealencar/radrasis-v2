@@ -91,6 +91,7 @@ export const PCP_ALL_STAGE_KEYS = [
 export interface PCPSetorLike {
   id: number;
   setorNome: string;
+  colaboradorNome?: string | null;
   ativo: boolean;
   status: PCPStatusSetor;
   diasAlocados: number;

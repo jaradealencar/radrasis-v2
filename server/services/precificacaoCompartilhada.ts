@@ -23,6 +23,23 @@ export type RegistroPrecificacaoCompartilhada = z.infer<
   typeof registroPrecificacaoCompartilhadaSchema
 >;
 
+export type ColaboradorPrecificacao = { id: string; nome: string };
+
+/** Retorna somente identidade e nome dos colaboradores ativos, sem dados salariais. */
+export function listarColaboradoresAtivosPrecificacao(
+  estado: Record<string, unknown> | null | undefined
+): ColaboradorPrecificacao[] {
+  if (!estado || !Array.isArray(estado.employees)) return [];
+  return estado.employees
+    .flatMap(colaborador => {
+      if (!ehObjetoJson(colaborador) || colaborador.status !== "Ativo") return [];
+      const id = typeof colaborador.id === "string" ? colaborador.id.trim() : "";
+      const nome = typeof colaborador.name === "string" ? colaborador.name.trim() : "";
+      return id && nome ? [{ id, nome }] : [];
+    })
+    .sort((left, right) => left.nome.localeCompare(right.nome, "pt-BR"));
+}
+
 const CAMPOS_REMUNERACAO_RESTRITOS = [
   "monthlyRemuneration",
   "monthlyOffBookPay",

@@ -3563,6 +3563,8 @@ export const producaoSetores = pgTable("producao_setores", {
   id: serial("id").primaryKey(),
   ordemId: integer("ordemId").notNull().references(() => producaoOrdens.id, { onDelete: "cascade" }),
   setorNome: varchar("setorNome", { length: 128 }).notNull(),
+  colaboradorId: varchar("colaboradorId", { length: 128 }),
+  colaboradorNome: varchar("colaboradorNome", { length: 160 }),
   sequencia: integer("sequencia").notNull(),
   status: producaoSetorStatusEnum("status").default("nao_iniciado").notNull(),
   ativo: boolean("ativo").notNull().default(true),
@@ -3586,6 +3588,8 @@ export type InsertProducaoSetor = typeof producaoSetores.$inferInsert;
 export const producaoCapacidadesSetor = pgTable("producao_capacidades_setor", {
   id: serial("id").primaryKey(),
   setorNome: varchar("setorNome", { length: 128 }).notNull().unique(),
+  colaboradorPadraoId: varchar("colaboradorPadraoId", { length: 128 }),
+  colaboradorPadraoNome: varchar("colaboradorPadraoNome", { length: 160 }),
   capacidadeDia: decimal("capacidadeDia", { precision: 14, scale: 4 }).notNull().default("0"),
   unidade: varchar("unidade", { length: 24 }).notNull(),
   atualizadoPor: varchar("atualizadoPor", { length: 128 }),
