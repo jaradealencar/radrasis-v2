@@ -329,6 +329,24 @@ export default function PCPPage() {
           <p className="text-gray-600 mt-1">Monitore o fluxo produtivo em tempo real</p>
         </div>
         <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            onClick={async () => {
+              try {
+                const { exportarResumoPcpPdf } = await import("@/lib/pcpResumoPdf");
+                exportarResumoPcpPdf(ordens);
+                toast.success("Resumo do PCP exportado em PDF A4 de uma página.");
+              } catch {
+                toast.error("Não foi possível gerar o PDF do PCP.");
+              }
+            }}
+            disabled={listarOrdensQuery.isLoading}
+            className="gap-2"
+            title="Baixar resumo executivo em PDF A4 retrato"
+          >
+            <Download size={16} />
+            Exportar PDF A4
+          </Button>
           {/* O status vem da própria consulta de O.S. para evitar uma chamada de health check concorrente. */}
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg border text-sm">
             {activeTab !== "mubisys" ? (
