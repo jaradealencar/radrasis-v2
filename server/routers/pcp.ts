@@ -29,7 +29,7 @@ import {
   liberarOrdemPcp,
   listarProcessosPcp,
   criarProcessoPcp,
-  salvarVinculoProcessoPcp,
+  salvarVinculosProcessoPcp,
 } from "../db/pcp-helpers";
 import {
   listarOSMubiSys,
@@ -64,13 +64,14 @@ export const pcpRouter = router({
     .use(requireRole("admin", "master", "gestor"))
     .input(z.object({
       id: z.number().int().positive(),
-      precificacaoCentro: z.string().trim().min(1).max(128).nullable(),
-      precificacaoProcesso: z.string().trim().min(1).max(128).nullable(),
+      vinculos: z.array(z.object({
+        precificacaoCentro: z.string().trim().min(1).max(128),
+        precificacaoProcesso: z.string().trim().min(1).max(128),
+      }).strict()).max(50),
     }).strict())
-    .mutation(async ({ input }) => salvarVinculoProcessoPcp(
+    .mutation(async ({ input }) => salvarVinculosProcessoPcp(
       input.id,
-      input.precificacaoCentro,
-      input.precificacaoProcesso,
+      input.vinculos,
     )),
   // Inicializar dados padrão (feriados e motivos)
   inicializar: protectedProcedure.mutation(async () => {

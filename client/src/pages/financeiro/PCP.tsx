@@ -4,13 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertCircle, Plus, RefreshCw, Zap, Download, CheckCircle2,
   Clock, Factory, Wifi, WifiOff, Search, Calendar, User, Package,
-  ArrowRight, Loader2, ExternalLink, Pencil, LayoutGrid, ListChecks, BarChart3,
+  ArrowRight, Loader2, ExternalLink, Pencil, LayoutGrid, ListChecks, BarChart3, ChevronDown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -34,6 +36,7 @@ import {
 
 type OrdemProducao = RouterOutputs["pcp"]["listar"][number];
 type TemposPrecificacaoPcp = RouterOutputs["pcp"]["listarTemposPrecificacao"];
+type ProcessoPcp = RouterOutputs["pcp"]["listarProcessos"][number];
 
 type SimulacaoEtapaPcp = {
   setorNome: string;
@@ -70,47 +73,61 @@ function calcularSimulacaoOrdem(
   }
   const etapas = ordem.setores.filter(setor => setor.ativo).slice().sort((a, b) => a.sequencia - b.sequencia).map((setor): SimulacaoEtapaPcp => {
     const processoPcp = processosPcp.find(processo => processo.chave === setor.setorNome || processo.nome === setor.setorNome);
-    const processoPrecificacao = processoPcp?.precificacaoCentro && processoPcp.precificacaoProcesso
-      ? processosPrecificacao.get(JSON.stringify([processoPcp.precificacaoCentro, processoPcp.precificacaoProcesso]))
-      : undefined;
+    const vinculos = processoPcp?.vinculos.length
+      ? processoPcp.vinculos
+      : processoPcp?.precificacaoCentro && processoPcp.precificacaoProcesso
+        ? [{ precificacaoCentro: processoPcp.precificacaoCentro, precificacaoProcesso: processoPcp.precificacaoProcesso, sequencia: 0 }]
+        : [];
+    const processosVinculados = vinculos.map(vinculo => ({
+      vinculo,
+      processo: processosPrecificacao.get(JSON.stringify([vinculo.precificacaoCentro, vinculo.precificacaoProcesso])),
+    }));
     const cargaLida = Number(setor.cargaPrevista);
     const carga = setor.cargaFonte !== "pendente" && Number.isFinite(cargaLida) && cargaLida > 0 ? cargaLida : null;
     const unidade = setor.cargaUnidade || "un";
     let pendencia: string | null = null;
-    if (!processoPcp?.precificacaoCentro || !processoPcp.precificacaoProcesso) {
+    if (vinculos.length === 0) {
       pendencia = "Sem vínculo com a Precificação";
-    } else if (!processoPrecificacao) {
-      pendencia = "Processo não disponível na Precificação";
+    } else if (processosVinculados.some(item => !item.processo)) {
+      const indisponiveis = processosVinculados
+        .filter(item => !item.processo)
+        .map(item => `${item.vinculo.precificacaoCentro} · ${item.vinculo.precificacaoProcesso}`);
+      pendencia = `Processo(s) não disponível(is) na Precificação: ${indisponiveis.join(", ")}`;
     } else if (!carga) {
       pendencia = "Carga da etapa pendente";
-    } else if (unidadeComparavel(unidade) !== unidadeComparavel(processoPrecificacao.unidade)) {
-      pendencia = `Unidades diferentes: ${unidade} e ${processoPrecificacao.unidade}`;
-    } else if (processoPrecificacao.statusTempo !== "calculado" || processoPrecificacao.minutosPessoaPorUnidade === null) {
-      pendencia = processoPrecificacao.statusTempo === "rateio_pendente"
-        ? "Rateio de capacidade pendente na Precificação"
-        : processoPrecificacao.statusTempo === "volume_pendente"
-          ? "Volume de referência pendente na Precificação"
-          : "Equipe ou jornada pendente na Precificação";
+    } else if (processosVinculados.some(item => unidadeComparavel(unidade) !== unidadeComparavel(item.processo!.unidade))) {
+      const unidades = [...new Set(processosVinculados.map(item => item.processo!.unidade))];
+      pendencia = `Unidades diferentes: carga ${unidade}; Precificação ${unidades.join(", ")}`;
+    } else if (processosVinculados.some(item => item.processo!.statusTempo !== "calculado" || item.processo!.minutosPessoaPorUnidade === null)) {
+      const processoPendente = processosVinculados.find(item => item.processo!.statusTempo !== "calculado" || item.processo!.minutosPessoaPorUnidade === null)?.processo;
+      pendencia = processoPendente?.statusTempo === "rateio_pendente"
+        ? `Rateio de capacidade pendente na Precificação (${processoPendente.nome})`
+        : processoPendente?.statusTempo === "volume_pendente"
+          ? `Volume de referência pendente na Precificação (${processoPendente.nome})`
+          : `Equipe ou jornada pendente na Precificação${processoPendente ? ` (${processoPendente.nome})` : ""}`;
     }
-    const minutosPessoa = processoPrecificacao && !pendencia && processoPrecificacao.minutosPessoaPorUnidade !== null && carga !== null
-      ? processoPrecificacao.minutosPessoaPorUnidade * carga
-      : null;
-    const fteDisponivel = processoPrecificacao?.capacidadeEquipeFte !== null && processoPrecificacao?.capacidadeEquipeFte !== undefined
-      && processoPrecificacao.dedicacaoPercentual !== null && processoPrecificacao.dedicacaoPercentual !== undefined
-      ? processoPrecificacao.capacidadeEquipeFte * processoPrecificacao.dedicacaoPercentual / 100
-      : null;
-    const minutosRelogio = minutosPessoa !== null && fteDisponivel !== null && fteDisponivel > 0
-      ? minutosPessoa / fteDisponivel
-      : null;
     const horasLiquidasPorDia = precificacao?.horasLiquidasPorDia ?? null;
+    const capacidades = processosVinculados.map(({ processo }) => {
+      const fte = processo?.capacidadeEquipeFte;
+      const dedicacao = processo?.dedicacaoPercentual;
+      return fte !== null && fte !== undefined && dedicacao !== null && dedicacao !== undefined
+        ? fte * dedicacao / 100
+        : null;
+    });
+    if (!pendencia && capacidades.some(capacidade => capacidade === null || capacidade <= 0)) {
+      pendencia = "Capacidade da equipe pendente na Precificação";
+    } else if (!pendencia && (horasLiquidasPorDia === null || horasLiquidasPorDia <= 0)) {
+      pendencia = "Jornada líquida diária pendente na Precificação";
+    }
+    const minutosPessoa = !pendencia && carga !== null
+      ? processosVinculados.reduce((total, item) => total + item.processo!.minutosPessoaPorUnidade! * carga, 0)
+      : null;
+    const minutosRelogio = !pendencia && carga !== null
+      ? processosVinculados.reduce((total, item, index) => total + (item.processo!.minutosPessoaPorUnidade! * carga) / capacidades[index]!, 0)
+      : null;
     const diasUteis = minutosRelogio !== null && horasLiquidasPorDia !== null && horasLiquidasPorDia > 0
       ? minutosRelogio / (horasLiquidasPorDia * 60)
       : null;
-    if (!pendencia && (!processoPrecificacao?.capacidadeEquipeFte || processoPrecificacao.capacidadeEquipeFte <= 0)) {
-      pendencia = "Capacidade da equipe pendente na Precificação";
-    } else if (!pendencia && diasUteis === null) {
-      pendencia = "Jornada líquida diária pendente na Precificação";
-    }
     let dependencias: string[] = [];
     if (setor.dependeDe) {
       try {
@@ -311,7 +328,7 @@ export default function PCPPage() {
   });
   const salvarVinculoProcessoMutation = trpc.pcp.salvarVinculoProcesso.useMutation({
     onSuccess: async () => {
-      toast.success("Vínculo com a Precificação salvo.");
+      toast.success("Vínculos com a Precificação salvos.");
       await utils.pcp.listarProcessos.invalidate();
     },
     onError: (error) => toast.error(error.message || "Não foi possível salvar o vínculo."),
@@ -1130,11 +1147,30 @@ export default function PCPPage() {
               ) : (
                 <ol className="divide-y" aria-label="Processos configurados no PCP">
                   {processosPcpQuery.data?.map((processo, index) => {
-                    const valorVinculo = processo.precificacaoCentro && processo.precificacaoProcesso
-                      ? JSON.stringify([processo.precificacaoCentro, processo.precificacaoProcesso])
-                      : "__sem_vinculo__";
-                    const vinculoIndisponivel = valorVinculo !== "__sem_vinculo__" &&
-                      !opcoesProcessosPrecificacao.some((opcao) => opcao.value === valorVinculo);
+                    const vinculosAtuais = processo.vinculos.length > 0
+                      ? processo.vinculos
+                      : processo.precificacaoCentro && processo.precificacaoProcesso
+                        ? [{ precificacaoCentro: processo.precificacaoCentro, precificacaoProcesso: processo.precificacaoProcesso, sequencia: 0 }]
+                        : [];
+                    const chavesVinculadas = new Set(vinculosAtuais.map(vinculo => JSON.stringify([vinculo.precificacaoCentro, vinculo.precificacaoProcesso])));
+                    const atualizarVinculo = (chave: string, selecionado: boolean) => {
+                      const novosVinculos = new Map(vinculosAtuais.map(vinculo => [
+                        JSON.stringify([vinculo.precificacaoCentro, vinculo.precificacaoProcesso]),
+                        { precificacaoCentro: vinculo.precificacaoCentro, precificacaoProcesso: vinculo.precificacaoProcesso },
+                      ]));
+                      if (selecionado) {
+                        const opcao = opcoesProcessosPrecificacao.find(item => item.value === chave);
+                        if (opcao) novosVinculos.set(chave, { precificacaoCentro: opcao.centro, precificacaoProcesso: opcao.processo });
+                      } else {
+                        novosVinculos.delete(chave);
+                      }
+                      salvarVinculoProcessoMutation.mutate({ id: processo.id, vinculos: [...novosVinculos.values()] });
+                    };
+                    const resumoVinculos = vinculosAtuais.length === 0
+                      ? "Vincular à Precificação"
+                      : vinculosAtuais.length === 1
+                        ? vinculosAtuais[0].precificacaoProcesso
+                        : `${vinculosAtuais.length} processos vinculados`;
                     return (
                       <li key={processo.id} className="grid min-h-14 grid-cols-1 items-center gap-2 py-2 md:grid-cols-[minmax(0,1fr)_minmax(14rem,1.1fr)] md:gap-4">
                         <div className="flex min-w-0 items-center gap-3">
@@ -1146,44 +1182,69 @@ export default function PCPPage() {
                             {!processo.padrao && <span className="text-xs text-gray-500">Personalizado</span>}
                           </div>
                         </div>
-                        <Select
-                          value={valorVinculo}
-                          onValueChange={(valor) => {
-                            if (valor === "__sem_vinculo__") {
-                              salvarVinculoProcessoMutation.mutate({
-                                id: processo.id,
-                                precificacaoCentro: null,
-                                precificacaoProcesso: null,
-                              });
-                              return;
-                            }
-                            const opcao = opcoesProcessosPrecificacao.find((item) => item.value === valor);
-                            if (!opcao) return;
-                            salvarVinculoProcessoMutation.mutate({
-                              id: processo.id,
-                              precificacaoCentro: opcao.centro,
-                              precificacaoProcesso: opcao.processo,
-                            });
-                          }}
-                          disabled={!podeLiberarPcp || salvarVinculoProcessoMutation.isPending || !processosPrecificacaoQuery.data?.configurado}
-                        >
-                          <SelectTrigger className="h-9 w-full text-left text-xs" aria-label={`Processo equivalente da Precificação para ${processo.nome}`}>
-                            <SelectValue placeholder="Vincular à Precificação" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="__sem_vinculo__">Sem vínculo</SelectItem>
-                            {vinculoIndisponivel && processo.precificacaoCentro && processo.precificacaoProcesso && (
-                              <SelectItem value={valorVinculo}>
-                                {processo.precificacaoCentro} · {processo.precificacaoProcesso} (indisponível)
-                              </SelectItem>
-                            )}
-                            {opcoesProcessosPrecificacao.map((opcao) => (
-                              <SelectItem key={opcao.value} value={opcao.value}>
-                                {opcao.centro} · {opcao.processo}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <div className="min-w-0">
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                className="h-9 w-full justify-between gap-2 px-3 text-left text-xs font-normal"
+                                aria-label={`Selecionar processos da Precificação para ${processo.nome}`}
+                                disabled={!podeLiberarPcp || salvarVinculoProcessoMutation.isPending || !processosPrecificacaoQuery.data?.configurado}
+                              >
+                                <span className="truncate">{resumoVinculos}</span>
+                                <ChevronDown size={14} className="shrink-0 text-gray-500" aria-hidden="true" />
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent align="start" collisionPadding={12} className="w-[min(24rem,calc(100vw-2rem))] p-2">
+                              <p className="px-2 pb-2 text-xs text-gray-600">Selecione um ou mais processos equivalentes.</p>
+                              <div className="max-h-72 space-y-3 overflow-y-auto">
+                                {vinculosAtuais.filter(vinculo => !opcoesProcessosPrecificacao.some(opcao => opcao.centro === vinculo.precificacaoCentro && opcao.processo === vinculo.precificacaoProcesso)).map(vinculo => {
+                                  const chave = JSON.stringify([vinculo.precificacaoCentro, vinculo.precificacaoProcesso]);
+                                  return (
+                                    <label key={chave} className="flex cursor-pointer items-start gap-2 rounded-md bg-amber-50 px-2 py-2 text-xs text-amber-900">
+                                      <Checkbox checked onCheckedChange={checked => atualizarVinculo(chave, checked === true)} disabled={salvarVinculoProcessoMutation.isPending} />
+                                      <span>{vinculo.precificacaoCentro} · {vinculo.precificacaoProcesso} <span className="font-medium">(indisponível)</span></span>
+                                    </label>
+                                  );
+                                })}
+                                {(processosPrecificacaoQuery.data?.centros ?? []).map(centro => (
+                                  <div key={centro.nome}>
+                                    <p className="px-2 pb-1 text-xs font-semibold text-gray-500">{centro.nome}</p>
+                                    <div className="space-y-0.5">
+                                      {centro.processos.map(item => {
+                                        const chave = JSON.stringify([centro.nome, item.nome]);
+                                        return (
+                                          <label key={chave} className="flex cursor-pointer items-start gap-2 rounded-md px-2 py-2 text-xs text-gray-800 hover:bg-gray-100">
+                                            <Checkbox checked={chavesVinculadas.has(chave)} onCheckedChange={checked => atualizarVinculo(chave, checked === true)} disabled={salvarVinculoProcessoMutation.isPending} />
+                                            <span>{item.nome}</span>
+                                          </label>
+                                        );
+                                      })}
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                              {vinculosAtuais.length > 0 && (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="mt-2 h-8 w-full justify-center text-xs"
+                                  disabled={salvarVinculoProcessoMutation.isPending}
+                                  onClick={() => salvarVinculoProcessoMutation.mutate({ id: processo.id, vinculos: [] })}
+                                >
+                                  Limpar vínculos
+                                </Button>
+                              )}
+                            </PopoverContent>
+                          </Popover>
+                          {vinculosAtuais.length > 1 && (
+                            <p className="mt-1 truncate px-1 text-[11px] text-gray-500" title={vinculosAtuais.map(vinculo => `${vinculo.precificacaoCentro} · ${vinculo.precificacaoProcesso}`).join("; ")}>
+                              {vinculosAtuais.map(vinculo => vinculo.precificacaoProcesso).join(" · ")}
+                            </p>
+                          )}
+                        </div>
                       </li>
                     );
                   })}

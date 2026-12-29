@@ -3575,6 +3575,23 @@ export const pcpProcessos = pgTable("pcp_processos", {
 export type PcpProcesso = typeof pcpProcessos.$inferSelect;
 export type InsertPcpProcesso = typeof pcpProcessos.$inferInsert;
 
+/** Vínculos múltiplos entre uma etapa do PCP e processos da Precificação. */
+export const pcpProcessosPrecificacao = pgTable("pcp_processos_precificacao", {
+  id: serial("id").primaryKey(),
+  pcpProcessoId: integer("pcpProcessoId").notNull().references(() => pcpProcessos.id, { onDelete: "cascade" }),
+  precificacaoCentro: varchar("precificacaoCentro", { length: 128 }).notNull(),
+  precificacaoProcesso: varchar("precificacaoProcesso", { length: 128 }).notNull(),
+  sequencia: integer("sequencia").notNull().default(0),
+}, table => ({
+  processoIdx: index("pcp_processos_precificacao_processo_idx").on(table.pcpProcessoId, table.sequencia),
+  vinculoUidx: uniqueIndex("pcp_processos_precificacao_vinculo_uidx").on(
+    table.pcpProcessoId,
+    table.precificacaoCentro,
+    table.precificacaoProcesso,
+  ),
+}));
+export type PcpProcessoPrecificacao = typeof pcpProcessosPrecificacao.$inferSelect;
+
 export const producaoSetores = pgTable("producao_setores", {
   id: serial("id").primaryKey(),
   ordemId: integer("ordemId").notNull().references(() => producaoOrdens.id, { onDelete: "cascade" }),

@@ -8,6 +8,7 @@ import {
   producaoHistoricoAltracoes,
   producaoCapacidadesSetor,
   pcpProcessos,
+  pcpProcessosPrecificacao,
   estudioCotacaoSnapshots,
   composicoesVariacoes,
   materiasPrimas,
@@ -32,9 +33,33 @@ async function getDb() {
 
 // ─── Feriados (Cálculo de Dias Úteis) ────────────────────────────────────────
 
-export async function listarProcessosPcp(): Promise<PcpProcesso[]> {
+export async function listarProcessosPcp(): Promise<Array<PcpProcesso & { vinculos: Array<{
+  precificacaoCentro: string;
+  precificacaoProcesso: string;
+  sequencia: number;
+}> }>> {
   const db = await getDb();
-  return db.select().from(pcpProcessos).orderBy(asc(pcpProcessos.sequencia), asc(pcpProcessos.id));
+  const [processos, vinculos] = await Promise.all([
+    db.select().from(pcpProcessos).orderBy(asc(pcpProcessos.sequencia), asc(pcpProcessos.id)),
+    db.select({
+      pcpProcessoId: pcpProcessosPrecificacao.pcpProcessoId,
+      precificacaoCentro: pcpProcessosPrecificacao.precificacaoCentro,
+      precificacaoProcesso: pcpProcessosPrecificacao.precificacaoProcesso,
+      sequencia: pcpProcessosPrecificacao.sequencia,
+    }).from(pcpProcessosPrecificacao).orderBy(asc(pcpProcessosPrecificacao.sequencia), asc(pcpProcessosPrecificacao.id)),
+  ]);
+  const porProcesso = new Map<number, typeof vinculos>();
+  for (const vinculo of vinculos) {
+    porProcesso.set(vinculo.pcpProcessoId, [...(porProcesso.get(vinculo.pcpProcessoId) ?? []), vinculo]);
+  }
+  return processos.map(processo => ({
+    ...processo,
+    vinculos: (porProcesso.get(processo.id) ?? []).map(({ precificacaoCentro, precificacaoProcesso, sequencia }) => ({
+      precificacaoCentro,
+      precificacaoProcesso,
+      sequencia,
+    })),
+  }));
 }
 
 function normalizarNomeProcessoPcp(nome: string): string {
@@ -82,22 +107,42 @@ export async function criarProcessoPcp(nomeRecebido: string, criadoPor: string):
   return criado;
 }
 
-export async function salvarVinculoProcessoPcp(
+export async function salvarVinculosProcessoPcp(
   id: number,
-  precificacaoCentro: string | null,
-  precificacaoProcesso: string | null,
+  vinculosRecebidos: Array<{ precificacaoCentro: string; precificacaoProcesso: string }>,
 ): Promise<PcpProcesso> {
-  if (Boolean(precificacaoCentro) !== Boolean(precificacaoProcesso)) {
-    throw new Error("Selecione o centro e o processo da Precificação juntos.");
+  const vinculos = vinculosRecebidos.map(vinculo => ({
+    precificacaoCentro: vinculo.precificacaoCentro.trim(),
+    precificacaoProcesso: vinculo.precificacaoProcesso.trim(),
+  }));
+  if (vinculos.some(vinculo => !vinculo.precificacaoCentro || !vinculo.precificacaoProcesso)) {
+    throw new Error("Cada vínculo precisa ter um centro e um processo da Precificação.");
   }
+  const chaves = vinculos.map(vinculo => JSON.stringify([vinculo.precificacaoCentro, vinculo.precificacaoProcesso]));
+  if (new Set(chaves).size !== chaves.length) throw new Error("O mesmo processo da Precificação não pode ser vinculado duas vezes.");
+
   const db = await getDb();
-  const [atualizado] = await db.update(pcpProcessos).set({
-    precificacaoCentro,
-    precificacaoProcesso,
-    atualizadoEm: new Date(),
-  }).where(eq(pcpProcessos.id, id)).returning();
-  if (!atualizado) throw new Error("Processo do PCP não encontrado.");
-  return atualizado;
+  return db.transaction(async tx => {
+    const [existente] = await tx.select({ id: pcpProcessos.id }).from(pcpProcessos).where(eq(pcpProcessos.id, id)).limit(1);
+    if (!existente) throw new Error("Processo do PCP não encontrado.");
+
+    await tx.delete(pcpProcessosPrecificacao).where(eq(pcpProcessosPrecificacao.pcpProcessoId, id));
+    if (vinculos.length > 0) {
+      await tx.insert(pcpProcessosPrecificacao).values(vinculos.map((vinculo, sequencia) => ({
+        pcpProcessoId: id,
+        ...vinculo,
+        sequencia,
+      })));
+    }
+    const primeiroVinculo = vinculos[0] ?? null;
+    const [atualizado] = await tx.update(pcpProcessos).set({
+      precificacaoCentro: primeiroVinculo?.precificacaoCentro ?? null,
+      precificacaoProcesso: primeiroVinculo?.precificacaoProcesso ?? null,
+      atualizadoEm: new Date(),
+    }).where(eq(pcpProcessos.id, id)).returning();
+    if (!atualizado) throw new Error("Processo do PCP não encontrado.");
+    return atualizado;
+  });
 }
 
 function pascoaUtc(year: number): Date {
