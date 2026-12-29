@@ -272,6 +272,25 @@ const filtrosCalendario: Array<{ value: FiltroCalendario; label: string }> = [
   { value: "hoje", label: "Vence hoje" },
 ];
 
+function resumoFolgaPcp(diasUteis: number): string {
+  if (diasUteis === 0) return "Sem folga";
+  const dias = Math.abs(diasUteis);
+  const quantidade = `${dias} ${dias === 1 ? "dia útil" : "dias úteis"}`;
+  return diasUteis < 0 ? `Atraso PCP ${quantidade}` : `Folga ${quantidade}`;
+}
+
+function imprimirSecaoPcp(secao: "afazeres" | "prazos") {
+  document.body.dataset.pcpPrint = secao;
+  window.addEventListener(
+    "afterprint",
+    () => {
+      delete document.body.dataset.pcpPrint;
+    },
+    { once: true }
+  );
+  window.print();
+}
+
 export function PCPCalendarioComparativo({
   ordens,
   atualizandoPrazos,
@@ -369,6 +388,19 @@ export function PCPCalendarioComparativo({
     (total, lista) => total + lista.length,
     0
   );
+  const itensParaImpressao = useMemo(
+    () =>
+      [...itensPorColuna.values()]
+        .flat()
+        .sort(
+          (a, b) =>
+            a.plano.dataEntregaOs.getTime() - b.plano.dataEntregaOs.getTime() ||
+            a.ordem.osNumero.localeCompare(b.ordem.osNumero, "pt-BR", {
+              numeric: true,
+            })
+        ),
+    [itensPorColuna]
+  );
 
   return (
     <div className="space-y-4">
@@ -381,8 +413,7 @@ export function PCPCalendarioComparativo({
             <div>
               <h2 className="text-lg font-semibold">Gestão de Prazos</h2>
               <p className="mt-1 max-w-2xl text-sm text-slate-300">
-                Um cartão por O.S., organizado pelo prazo de saída. Os pedidos
-                vencidos ficam na coluna Atrasados.
+                O.S. por prazo de saída. Atrasados e os próximos seis dias úteis.
               </p>
             </div>
           </div>
@@ -440,9 +471,8 @@ export function PCPCalendarioComparativo({
       {semPrazoMubiSys > 0 && (
         <Card className="flex flex-col gap-3 border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            <strong>{semPrazoMubiSys} O.S. sem data de entrega no MubiSys.</strong>{" "}
-            O cartão usa o prazo interno do PCP até a data do MubiSys ser
-            atualizada.
+            <strong>{semPrazoMubiSys} O.S. sem prazo no MubiSys.</strong>{" "}
+            Exibindo o prazo interno do PCP.
           </p>
           <Button
             size="sm"
@@ -460,26 +490,98 @@ export function PCPCalendarioComparativo({
         </Card>
       )}
 
-      <div
-        className="flex flex-wrap gap-2"
-        role="group"
-        aria-label="Filtrar O.S. por prazo e situação"
-      >
-        {filtrosCalendario.map(item => (
-          <Button
-            key={item.value}
-            size="sm"
-            variant={filtro === item.value ? "default" : "outline"}
-            className={
-              filtro === item.value
-                ? "bg-slate-900 text-white hover:bg-slate-800"
-                : "bg-white"
-            }
-            onClick={() => setFiltro(item.value)}
-          >
-            {item.label}
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label="Filtrar O.S. por prazo e situação"
+        >
+          {filtrosCalendario.map(item => (
+            <Button
+              key={item.value}
+              size="sm"
+              variant={filtro === item.value ? "default" : "outline"}
+              className={
+                filtro === item.value
+                  ? "bg-slate-900 text-white hover:bg-slate-800"
+                  : "bg-white"
+              }
+              onClick={() => setFiltro(item.value)}
+            >
+              {item.label}
+            </Button>
+          ))}
+        </div>
+        <Button
+          id="pcp-prazos-controles"
+          type="button"
+          variant="outline"
+          className="gap-2 bg-white"
+          onClick={() => imprimirSecaoPcp("prazos")}
+        >
+          <Printer size={15} />
+          Imprimir A4
+        </Button>
+      </div>
+
+      <div id="pcp-prazos-impressao" className="hidden">
+        <header className="mb-4">
+          <h1 className="text-xl font-bold text-slate-950">
+            Gestão de Prazos PCP
+          </h1>
+          <p className="mt-1 text-sm text-slate-700">
+            Filtro {filtrosCalendario.find(item => item.value === filtro)?.label} ·{" "}
+            {formatarDataPcp(datas[0])} a {formatarDataPcp(datas[5])} ·{" "}
+            {itensParaImpressao.length} O.S.
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            O prazo de saída usa a data do MubiSys quando disponível e o prazo
+            interno do PCP nos demais casos.
+          </p>
+        </header>
+        <Table className="pcp-prazos-tabela">
+          <TableHeader>
+            <TableRow>
+              <TableHead>O.S.</TableHead>
+              <TableHead>Cliente</TableHead>
+              <TableHead>Prazo de saída</TableHead>
+              <TableHead>Previsão PCP</TableHead>
+              <TableHead>Situação</TableHead>
+              <TableHead>Etapa crítica</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {itensParaImpressao.map(item => (
+              <TableRow key={item.ordem.id}>
+                <TableCell className="font-semibold">
+                  {item.ordem.osNumero}
+                </TableCell>
+                <TableCell>{item.ordem.clienteNome}</TableCell>
+                <TableCell>
+                  {formatarDataPcp(item.plano.dataEntregaOs)}
+                </TableCell>
+                <TableCell>
+                  {formatarDataPcp(item.plano.dataPrevistaEntrega)}
+                </TableCell>
+                <TableCell>
+                  {resumoFolgaPcp(item.plano.folgaDiasUteis)}
+                </TableCell>
+                <TableCell>
+                  {item.plano.gargalo
+                    ? stageLabel.get(item.plano.gargalo) ?? item.plano.gargalo
+                    : "—"}
+                </TableCell>
+              </TableRow>
+            ))}
+            {itensParaImpressao.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} className="py-6 text-center">
+                  Nenhuma O.S. corresponde a este filtro e período.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -542,36 +644,18 @@ export function PCPCalendarioComparativo({
                     {pedidos.map(item => {
                       const prazoKey = toDateKey(item.plano.dataEntregaOs);
                       const atrasada = prazoKey < hojeKey;
-                      const venceHoje = prazoKey === hojeKey;
-                      const diasAtraso = Math.max(
-                        0,
-                        businessDaysBetween(item.plano.dataEntregaOs, hoje)
-                      );
-                      const diasParaPrazo = Math.max(
-                        0,
-                        businessDaysBetween(hoje, item.plano.dataEntregaOs)
-                      );
-                      const etiquetaPrazo = atrasada
-                        ? "Atrasado há " + diasAtraso + " dias úteis"
-                        : venceHoje
-                          ? "Vence hoje"
-                          : "Sai em " + diasParaPrazo + " dias úteis";
-                      const corPrazo = atrasada
-                        ? "bg-rose-100 text-rose-800"
-                        : venceHoje
-                          ? "bg-cyan-100 text-cyan-800"
-                          : "bg-slate-100 text-slate-700";
                       const corCartao = atrasada
                         ? "border-l-rose-500 bg-rose-50"
                         : item.plano.emRisco
                           ? "border-l-amber-500 bg-amber-50"
                           : "border-l-cyan-500 bg-white";
-                      const situacaoPrevisao =
+                      const situacaoPrevisao = resumoFolgaPcp(
+                        item.plano.folgaDiasUteis
+                      );
+                      const corSituacaoPrevisao =
                         item.plano.folgaDiasUteis < 0
-                          ? "Previsão em atraso: " +
-                            Math.abs(item.plano.folgaDiasUteis) +
-                            " dias úteis"
-                          : "Folga: " + item.plano.folgaDiasUteis + " dias úteis";
+                          ? "border-amber-300 bg-white/70 text-amber-800"
+                          : "border-emerald-200 bg-white/70 text-emerald-800";
                       return (
                         <div key={item.ordem.osNumero} className="group relative">
                           <button
@@ -582,64 +666,47 @@ export function PCPCalendarioComparativo({
                                 plano: item.plano,
                               })
                             }
-                            aria-label={
-                              "Abrir detalhes da O.S. " +
-                              item.ordem.osNumero +
-                              ", " +
-                              etiquetaPrazo
-                            }
+                            aria-label={`Abrir O.S. ${item.ordem.osNumero}, prazo ${formatarDataPcp(item.plano.dataEntregaOs)}, previsão PCP ${formatarDataPcp(item.plano.dataPrevistaEntrega)}`}
                             className={[
                               "block w-full rounded-xl border border-slate-200 border-l-4 px-3 py-3 pr-8 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500",
                               corCartao,
                             ].join(" ")}
                           >
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0">
-                                <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">
-                                  Pedido
-                                </span>
-                                <span className="block text-sm font-bold text-slate-950">
-                                  O.S. {item.ordem.osNumero}
-                                </span>
-                              </div>
-                              <Badge className={corPrazo}>{etiquetaPrazo}</Badge>
-                            </div>
-                            <span className="mt-1 block truncate text-xs font-medium text-slate-700">
-                              {item.ordem.clienteNome}
-                            </span>
-                            <div className="mt-3 flex items-baseline justify-between gap-2 border-t border-slate-200/70 pt-2">
-                              <span className="text-[10px] font-medium text-slate-500">
-                                Prazo para saída
+                            <div className="flex items-start justify-between gap-1.5">
+                              <span className="block text-sm font-bold text-slate-950">
+                                O.S. {item.ordem.osNumero}
                               </span>
-                              <span className="text-xs font-bold text-slate-900">
-                                {formatarDataPcp(item.plano.dataEntregaOs)}
-                              </span>
-                            </div>
-                            <div className="mt-1 flex items-baseline justify-between gap-2 text-[10px]">
-                              <span className="text-slate-500">Previsão PCP</span>
-                              <span className="font-semibold text-slate-700">
-                                {formatarDataPcp(item.plano.dataPrevistaEntrega)}
-                              </span>
-                            </div>
-                            <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
                               <Badge
                                 variant="outline"
-                                className={
-                                  item.plano.emRisco
-                                    ? "border-amber-300 bg-white/70 text-amber-800"
-                                    : "border-emerald-200 bg-white/70 text-emerald-800"
-                                }
+                                className={`shrink-0 px-1.5 py-0 text-[9px] ${corSituacaoPrevisao}`}
                               >
                                 {situacaoPrevisao}
                               </Badge>
-                              {item.plano.gargalo && (
-                                <span className="text-[9px] text-slate-500">
-                                  Etapa:{" "}
-                                  {stageLabel.get(item.plano.gargalo) ??
-                                    item.plano.gargalo}
-                                </span>
-                              )}
                             </div>
+                            <span className="mt-1 block line-clamp-2 min-h-8 text-xs font-medium text-slate-700">
+                              {item.ordem.clienteNome}
+                            </span>
+                            <div className="mt-2 grid grid-cols-2 gap-2 border-t border-slate-200/70 pt-2 text-[10px]">
+                              <div>
+                                <span className="block text-slate-500">Prazo</span>
+                                <span className="font-bold text-slate-900">
+                                  {formatarDataPcp(item.plano.dataEntregaOs)}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="block text-slate-500">
+                                  Prev. PCP
+                                </span>
+                                <span className="font-semibold text-slate-700">
+                                  {formatarDataPcp(item.plano.dataPrevistaEntrega)}
+                                </span>
+                              </div>
+                            </div>
+                            {item.plano.gargalo && (
+                              <span className="mt-2 block border-t border-slate-200/70 pt-1.5 text-[9px] text-slate-600">
+                                Etapa crítica: {stageLabel.get(item.plano.gargalo) ?? item.plano.gargalo}
+                              </span>
+                            )}
                           </button>
                           {podeConcluir && (
                             <button
@@ -680,8 +747,7 @@ export function PCPCalendarioComparativo({
         </div>
       </div>
       <p className="text-xs text-slate-500">
-        Cada O.S. aparece uma vez no prazo de saída. Abra o cartão para consultar
-        as datas e o andamento de todas as etapas.
+        Cada O.S. aparece uma vez por prazo. Abra o cartão para ver as etapas.
       </p>
       {selecionado && (
         <PCPOrdemTimelineDialog
@@ -943,7 +1009,7 @@ export function PCPOperadorView({
               variant="outline"
               className="min-h-10 gap-2"
               disabled={!dataListaSelecionada}
-              onClick={() => window.print()}
+              onClick={() => imprimirSecaoPcp("afazeres")}
             >
               <Printer size={16} />
               Imprimir lista
