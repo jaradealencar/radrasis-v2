@@ -1,0 +1,73 @@
+.pcp-afazeres-check-col {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #pcp-afazeres-impressao,
+  #pcp-afazeres-impressao * {
+    visibility: visible !important;
+  }
+
+  #pcp-afazeres-impressao {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    border: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    color: #0f172a !important;
+  }
+
+  #pcp-afazeres-controles {
+    display: none !important;
+  }
+
+  #pcp-afazeres-impressao .pcp-afazeres-tabela {
+    width: 100%;
+    min-width: 0 !important;
+    border-collapse: collapse;
+    font-size: 10pt;
+  }
+
+  #pcp-afazeres-impressao [data-slot="table-container"] {
+    overflow: visible !important;
+  }
+
+  #pcp-afazeres-impressao .pcp-afazeres-tabela th,
+  #pcp-afazeres-impressao .pcp-afazeres-tabela td {
+    border: 1px solid #64748b;
+    padding: 7px;
+    color: #0f172a !important;
+  }
+
+  #pcp-afazeres-impressao .pcp-afazeres-tabela td {
+    white-space: normal !important;
+  }
+
+  #pcp-afazeres-impressao .pcp-afazeres-tabela tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  #pcp-afazeres-impressao .pcp-afazeres-caixa {
+    width: 13px;
+    height: 13px;
+    border-color: #0f172a !important;
+  }
+
+  #pcp-afazeres-impressao .pcp-afazeres-check-col {
+    display: table-cell !important;
+  }
+}
