@@ -28,7 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -81,7 +80,16 @@ function labelStatus(status: string): string {
 }
 
 function planosDasOrdens(ordens: Ordem[], hoje = new Date()) {
-  return ordens
+  const ordensUnicas = new Map<string, Ordem>();
+  for (const ordem of ordens) {
+    const numero = String(ordem.osNumero ?? "").trim();
+    const chave = /^\d+$/.test(numero)
+      ? numero.replace(/^0+(?=\d)/, "")
+      : numero.toLocaleUpperCase("pt-BR");
+    if (chave && !ordensUnicas.has(chave)) ordensUnicas.set(chave, ordem);
+  }
+
+  return [...ordensUnicas.values()]
     .map(ordem => ({ ordem, plano: calcularPlanoOrdem(ordem, hoje) }))
     .filter(
       (item): item is { ordem: Ordem; plano: PCPOrderPlan } =>
@@ -239,15 +247,16 @@ function PCPOrdemTimelineDialog({
 }
 
 type FiltroCalendario =
-  "todos" | "atrasados" | "risco" | "liberados" | "bloqueados" | "hoje";
-type Comparacao = "atual" | "reverso";
+  | "todos"
+  | "atrasados"
+  | "risco"
+  | "liberados"
+  | "bloqueados"
+  | "hoje";
 
-interface ItemCalendario {
+interface ItemPrazoCalendario {
   ordem: Ordem;
   plano: PCPOrderPlan;
-  etapa: PCPOrderPlan["etapas"][number];
-  tipo: Comparacao;
-  data: Date;
 }
 
 const filtrosCalendario: Array<{ value: FiltroCalendario; label: string }> = [
@@ -256,15 +265,8 @@ const filtrosCalendario: Array<{ value: FiltroCalendario; label: string }> = [
   { value: "risco", label: "Em risco" },
   { value: "liberados", label: "Liberados" },
   { value: "bloqueados", label: "Bloqueados" },
-  { value: "hoje", label: "Vencendo hoje" },
+  { value: "hoje", label: "Vence hoje" },
 ];
-
-function bucketFor(date: Date, base: Date): number {
-  const offset = businessDaysBetween(base, date);
-  if (offset < 0) return 0;
-  if (offset > 5) return -1;
-  return offset + 1;
-}
 
 export function PCPCalendarioComparativo({
   ordens,
@@ -279,7 +281,6 @@ export function PCPCalendarioComparativo({
 }) {
   const [filtro, setFiltro] = useState<FiltroCalendario>("todos");
   const [deslocamento, setDeslocamento] = useState(0);
-  const [limiteOsDia, setLimiteOsDia] = useState(0);
   const [selecionado, setSelecionado] = useState<{
     ordem: Ordem;
     plano: PCPOrderPlan;
@@ -289,94 +290,81 @@ export function PCPCalendarioComparativo({
     onSuccess: async ({ osNumero, jaConcluida }) => {
       toast.success(
         jaConcluida
-          ? `A O.S. ${osNumero} já estava concluída.`
-          : `O.S. ${osNumero} concluída e removida dos quadros do PCP.`
+          ? "A O.S. " + osNumero + " já estava concluída."
+          : "O.S. " + osNumero + " concluída e removida dos quadros do PCP."
       );
       await utils.pcp.listar.invalidate();
     },
     onError: error =>
       toast.error(error.message || "Não foi possível concluir esta O.S."),
   });
+
   const hoje = normalizeBusinessDay(new Date(), 1);
+  const hojeKey = toDateKey(hoje);
   const inicio = addBusinessDays(hoje, deslocamento * 5);
   const datas = Array.from({ length: 6 }, (_, index) =>
     addBusinessDays(inicio, index)
   );
-  const semPrazoMubiSys = ordens.filter(
-    ordem => !ordem.dataEntregaMubiSys
+
+  const planos = useMemo(
+    () => planosDasOrdens(ordens, hoje),
+    [ordens, hoje]
+  );
+  const semPrazoMubiSys = planos.filter(
+    item => !item.ordem.dataEntregaMubiSys
   ).length;
-  const itens = useMemo(() => {
-    const resultado: ItemCalendario[] = [];
-    for (const { ordem, plano } of planosDasOrdens(ordens, hoje)) {
-      for (const etapa of plano.etapas) {
-        const atual = ordem.setores.find(
-          setor => setor.setorNome === etapa.key
-        );
-        if (atual)
-          resultado.push({
-            ordem,
-            plano,
-            etapa,
-            tipo: "atual",
-            data: new Date(atual.dataFimPrevista),
-          });
-        resultado.push({
-          ordem,
-          plano,
-          etapa,
-          tipo: "reverso",
-          data: etapa.metaInterna,
-        });
+
+  const itens = useMemo(
+    () =>
+      planos.filter(item => {
+        const prazoKey = toDateKey(item.plano.dataEntregaOs);
+        const atrasada = prazoKey < hojeKey;
+        if (filtro === "atrasados" && !atrasada) return false;
+        if (filtro === "hoje" && prazoKey !== hojeKey) return false;
+        if (filtro === "risco" && !item.plano.emRisco) return false;
+        if (
+          filtro === "liberados" &&
+          !item.plano.etapas.some(etapa => etapa.visualStatus === "liberado")
+        )
+          return false;
+        if (
+          filtro === "bloqueados" &&
+          !item.plano.etapas.some(etapa => etapa.visualStatus === "bloqueado")
+        )
+          return false;
+        return true;
+      }),
+    [planos, filtro, hojeKey]
+  );
+
+  const itensPorColuna = useMemo(() => {
+    const agrupados = new Map<number, ItemPrazoCalendario[]>();
+    for (const item of itens) {
+      const prazoKey = toDateKey(item.plano.dataEntregaOs);
+      let coluna = 0;
+      if (prazoKey >= hojeKey) {
+        const offset = businessDaysBetween(inicio, item.plano.dataEntregaOs);
+        if (offset < 0 || offset > 5) continue;
+        coluna = offset + 1;
       }
+      agrupados.set(coluna, [...(agrupados.get(coluna) ?? []), item]);
     }
-    return resultado.filter(item => {
-      const offset = businessDaysBetween(inicio, item.data);
-      if (offset > 5) return false;
-      if (filtro === "atrasados" && item.data >= hoje) return false;
-      if (filtro === "hoje" && toDateKey(item.data) !== toDateKey(hoje))
-        return false;
-      if (
-        filtro === "risco" &&
-        !item.plano.emRisco &&
-        item.etapa.visualStatus !== "risco"
-      )
-        return false;
-      if (filtro === "liberados" && item.etapa.visualStatus !== "liberado")
-        return false;
-      if (filtro === "bloqueados" && item.etapa.visualStatus !== "bloqueado")
-        return false;
-      return true;
-    });
-  }, [ordens, hoje, inicio, filtro]);
-
-  const sobrecargaPorSetorData = useMemo(() => {
-    const contagens = new Map<string, number>();
-    for (const item of itens) {
-      if (item.tipo !== "reverso" || item.etapa.status === "concluido")
-        continue;
-      const key = `${item.etapa.key}:${toDateKey(item.data)}`;
-      contagens.set(key, (contagens.get(key) ?? 0) + 1);
-    }
-    return contagens;
-  }, [itens]);
-
-  const itensPorColunaSetor = useMemo(() => {
-    const agrupados = new Map<string, ItemCalendario[]>();
-    for (const item of itens) {
-      const coluna = bucketFor(item.data, inicio);
-      if (coluna < 0) continue;
-      const key = `${item.etapa.key}:${coluna}`;
-      agrupados.set(key, [...(agrupados.get(key) ?? []), item]);
-    }
-    for (const list of agrupados.values()) {
-      list.sort((a, b) =>
-        a.ordem.osNumero.localeCompare(b.ordem.osNumero, "pt-BR", {
-          numeric: true,
-        })
+    for (const lista of agrupados.values()) {
+      lista.sort(
+        (a, b) =>
+          a.plano.dataEntregaOs.getTime() - b.plano.dataEntregaOs.getTime() ||
+          a.ordem.osNumero.localeCompare(b.ordem.osNumero, "pt-BR", {
+            numeric: true,
+          })
       );
     }
     return agrupados;
-  }, [itens, inicio]);
+  }, [itens, inicio, hojeKey]);
+
+  const totalNaJanela = [...itensPorColuna.values()].reduce(
+    (total, lista) => total + lista.length,
+    0
+  );
 
   return (
     <div className="space-y-4">
@@ -387,36 +375,27 @@ export function PCPCalendarioComparativo({
               <CalendarDays size={20} />
             </div>
             <div>
-              <h2 className="text-lg font-semibold">Calendário comparativo</h2>
+              <h2 className="text-lg font-semibold">Gestão de Prazos</h2>
               <p className="mt-1 max-w-2xl text-sm text-slate-300">
-                Compare as datas de cada etapa gravadas no PCP com as metas
-                reversas calculadas a partir da entrega prometida no MubiSys.
+                Um cartão por O.S., organizado pelo prazo de saída. Os pedidos
+                vencidos ficam na coluna Atrasados.
               </p>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex items-center gap-2 text-xs text-slate-300">
-              Limite de O.S./setor/dia
-              <Input
-                type="number"
-                min={0}
-                max={999}
-                value={limiteOsDia || ""}
-                placeholder="off"
-                onChange={event =>
-                  setLimiteOsDia(Math.max(0, Number(event.target.value) || 0))
-                }
-                className="h-8 w-20 border-white/15 bg-white/10 text-white placeholder:text-slate-400"
-                aria-label="Limite visual de ordens de serviço por setor e dia"
-              />
-            </label>
+            <span className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200">
+              {totalNaJanela} O.S. na visão
+            </span>
             <div className="flex rounded-lg border border-white/15 bg-white/5 p-1">
               <Button
                 variant="ghost"
                 size="icon"
                 className="size-8 text-white hover:bg-white/10 hover:text-white"
                 aria-label="Período anterior"
-                onClick={() => setDeslocamento(value => value - 1)}
+                disabled={deslocamento <= 0}
+                onClick={() =>
+                  setDeslocamento(value => Math.max(0, value - 1))
+                }
               >
                 <ArrowLeft size={16} />
               </Button>
@@ -437,24 +416,19 @@ export function PCPCalendarioComparativo({
         </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 bg-white/[0.035] px-4 py-2.5 text-xs text-slate-300 md:px-5">
           <span className="inline-flex items-center gap-2">
-            <i className="size-2.5 rounded-full bg-sky-300" />
-            Cronograma atual
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <i className="size-2.5 rounded-full bg-fuchsia-300" />
-            Meta reversa
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <i className="size-2.5 rounded-full bg-emerald-300" />
-            Etapa liberada
-          </span>
-          <span className="inline-flex items-center gap-2">
             <i className="size-2.5 rounded-full bg-rose-300" />
-            Atraso ou risco
+            Prazo vencido
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <i className="size-2.5 rounded-full bg-amber-300" />
+            Previsão do PCP em risco
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <i className="size-2.5 rounded-full bg-cyan-300" />
+            Prazo em dia
           </span>
           <span className="text-slate-400">
-            A diferença aparece em dias úteis; limite “off” desativa o alerta de
-            carga.
+            Clique no cartão para ver as etapas da O.S.
           </span>
         </div>
       </Card>
@@ -462,11 +436,9 @@ export function PCPCalendarioComparativo({
       {semPrazoMubiSys > 0 && (
         <Card className="flex flex-col gap-3 border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            <strong>
-              {semPrazoMubiSys} O.S. sem data de entrega no MubiSys.
-            </strong>{" "}
-            Para essas ordens, a tela sinaliza que está usando o prazo interno
-            antigo do PCP; a previsão não substitui a promessa do MubiSys.
+            <strong>{semPrazoMubiSys} O.S. sem data de entrega no MubiSys.</strong>{" "}
+            O cartão usa o prazo interno do PCP até a data do MubiSys ser
+            atualizada.
           </p>
           <Button
             size="sm"
@@ -487,7 +459,7 @@ export function PCPCalendarioComparativo({
       <div
         className="flex flex-wrap gap-2"
         role="group"
-        aria-label="Filtrar etapas do calendário"
+        aria-label="Filtrar O.S. por prazo e situação"
       >
         {filtrosCalendario.map(item => (
           <Button
@@ -507,175 +479,205 @@ export function PCPCalendarioComparativo({
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="min-w-[1180px]">
-          <div className="grid grid-cols-[190px_repeat(7,minmax(140px,1fr))] border-b border-slate-200 bg-slate-50/90 text-xs font-semibold uppercase tracking-wide text-slate-500">
-            <div className="sticky left-0 z-10 border-r border-slate-200 bg-slate-50 px-4 py-3">
-              Setor
-            </div>
-            <div className="border-r border-slate-200 px-3 py-3 text-rose-700">
-              Atrasados
-            </div>
-            {datas.map((date, index) => (
-              <div
-                key={toDateKey(date)}
-                className={`border-r border-slate-200 px-3 py-3 last:border-r-0 ${index === 0 ? "bg-cyan-50/70 text-cyan-900" : ""}`}
-              >
-                <span className="block">
-                  {index === 0
-                    ? "Hoje"
-                    : `+${index} dia${index > 1 ? "s" : ""}`}
-                </span>
-                <span className="mt-1 block text-[10px] font-medium normal-case text-slate-400">
-                  {formatarDataPcp(date)}
-                </span>
-              </div>
-            ))}
+        <div className="min-w-[980px]">
+          <div className="grid grid-cols-7 border-b border-slate-200 bg-slate-50/90 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            {Array.from({ length: 7 }, (_, coluna) => {
+              const pedidos = itensPorColuna.get(coluna) ?? [];
+              const data = coluna === 0 ? null : datas[coluna - 1];
+              const distancia = data ? businessDaysBetween(hoje, data) : null;
+              const rotuloData =
+                distancia === 0
+                  ? "Hoje"
+                  : distancia !== null && distancia > 0
+                    ? "+" + distancia + " dia" + (distancia > 1 ? "s" : "")
+                    : distancia !== null
+                      ? "−" + Math.abs(distancia) + " dia" + (distancia < -1 ? "s" : "")
+                      : "Atrasados";
+              return (
+                <div
+                  key={coluna}
+                  className={[
+                    "border-r border-slate-200 px-3 py-3 last:border-r-0",
+                    coluna === 0 ? "text-rose-700" : "",
+                    distancia === 0 ? "bg-cyan-50/70 text-cyan-900" : "",
+                  ].join(" ")}
+                >
+                  <span className="block">
+                    {coluna === 0
+                      ? "Atrasados"
+                      : rotuloData}
+                    <span className="ml-2 rounded-full bg-slate-200 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                      {pedidos.length}
+                    </span>
+                  </span>
+                  {data && (
+                    <span className="mt-1 block text-[10px] font-medium normal-case text-slate-400">
+                      {formatarDataPcp(data)}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
-          {PCP_STAGES.map(stage => (
-            <div
-              key={stage.key}
-              className="grid min-h-28 grid-cols-[190px_repeat(7,minmax(140px,1fr))] border-b border-slate-100 last:border-b-0"
-            >
-              <div className="sticky left-0 z-[1] flex items-start gap-2 border-r border-slate-200 bg-white px-4 py-4">
-                <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500">
-                  <Factory size={13} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-800">
-                    {stage.label}
-                  </p>
-                  <p className="mt-0.5 text-[10px] text-slate-400">
-                    {stage.days} dia{stage.days > 1 ? "s" : ""} · depende de{" "}
-                    {stage.dependencies.length
-                      ? stage.dependencies
-                          .map(key => stageLabel.get(key))
-                          .join(", ")
-                      : "—"}
-                  </p>
-                </div>
-              </div>
-              {Array.from({ length: 7 }, (_, column) => {
-                const entries =
-                  itensPorColunaSetor.get(`${stage.key}:${column}`) ?? [];
-                const columnDate = column === 0 ? null : datas[column - 1];
-                const load = columnDate
-                  ? (sobrecargaPorSetorData.get(
-                      `${stage.key}:${toDateKey(columnDate)}`
-                    ) ?? 0)
-                  : 0;
-                const overloaded = limiteOsDia > 0 && load > limiteOsDia;
-                return (
-                  <div
-                    key={column}
-                    className={`min-h-28 border-r border-slate-100 p-2 last:border-r-0 ${column === 1 ? "bg-cyan-50/[0.32]" : ""} ${overloaded ? "bg-rose-50/80" : ""}`}
-                  >
-                    {overloaded && (
-                      <div className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-rose-700">
-                        <AlertTriangle size={11} />
-                        {load} O.S. · acima do limite
-                      </div>
-                    )}
-                    <div className="space-y-1.5">
-                      {entries.map(item => {
-                        const current = item.ordem.setores.find(
-                          sector => sector.setorNome === item.etapa.key
-                        );
-                        const otherDate =
-                          item.tipo === "atual"
-                            ? item.etapa.metaInterna
-                            : current
-                              ? new Date(current.dataFimPrevista)
-                              : item.etapa.metaInterna;
-                        const diff = businessDaysBetween(otherDate, item.data);
-                        const color =
-                          item.tipo === "atual"
-                            ? item.etapa.visualStatus === "risco"
-                              ? "border-l-rose-400 bg-rose-50"
-                              : "border-l-sky-400 bg-sky-50"
-                            : item.etapa.visualStatus === "risco"
-                              ? "border-l-rose-400 bg-rose-50"
-                              : "border-l-fuchsia-400 bg-fuchsia-50";
-                        return (
-                          <div
-                            key={`${item.ordem.id}:${item.etapa.key}:${item.tipo}`}
-                            className="group relative"
+          <div className="grid min-h-[360px] grid-cols-7">
+            {Array.from({ length: 7 }, (_, coluna) => {
+              const pedidos = itensPorColuna.get(coluna) ?? [];
+              return (
+                <div
+                  key={coluna}
+                  className={[
+                    "min-w-0 border-r border-slate-100 p-2 last:border-r-0",
+                    coluna === 0 ? "bg-rose-50/40" : "",
+                    coluna > 0 && toDateKey(datas[coluna - 1]) === hojeKey
+                      ? "bg-cyan-50/[0.32]"
+                      : "",
+                  ].join(" ")}
+                >
+                  <div className="space-y-2">
+                    {pedidos.map(item => {
+                      const prazoKey = toDateKey(item.plano.dataEntregaOs);
+                      const atrasada = prazoKey < hojeKey;
+                      const venceHoje = prazoKey === hojeKey;
+                      const diasAtraso = Math.max(
+                        0,
+                        businessDaysBetween(item.plano.dataEntregaOs, hoje)
+                      );
+                      const diasParaPrazo = Math.max(
+                        0,
+                        businessDaysBetween(hoje, item.plano.dataEntregaOs)
+                      );
+                      const etiquetaPrazo = atrasada
+                        ? "Atrasado há " + diasAtraso + " dias úteis"
+                        : venceHoje
+                          ? "Vence hoje"
+                          : "Sai em " + diasParaPrazo + " dias úteis";
+                      const corPrazo = atrasada
+                        ? "bg-rose-100 text-rose-800"
+                        : venceHoje
+                          ? "bg-cyan-100 text-cyan-800"
+                          : "bg-slate-100 text-slate-700";
+                      const corCartao = atrasada
+                        ? "border-l-rose-500 bg-rose-50"
+                        : item.plano.emRisco
+                          ? "border-l-amber-500 bg-amber-50"
+                          : "border-l-cyan-500 bg-white";
+                      const situacaoPrevisao =
+                        item.plano.folgaDiasUteis < 0
+                          ? "Previsão em atraso: " +
+                            Math.abs(item.plano.folgaDiasUteis) +
+                            " dias úteis"
+                          : "Folga: " + item.plano.folgaDiasUteis + " dias úteis";
+                      return (
+                        <div key={item.ordem.osNumero} className="group relative">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelecionado({
+                                ordem: item.ordem,
+                                plano: item.plano,
+                              })
+                            }
+                            aria-label={
+                              "Abrir detalhes da O.S. " +
+                              item.ordem.osNumero +
+                              ", " +
+                              etiquetaPrazo
+                            }
+                            className={[
+                              "block w-full rounded-xl border border-slate-200 border-l-4 px-3 py-3 pr-8 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500",
+                              corCartao,
+                            ].join(" ")}
                           >
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setSelecionado({
-                                  ordem: item.ordem,
-                                  plano: item.plano,
-                                })
-                              }
-                              className={`block w-full rounded-lg border border-slate-200 border-l-[3px] ${color} px-2.5 py-2 pr-8 text-left transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500`}
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span
-                                  className={`text-[9px] font-bold uppercase tracking-wider ${item.tipo === "atual" ? "text-sky-800" : "text-fuchsia-800"}`}
-                                >
-                                  {item.tipo === "atual" ? "Atual" : "Reverso"}
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                                  Pedido
                                 </span>
-                                <span className="text-[9px] font-semibold text-slate-500">
-                                  {diff === 0
-                                    ? "igual"
-                                    : `${diff > 0 ? "+" : "−"}${Math.abs(diff)}d`}
+                                <span className="block text-sm font-bold text-slate-950">
+                                  O.S. {item.ordem.osNumero}
                                 </span>
                               </div>
-                              <span className="mt-0.5 block text-xs font-bold text-slate-950">
-                                O.S. {item.ordem.osNumero}
+                              <Badge className={corPrazo}>{etiquetaPrazo}</Badge>
+                            </div>
+                            <span className="mt-1 block truncate text-xs font-medium text-slate-700">
+                              {item.ordem.clienteNome}
+                            </span>
+                            <div className="mt-3 flex items-baseline justify-between gap-2 border-t border-slate-200/70 pt-2">
+                              <span className="text-[10px] font-medium text-slate-500">
+                                Prazo para saída
                               </span>
-                              <span className="block truncate text-[10px] text-slate-600">
-                                {item.ordem.clienteNome}
-                              </span>
-                              <span className="mt-1 block text-[9px] text-slate-500">
-                                {formatarDataPcp(item.data)} ·{" "}
-                                {item.plano.fonteDataEntrega === "mubisys"
-                                  ? "MubiSys"
-                                  : "prazo PCP"}{" "}
+                              <span className="text-xs font-bold text-slate-900">
                                 {formatarDataPcp(item.plano.dataEntregaOs)}
                               </span>
-                            </button>
-                            {podeConcluir && (
-                              <button
-                                type="button"
-                                title={`Concluir O.S. ${item.ordem.osNumero}`}
-                                aria-label={`Concluir O.S. ${item.ordem.osNumero}`}
-                                disabled={concluirOrdemMutation.isPending}
-                                onClick={() => {
-                                  const confirmou = window.confirm(
-                                    `Concluir a O.S. ${item.ordem.osNumero} e removê-la dos quadros do PCP?`,
-                                  );
-                                  if (confirmou) {
-                                    concluirOrdemMutation.mutate({ ordemId: item.ordem.id });
-                                  }
-                                }}
-                                className="absolute right-1.5 top-1.5 z-10 grid size-5 place-items-center rounded text-slate-400 opacity-60 transition hover:bg-rose-100 hover:text-rose-700 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-wait disabled:opacity-30"
+                            </div>
+                            <div className="mt-1 flex items-baseline justify-between gap-2 text-[10px]">
+                              <span className="text-slate-500">Previsão PCP</span>
+                              <span className="font-semibold text-slate-700">
+                                {formatarDataPcp(item.plano.dataPrevistaEntrega)}
+                              </span>
+                            </div>
+                            <div className="mt-2 flex flex-wrap items-center justify-between gap-1">
+                              <Badge
+                                variant="outline"
+                                className={
+                                  item.plano.emRisco
+                                    ? "border-amber-300 bg-white/70 text-amber-800"
+                                    : "border-emerald-200 bg-white/70 text-emerald-800"
+                                }
                               >
-                                <Trash2 size={11} />
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
-                      {entries.length === 0 && (
-                        <span className="px-1 text-[10px] text-slate-300">
-                          —
-                        </span>
-                      )}
-                    </div>
+                                {situacaoPrevisao}
+                              </Badge>
+                              {item.plano.gargalo && (
+                                <span className="text-[9px] text-slate-500">
+                                  Etapa:{" "}
+                                  {stageLabel.get(item.plano.gargalo) ??
+                                    item.plano.gargalo}
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                          {podeConcluir && (
+                            <button
+                              type="button"
+                              title={"Concluir O.S. " + item.ordem.osNumero}
+                              aria-label={"Concluir O.S. " + item.ordem.osNumero}
+                              disabled={concluirOrdemMutation.isPending}
+                              onClick={() => {
+                                const confirmou = window.confirm(
+                                  "Concluir a O.S. " +
+                                    item.ordem.osNumero +
+                                    " e removê-la dos quadros do PCP?"
+                                );
+                                if (confirmou) {
+                                  concluirOrdemMutation.mutate({
+                                    ordemId: item.ordem.id,
+                                  });
+                                }
+                              }}
+                              className="absolute right-1.5 top-1.5 z-10 grid size-5 place-items-center rounded text-slate-400 opacity-60 transition hover:bg-rose-100 hover:text-rose-700 hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-wait disabled:opacity-30"
+                            >
+                              <Trash2 size={11} />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                    {pedidos.length === 0 && (
+                      <p className="rounded-lg border border-dashed border-slate-200 px-2 py-4 text-center text-[10px] text-slate-400">
+                        Nenhuma O.S. com esse prazo
+                      </p>
+                    )}
                   </div>
-                );
-              })}
-            </div>
-          ))}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </div>
       <p className="text-xs text-slate-500">
-        Os cartões “Atual” representam as datas de etapa salvas no PCP;
-        “Reverso” usa a entrega prometida no MubiSys para calcular as metas
-        internas de cada setor.
+        Cada O.S. aparece uma vez no prazo de saída. Abra o cartão para consultar
+        as datas e o andamento de todas as etapas.
       </p>
       {selecionado && (
         <PCPOrdemTimelineDialog
@@ -688,7 +690,6 @@ export function PCPCalendarioComparativo({
     </div>
   );
 }
-
 export function PCPOperadorView({
   ordens,
   busy,

@@ -432,7 +432,7 @@ export default function PCPPage() {
           </TabsTrigger>
           <TabsTrigger value="comparativo" className="gap-2">
             <LayoutGrid size={16} />
-            Calendário comparativo
+            Gestão de Prazos
           </TabsTrigger>
           <TabsTrigger value="operador" className="gap-2">
             <ListChecks size={16} />
