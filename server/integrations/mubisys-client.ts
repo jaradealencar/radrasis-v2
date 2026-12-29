@@ -215,13 +215,27 @@ function obterAtrasoRetryAfter(response: Response): number | undefined {
   return Number.isFinite(data) ? Math.max(0, data - Date.now()) : undefined;
 }
 
+function erroDeRedeRetentavel(erro: unknown): boolean {
+  return erro instanceof TypeError || (erro instanceof Error && erro.name === "TimeoutError");
+}
+
 async function fetchMubiSysComRetry(url: string, token: string, timeoutMs: number): Promise<Response> {
   for (let tentativa = 0; ; tentativa++) {
-    const response = await fetch(url, {
-      headers: { "Access-Token": token, Accept: "application/json" },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (response.status !== 429 || tentativa >= 3) return response;
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        headers: { "Access-Token": token, Accept: "application/json" },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (erro) {
+      if (!erroDeRedeRetentavel(erro) || tentativa >= 3) throw erro;
+      const atraso = Math.min(2_000 * (tentativa + 1), 10_000);
+      const variacao = Math.floor(Math.random() * 500);
+      await new Promise((resolve) => setTimeout(resolve, atraso + variacao));
+      continue;
+    }
+    const retentavel = [408, 425, 429, 500, 502, 503, 504].includes(response.status);
+    if (!retentavel || tentativa >= 3) return response;
 
     const indicado = obterAtrasoRetryAfter(response);
     if (response.body) await response.body.cancel().catch(() => undefined);
@@ -238,6 +252,24 @@ const TIMEOUT_PADRAO_MS = 30_000;
 export const TIMEOUT_PONTUAL_MS = 10_000;
 /** Listagem paginada: ~25 s por mês de janela, medido em 17/08/2026. */
 export const TIMEOUT_LISTA_MS = 45_000;
+
+// O MubiSys degrada quando recebe consultas simultâneas. Uma fila por processo
+// cobre os schedulers, as páginas e as consultas pontuais que usam este cliente.
+let filaRequisicoesMubiSys: Promise<void> = Promise.resolve();
+
+async function executarNaFilaMubiSys<T>(operacao: () => Promise<T>): Promise<T> {
+  const anterior = filaRequisicoesMubiSys;
+  let liberar!: () => void;
+  filaRequisicoesMubiSys = new Promise<void>((resolve) => {
+    liberar = resolve;
+  });
+  await anterior;
+  try {
+    return await operacao();
+  } finally {
+    liberar();
+  }
+}
 
 async function mubisysGet<T>(
   path: string,
@@ -271,28 +303,33 @@ async function mubisysGetOrNull<T>(
     Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
   }
 
-  let response: Response;
-  try {
-    response = await fetchMubiSysComRetry(url.toString(), token, opts?.timeoutMs ?? TIMEOUT_PADRAO_MS);
-  } catch (erro: any) {
-    // AbortSignal.timeout() lança TimeoutError; falha de rede lança TypeError.
-    throw new MubiSysError(`MubiSys inacessível (${erro?.name ?? "erro"}): ${path}`, 0);
-  }
+  return executarNaFilaMubiSys(async () => {
+    let response: Response;
+    try {
+      response = await fetchMubiSysComRetry(url.toString(), token, opts?.timeoutMs ?? TIMEOUT_PADRAO_MS);
+    } catch (erro: any) {
+      // AbortSignal.timeout() lança TimeoutError; falha de rede lança TypeError.
+      throw new MubiSysError(`MubiSys inacessível (${erro?.name ?? "erro"}): ${path}`, 0);
+    }
 
-  // 404 = "não existe" ou "janela sem resultado". É resposta válida, não falha.
-  if (response.status === 404) return null;
+    // 404 = "não existe" ou "janela sem resultado". É resposta válida, não falha.
+    if (response.status === 404) {
+      if (response.body) await response.body.cancel().catch(() => undefined);
+      return null;
+    }
 
-  // ⚠️ A API responde 201 em listagens e 200 em /cliente/{id}. Testar por
-  // faixa, nunca por igualdade — ver docs/integracao-mubisys.md §1.
-  if (response.status < 200 || response.status >= 300) {
-    const body = await response.text().catch(() => "");
-    throw new MubiSysError(
-      `MubiSys API error ${response.status}: ${body.slice(0, 200)}`,
-      response.status,
-    );
-  }
+    // ⚠️ A API responde 201 em listagens e 200 em /cliente/{id}. Testar por
+    // faixa, nunca por igualdade — ver docs/integracao-mubisys.md §1.
+    if (response.status < 200 || response.status >= 300) {
+      const body = await response.text().catch(() => "");
+      throw new MubiSysError(
+        `MubiSys API error ${response.status}: ${body.slice(0, 200)}`,
+        response.status,
+      );
+    }
 
-  return (await response.json()) as T;
+    return (await response.json()) as T;
+  });
 }
 
 /**

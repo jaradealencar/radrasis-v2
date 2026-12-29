@@ -100,6 +100,8 @@ export default function PCPPage() {
 
   const listarOrdensQuery = trpc.pcp.listar.useQuery({}, { refetchInterval: 60_000 });
   const sincronizacaoQuery = trpc.pcp.sincronizacaoStatus.useQuery(undefined, { refetchInterval: 60_000 });
+  const falhaSincronizacao = sincronizacaoQuery.data?.ultimaFalha;
+  const ultimaExecucaoSincronizacao = sincronizacaoQuery.data?.ultimaExecucaoEm;
   const ordensParaCalendarios = useMemo(
     () => ordens.filter(ordem => ordem.statusLiberacaoPcp === "liberada"),
     [ordens],
@@ -382,7 +384,7 @@ export default function PCPPage() {
 
       <Card className="mb-5 flex flex-wrap items-center justify-between gap-3 p-3 text-sm">
         <div className="flex items-center gap-2">
-          {sincronizacaoQuery.data?.ultimaFalha ? (
+          {falhaSincronizacao ? (
             <WifiOff size={16} className="text-red-600" />
           ) : (
             <RefreshCw size={16} className="text-green-600" />
@@ -390,13 +392,18 @@ export default function PCPPage() {
           <span className="font-medium">Sincronização automática MubiSys: a cada 5 minutos</span>
         </div>
         <span className="text-gray-600">
-          {sincronizacaoQuery.data?.ultimaFalha
-            ? "Último ciclo incompleto; o sistema tentará novamente."
+          {falhaSincronizacao
+            ? `Último ciclo incompleto (${falhaSincronizacao}); nova tentativa em até 5 minutos.`
             : sincronizacaoQuery.data?.backfillConcluidoEm
               ? "Carga histórica concluída."
               : sincronizacaoQuery.data
                 ? `Importando histórico desde ${new Date(sincronizacaoQuery.data.proximaDataBackfill).toLocaleDateString("pt-BR")}.`
                 : "Aguardando a primeira execução."}
+          {ultimaExecucaoSincronizacao && (
+            <span className="mt-1 block text-xs text-gray-500">
+              Última tentativa: {new Date(ultimaExecucaoSincronizacao).toLocaleString("pt-BR")}
+            </span>
+          )}
         </span>
       </Card>
 

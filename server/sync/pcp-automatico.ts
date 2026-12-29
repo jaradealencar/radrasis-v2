@@ -2,12 +2,29 @@ import { eq } from "drizzle-orm";
 import { pcpSincronizacao } from "../../drizzle/schema";
 import { getDb } from "../db/db";
 import { safeErrorType } from "../db/db-connection";
-import { listarOSMubiSys, type MubiSysOS } from "../integrations/mubisys-client";
+import { listarOSMubiSys, MubiSysError, type MubiSysOS } from "../integrations/mubisys-client";
 import { sincronizarOrdemPcp } from "../db/pcp-helpers";
 
 const INTERVALO_MS = 5 * 60 * 1000;
 const MESES_BACKFILL_POR_CICLO = 2;
 const PRIMEIRA_DATA_BACKFILL = "2000-01-01";
+
+class MubiSysListagemIncompletaError extends Error {
+  constructor(tipo: "CADASTRO" | "FATURAMENTO") {
+    super(`A listagem MubiSys de ${tipo} veio incompleta`);
+    this.name = "MubiSysListagemIncompletaError";
+  }
+}
+
+function categoriaFalhaSincronizacao(erro: unknown): string {
+  if (erro instanceof MubiSysError) {
+    return erro.status > 0 ? `MubiSys HTTP ${erro.status}` : "MubiSys sem resposta";
+  }
+  if (erro instanceof MubiSysListagemIncompletaError) {
+    return "MubiSys listagem incompleta";
+  }
+  return safeErrorType(erro);
+}
 
 let iniciado = false;
 let timer: NodeJS.Timeout | null = null;
@@ -86,7 +103,7 @@ async function sincronizarJanela(
     datainicial: formatarData(inicio),
     datafinal: formatarData(fim),
   });
-  if (!resultado.completo) throw new Error(`A listagem MubiSys de ${tipo} veio incompleta`);
+  if (!resultado.completo) throw new MubiSysListagemIncompletaError(tipo);
   return importarJanela(resultado.itens, implantadoEm);
 }
 
@@ -124,7 +141,12 @@ async function executarCiclo(): Promise<void> {
         const historico = await sincronizarJanela("CADASTRO", inicio, fimEfetivo, controle.implantadoEm);
         criadas += historico.criadas;
         ignoradas += historico.ignoradas;
-        cursor = proximoMes(inicio);
+        const proximoCursor = proximoMes(inicio);
+        await db.update(pcpSincronizacao).set({
+          proximaDataBackfill: proximoCursor,
+        }).where(eq(pcpSincronizacao.id, 1));
+        cursor = proximoCursor;
+        cursorFalha = cursor;
         mesesLidos++;
       }
 
@@ -146,11 +168,12 @@ async function executarCiclo(): Promise<void> {
         tempoExecucaoMs: Date.now() - inicio,
       });
     } catch (erro) {
+      const falha = categoriaFalhaSincronizacao(erro);
       if (dbFalha) {
         try {
           await dbFalha.update(pcpSincronizacao).set({
             ultimaExecucaoEm: new Date(),
-            ultimaFalha: safeErrorType(erro),
+            ultimaFalha: falha,
             ordensUltimaExecucao: criadas,
           }).where(eq(pcpSincronizacao.id, 1));
         } catch (erroAoRegistrar) {
@@ -160,7 +183,7 @@ async function executarCiclo(): Promise<void> {
       console.error("[SCHEDULER-PCP] Ciclo incompleto", {
         ordensCriadas: criadas,
         ordensIgnoradas: ignoradas,
-        tipoErro: safeErrorType(erro),
+        tipoErro: falha,
         proximaDataBackfill: formatarData(cursorFalha),
       });
     }

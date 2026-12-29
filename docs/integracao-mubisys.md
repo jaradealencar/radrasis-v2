@@ -26,6 +26,11 @@ O plano de correção derivado deste documento está em
 | Latência `/ordem-servico/{id}` | **~0,6 s** | |
 | Latência `/cliente/{id}` | **~1,0 s** | |
 
+O cliente central mantém uma fila por processo para evitar chamadas
+simultâneas, já que o ERP degrada sob concorrência. Repetições automáticas
+tratam HTTP 408, 425, 429 e 5xx, além de falhas de rede, até três vezes; quando
+há `Retry-After`, o cliente respeita o intervalo indicado.
+
 ### Endpoints usados que **não estão** na coleção oficial
 
 `docs/api/mubisys-postman-collection.json` é uma **coleção Postman** (não um documento

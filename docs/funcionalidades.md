@@ -455,7 +455,7 @@ Todas via OpenAI (`server/_core/llm.ts`).
 
 - **MubiSys (ERP)** — cliente único em `server/integrations/mubisys-client.ts`
   (`mubisys-frete.ts` consome esse cliente para o fluxo de frete). API Open
-  v1.0.0, autenticada por header `Access-Token`. Fornece OS, clientes, itens,
+  v1.0.0, autenticada por header `Access-Token`; serializa as requisições no processo e repete respostas transitórias. Fornece OS, clientes, itens,
   valores, vendedor, prazos e dados de frete. Resultados cacheados em
   `erp_os_cache` e `mubisys_api_cache`. Levantamento completo do contrato da
   API, achados e histórico da consolidação em

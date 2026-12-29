@@ -467,7 +467,7 @@ client/src/components/PCPLinkMubiSys.tsx  link da O.S. para a tela do MubiSys; r
 client/src/pages/financeiro/CaixaMubiSysMes.tsx  resumo mensal das baixas do ERP, com filtro por mes e classificacao bruta de centro/conta; nao substitui faturamento, conciliacao bancaria ou rateio gerencial
 client/src/pages/financeiro/Financeiro.tsx e PainelDRE.tsx  diferenciam TL2 (resultado operacional) de TL3 (resultado final); campo historico lucroLiquido coincide com TL2 e nao deve ser somado como lucro final; DRE ausente fica sinalizada
 client/src/pages/financeiro/FechamentoNovembro2026.tsx e RelatoriosOSAnteriores.tsx  exibem o acumulado TL3/fechamento e resultados por O.S. sem confundir margem de ordem com lucro liquido da empresa
-server/integrations/mubisys-client.ts  inclui consulta somente de leitura as contas a pagar/receber do MubiSys e separa eventos de pagamento por data
+server/integrations/mubisys-client.ts  serializa globalmente as requisições MubiSys no processo, repete falhas transitórias e inclui consulta somente de leitura a contas a pagar/receber, separando eventos de pagamento por data
 server/
   routers.ts          appRouter raiz do tRPC — registra todos os sub-routers
                        `price.listModelCatalog`/`price.saveModelMapping` mantêm produtividade de solda e IDs de faixa por modelo nas tabelas antiga/nova (`price_table_model_mappings`).
@@ -545,7 +545,7 @@ server/
                        estudio-cores.ts (catálogo local, análise e aprovação de cores antes do nesting),
                        estudio-render3d.ts (spec 3D, aprovação, previews e perfis visuais PBR),
                        letra-caixa-redesenho.ts (reconstrução com até 2 referências extras da mesma logo, vetor e upload de imagens do CPQ)
-  sync/                sincronização com o ERP: pcp-automatico.ts importa e reconcilia O.S. do MubiSys a cada 5 min, faz backfill histórico persistente, move NF emitida para Despacho e registra progresso; NFs com mais de 5 dias na implantação entram como já despachadas; scheduled-sync-os.ts,
+  sync/                sincronização com o ERP: pcp-automatico.ts importa e reconcilia O.S. do MubiSys a cada 5 min, faz backfill histórico persistente com checkpoint mensal, move NF emitida para Despacho e registra progresso/falha segura; NFs com mais de 5 dias na implantação entram como já despachadas; scheduled-sync-os.ts,
                        scheduled-sync-os-handler.ts; o sync de O.S. também atualiza as
                        baixas do estoque de perfis e registra pendências de BOM/medidas;
                        scheduled-sync-historico.ts mantém historico_os/historico_orcamentos, e
