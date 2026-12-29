@@ -4,6 +4,7 @@ import {
   businessDaysBetween,
   calcularPlanoOrdem,
   dateFromKey,
+  listarAfazeresDoSetor,
   PCP_STAGES,
   type PCPOrdemLike,
   toDateKeyPcpTimestamp,
@@ -127,6 +128,62 @@ describe("modelo de acompanhamento do PCP", () => {
   it("usa o dia civil de Cuiabá ao avaliar o timestamp do despacho", () => {
     expect(toDateKeyPcpTimestamp(new Date("2027-01-16T02:00:00.000Z"))).toBe(
       "2027-01-15"
+    );
+  });
+
+  it("lista etapas agendadas no dia e não repete ordens concluídas", () => {
+    const ordens = [
+      order({
+        setores: order().setores.map(setor =>
+          setor.setorNome === "corte_laser"
+            ? {
+                ...setor,
+                dataInicio: "2027-01-07",
+                dataFimPrevista: "2027-01-08",
+              }
+            : setor
+        ),
+      }),
+      order({
+        id: 2,
+        osNumero: "9002",
+        setores: order().setores.map(setor =>
+          setor.setorNome === "corte_laser"
+            ? {
+                ...setor,
+                status: "concluido",
+                dataInicio: "2027-01-07",
+                dataFimPrevista: "2027-01-08",
+              }
+            : setor
+        ),
+      }),
+    ];
+
+    expect(
+      listarAfazeresDoSetor(ordens, "corte_laser", "2027-01-08").map(
+        item => item.ordem.osNumero
+      )
+    ).toEqual(["9001"]);
+  });
+
+  it("lista expedições pela data prevista e exclui ordens despachadas", () => {
+    const ordens = [
+      order(),
+      order({
+        id: 2,
+        osNumero: "9002",
+        despachoStatus: "despachado",
+      }),
+    ];
+
+    expect(
+      listarAfazeresDoSetor(ordens, "expedicao", "2027-01-14").map(
+        item => item.ordem.osNumero
+      )
+    ).toEqual(["9001"]);
+    expect(listarAfazeresDoSetor(ordens, "expedicao", "2027-01-13")).toEqual(
+      []
     );
   });
 

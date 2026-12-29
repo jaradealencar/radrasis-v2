@@ -11,6 +11,7 @@ import {
   Factory,
   LockKeyhole,
   Play,
+  Printer,
   RefreshCw,
   ShieldAlert,
   Trash2,
@@ -21,6 +22,7 @@ import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -50,6 +52,7 @@ import {
   dateFromKey,
   formatarDataPcp,
   inicioPeriodo,
+  listarAfazeresDoSetor,
   normalizeBusinessDay,
   PCP_STAGES,
   toDateKey,
@@ -58,6 +61,7 @@ import {
   type PCPStageKey,
   type PCPStatusSetor,
 } from "./pcp-acompanhamento-model";
+import "./PCPAcompanhamentoTabs.css";
 
 type Ordem = RouterOutputs["pcp"]["listar"][number];
 type OrdemDespachada = RouterOutputs["pcp"]["listarDespachadas"][number];
@@ -707,6 +711,9 @@ export function PCPOperadorView({
 }) {
   const [setorSelecionado, setSetorSelecionado] =
     useState<PCPStageKey>("projeto");
+  const [dataListaSelecionada, setDataListaSelecionada] = useState(() =>
+    toDateKeyPcpTimestamp(new Date())
+  );
   const [selecionado, setSelecionado] = useState<{
     ordem: Ordem;
     plano: PCPOrderPlan;
@@ -734,6 +741,36 @@ export function PCPOperadorView({
       etapa.blockedBy.length > 0 ||
       (setorSelecionado === "expedicao" && !ordem.dataFaturamento)
   );
+  const tarefasDoDia = useMemo(
+    () => {
+      const etapaPorOrdem = new Map(
+        itens.map(item => [item.ordem.id, item.etapa])
+      );
+      return listarAfazeresDoSetor(
+        ordens,
+        setorSelecionado,
+        dataListaSelecionada
+      ).map(item => ({
+        ...item,
+        etapaPrevista: etapaPorOrdem.get(item.ordem.id) ?? null,
+      }));
+    },
+    [itens, ordens, setorSelecionado, dataListaSelecionada]
+  );
+
+  const statusDaTarefa = (item: (typeof tarefasDoDia)[number]) => {
+    if (setorSelecionado === "expedicao" && !item.ordem.dataFaturamento)
+      return "Aguardando NF";
+    if (item.etapaPrevista?.blockedBy.length) {
+      return `Aguardando ${item.etapaPrevista.blockedBy
+        .map(key => stageLabel.get(key))
+        .join(", ")}`;
+    }
+    if (item.setor.status === "em_andamento") return "Em andamento";
+    if (item.setor.status === "atrasado") return "Atrasado";
+    if (item.setor.status === "bloqueado") return "Bloqueado";
+    return "Liberado";
+  };
 
   const renderCard = (item: (typeof itens)[number], bloqueado: boolean) => {
     const { ordem, plano, etapa } = item;
@@ -867,6 +904,104 @@ export function PCPOperadorView({
             </SelectContent>
           </Select>
         </div>
+      </Card>
+
+      <Card
+        id="pcp-afazeres-impressao"
+        className="space-y-4 border-slate-200 bg-white p-4"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900">
+              Lista diária de afazeres
+            </h3>
+            <p className="mt-1 text-sm text-slate-600">
+              {stageLabel.get(setorSelecionado)} · {formatarDataPcp(dataListaSelecionada)} ·{" "}
+              {tarefasDoDia.length} O.S. programada
+              {tarefasDoDia.length === 1 ? "" : "s"}
+            </p>
+          </div>
+          <div
+            id="pcp-afazeres-controles"
+            className="flex flex-col gap-2 sm:flex-row sm:items-end"
+          >
+            <label
+              htmlFor="pcp-afazeres-data"
+              className="grid gap-1 text-xs font-medium text-slate-600"
+            >
+              Data da lista
+              <Input
+                id="pcp-afazeres-data"
+                type="date"
+                value={dataListaSelecionada}
+                onChange={event => setDataListaSelecionada(event.target.value)}
+                className="w-full sm:w-44"
+              />
+            </label>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-10 gap-2"
+              disabled={!dataListaSelecionada}
+              onClick={() => window.print()}
+            >
+              <Printer size={16} />
+              Imprimir lista
+            </Button>
+          </div>
+        </div>
+
+        {tarefasDoDia.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-slate-300 px-4 py-8 text-center text-sm text-slate-500">
+            Nenhuma O.S. está programada para este setor nesta data.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <Table className="pcp-afazeres-tabela min-w-[680px]">
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="pcp-afazeres-check-col w-12">Feito</TableHead>
+                  <TableHead className="w-28">O.S.</TableHead>
+                  <TableHead>Cliente e pedido</TableHead>
+                  <TableHead className="w-40">Programação</TableHead>
+                  <TableHead className="w-44">Situação</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {tarefasDoDia.map(item => (
+                  <TableRow key={`${item.ordem.id}:${item.setor.id}`}>
+                    <TableCell className="pcp-afazeres-check-col">
+                      <span
+                        aria-hidden="true"
+                        className="pcp-afazeres-caixa inline-block size-4 rounded-sm border border-slate-500"
+                      />
+                      <span className="sr-only">Marcar como feito</span>
+                    </TableCell>
+                    <TableCell className="font-semibold text-slate-900">
+                      {item.ordem.osNumero}
+                    </TableCell>
+                    <TableCell>
+                      <span className="block font-medium text-slate-800">
+                        {item.ordem.clienteNome}
+                      </span>
+                      <span className="mt-0.5 block max-w-xl text-xs text-slate-500">
+                        {item.ordem.descricaoPedido || "Descrição não informada"}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-sm text-slate-700">
+                      {setorSelecionado === "expedicao"
+                        ? formatarDataPcp(item.setor.dataFimPrevista)
+                        : `${formatarDataPcp(item.setor.dataInicio)} a ${formatarDataPcp(item.setor.dataFimPrevista)}`}
+                    </TableCell>
+                    <TableCell className="text-sm text-slate-700">
+                      {statusDaTarefa(item)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
       </Card>
 
       <div className="grid gap-5 xl:grid-cols-2">

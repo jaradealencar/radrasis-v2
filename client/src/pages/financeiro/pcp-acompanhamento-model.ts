@@ -104,6 +104,7 @@ export interface PCPOrdemLike {
   id: number;
   osNumero: string;
   clienteNome: string;
+  descricaoPedido?: string | null;
   dataEntrada: Date | string;
   dataPrazo: Date | string;
   dataEntregaMubiSys?: Date | string | null;
@@ -177,6 +178,55 @@ export function toDateKeyPcpTimestamp(
   const part = (type: string) =>
     parts.find(item => item.type === type)?.value ?? "";
   return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+export interface PCPDailyTask {
+  ordem: PCPOrdemLike;
+  setor: PCPSetorLike;
+}
+
+export function listarAfazeresDoSetor(
+  ordens: PCPOrdemLike[],
+  setorNome: PCPStageKey,
+  data: string
+): PCPDailyTask[] {
+  const dataSelecionada = toDateKey(data);
+  if (!dataSelecionada) return [];
+
+  const ordensUnicas = new Map<string, PCPOrdemLike>();
+  for (const ordem of ordens) {
+    const numero = String(ordem.osNumero ?? "").trim();
+    const chave = /^\d+$/.test(numero)
+      ? numero.replace(/^0+(?=\d)/, "")
+      : numero.toLocaleUpperCase("pt-BR");
+    if (chave && !ordensUnicas.has(chave)) ordensUnicas.set(chave, ordem);
+  }
+
+  return [...ordensUnicas.values()]
+    .flatMap((ordem): PCPDailyTask[] => {
+      const setor = ordem.setores.find(item => item.setorNome === setorNome);
+      if (!setor || !setor.ativo || setor.status === "concluido") return [];
+      if (setorNome === "expedicao" && ordem.despachoStatus === "despachado")
+        return [];
+
+      const dataInicio = toDateKey(setor.dataInicio);
+      const dataFim = toDateKey(setor.dataFimPrevista);
+      const estaAgendado =
+        setorNome === "expedicao"
+          ? dataFim === dataSelecionada
+          : Boolean(
+              dataInicio &&
+              dataFim &&
+              dataInicio <= dataSelecionada &&
+              dataSelecionada <= dataFim
+            );
+      return estaAgendado ? [{ ordem, setor }] : [];
+    })
+    .sort((a, b) =>
+      a.ordem.osNumero.localeCompare(b.ordem.osNumero, "pt-BR", {
+        numeric: true,
+      })
+    );
 }
 
 export function dateFromKey(key: string): Date {
