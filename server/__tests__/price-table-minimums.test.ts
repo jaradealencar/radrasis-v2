@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  OBSERVACAO_PRECOS_MINIMOS_PRODUTOS,
   ehRegraValorMinimoLegada,
   OBSERVACAO_VALORES_MINIMOS_SERVICOS,
   removerRegrasValorMinimoLegadas,
@@ -35,6 +36,12 @@ describe("valores mínimos das tabelas de preço", () => {
     ]);
     expect(OBSERVACAO_VALORES_MINIMOS_SERVICOS).toBe(
       "Para fontes, LEDs e outros acessórios, não há valor mínimo.",
+    );
+    expect(OBSERVACAO_PRECOS_MINIMOS_PRODUTOS).toContain(
+      "não a um valor mínimo de venda",
+    );
+    expect(OBSERVACAO_PRECOS_MINIMOS_PRODUTOS).toContain(
+      "Embalagem e gabarito são cobrados à parte",
     );
   });
 

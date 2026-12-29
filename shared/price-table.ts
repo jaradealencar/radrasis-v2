@@ -20,21 +20,35 @@ export interface ConfigItem {
   note?: string;
 }
 
+export interface ValorMinimoServico {
+  id: string;
+  servico: string;
+  valor: number;
+  observacoes: string[];
+}
+
+/** Linha reservada para guardar a configuração compartilhada sem nova tabela. */
+export const PAGINA_CONFIG_VALORES_MINIMOS = -1;
+export const TITULO_CONFIG_VALORES_MINIMOS = "__VALORES_MINIMOS_COMPARTILHADOS__";
+
 /** Valores mínimos comerciais aplicáveis a todas as páginas das tabelas. */
-export const VALORES_MINIMOS_SERVICOS = [
-  { servico: "Letra soldada", valor: 700, observacoes: [] },
+export const VALORES_MINIMOS_SERVICOS: ValorMinimoServico[] = [
+  { id: "letra-soldada", servico: "Letra soldada", valor: 700, observacoes: [] },
   {
+    id: "materiais-diversos-corte",
     servico: "Letra em materiais diversos",
     valor: 450,
     observacoes: ["Apenas corte"],
   },
-  { servico: "Pintura", valor: 350, observacoes: [] },
+  { id: "pintura", servico: "Pintura", valor: 350, observacoes: [] },
   {
+    id: "montagem",
     servico: "Montagem",
     valor: 300,
     observacoes: ["Instalação de LED ou colagem de acrílico"],
   },
   {
+    id: "gabarito",
     servico: "Gabarito",
     valor: 60,
     observacoes: [
@@ -42,6 +56,7 @@ export const VALORES_MINIMOS_SERVICOS = [
     ],
   },
   {
+    id: "embalagem",
     servico: "Embalagem",
     valor: 60,
     observacoes: [
@@ -53,6 +68,9 @@ export const VALORES_MINIMOS_SERVICOS = [
 
 export const OBSERVACAO_VALORES_MINIMOS_SERVICOS =
   "Para fontes, LEDs e outros acessórios, não há valor mínimo.";
+
+export const OBSERVACAO_PRECOS_MINIMOS_PRODUTOS =
+  "Os valores mínimos dos produtos correspondem ao preço dos produtos, não a um valor mínimo de venda. Embalagem e gabarito são cobrados à parte e não estão incluídos nos preços mínimos dos produtos.";
 
 /** Identifica os valores mínimos antigos, substituídos pela regra compartilhada acima. */
 export function ehRegraValorMinimoLegada(rotulo: unknown): boolean {

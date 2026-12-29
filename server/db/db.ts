@@ -61,6 +61,12 @@ import {
 import { resumirDiffTabelaPrecos } from "../integrations/priceTableDiff";
 import { normalizarIdsTabelaPrecos } from "../integrations/priceTableIds";
 import { ajustarTabelaDePintura } from "../../shared/price-table-pintura";
+import {
+  PAGINA_CONFIG_VALORES_MINIMOS,
+  TITULO_CONFIG_VALORES_MINIMOS,
+  VALORES_MINIMOS_SERVICOS,
+  type ValorMinimoServico,
+} from "../../shared/price-table";
 
 let _db: ReturnType<typeof createAppDatabase> | null = null;
 
@@ -974,9 +980,63 @@ export async function listPriceTableSections(
   const secoes = await db
     .select()
     .from(priceTableSections)
+    .where(ne(priceTableSections.page, PAGINA_CONFIG_VALORES_MINIMOS))
     .orderBy(priceTableSections.page, priceTableSections.sectionOrder)
     .limit(200);
   return secoes.map(secao => ajustarTabelaDePintura(secao));
+}
+
+function ehValorMinimoServico(valor: unknown): valor is ValorMinimoServico {
+  if (typeof valor !== "object" || valor === null) return false;
+  const item = valor as Partial<ValorMinimoServico>;
+  return (
+    typeof item.id === "string" &&
+    typeof item.servico === "string" &&
+    item.servico.trim().length > 0 &&
+    typeof item.valor === "number" &&
+    Number.isFinite(item.valor) &&
+    Array.isArray(item.observacoes) &&
+    item.observacoes.every(observacao => typeof observacao === "string")
+  );
+}
+
+export async function getPriceTableMinimums(): Promise<ValorMinimoServico[]> {
+  const secoes = await listPriceTableSections(PAGINA_CONFIG_VALORES_MINIMOS);
+  const secao = secoes.find(item => item.sectionTitle === TITULO_CONFIG_VALORES_MINIMOS);
+  if (!secao) return VALORES_MINIMOS_SERVICOS.map(item => ({ ...item, observacoes: [...item.observacoes] }));
+
+  try {
+    const conteudo = JSON.parse(secao.contentJson) as { type?: unknown; items?: unknown };
+    if (
+      conteudo.type !== "minimum_prices" ||
+      !Array.isArray(conteudo.items) ||
+      conteudo.items.length === 0 ||
+      !conteudo.items.every(ehValorMinimoServico)
+    ) {
+      return VALORES_MINIMOS_SERVICOS.map(item => ({ ...item, observacoes: [...item.observacoes] }));
+    }
+    return conteudo.items.map(item => ({ ...item, observacoes: [...item.observacoes] }));
+  } catch {
+    return VALORES_MINIMOS_SERVICOS.map(item => ({ ...item, observacoes: [...item.observacoes] }));
+  }
+}
+
+export async function savePriceTableMinimums(
+  items: ValorMinimoServico[],
+  autor?: string,
+): Promise<void> {
+  const secoes = await listPriceTableSections(PAGINA_CONFIG_VALORES_MINIMOS);
+  const secao = secoes.find(item => item.sectionTitle === TITULO_CONFIG_VALORES_MINIMOS);
+  const contentJson = JSON.stringify({ type: "minimum_prices", items });
+  if (secao) {
+    await updatePriceTableSection(secao.id, { contentJson }, autor);
+    return;
+  }
+  await addPriceTableSection({
+    page: PAGINA_CONFIG_VALORES_MINIMOS,
+    sectionTitle: TITULO_CONFIG_VALORES_MINIMOS,
+    contentJson,
+  }, autor);
 }
 
 /** Registra automaticamente em Métricas cada alteração na Tabela de Preços,

@@ -11,7 +11,7 @@
   - Cobrar valor mínimo de R$ 85,00 para embalar serviços de clientes do MS que queiram enviar algo junto com o pedido.
   - Chapas de ACM grandes têm preço diferenciado por m².
 
-Para fontes, LEDs e outros acessórios, não há valor mínimo. Esta regra substitui os valores mínimos comerciais antigos registrados nas páginas históricas abaixo. As faixas e margens do restante do documento continuam sendo a referência da versão datada de 09/04/2026.
+Para fontes, LEDs e outros acessórios, não há valor mínimo. Os valores mínimos dos produtos são o preço dos produtos, não um valor mínimo de venda. Embalagem e gabarito são cobrados à parte e não estão incluídos nos preços mínimos dos produtos. O perfil Master pode editar os valores e observações ou acrescentar itens pelo painel, com atualização compartilhada em todas as páginas. Esta regra substitui os valores mínimos comerciais antigos registrados nas páginas históricas abaixo. As faixas e margens do restante do documento continuam sendo a referência da versão datada de 09/04/2026.
 
 ## PÁGINAS EDITÁVEIS (1-3)
 

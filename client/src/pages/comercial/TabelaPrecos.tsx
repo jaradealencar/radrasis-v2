@@ -107,12 +107,14 @@ import { Fragment, useState, useMemo, useRef, useCallback, useEffect } from "rea
 import { enviarArquivo } from "@/lib/upload";
 import RichTextEditor from "../../components/RichTextEditor";
 import {
+  OBSERVACAO_PRECOS_MINIMOS_PRODUTOS,
   OBSERVACAO_VALORES_MINIMOS_SERVICOS,
   removerRegrasValorMinimoLegadas,
   VALORES_MINIMOS_SERVICOS,
   type ConfigItem,
   type MarginRow,
   type ContentJson,
+  type ValorMinimoServico,
 } from "@shared/price-table";
 import { formatarValorParaColar } from "@shared/price-table-clipboard";
 import { ajustarTabelaDePintura } from "@shared/price-table-pintura";
@@ -364,37 +366,156 @@ function ConfigTable({ items }: { items: ConfigItem[] }) {
   );
 }
 
-function ValoresMinimosServicos() {
+function ValoresMinimosServicos({
+  podeEditar,
+}: {
+  podeEditar: boolean;
+}) {
+  const utils = trpc.useUtils();
+  const { data: configuracao, isLoading: carregandoValores } = trpc.price.getMinimums.useQuery();
+  const [editando, setEditando] = useState(false);
+  const [rascunho, setRascunho] = useState<ValorMinimoServico[]>([]);
+  const valores = configuracao?.items ?? VALORES_MINIMOS_SERVICOS;
+  const salvar = trpc.price.updateMinimums.useMutation({
+    onSuccess: () => {
+      void utils.price.getMinimums.invalidate();
+      void utils.price.getMeta.invalidate();
+      setEditando(false);
+      toast.success("Valores mínimos atualizados em todas as páginas.");
+    },
+    onError: erro => toast.error(erro.message || "Não foi possível salvar os valores mínimos."),
+  });
+
+  function iniciarEdicao() {
+    setRascunho(valores.map(item => ({ ...item, observacoes: [...item.observacoes] })));
+    setEditando(true);
+  }
+
+  function atualizarItem(id: string, alteracoes: Partial<ValorMinimoServico>) {
+    setRascunho(atuais => atuais.map(item => item.id === id ? { ...item, ...alteracoes } : item));
+  }
+
+  function adicionarItem() {
+    setRascunho(atuais => [...atuais, {
+      id: globalThis.crypto.randomUUID(),
+      servico: "",
+      valor: 0,
+      observacoes: [],
+    }]);
+  }
+
   return (
     <section
       aria-label="Valores mínimos"
       className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4"
     >
-      <h2 className="mb-3 text-sm font-semibold text-amber-950">
-        Valores Mínimos
-      </h2>
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-        {VALORES_MINIMOS_SERVICOS.map(item => (
-          <div
-            key={item.servico}
-            className="flex min-h-20 flex-col justify-between rounded-lg border border-amber-200 bg-white px-3 py-2.5"
-          >
-            <div>
-              <p className="text-sm font-semibold text-slate-800">{item.servico}</p>
-              {item.observacoes.map((observacao, index) => (
-                <p key={`${item.servico}-${index}`} className="mt-0.5 text-xs text-slate-500">
-                  {observacao}
-                </p>
-              ))}
-            </div>
-            <p className="mt-2 text-base font-bold tabular-nums text-amber-800">
-              {fmtBrl(item.valor)}
-            </p>
-          </div>
-        ))}
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-sm font-semibold text-amber-950">Valores Mínimos</h2>
+        {podeEditar && !editando && (
+          <Button size="sm" variant="outline" className="gap-1.5" onClick={iniciarEdicao} disabled={carregandoValores}>
+            <Pencil className="h-3.5 w-3.5" />
+            Editar
+          </Button>
+        )}
       </div>
+
+      {editando && podeEditar ? (
+        <div className="space-y-3">
+          {rascunho.map(item => (
+            <div key={item.id} className="rounded-lg border border-amber-200 bg-white p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Input
+                  aria-label="Nome do valor mínimo"
+                  className="min-w-48 flex-1"
+                  value={item.servico}
+                  onChange={event => atualizarItem(item.id, { servico: event.target.value })}
+                  placeholder="Nome do item"
+                  maxLength={120}
+                />
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-600">
+                  R$
+                  <Input
+                    aria-label={`Preço de ${item.servico || "novo item"}`}
+                    className="w-32"
+                    type="number"
+                    min="0"
+                    max="99999999"
+                    step="0.01"
+                    value={item.valor}
+                    onChange={event => atualizarItem(item.id, { valor: Number(event.target.value) })}
+                  />
+                </label>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="text-red-600 hover:bg-red-50"
+                  onClick={() => setRascunho(atuais => atuais.filter(atual => atual.id !== item.id))}
+                  aria-label={`Remover ${item.servico || "item"}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+              <textarea
+                aria-label={`Observações de ${item.servico || "novo item"}`}
+                className="mt-2 min-h-16 w-full resize-y rounded-md border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-400"
+                value={item.observacoes.join("\n")}
+                onChange={event => atualizarItem(item.id, {
+                  observacoes: event.target.value.split(/\r?\n/).map(texto => texto.trim()).filter(Boolean),
+                })}
+                placeholder="Observações, uma por linha"
+                maxLength={2000}
+              />
+            </div>
+          ))}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Button size="sm" variant="outline" className="gap-1.5" onClick={adicionarItem}>
+              <Plus className="h-4 w-4" />
+              Adicionar valor mínimo
+            </Button>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => setEditando(false)}>
+                Cancelar
+              </Button>
+              <Button
+                size="sm"
+                className="gap-1.5 bg-amber-600 text-white hover:bg-amber-700"
+                disabled={salvar.isPending || rascunho.length === 0 || rascunho.some(item => !item.servico.trim() || !Number.isFinite(item.valor) || item.valor < 0)}
+                onClick={() => salvar.mutate({ items: rascunho })}
+              >
+                <Save className="h-4 w-4" />
+                {salvar.isPending ? "Salvando..." : "Salvar"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {valores.map(item => (
+            <div
+              key={item.id}
+              className="flex min-h-20 flex-col justify-between rounded-lg border border-amber-200 bg-white px-3 py-2.5"
+            >
+              <div>
+                <p className="text-sm font-semibold text-slate-800">{item.servico}</p>
+                {item.observacoes.map((observacao, index) => (
+                  <p key={`${item.id}-${index}`} className="mt-0.5 text-xs text-slate-500">
+                    {observacao}
+                  </p>
+                ))}
+              </div>
+              <p className="mt-2 text-base font-bold tabular-nums text-amber-800">
+                {fmtBrl(item.valor)}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
       <p className="mt-3 text-xs text-amber-950">
         {OBSERVACAO_VALORES_MINIMOS_SERVICOS}
+      </p>
+      <p className="mt-2 text-xs text-amber-950">
+        <strong>Observação:</strong> {OBSERVACAO_PRECOS_MINIMOS_PRODUTOS}
       </p>
     </section>
   );
@@ -1865,14 +1986,16 @@ function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
-function gerarHtmlValoresMinimosServicos(): string {
-  const itens = VALORES_MINIMOS_SERVICOS.map(item => {
+function gerarHtmlValoresMinimosServicos(
+  valoresMinimos: ValorMinimoServico[] = VALORES_MINIMOS_SERVICOS,
+): string {
+  const itens = valoresMinimos.map(item => {
     const observacoes = item.observacoes
       .map(observacao => `<span class="minimum-detail">${escapeHtml(observacao)}</span>`)
       .join("");
     return `<div class="minimum-item"><span><strong>${escapeHtml(item.servico)}</strong>${observacoes}</span><strong class="minimum-value">${escapeHtml(fmtBrl(item.valor))}</strong></div>`;
   }).join("");
-  return `<div class="minimums"><div class="minimums-title">Valores Mínimos</div><div class="minimums-grid">${itens}</div><p class="minimum-note">${escapeHtml(OBSERVACAO_VALORES_MINIMOS_SERVICOS)}</p></div>`;
+  return `<div class="minimums"><div class="minimums-title">Valores Mínimos</div><div class="minimums-grid">${itens}</div><p class="minimum-note">${escapeHtml(OBSERVACAO_VALORES_MINIMOS_SERVICOS)}</p><p class="minimum-note"><strong>Observação:</strong> ${escapeHtml(OBSERVACAO_PRECOS_MINIMOS_PRODUTOS)}</p></div>`;
 }
 
 function getLedText(texts: LedPowerSourceTextOverrides, key: string, fallback: string): string {
@@ -2324,7 +2447,8 @@ function gerarPdfTabela(
   dimensionamentoLed: LedPowerSourceTables,
   ledTexts: LedPowerSourceTextOverrides,
   titulo = "Tabela de Preços",
-  produtividadesSolda?: MateriaPrimaProdutividade[]
+  produtividadesSolda?: MateriaPrimaProdutividade[],
+  valoresMinimos: ValorMinimoServico[] = VALORES_MINIMOS_SERVICOS,
 ) {
   const dataStr = meta?.dataModificacao
     ? new Date(meta.dataModificacao).toLocaleDateString("pt-BR")
@@ -2514,7 +2638,7 @@ function gerarPdfTabela(
         <div class="page-header-icon" style="background:${color}18;color:${color}">${pageIcons[page] ?? "&#x1F4C4;"}</div>
         <div class="page-header-title" style="color:${color}">${pageNames[page] ?? "Página " + page}<span class="page-header-sub"> — ${pageSubtitles[page] ?? ""}</span></div>
       </div>`;
-    html += gerarHtmlValoresMinimosServicos();
+    html += gerarHtmlValoresMinimosServicos(valoresMinimos);
     if (page === 4) {
       html += gerarHtmlDimensionamentoLed(color, dimensionamentoLed, ledTexts);
     } else if (page === 5) {
@@ -3891,6 +4015,7 @@ export default function TabelaPrecos() {
     "principal"
   );
   const { user } = useAuth();
+  const canEditMinimums = user?.role === "master";
   const [activeTab, setActiveTab] = useState("1");
   const [activeTabNC, setActiveTabNC] = useState("11");
   const [activeTabUnificada, setActiveTabUnificada] = useState("14");
@@ -4174,6 +4299,7 @@ export default function TabelaPrecos() {
                   onClick={async () => {
                     try {
                       const catalogo = await utils.produtos.materiasPrimas.listar.fetch();
+                      const valoresMinimos = (await utils.price.getMinimums.fetch()).items;
                       gerarPdfTabela(
                         (allSections ?? []).filter(
                           s => (s.page >= 11 && s.page <= 13) || s.page === 4 || s.page === 6
@@ -4182,7 +4308,8 @@ export default function TabelaPrecos() {
                         dimensionamentoLed!.tables,
                         dimensionamentoLed!.texts,
                         "Tabela Novo Cliente 2026",
-                        catalogo.filter(material => material.ehProdutividade)
+                        catalogo.filter(material => material.ehProdutividade),
+                        valoresMinimos,
                       );
                     } catch (erro) {
                       console.error("[Tabela de Preços] Falha ao carregar produtividades para impressão:", erro);
@@ -4219,7 +4346,7 @@ export default function TabelaPrecos() {
 
             {allPagesNC.map(p => (
               <TabsContent key={p.key} value={p.key}>
-                <ValoresMinimosServicos />
+                <ValoresMinimosServicos podeEditar={canEditMinimums} />
                 {p.key === "4" ? (
                   <div className="space-y-4">
                     <div className="flex items-center justify-end gap-2 text-xs text-slate-500">
@@ -4370,6 +4497,7 @@ export default function TabelaPrecos() {
                   onClick={async () => {
                     try {
                       const catalogo = await utils.produtos.materiasPrimas.listar.fetch();
+                      const valoresMinimos = (await utils.price.getMinimums.fetch()).items;
                       gerarPdfTabela(
                         (allSections ?? []).filter(s =>
                           (s.page >= 14 && s.page <= 16) || (s.page >= 4 && s.page <= 6),
@@ -4379,6 +4507,7 @@ export default function TabelaPrecos() {
                         dimensionamentoLed!.texts,
                         "Tabela Unificada 2027",
                         catalogo.filter(material => material.ehProdutividade),
+                        valoresMinimos,
                       );
                     } catch (erro) {
                       console.error("[Tabela de Preços] Falha ao carregar produtividades para impressão:", erro);
@@ -4432,7 +4561,7 @@ export default function TabelaPrecos() {
 
               {allPagesUnificada.map(p => (
                 <TabsContent key={p.key} value={p.key}>
-                  <ValoresMinimosServicos />
+                  <ValoresMinimosServicos podeEditar={canEditMinimums} />
                   {p.key === "5" ? (
                     <ProdutividadesSolda />
                   ) : p.key === "4" ? (
@@ -4611,13 +4740,15 @@ export default function TabelaPrecos() {
                   onClick={async () => {
                     try {
                       const catalogo = await utils.produtos.materiasPrimas.listar.fetch();
+                      const valoresMinimos = (await utils.price.getMinimums.fetch()).items;
                       gerarPdfTabela(
                         (allSections ?? []).filter(s => s.page >= 1 && s.page <= 6),
                         meta ?? null,
                         dimensionamentoLed!.tables,
                         dimensionamentoLed!.texts,
                         "Tabela Clientes Antigos 2026",
-                        catalogo.filter(material => material.ehProdutividade)
+                        catalogo.filter(material => material.ehProdutividade),
+                        valoresMinimos,
                       );
                     } catch (erro) {
                       console.error("[Tabela de Preços] Falha ao carregar produtividades para impressão:", erro);
@@ -4726,7 +4857,7 @@ export default function TabelaPrecos() {
           {/* Search Results Mode */}
           {isSearching ? (
             <div>
-              <ValoresMinimosServicos />
+              <ValoresMinimosServicos podeEditar={canEditMinimums} />
               {isLoading ? (
                 <div className="space-y-3">
                   {[1, 2, 3].map(i => (
@@ -4764,7 +4895,7 @@ export default function TabelaPrecos() {
 
             {allPages.map(p => (
               <TabsContent key={p.key} value={p.key}>
-                <ValoresMinimosServicos />
+                <ValoresMinimosServicos podeEditar={canEditMinimums} />
                 {p.key === "5" ? (
                   <ProdutividadesSolda />
                 ) : p.key === "4" ? (
