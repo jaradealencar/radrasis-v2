@@ -18,7 +18,13 @@ import { timingSafeEqual } from "crypto";
 import type { Express, NextFunction, Request, Response } from "express";
 import { getDb, listPriceTableSections, getPriceTableMeta } from "../db/db";
 import { priceTableAffiliations, priceTableBlockPairs } from "../../drizzle/schema";
-import type { ConfigItem, MarginRow } from "../../shared/price-table";
+import {
+  OBSERVACAO_VALORES_MINIMOS_SERVICOS,
+  removerRegrasValorMinimoLegadas,
+  VALORES_MINIMOS_SERVICOS,
+  type ConfigItem,
+  type MarginRow,
+} from "../../shared/price-table";
 
 function chaveConfere(recebida: string, esperada: string): boolean {
   const a = Buffer.from(recebida);
@@ -123,7 +129,7 @@ export function registrarRotasPriceTableApi(app: Express) {
               }))
             : null,
           regras: isConfig
-            ? (conteudo.items ?? []).map(it => ({
+            ? removerRegrasValorMinimoLegadas(conteudo.items ?? []).map(it => ({
                 id: it.id,
                 rotulo: it.label,
                 valor: it.value,
@@ -136,6 +142,8 @@ export function registrarRotasPriceTableApi(app: Express) {
       res.json({
         versao: meta?.versao ?? null,
         atualizado_em: meta?.dataModificacao ?? null,
+        valores_minimos_servicos: VALORES_MINIMOS_SERVICOS,
+        observacao_valores_minimos_servicos: OBSERVACAO_VALORES_MINIMOS_SERVICOS,
         secoes: resultado,
       });
     } catch (erro) {

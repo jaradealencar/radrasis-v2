@@ -106,7 +106,14 @@ import {
 import { Fragment, useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { enviarArquivo } from "@/lib/upload";
 import RichTextEditor from "../../components/RichTextEditor";
-import type { ConfigItem, MarginRow, ContentJson } from "@shared/price-table";
+import {
+  OBSERVACAO_VALORES_MINIMOS_SERVICOS,
+  removerRegrasValorMinimoLegadas,
+  VALORES_MINIMOS_SERVICOS,
+  type ConfigItem,
+  type MarginRow,
+  type ContentJson,
+} from "@shared/price-table";
 import { formatarValorParaColar } from "@shared/price-table-clipboard";
 import { ajustarTabelaDePintura } from "@shared/price-table-pintura";
 import { PriceTableHistoryDashboard } from "@/components/PriceTableHistoryDashboard";
@@ -332,9 +339,12 @@ function IdBadge({ id }: { id: number }) {
 }
 
 function ConfigTable({ items }: { items: ConfigItem[] }) {
+  const itensVisiveis = removerRegrasValorMinimoLegadas(items);
+  if (itensVisiveis.length === 0) return null;
+
   return (
     <div className="flex flex-wrap gap-3 mb-2">
-      {items.map((item, i) => (
+      {itensVisiveis.map((item, i) => (
         <div
           key={i}
           className={`group px-3 py-2 rounded-lg text-sm ${highlightClass(item.highlight)} flex items-center gap-1`}
@@ -351,6 +361,40 @@ function ConfigTable({ items }: { items: ConfigItem[] }) {
         </div>
       ))}
     </div>
+  );
+}
+
+function ValoresMinimosServicos() {
+  return (
+    <section
+      aria-label="Valores mínimos por tipo de serviço"
+      className="mb-4 rounded-xl border border-amber-200 bg-amber-50/70 p-4"
+    >
+      <h2 className="mb-3 text-sm font-semibold text-amber-950">
+        Valores mínimos por tipo de serviço
+      </h2>
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+        {VALORES_MINIMOS_SERVICOS.map(item => (
+          <div
+            key={item.servico}
+            className="flex min-h-20 flex-col justify-between rounded-lg border border-amber-200 bg-white px-3 py-2.5"
+          >
+            <div>
+              <p className="text-sm font-semibold text-slate-800">{item.servico}</p>
+              {item.detalhe && (
+                <p className="mt-0.5 text-xs text-slate-500">{item.detalhe}</p>
+              )}
+            </div>
+            <p className="mt-2 text-base font-bold tabular-nums text-amber-800">
+              {fmtBrl(item.valor)}
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-amber-950">
+        {OBSERVACAO_VALORES_MINIMOS_SERVICOS}
+      </p>
+    </section>
   );
 }
 
@@ -1690,7 +1734,10 @@ function ConfigEditor({
   const parsed = useMemo(() => {
     try {
       const d = JSON.parse(value);
-      if (d.type === "config") return d.items as ConfigItem[];
+      if (d.type === "config")
+        return removerRegrasValorMinimoLegadas(
+          Array.isArray(d.items) ? (d.items as ConfigItem[]) : [],
+        );
     } catch {}
     return [];
   }, [value]);
@@ -1814,6 +1861,16 @@ function escapeHtml(s: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function gerarHtmlValoresMinimosServicos(): string {
+  const itens = VALORES_MINIMOS_SERVICOS.map(item => {
+    const detalhe = item.detalhe
+      ? `<span class="minimum-detail">${escapeHtml(item.detalhe)}</span>`
+      : "";
+    return `<div class="minimum-item"><span><strong>${escapeHtml(item.servico)}</strong>${detalhe}</span><strong class="minimum-value">${escapeHtml(fmtBrl(item.valor))}</strong></div>`;
+  }).join("");
+  return `<div class="minimums"><div class="minimums-title">Valores mínimos por tipo de serviço</div><div class="minimums-grid">${itens}</div><p class="minimum-note">${escapeHtml(OBSERVACAO_VALORES_MINIMOS_SERVICOS)}</p></div>`;
 }
 
 function getLedText(texts: LedPowerSourceTextOverrides, key: string, fallback: string): string {
@@ -2373,6 +2430,13 @@ function gerarPdfTabela(
   .config-item{display:flex;justify-content:space-between;align-items:center;padding:3px 8px;background:#f8fafc;border-radius:5px;border-left:3px solid #3b82f6}
   .config-label{color:#64748b;font-size:9.5px;font-weight:500}
   .config-value{font-weight:800;color:#1e3a5f;font-size:11.5px}
+  .minimums{margin:5px 0 8px;padding:7px 9px;border:1px solid #fcd34d;border-radius:6px;background:#fffbeb}
+  .minimums-title{margin-bottom:5px;color:#78350f;font-size:10.5px;font-weight:700}
+  .minimums-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .minimum-item{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 7px;border:1px solid #fde68a;border-radius:5px;background:#fff;color:#334155;font-size:9.5px}
+  .minimum-detail{display:block;margin-top:1px;color:#64748b;font-size:8.5px;font-weight:400}
+  .minimum-value{color:#92400e;font-size:10.5px;white-space:nowrap}
+  .minimum-note{margin:5px 0 0;color:#78350f;font-size:9px}
   /* ─── LISTA ─── */
   .list-items{padding-left:0;list-style:none}
   .list-items li{padding:2px 0 2px 14px;position:relative;color:#374151;border-bottom:1px solid #f1f5f9;font-size:10.5px}
@@ -2407,6 +2471,12 @@ function gerarPdfTabela(
     .config-item{break-inside:avoid;padding:5px 10px}
     .config-label{font-size:11px}
     .config-value{font-size:12.5px}
+    .minimums{break-inside:avoid;page-break-inside:avoid;margin:8px 0 11px;padding:9px 11px}
+    .minimums-title{font-size:12px}
+    .minimum-item{padding:7px 9px;font-size:10.5px}
+    .minimum-detail{font-size:9.5px}
+    .minimum-value{font-size:12px}
+    .minimum-note{font-size:10px}
     .list-items li{font-size:12.5px;padding:4px 0 4px 16px;break-inside:avoid}
     .note-box{font-size:11px;margin-top:5px;padding:6px 10px;break-inside:avoid}
     .footer{font-size:10px;margin-top:10px;padding:6px 0}
@@ -2442,6 +2512,7 @@ function gerarPdfTabela(
         <div class="page-header-icon" style="background:${color}18;color:${color}">${pageIcons[page] ?? "&#x1F4C4;"}</div>
         <div class="page-header-title" style="color:${color}">${pageNames[page] ?? "Página " + page}<span class="page-header-sub"> — ${pageSubtitles[page] ?? ""}</span></div>
       </div>`;
+    html += gerarHtmlValoresMinimosServicos();
     if (page === 4) {
       html += gerarHtmlDimensionamentoLed(color, dimensionamentoLed, ledTexts);
     } else if (page === 5) {
@@ -2511,7 +2582,7 @@ function gerarPdfTabela(
           html += `</tbody></table>`;
         } else if (c.type === "config") {
           html += `<div class="config-grid">`;
-          ((c.items as ConfigItem[]) ?? []).forEach(item => {
+          removerRegrasValorMinimoLegadas((c.items as ConfigItem[]) ?? []).forEach(item => {
             html += `<div class="config-item"><span class="config-label">${item.label}</span><span class="config-value">${item.value}</span></div>`;
           });
           html += `</div>`;
@@ -4146,6 +4217,7 @@ export default function TabelaPrecos() {
 
             {allPagesNC.map(p => (
               <TabsContent key={p.key} value={p.key}>
+                <ValoresMinimosServicos />
                 {p.key === "4" ? (
                   <div className="space-y-4">
                     <div className="flex items-center justify-end gap-2 text-xs text-slate-500">
@@ -4358,6 +4430,7 @@ export default function TabelaPrecos() {
 
               {allPagesUnificada.map(p => (
                 <TabsContent key={p.key} value={p.key}>
+                  <ValoresMinimosServicos />
                   {p.key === "5" ? (
                     <ProdutividadesSolda />
                   ) : p.key === "4" ? (
@@ -4651,6 +4724,7 @@ export default function TabelaPrecos() {
           {/* Search Results Mode */}
           {isSearching ? (
             <div>
+              <ValoresMinimosServicos />
               {isLoading ? (
                 <div className="space-y-3">
                   {[1, 2, 3].map(i => (
@@ -4688,6 +4762,7 @@ export default function TabelaPrecos() {
 
             {allPages.map(p => (
               <TabsContent key={p.key} value={p.key}>
+                <ValoresMinimosServicos />
                 {p.key === "5" ? (
                   <ProdutividadesSolda />
                 ) : p.key === "4" ? (

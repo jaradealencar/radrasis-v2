@@ -20,6 +20,44 @@ export interface ConfigItem {
   note?: string;
 }
 
+/** Valores mínimos comerciais aplicáveis a todas as páginas das tabelas. */
+export const VALORES_MINIMOS_SERVICOS = [
+  { servico: "Letra soldada", detalhe: null, valor: 700 },
+  {
+    servico: "Letra em materiais diversos",
+    detalhe: "Apenas corte",
+    valor: 450,
+  },
+  { servico: "Pintura", detalhe: null, valor: 350 },
+  {
+    servico: "Montagem",
+    detalhe: "Instalação de LED ou colagem de acrílico",
+    valor: 300,
+  },
+  { servico: "Gabarito", detalhe: null, valor: 60 },
+] as const;
+
+export const OBSERVACAO_VALORES_MINIMOS_SERVICOS =
+  "Para fontes, LEDs e outros acessórios, não há valor mínimo.";
+
+/** Identifica os valores mínimos antigos, substituídos pela regra compartilhada acima. */
+export function ehRegraValorMinimoLegada(rotulo: unknown): boolean {
+  if (typeof rotulo !== "string") return false;
+  const normalizado = rotulo
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase("pt-BR");
+  return (
+    /\bvalor\s+minimo\b/.test(normalizado) ||
+    /^minim[oa]\b/.test(normalizado) ||
+    /^pintura\s+minim[oa]\b/.test(normalizado)
+  );
+}
+
+export function removerRegrasValorMinimoLegadas(items: ConfigItem[]): ConfigItem[] {
+  return items.filter(item => !ehRegraValorMinimoLegada(item.label));
+}
+
 export interface MarginRow {
   id: number;
   label: string;
