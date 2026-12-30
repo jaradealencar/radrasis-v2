@@ -34,8 +34,12 @@ export default function LocalLogin() {
     setError("");
     setIsPending(true);
     const isEmail = emailOrName.includes("@");
-    const username = isEmail ? emailOrName.trim().toLowerCase() : slugifyName(emailOrName);
-    const { error: signInError } = await authClient.signIn.username({ username, password });
+    const identifier = emailOrName.trim();
+    // Contas migradas podem manter o nome em `username` e o e-mail real em
+    // `email`, então cada tipo de identificador usa seu campo correspondente.
+    const { error: signInError } = isEmail
+      ? await authClient.signIn.email({ email: identifier.toLowerCase(), password })
+      : await authClient.signIn.username({ username: slugifyName(identifier), password });
     if (signInError) {
       setIsPending(false);
       setError(signInError.message || "Credenciais inválidas");
