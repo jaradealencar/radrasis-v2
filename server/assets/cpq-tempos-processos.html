@@ -2319,9 +2319,10 @@
         var employees = defaultEmployeeRoster();
         var deletedEmployeeIds = colaboradoresExcluidosDoCadastroInicial.slice();
         return {
-          modelVersion: 41,
+          modelVersion: 42,
           deletedEmployeeIds: deletedEmployeeIds,
           deletedProcessKeys: [],
+          deletedCenterNames: [],
           profitReference: defaultProfitReference(),
           pricingPolicy: defaultPricingPolicy(),
           commercialPricing: defaultCommercialPricing(),
@@ -2888,6 +2889,52 @@
         });
       }
 
+      function defaultCenterMergeIsLegacy(savedModelVersion) {
+        var version = Number(savedModelVersion);
+        return !Number.isFinite(version) || version < 41;
+      }
+
+      function shouldRemoveRequestedLogisticaCenter(savedModelVersion) {
+        var version = Number(savedModelVersion);
+        return !Number.isFinite(version) || version < 42;
+      }
+
+      function centerListAfterLogisticaMigration(centers, savedModelVersion, defaultCenters) {
+        var removeLogistica = shouldRemoveRequestedLogisticaCenter(savedModelVersion);
+        var activeCenters = Array.isArray(centers) ? centers : [];
+        if (removeLogistica) activeCenters = activeCenters.filter(function (center) { return center.name !== "Logística"; });
+        if (activeCenters.length) return activeCenters;
+        var fallbackCenters = Array.isArray(defaultCenters) ? defaultCenters : [];
+        return removeLogistica
+          ? fallbackCenters.filter(function (center) { return center.name !== "Logística"; })
+          : fallbackCenters;
+      }
+
+      function cleanDeletedCenterNames(savedNames, centers, defaultCenters, savedModelVersion, hasSavedCenterList) {
+        var deleted = Array.isArray(savedNames)
+          ? Array.from(new Set(savedNames.map(function (name) { return String(name || "").trim(); }).filter(Boolean)))
+          : [];
+        var activeNames = new Set((Array.isArray(centers) ? centers : []).map(function (center) {
+          return String(center && center.name || "").trim();
+        }).filter(Boolean));
+        if (hasSavedCenterList && !defaultCenterMergeIsLegacy(savedModelVersion)) {
+          (Array.isArray(defaultCenters) ? defaultCenters : []).forEach(function (center) {
+            var name = String(center && center.name || "").trim();
+            if (name && !activeNames.has(name) && deleted.indexOf(name) < 0) deleted.push(name);
+          });
+        }
+        return deleted.filter(function (name) { return !activeNames.has(name); });
+      }
+
+      function removeEmployeeCenterAllocationForDeletion(employee, centerName) {
+        var allocations = Array.isArray(employee && employee.centerAllocations) ? employee.centerAllocations : [];
+        employee.centerAllocations = allocations.filter(function (entry) { return entry.centerName !== centerName; });
+        employee.assignments = (Array.isArray(employee && employee.assignments) ? employee.assignments : []).filter(function (assignment) {
+          var target = parseProcessAllocationTarget(assignment.target);
+          return !target || target.center !== centerName;
+        });
+      }
+
       function cleanState(saved) {
         var initial = defaultState();
         if (!saved || typeof saved !== "object") return initial;
@@ -2898,6 +2945,8 @@
           ? Array.from(new Set(saved.deletedProcessKeys.map(function (key) { return String(key || "").trim(); }).filter(Boolean)))
           : [];
         var savedModelVersion = Number(saved.modelVersion);
+        var mergeMissingDefaultCenters = defaultCenterMergeIsLegacy(saved.modelVersion);
+        var removeLogisticaCenterForMigration = shouldRemoveRequestedLogisticaCenter(saved.modelVersion);
         var needsVersionTwentyThreeMigration = !Number.isFinite(savedModelVersion) || savedModelVersion < 23;
         if (needsVersionTwentyThreeMigration) {
           colaboradoresExcluidosDoCadastroInicial.forEach(function (id) {
@@ -3203,8 +3252,9 @@
           }
           return result;
         });
-        if (!centers.length) centers = initial.centers;
-        initial.centers.slice(1).forEach(function (defaultCenter) {
+        centers = centerListAfterLogisticaMigration(centers, saved.modelVersion, initial.centers);
+        if (mergeMissingDefaultCenters) initial.centers.slice(1).forEach(function (defaultCenter) {
+          if (removeLogisticaCenterForMigration && defaultCenter.name === "Logística") return;
           if (centers.some(function (center) { return center.name === defaultCenter.name; })) return;
           centers.push({
             name: defaultCenter.name,
@@ -3245,6 +3295,13 @@
             })
           });
         });
+        var deletedCenterNames = cleanDeletedCenterNames(
+          saved.deletedCenterNames,
+          centers,
+          initial.centers,
+          saved.modelVersion,
+          Array.isArray(saved.centers)
+        );
         var co2Center = centers.find(function (center) { return center.name === "Corte CO2"; });
         var defaultCo2Center = initial.centers.find(function (center) { return center.name === "Corte CO2"; });
         if (co2Center && defaultCo2Center) {
@@ -3733,6 +3790,9 @@
         employees = employees.filter(function (employee) {
           return deletedEmployeeIds.indexOf(employee.id) < 0;
         });
+        if (removeLogisticaCenterForMigration) {
+          employees.forEach(function (employee) { removeEmployeeCenterAllocationForDeletion(employee, "Logística"); });
+        }
         var usedEmployeeNumbers = [];
         function rememberEmployeeNumber(value) {
           var normalized = normalizedEmployeeNumber(value);
@@ -3864,9 +3924,10 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 41,
+          modelVersion: 42,
           deletedEmployeeIds: deletedEmployeeIds,
           deletedProcessKeys: deletedProcessKeys,
+          deletedCenterNames: deletedCenterNames,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
           pricingPolicy: cleanedPricingPolicy,
@@ -4583,6 +4644,34 @@
         return { valid: valid, total: total, unallocated: Math.max(0, 100 - total) };
       }
 
+      function employeeCenterAvailableShare(employee, centerName) {
+        var allocation = employeeCenterAllocationState(employee);
+        if (!allocation.valid) return 0;
+        var adminShare = centerName === "ADM Geral" ? 0 : employeeCenterShare(employee, "ADM Geral");
+        return Math.min(100, allocation.unallocated + adminShare);
+      }
+
+      function employeeOtherCenterAllocationLabel(employee, centerName) {
+        var parts = [];
+        (Array.isArray(employee && employee.centerAllocations) ? employee.centerAllocations : []).forEach(function (entry) {
+          var share = numberValue(entry.share);
+          if (!entry.centerName || entry.centerName === centerName || !Number.isFinite(share) || share <= 0) return;
+          parts.push(entry.centerName + " " + formatNumber(share, 1) + "%");
+        });
+        return parts.join(" · ");
+      }
+
+      function employeeCenterAvailabilityLabel(employee, centerName) {
+        var allocation = employeeCenterAllocationState(employee);
+        if (!allocation.valid) return "Rateio inválido. Confira as alocações atuais.";
+        var available = employeeCenterAvailableShare(employee, centerName);
+        var otherAllocations = employeeOtherCenterAllocationLabel(employee, centerName);
+        if (available > 0.000001) {
+          return formatNumber(available, 1) + "% disponível" + (otherAllocations ? " · " + otherAllocations : "");
+        }
+        return "0% disponível" + (otherAllocations ? " · alocada em " + otherAllocations : " · rateio completo");
+      }
+
       function setEmployeeCenterShare(employee, centerName, desiredShare) {
         var next = numberValue(desiredShare);
         if (!Number.isFinite(next) || next < 0 || next > 100) return "Informe uma parcela entre 0% e 100%.";
@@ -4599,7 +4688,11 @@
             var admin = employee.centerAllocations.find(function (entry) { return entry.centerName === "ADM Geral"; });
             var adminShare = admin ? numberValue(admin.share) : 0;
             if (!Number.isFinite(adminShare) || adminShare + 0.000001 < transferNeeded) {
-              return "A parcela livre e o saldo do ADM Geral não cobrem esse percentual.";
+              var currentCenters = employeeOtherCenterAllocationLabel(employee, centerName);
+              return "Sem parcela livre suficiente para esse percentual. " +
+                (currentCenters
+                  ? "A alocação atual está em " + currentCenters + ". Reduza primeiro a parcela do centro de origem."
+                  : "Confira o rateio atual deste colaborador e reduza uma parcela antes de adicioná-lo.");
             }
             admin.share = String(Math.round((adminShare - transferNeeded) * 100) / 100);
             if (numberValue(admin.share) <= 0.000001) {
@@ -4753,6 +4846,8 @@
         var center = model.centers[centerIndex];
         var centerName = center && String(center.name || "").trim();
         if (!center || !centerName) return false;
+        if (!Array.isArray(model.deletedCenterNames)) model.deletedCenterNames = [];
+        if (model.deletedCenterNames.indexOf(centerName) < 0) model.deletedCenterNames.push(centerName);
         (Array.isArray(model.employees) ? model.employees : []).forEach(function (employee) {
           employee.centerAllocations = (Array.isArray(employee.centerAllocations) ? employee.centerAllocations : []).filter(function (allocation) {
             return allocation.centerName !== centerName;
@@ -6176,8 +6271,29 @@
           matches.map(function (employee) {
             var status = employee.status === "A confirmar" ? " · A confirmar" : "";
             return '<option value="' + escapeHtml(employee.id) + '"' + (employee.id === selectedId ? ' selected' : '') + '>' +
-              escapeHtml("nº " + employee.number + " · " + employee.name + status) + '</option>';
+              escapeHtml("nº " + employee.number + " · " + employee.name + status + " · " + employeeCenterAvailabilityLabel(employee, centerName)) + '</option>';
           }).join("");
+      }
+
+      function updateCenterEmployeeAllocationHint(manager) {
+        var hint = manager && manager.querySelector("[data-center-team-allocation-hint]");
+        var picker = manager && manager.querySelector("[data-center-employee-picker]");
+        if (!hint || !picker) return;
+        var centerName = picker.getAttribute("data-center-name");
+        var employee = state.employees.find(function (candidate) { return candidate.id === picker.value; });
+        if (!employee) {
+          hint.textContent = "A pessoa pode dividir até 100% entre centros. O sistema usa primeiro a parcela livre e pode transferir automaticamente a parcela do ADM Geral.";
+          return;
+        }
+        var available = employeeCenterAvailableShare(employee, centerName);
+        var otherAllocations = employeeOtherCenterAllocationLabel(employee, centerName);
+        if (available > 0.000001) {
+          hint.textContent = "Disponível para este centro: " + formatNumber(available, 1) + "%." +
+            (otherAllocations ? " Alocação atual em outros centros: " + otherAllocations + "." : "");
+        } else {
+          hint.textContent = "Sem parcela disponível para este centro." +
+            (otherAllocations ? " Alocação atual: " + otherAllocations + ". Reduza a parcela em um desses centros antes de adicioná-la." : " Confira o rateio atual antes de adicioná-la.");
+        }
       }
 
       function renderCenterEmployeeRows(centerName) {
@@ -6223,7 +6339,7 @@
               '<label class="form-label">Adicionar pessoa do cadastro<select class="form-control" data-center-employee-picker data-center-name="' + escapeHtml(centerName) + '">' + renderCenterEmployeeOptions(centerName, "") + '</select></label>' +
               '<label class="form-label">Alocação neste centro (%)<input class="form-control" type="number" min="0.1" max="100" step="0.1" inputmode="decimal" data-center-employee-add-share data-center-name="' + escapeHtml(centerName) + '" value="100"></label>' +
               '<button type="button" class="btn" data-action="add-center-employee" data-center-name="' + escapeHtml(centerName) + '">Adicionar à equipe</button></div>' +
-            '<p class="text-small form-hint">A alocação pode ser dividida entre centros. Ao adicionar alguém que está no ADM Geral, a parcela necessária é transferida de lá automaticamente.</p>' +
+            '<p class="text-small form-hint" data-center-team-allocation-hint>A pessoa pode dividir até 100% entre centros. O sistema usa primeiro a parcela livre e pode transferir automaticamente a parcela do ADM Geral.</p>' +
             '<p class="text-small process-employee-feedback" data-center-team-feedback role="status"></p>' +
             '<div class="table-responsive"><table class="table center-team-table"><thead><tr><th scope="col">Colaborador</th><th scope="col">Parcela do centro (%)</th><th scope="col">Custo mensal neste centro</th><th scope="col">Ação</th></tr></thead><tbody data-center-employee-rows>' + renderCenterEmployeeRows(centerName) + '</tbody></table></div>' +
           '</div></details>';
@@ -6445,6 +6561,7 @@
             var selectedId = picker.value;
             picker.innerHTML = renderCenterEmployeeOptions(centerName, selectedId);
           }
+          updateCenterEmployeeAllocationHint(manager);
           manager.querySelectorAll("[data-center-employee-row]").forEach(function (row) {
             var employee = state.employees.find(function (candidate) { return candidate.id === row.getAttribute("data-employee-id"); });
             if (!employee) return;
@@ -8573,6 +8690,22 @@
 
       root.addEventListener("change", function (event) {
         var input = event.target;
+        if (input.matches("[data-center-employee-picker]")) {
+          var selectedEmployeeManager = input.closest("[data-center-employee-manager]");
+          var selectedEmployee = state.employees.find(function (employee) { return employee.id === input.value; });
+          var selectedCenterName = input.getAttribute("data-center-name");
+          var selectedEmployeeShareInput = selectedEmployeeManager && selectedEmployeeManager.querySelector("[data-center-employee-add-share]");
+          var selectedEmployeeFeedback = selectedEmployeeManager && selectedEmployeeManager.querySelector("[data-center-team-feedback]");
+          if (selectedEmployee && selectedEmployeeShareInput) {
+            var selectedEmployeeAvailableShare = employeeCenterAvailableShare(selectedEmployee, selectedCenterName);
+            if (selectedEmployeeAvailableShare > 0.000001) {
+              selectedEmployeeShareInput.value = String(Math.round(selectedEmployeeAvailableShare * 100) / 100);
+            }
+          }
+          if (selectedEmployeeFeedback) selectedEmployeeFeedback.textContent = "";
+          updateCenterEmployeeAllocationHint(selectedEmployeeManager);
+          return;
+        }
         if (input.matches("[data-center-pricing-group]")) {
           var pricingGroupCenter = state.centers[Number(input.getAttribute("data-center-index"))];
           if (!pricingGroupCenter) return;
@@ -9431,6 +9564,7 @@
           var needsVersionThirtyNineMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 39;
           var needsVersionFortyMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 40;
           var needsVersionFortyOneMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 41;
+          var needsVersionFortyTwoMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 42;
           state = cleanState(snapshot.modelContent);
           render();
           if (needsVersionTwentyThreeMigration && !migracaoDeExclusaoIniciada) {
@@ -9473,6 +9607,8 @@
             saveState(true);
           } else if (needsVersionFortyOneMigration) {
             saveState(true);
+          } else if (needsVersionFortyTwoMigration) {
+            saveState(true);
           }
         }
       });
@@ -9496,7 +9632,7 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 41)) saveState(true);
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 42)) saveState(true);
     })();
   </script>
 </div>
