@@ -60,8 +60,9 @@ esses controles já estejam implementados.
   regras e decisões usados na proposta emitida.
 - Na formação do preço, manter cada centro percentual separado para gestão e
   atribuí-lo a um grupo com uma base de cálculo explícita. Calcular cada taxa
-  pela base de referência do grupo (o grupo atual de venda usa a média mensal
-  do faturamento oficial de 2026); somar uma vez as alíquotas válidas de cada
+  pela base de referência informada manualmente (inicialmente R$ 300.000,00 de
+  faturamento médio mensal, editável para simular ponto de equilíbrio); somar
+  uma vez as alíquotas válidas de cada
   grupo e aplicar o total uma vez à base daquele grupo. Centros na mesma base
   podem compartilhar um grupo; grupos com bases diferentes ficam separados.
   Preservar no snapshot o grupo,
@@ -69,10 +70,12 @@ esses controles já estejam implementados.
   alíquotas individuais, a soma e o valor resultante. Alíquota ausente ou base
   incompatível fica pendente de revisão.
   A metodologia está registrada em `docs/configurador-inteligente-vendas.md`.
-  Na aba `Precificação > Custos por centro`, os centros podem ser vinculados
-  manualmente aos grupos; o grupo inicial é `Rateado`. A soma calculada é uma
-  referência usada pelo simulador da metodologia para calcular o rateio; o
-  cálculo ainda não alimenta os preços das propostas.
+  Nas abas `Precificação > Equipe e processos` e `Custos por centro`, o vínculo
+  de cada centro ao grupo é editável e espelhado. A aba `Custos por centro`
+  também permite vincular, mover e desvincular centros pelo resumo do grupo,
+  mostra as alíquotas individuais, o custo total dos centros agrupados e a soma
+  dos demais centros sem grupo (inclui Expedição). O simulador usa a mesma base
+  manual; o cálculo ainda não alimenta os preços das propostas.
 - Validar medidas e limites físicos do nesting, desperdício e compatibilidade
   entre peças, materiais, modelos e variações antes de liberar a proposta.
   Priorizar padrões úteis, importação de dados e um resumo claro do que falta
@@ -171,15 +174,15 @@ precisam de revisão manual. Pintura já usa ponderação por volume.
 O custo mensal do ADM Geral fica centralizado e não é rateado nos custos por
 hora ou por m² dos setores. O resumo mensal da operação inclui o ADM uma única
 vez como custo de origem. A participação percentual de cada centro vinculado
-é calculada como custo mensal completo dividido pela média mensal do
-faturamento oficial de 2026 (meses fechados e disponíveis, complementados pelo
-MubiSys quando aplicável). A cobertura e a origem da média ficam em
-`state.pricingPolicy`; não há substituição manual da média oficial. A aba
-`Precificação > Custos por centro` permite vincular manualmente os centros ao
-grupo inicial `Rateado`, criar outros grupos e consultar custo mensal e
-participação de cada grupo no faturamento médio de 2026. O simulador didático
-usa a soma dos grupos configurados para mostrar o rateio no pedido; a formação
-ainda não alimenta os preços das propostas. A metodologia tem quatro momentos:
+é calculada como custo mensal completo dividido pelo faturamento médio mensal
+informado manualmente, que começa em R$ 300.000,00 e pode ser alterado para
+simular o ponto de equilíbrio. A base manual é compartilhada pelos grupos e
+simuladores. `Precificação > Equipe e processos` e `Custos por centro` mostram
+e editam o mesmo grupo por centro; o resumo dos grupos mostra o custo agrupado,
+a participação percentual, os demais centros sem grupo e a Expedição. O
+simulador didático usa a soma dos grupos configurados para mostrar o rateio no
+pedido; a formação ainda não alimenta os preços das propostas. A metodologia
+tem quatro momentos:
 (1) matéria-prima + processos de fabricação + embalagem formam a base direta;
 (2) somar as alíquotas de cada grupo com a mesma base e aplicar o rateio uma
 vez; (3) usar o ticket após o rateio para selecionar a faixa e a margem na

@@ -847,6 +847,7 @@
     #cpq-tempos-processos .percentage-group-table td:last-child,
     #cpq-tempos-processos .percentage-group-table th:last-child { text-align: right; white-space: nowrap; }
     #cpq-tempos-processos .center-pricing-group-field { max-width: 30rem; }
+    #cpq-tempos-processos .center-card-pricing-group { display: block; color: var(--cpq-primary); font-size: .84em; font-weight: 650; }
     #cpq-tempos-processos [data-percentage-group-feedback]:empty { display: none; }
     @media (max-width: 680px) {
       #cpq-tempos-processos .percentage-group-heading { grid-template-columns: 1fr; }
@@ -1091,6 +1092,12 @@
       </label>
       <p class="text-small text-muted">Base compartilhada para visualizar quanto cada percentual representa em um pedido. Deixe em branco quando não estiver simulando um valor de pedido.</p>
     </div>
+    <div class="percentage-revenue-reference">
+      <label class="form-label" for="process-average-revenue">Faturamento médio mensal para ponto de equilíbrio (R$)
+        <input id="process-average-revenue" class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-pricing-average-revenue aria-describedby="process-average-revenue-note" placeholder="Ex.: 300000">
+      </label>
+      <p id="process-average-revenue-note" class="text-small percentage-revenue-reference-note" data-pricing-average-revenue-note aria-live="polite">Base inicial de R$ 300.000,00/mês; você pode alterar o valor nas duas visões.</p>
+    </div>
     <p class="allocation-warning" role="status" aria-live="polite" data-allocation-warning hidden></p>
     <div id="cpq-centers"></div>
     <details id="cpq-expedition-center" class="center center-accordion center-tone-expedicao" aria-labelledby="cpq-expedition-title">
@@ -1189,7 +1196,7 @@
   <section id="pricing-panel-costs" class="pricing-panel" role="tabpanel" aria-labelledby="pricing-tab-costs" data-pricing-panel="costs" hidden>
     <div>
       <h2>Custos mensais por centro de custo</h2>
-      <p class="text-small text-muted">Cadastre os custos recorrentes de cada centro e escolha manualmente o grupo de incidência. O custo mensal e o custo por hora ou por m² continuam separados por centro; os grupos mostram quanto os centros escolhidos representam do faturamento médio de 2026.</p>
+      <p class="text-small text-muted">Cadastre os custos recorrentes de cada centro e escolha o grupo de incidência nas duas visões. O custo mensal e o custo por hora ou por m² continuam separados por centro; os grupos mostram quanto representam da base média mensal que você informou.</p>
     </div>
     <p class="allocation-warning" role="note">Informe descrição e valor mensal em cada item. Um item incompleto deixa o custo total do centro pendente até a revisão.</p>
     <section class="center-cost-portfolio" aria-labelledby="center-cost-portfolio-title">
@@ -1210,9 +1217,15 @@
       </div>
       <div class="percentage-revenue-reference">
         <label class="form-label" for="percentage-average-revenue">Faturamento médio mensal usado nos grupos (R$)
-          <input id="percentage-average-revenue" class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-pricing-average-revenue aria-describedby="percentage-average-revenue-note" placeholder="Usar a média oficial">
+          <input id="percentage-average-revenue" class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-pricing-average-revenue aria-describedby="percentage-average-revenue-note" placeholder="Ex.: 300000">
         </label>
-        <p id="percentage-average-revenue-note" class="text-small percentage-revenue-reference-note" data-pricing-average-revenue-note aria-live="polite">Deixe em branco para usar a média oficial do Painel Financeiro.</p>
+        <p id="percentage-average-revenue-note" class="text-small percentage-revenue-reference-note" data-pricing-average-revenue-note aria-live="polite">Informe uma média mensal para calcular a participação dos custos.</p>
+      </div>
+      <div class="center-cost-portfolio-grid" data-percentage-group-cost-summary aria-live="polite">
+        <div><span class="text-small text-muted">Custo dos centros agrupados</span><strong data-percentage-group-cost-value="grouped">Pendente</strong><span class="text-small center-cost-portfolio-status" data-percentage-group-cost-status="grouped">Calculando custos mensais</span></div>
+        <div><span class="text-small text-muted">Participação dos centros agrupados</span><strong data-percentage-group-cost-value="grouped-percent">Pendente</strong><span class="text-small center-cost-portfolio-status" data-percentage-group-cost-status="grouped-percent">Custo agrupado ÷ faturamento informado</span></div>
+        <div><span class="text-small text-muted">Custo dos demais centros (sem grupo + Expedição)</span><strong data-percentage-group-cost-value="other">Pendente</strong><span class="text-small center-cost-portfolio-status" data-percentage-group-cost-status="other">Calculando custos mensais</span></div>
+        <div><span class="text-small text-muted">Custo mensal total</span><strong data-percentage-group-cost-value="total">Pendente</strong><span class="text-small center-cost-portfolio-status" data-percentage-group-cost-status="total">Calculando custos mensais</span></div>
       </div>
       <div class="section-actions">
         <label class="form-label percentage-group-create-field" for="percentage-group-new-name">Nome do grupo
@@ -1238,12 +1251,12 @@
     <section class="admin-pricing-policy" aria-labelledby="admin-pricing-policy-title">
       <div>
         <h3 id="admin-pricing-policy-title">Quanto do faturamento mensal cobre o ADM?</h3>
-        <p class="text-small text-muted">O sistema calcula sozinho: custo mensal completo do centro ADM Geral, cadastrado nas páginas 1 e 2, dividido pela média mensal do faturamento da empresa em 2026. Os dados de faturamento vêm do Painel Financeiro e podem ser complementados pelo MubiSys.</p>
+        <p class="text-small text-muted">O sistema divide o custo mensal completo do ADM Geral pela base média mensal que você informar em Custos por centro. A base começa em R$ 300.000,00 e pode ser alterada para simular seu ponto de equilíbrio.</p>
       </div>
-      <p class="text-small admin-pricing-policy-status" data-pricing-policy-source aria-live="polite">Consultando o faturamento de 2026.</p>
+      <p class="text-small admin-pricing-policy-status" data-pricing-policy-source aria-live="polite">Aguardando a base média mensal informada em Custos por centro.</p>
       <div class="admin-pricing-policy-grid" aria-live="polite">
         <div><span class="text-small text-muted" data-pricing-policy-monthly-admin-label>Custo mensal do ADM Geral</span><strong data-pricing-policy-monthly-admin>Pendente</strong></div>
-        <div><span class="text-small text-muted">Média mensal do faturamento em 2026</span><strong data-pricing-policy-average-revenue>Pendente</strong></div>
+        <div><span class="text-small text-muted" data-pricing-policy-average-revenue-label>Faturamento médio mensal informado</span><strong data-pricing-policy-average-revenue>Pendente</strong></div>
         <div><span class="text-small text-muted">ADM como parte do faturamento</span><strong data-pricing-policy-admin-percent>Pendente</strong><span class="text-small admin-pricing-policy-status" data-pricing-policy-formula></span></div>
       </div>
     </section>
@@ -1303,12 +1316,12 @@
       <div class="admin-pricing-policy-grid" aria-live="polite">
         <div><span class="text-small text-muted" data-method-admin-monthly-label>Custo mensal do ADM (páginas 1 e 2)</span><strong data-method-admin-monthly>Pendente</strong></div>
         <div><span class="text-small text-muted" data-method-marketing-monthly-label>Custo mensal do Marketing</span><strong data-method-marketing-monthly>Pendente</strong></div>
-        <div><span class="text-small text-muted">Média mensal do faturamento geral em 2026</span><strong data-method-revenue-2026>Pendente</strong></div>
+        <div><span class="text-small text-muted" data-method-revenue-label>Faturamento médio mensal informado</span><strong data-method-revenue-2026>Pendente</strong></div>
         <div><span class="text-small text-muted">Alíquota de ADM sobre o faturamento</span><strong data-method-admin-percent>Pendente</strong><span class="text-small" data-method-admin-formula></span></div>
         <div><span class="text-small text-muted">Alíquota de Marketing sobre o faturamento</span><strong data-method-marketing-percent>Pendente</strong><span class="text-small" data-method-marketing-formula></span></div>
         <div><span class="text-small text-muted">Soma dos grupos para referência</span><strong data-method-combined-percent>Pendente</strong><span class="text-small" data-method-combined-formula></span></div>
       </div>
-      <p class="text-small admin-pricing-policy-status" data-method-revenue-source aria-live="polite">Consultando o faturamento de 2026.</p>
+      <p class="text-small admin-pricing-policy-status" data-method-revenue-source aria-live="polite">Aguardando a base média mensal informada em Custos por centro.</p>
     </section>
 
     <section class="pricing-example" aria-labelledby="pricing-example-title">
@@ -1419,12 +1432,12 @@
     <section class="center-cost-portfolio" aria-labelledby="methodology-admin-title">
       <div>
         <h3 id="methodology-admin-title">Passo 2 — Ratear os centros de custo</h3>
-        <p class="text-small">Em “Custos por centro”, vincule cada centro ao grupo correspondente. Cada grupo calcula a alíquota de seus centros pelo custo mensal ÷ faturamento médio de 2026. O simulador soma os grupos que compartilham a base de venda do pedido e calcula o rateio uma vez.</p>
+        <p class="text-small">Em “Custos por centro” ou “Equipe e processos”, vincule cada centro ao grupo correspondente. Cada grupo calcula a alíquota de seus centros pelo custo mensal ÷ faturamento médio informado. O simulador soma os grupos que compartilham a base de venda do pedido e calcula o rateio uma vez.</p>
       </div>
       <ol>
         <li><strong>Custos dos centros:</strong> salários e outros custos mensais de cada centro vinculado ao grupo.</li>
-        <li><strong>Faturamento médio:</strong> média dos meses de 2026 que já fecharam e têm informação oficial.</li>
-        <li><strong>Alíquota individual:</strong> custo mensal de cada centro ÷ faturamento médio mensal de 2026 × 100.</li>
+        <li><strong>Faturamento médio:</strong> base mensal informada manualmente; começa em R$ 300.000,00 e pode representar a meta de ponto de equilíbrio simulada.</li>
+        <li><strong>Alíquota individual:</strong> custo mensal de cada centro ÷ faturamento médio mensal informado × 100.</li>
         <li><strong>Alíquota do grupo:</strong> soma das alíquotas individuais dos centros que usam a mesma base.</li>
         <li><strong>Valor rateado:</strong> parcela do grupo em reais = preço final × alíquota combinada ÷ 100.</li>
       </ol>
@@ -1615,7 +1628,8 @@
       function defaultPricingPolicy() {
         return {
           averageMonthlyRevenue2026: "",
-          manualAverageMonthlyRevenue2026: "",
+          manualAverageMonthlyRevenue2026: "300000",
+          manualAverageRevenueVersion: 1,
           percentageGroups: [
             { id: "rateado", name: "Rateado", functionKey: "percentual-faturamento", baseKey: "venda-pedido", baseLabel: "preço de venda do pedido" }
           ],
@@ -1638,7 +1652,14 @@
           : Number.isFinite(parsedAverageRevenue) && parsedAverageRevenue >= 0
             ? String(Math.round((parsedAverageRevenue + Number.EPSILON) * 100) / 100)
             : null;
-        var savedManualAverageRevenue = saved.manualAverageMonthlyRevenue2026;
+        var hasManualAverageRevenue = Object.prototype.hasOwnProperty.call(saved, "manualAverageMonthlyRevenue2026");
+        var savedManualAverageRevenueVersion = Number(saved.manualAverageRevenueVersion) || 0;
+        var savedManualAverageRevenue = hasManualAverageRevenue
+          ? saved.manualAverageMonthlyRevenue2026
+          : defaults.manualAverageMonthlyRevenue2026;
+        if ((!hasManualAverageRevenue || savedManualAverageRevenueVersion < defaults.manualAverageRevenueVersion) && (savedManualAverageRevenue === "" || savedManualAverageRevenue == null)) {
+          savedManualAverageRevenue = defaults.manualAverageMonthlyRevenue2026;
+        }
         var parsedManualAverageRevenue = savedManualAverageRevenue === "" || savedManualAverageRevenue == null ? NaN : numberValue(savedManualAverageRevenue);
         var manualAverageMonthlyRevenue2026 = savedManualAverageRevenue === "" || savedManualAverageRevenue == null
           ? ""
@@ -1668,6 +1689,7 @@
         return {
           averageMonthlyRevenue2026: averageMonthlyRevenue2026 === null ? defaults.averageMonthlyRevenue2026 : averageMonthlyRevenue2026,
           manualAverageMonthlyRevenue2026: manualAverageMonthlyRevenue2026,
+          manualAverageRevenueVersion: defaults.manualAverageRevenueVersion,
           percentageGroups: percentageGroups,
           source: "official",
           referenceSource: textValue(saved.referenceSource, defaults.referenceSource).slice(0, 100),
@@ -1681,12 +1703,9 @@
       function pricingAverageMonthlyRevenue() {
         var policy = state.pricingPolicy;
         var manual = policy && policy.manualAverageMonthlyRevenue2026;
-        if (manual !== "" && manual != null) {
-          var parsedManual = numberValue(manual);
-          return Number.isFinite(parsedManual) && parsedManual >= 0 ? parsedManual : NaN;
-        }
-        var official = policy && policy.averageMonthlyRevenue2026;
-        return official === "" || official == null ? NaN : numberValue(official);
+        if (manual === "" || manual == null) return NaN;
+        var parsedManual = numberValue(manual);
+        return Number.isFinite(parsedManual) && parsedManual >= 0 ? parsedManual : NaN;
       }
 
       function defaultCommercialPricing() {
@@ -2048,13 +2067,13 @@
         if (adminFormula) {
           adminFormula.textContent = Number.isFinite(adminPercent)
             ? formatCurrency(admin.monthlyCost) + " ÷ " + formatCurrency(averageRevenue) + " = " + adminPercentText + (admin.estimated ? " · " + administrativePricingEstimateNote(admin.cost) : "")
-            : "Complete o custo mensal do ADM Geral e a média de faturamento de 2026.";
+            : "Complete o custo mensal do ADM Geral e informe o faturamento médio mensal.";
         }
         var marketingFormula = root.querySelector("[data-method-marketing-formula]");
         if (marketingFormula) {
           marketingFormula.textContent = Number.isFinite(marketingPercent)
             ? formatCurrency(marketing.monthlyCost) + " ÷ " + formatCurrency(averageRevenue) + " = " + marketingPercentText + (marketing.estimated ? " · " + administrativePricingEstimateNote(marketing.cost, "Marketing") : "")
-            : "Complete o custo mensal do Marketing e a média de faturamento de 2026.";
+            : "Complete o custo mensal do Marketing e informe o faturamento médio mensal.";
         }
         var combinedFormula = root.querySelector("[data-method-combined-formula]");
         if (combinedFormula) {
@@ -2066,7 +2085,7 @@
               }).join(" + ");
               return group.label + ": " + groupComponents + " = " + formatNumber(group.percent, 4) + "%";
               }).join("; ") + ". As alíquotas são somadas e rateadas uma vez sobre " + pricing.baseLabel + "."
-            : "Vincule centros manualmente e complete seus custos e o faturamento médio de 2026 para calcular os grupos.";
+            : "Vincule centros e informe a base média mensal para calcular os grupos.";
         }
 
         var tax = numberValue(state.profitReference.taxPercent);
@@ -6546,7 +6565,7 @@
           ? '<button type="button" class="btn btn-ghost" data-action="remove-center" data-center-index="' + centerIndex + '">Remover centro</button>'
           : '';
         return '<details class="center center-accordion ' + toneClass + '" data-center data-center-index="' + centerIndex + '" aria-label="Centro de custo ' + escapeHtml(center.name) + '">' +
-          '<summary><span class="center-card-heading"><span class="center-card-title-row"><span class="center-card-icon" data-center-card-icon aria-hidden="true">' + centerIconSvg(center.name) + '</span><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span></span><span class="center-card-meta" data-center-card-meta>Cobrança percentual sobre cada pedido</span><span class="center-card-cost" data-center-card-cost>Informe o percentual</span></span><span class="center-card-count"><span class="center-card-open">Ver taxa</span><span class="center-card-close">Fechar centro</span></span></summary>' +
+          '<summary><span class="center-card-heading"><span class="center-card-title-row"><span class="center-card-icon" data-center-card-icon aria-hidden="true">' + centerIconSvg(center.name) + '</span><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span></span><span class="center-card-meta" data-center-card-meta>Cobrança percentual sobre cada pedido</span><span class="center-card-pricing-group" data-center-pricing-group-summary>Grupo de preço: ' + escapeHtml(centerPricingGroupSummaryText(center)) + '</span><span class="center-card-cost" data-center-card-cost>Informe o percentual</span></span><span class="center-card-count"><span class="center-card-open">Ver taxa</span><span class="center-card-close">Fechar centro</span></span></summary>' +
           '<div class="center-panel">' +
           '<details class="center-overview">' +
             '<summary>Configuração da cobrança</summary>' +
@@ -6561,6 +6580,7 @@
                   '<span class="text-small worker-help">A taxa fica em branco até ser informada pela empresa.</span>' +
                 '</label>' +
               '</div>' +
+              renderCenterPricingGroupAssignment(center, centerIndex) +
               '<div class="section-actions center-actions">' + removeButton + '</div>' +
             '</div>' +
           '</details>' +
@@ -6608,9 +6628,115 @@
         return group.name + " · " + formatNumber(pricing.percent, 4) + "%" + (pricing.estimated ? " · estimada" : "");
       }
 
+      function setCenterPricingGroup(center, groupId) {
+        if (!center) return false;
+        var validGroup = !groupId || state.pricingPolicy.percentageGroups.some(function (group) { return group.id === groupId; });
+        if (!validGroup) return false;
+        center.pricingGroupId = groupId || "";
+        return true;
+      }
+
+      function updatePricingAverageRevenueControl() {
+        var policy = state.pricingPolicy;
+        var inputs = root.querySelectorAll("[data-pricing-average-revenue]");
+        var notes = root.querySelectorAll("[data-pricing-average-revenue-note]");
+        var manual = policy.manualAverageMonthlyRevenue2026;
+        var manualValue = manual === "" || manual == null ? NaN : numberValue(manual);
+        inputs.forEach(function (input) {
+          if (document.activeElement !== input) input.value = manual == null ? "" : String(manual);
+          input.placeholder = "Ex.: 300000";
+        });
+        var effective = pricingAverageMonthlyRevenue();
+        var noteText = Number.isFinite(manualValue) && manualValue > 0 && Number.isFinite(effective)
+          ? "Base informada manualmente: " + formatCurrency(effective) + "/mês. O mesmo valor é usado em todos os grupos e simuladores de preço."
+          : "Informe o faturamento médio mensal que deseja usar para analisar o ponto de equilíbrio. Referência inicial: R$ 300.000,00/mês.";
+        notes.forEach(function (note) { note.textContent = noteText; });
+      }
+
+      function percentageGroupCostBucket(entries) {
+        var knownCost = 0;
+        var completeCount = 0;
+        var estimatedCount = 0;
+        entries.forEach(function (entry) {
+          if (Number.isFinite(entry.monthlyCost)) {
+            knownCost += entry.monthlyCost;
+            completeCount += 1;
+          }
+          if (entry.estimated) estimatedCount += 1;
+        });
+        return {
+          count: entries.length,
+          completeCount: completeCount,
+          estimatedCount: estimatedCount,
+          total: entries.length === completeCount ? knownCost : NaN,
+          knownTotal: knownCost
+        };
+      }
+
+      function updatePercentageGroupCostSummary() {
+        var summary = root.querySelector("[data-percentage-group-cost-summary]");
+        if (!summary) return;
+        var groups = state.pricingPolicy.percentageGroups;
+        var groupedCenters = state.centers.filter(function (center) {
+          return groups.some(function (group) { return group.id === center.pricingGroupId; });
+        });
+        var otherCenters = state.centers.filter(function (center) {
+          return !groups.some(function (group) { return group.id === center.pricingGroupId; });
+        });
+        function centerCostEntries(centers) {
+          return centers.map(function (center) {
+            var pricing = pricingCenterCalculation(center.name, pricingAverageMonthlyRevenue());
+            return { monthlyCost: pricing.monthlyCost, estimated: pricing.estimated };
+          });
+        }
+        var groupedEntries = centerCostEntries(groupedCenters);
+        var otherEntries = centerCostEntries(otherCenters);
+        otherEntries.push({ monthlyCost: latestExpeditionCostSummary.monthlyCost, estimated: latestExpeditionCostSummary.estimated === true });
+        var allEntries = groupedEntries.concat(otherEntries);
+        var averageRevenue = pricingAverageMonthlyRevenue();
+        var buckets = {
+          grouped: percentageGroupCostBucket(groupedEntries),
+          other: percentageGroupCostBucket(otherEntries),
+          total: percentageGroupCostBucket(allEntries)
+        };
+        buckets["grouped-percent"] = {
+          count: buckets.grouped.count,
+          completeCount: Number.isFinite(buckets.grouped.total) && Number.isFinite(averageRevenue) && averageRevenue > 0 ? 1 : 0,
+          total: Number.isFinite(buckets.grouped.total) && Number.isFinite(averageRevenue) && averageRevenue > 0
+            ? buckets.grouped.total / averageRevenue * 100
+            : NaN,
+          knownTotal: NaN,
+          estimatedCount: 0
+        };
+        ["grouped", "grouped-percent", "other", "total"].forEach(function (key) {
+          var bucket = buckets[key];
+          var valueNode = summary.querySelector('[data-percentage-group-cost-value="' + key + '"]');
+          var statusNode = summary.querySelector('[data-percentage-group-cost-status="' + key + '"]');
+          if (!valueNode || !statusNode) return;
+          if (key === "grouped-percent") {
+            valueNode.textContent = Number.isFinite(bucket.total) ? formatNumber(bucket.total, 4) + "%" : "Pendente";
+            statusNode.textContent = Number.isFinite(bucket.total)
+              ? formatCurrency(buckets.grouped.total) + " ÷ " + formatCurrency(averageRevenue) + " de faturamento médio"
+              : "Complete os custos agrupados e informe uma base maior que zero";
+            return;
+          }
+          valueNode.textContent = bucket.count === 0
+            ? formatCurrency(0)
+            : Number.isFinite(bucket.total)
+              ? formatCurrency(bucket.total)
+              : bucket.completeCount > 0 ? formatCurrency(bucket.knownTotal) + " (parcial)" : "Pendente";
+          statusNode.textContent = bucket.count === 0
+            ? "Nenhum centro nesta parte"
+            : bucket.completeCount + " de " + bucket.count + " custos mensais apurados" +
+              (bucket.estimatedCount ? " · " + bucket.estimatedCount + " estimativa(s)" : "") +
+              (bucket.completeCount < bucket.count ? " · revise os custos pendentes" : "");
+        });
+      }
+
       function renderPercentageGroupManager() {
         var container = root.querySelector("[data-percentage-group-list]");
         if (!container) return;
+        updatePricingAverageRevenueControl();
         var groups = state.pricingPolicy.percentageGroups;
         container.innerHTML = groups.map(function (group) {
           var pricing = percentageGroupCalculation(group);
@@ -6624,20 +6750,27 @@
             ? formatNumber(pricing.percent, 4) + "%" + (pricing.estimated ? " · estimada" : "")
             : assignedCount ? "Pendente" : "—";
           var rows = pricing.components.length
-            ? '<div class="table-responsive"><table class="table percentage-group-table"><thead><tr><th>Centro de custo</th><th class="text-right">Custo mensal</th><th class="text-right">% do faturamento</th></tr></thead><tbody>' +
+            ? '<div class="table-responsive"><table class="table percentage-group-table"><thead><tr><th>Centro de custo</th><th class="text-right">Custo mensal</th><th class="text-right">% do faturamento</th><th>Ação</th></tr></thead><tbody>' +
               pricing.components.map(function (component) {
-                return '<tr><td>' + escapeHtml(component.centerName) + (component.estimated ? ' <span class="text-small text-muted">estimativa</span>' : '') + '</td><td class="text-right">' + (Number.isFinite(component.monthlyCost) ? formatCurrency(component.monthlyCost) : 'Pendente') + '</td><td class="text-right">' + (Number.isFinite(component.percent) ? formatNumber(component.percent, 4) + '%' : 'Pendente') + '</td></tr>';
+                var centerIndex = state.centers.findIndex(function (center) { return center.name === component.centerId; });
+                return '<tr><td>' + escapeHtml(component.centerName) + (component.estimated ? ' <span class="text-small text-muted">estimativa</span>' : '') + '</td><td class="text-right">' + (Number.isFinite(component.monthlyCost) ? formatCurrency(component.monthlyCost) : 'Pendente') + '</td><td class="text-right">' + (Number.isFinite(component.percent) ? formatNumber(component.percent, 4) + '%' : 'Pendente') + '</td><td><button type="button" class="btn btn-ghost" data-action="unassign-percentage-center" data-percentage-group-id="' + escapeHtml(group.id) + '" data-center-index="' + centerIndex + '" aria-label="Desvincular ' + escapeHtml(component.centerName) + ' de ' + escapeHtml(group.name) + '">Desvincular</button></td></tr>';
               }).join("") +
               '</tbody></table></div>'
             : '<p class="text-small center-cost-note">Nenhum centro vinculado. Escolha este grupo no cadastro de cada centro abaixo.</p>';
+          var centerOptions = state.centers.map(function (center, centerIndex) {
+            var currentGroup = groups.find(function (candidate) { return candidate.id === center.pricingGroupId; });
+            var currentLabel = currentGroup ? currentGroup.id === group.id ? " · já neste grupo" : " · mover de " + currentGroup.name : " · sem grupo";
+            return '<option value="' + centerIndex + '">' + escapeHtml(center.name + currentLabel) + '</option>';
+          }).join("");
           var formula = Number.isFinite(pricing.averageRevenue) && pricing.averageRevenue > 0
             ? costText + ' ÷ ' + formatCurrency(pricing.averageRevenue) + ' de faturamento médio = ' + percentText
-            : 'Faturamento médio de 2026 pendente; o percentual aparecerá quando houver base válida.';
+            : 'Faturamento médio mensal manual pendente; informe a base para calcular o percentual.';
           return '<article class="center-cost-portfolio percentage-group-card" data-percentage-group-card data-percentage-group-id="' + escapeHtml(group.id) + '">' +
             '<div class="percentage-group-heading"><label class="form-label">Nome do grupo<input class="form-control" type="text" maxlength="80" data-percentage-group-name="' + escapeHtml(group.id) + '" value="' + escapeHtml(group.name) + '"><span class="text-small employee-warning" data-percentage-group-name-feedback aria-live="polite"></span></label><span class="badge">Percentual sobre faturamento</span></div>' +
             '<div class="center-cost-portfolio-grid"><div><span class="text-small text-muted">Centros vinculados</span><strong>' + assignedCount + '</strong></div><div><span class="text-small text-muted">Custo mensal do grupo</span><strong>' + costText + '</strong></div><div><span class="text-small text-muted">Participação no faturamento</span><strong>' + percentText + '</strong></div></div>' +
             '<p class="text-small center-cost-note">' + formula + (pricing.estimated ? ' · Há custos estimados; confira os dados dos centros.' : '') + '</p>' +
             rows +
+            '<div class="percentage-group-assignment"><label class="form-label">Adicionar ou mover centro<select class="form-control" data-percentage-group-center-select data-percentage-group-id="' + escapeHtml(group.id) + '"><option value="">Selecione um centro</option>' + centerOptions + '</select></label><button type="button" class="btn" data-action="assign-percentage-center" data-percentage-group-id="' + escapeHtml(group.id) + '">Vincular ao grupo</button><p class="text-small percentage-group-assignment-feedback" data-percentage-group-assignment-feedback aria-live="polite">A seleção transfere o centro do grupo anterior e atualiza as duas visões.</p></div>' +
             '<button type="button" class="btn btn-ghost" data-action="remove-percentage-group" data-percentage-group-id="' + escapeHtml(group.id) + '"' + (assignedCount || groups.length <= 1 ? ' disabled title="Desvincule os centros; mantenha pelo menos um grupo cadastrado."' : '') + '>Remover grupo</button>' +
             '</article>';
         }).join("");
@@ -6650,6 +6783,7 @@
             ? unassigned.length + ' centro(s) ainda sem grupo: ' + unassigned.slice(0, 8).map(function (center) { return center.name; }).join(', ') + (unassigned.length > 8 ? ' e mais ' + (unassigned.length - 8) : '') + '. Faça o vínculo manual no cadastro de cada centro.'
             : 'Todos os centros estão vinculados a um grupo.';
         }
+        updatePercentageGroupCostSummary();
       }
 
       function renderCenterPricingGroupAssignment(center, centerIndex) {
@@ -6663,7 +6797,7 @@
           '<select class="form-control" data-center-pricing-group data-center-index="' + centerIndex + '">' +
             '<option value="">Sem grupo</option>' + options +
           '</select>' +
-          '<span class="text-small form-hint">Vínculo manual. O grupo calcula custo mensal do centro ÷ faturamento médio de 2026.</span>' +
+          '<span class="text-small form-hint">O grupo e o percentual se atualizam nas duas visões deste centro.</span>' +
         '</label>';
       }
 
@@ -6769,6 +6903,10 @@
           card.querySelector("[data-center-cost-hour]").textContent = summary.hourlyLabel;
           var pricingSummary = card.querySelector("[data-center-pricing-summary]");
           if (pricingSummary) pricingSummary.textContent = centerPricingGroupSummaryText(center);
+          var pricingGroupSelect = card.querySelector("[data-center-pricing-group]");
+          if (pricingGroupSelect) {
+            pricingGroupSelect.value = state.pricingPolicy.percentageGroups.some(function (group) { return group.id === center.pricingGroupId; }) ? center.pricingGroupId : "";
+          }
           var status = card.querySelector("[data-center-cost-status]");
           status.textContent = summary.note;
           status.hidden = !summary.note;
@@ -6857,7 +6995,7 @@
         setPortfolioMetric("[data-cost-portfolio-total]", "[data-cost-portfolio-total-status]", monthlyTotal, monthlyCompleteCount, monthlySectorCount);
 
         var pendingSectors = monthlySectorCount - monthlyCompleteCount;
-        root.querySelector("[data-cost-portfolio-note]").textContent = "O total mensal da operação soma a mão de obra e os custos próprios de cada setor, incluindo o ADM Geral uma única vez. O custo por hora e por m² de cada setor exclui o ADM; sua participação na média mensal do faturamento de 2026 é calculada na aba Margens de lucro." +
+        root.querySelector("[data-cost-portfolio-note]").textContent = "O total mensal da operação soma a mão de obra e os custos próprios de cada setor, incluindo o ADM Geral uma única vez. O custo por hora e por m² de cada setor exclui o ADM; sua participação na base de faturamento informada é calculada na aba Margens de lucro." +
           (pendingSectors ? " Complete os demais itens em " + pendingSectors + " setor(es) para fechar o total mensal." : " O total mensal inclui todos os setores e custos informados.");
       }
 
@@ -6882,67 +7020,24 @@
         root.querySelectorAll("[data-pricing-policy-average-revenue], [data-method-revenue-2026]").forEach(function (node) { node.textContent = averageRevenueText; });
         root.querySelectorAll("[data-pricing-policy-admin-percent], [data-method-admin-percent]").forEach(function (node) { node.textContent = adminPercentText; });
 
-        var coverage = policy.monthsAvailable + "/" + policy.monthsExpected + " meses fechados";
-        var reference = policy.referenceSource + (policy.period ? " · " + policy.period : "");
-        var missingMonthsText = policy.missingMonths.length ? " Meses sem lançamento: " + policy.missingMonths.join(", ") + "." : "";
         var sourceText = revenueValid
-          ? "Média de 2026 sobre " + coverage + " (" + (policy.period || "meses fechados") + "). Fonte: " + reference + ". Meses sem dado não entram na média." + missingMonthsText
-          : "Média de faturamento de 2026 indisponível. Confira os meses lançados no Painel Financeiro.";
+          ? "Base mensal informada manualmente: " + formatCurrency(averageRevenue) + ". Essa mesma base calcula os grupos percentuais e as simulações de preço."
+          : "Informe um faturamento médio mensal maior que zero em Custos por centro para calcular os percentuais.";
         root.querySelectorAll("[data-pricing-policy-source], [data-method-revenue-source]").forEach(function (node) { node.textContent = sourceText; });
+        root.querySelectorAll("[data-pricing-policy-average-revenue-label], [data-method-revenue-label]").forEach(function (node) {
+          node.textContent = "Faturamento médio mensal informado";
+        });
 
         var formulaText = Number.isFinite(adminPercent)
-          ? formatCurrency(monthlyAdmin) + " ÷ " + formatCurrency(averageRevenue) + " = " + adminPercentText + " do faturamento médio mensal de 2026." + (adminAmount.estimated ? " " + administrativePricingEstimateNote(adminCost) : "")
+          ? formatCurrency(monthlyAdmin) + " ÷ " + formatCurrency(averageRevenue) + " = " + adminPercentText + " da base média mensal informada." + (adminAmount.estimated ? " " + administrativePricingEstimateNote(adminCost) : "")
           : !adminCost.complete
             ? "Complete o custo mensal do ADM Geral e a remuneração da equipe nas páginas 1 e 2."
             : !revenueValid
-              ? "O percentual aparece quando houver faturamento de 2026 registrado."
+              ? "Informe uma base média mensal maior que zero em Custos por centro."
               : "Não foi possível calcular a participação do ADM Geral.";
         root.querySelectorAll("[data-pricing-policy-formula], [data-method-admin-formula]").forEach(function (node) { node.textContent = formulaText; });
         updateMethodologyPolicySummary();
         updatePricingExample();
-      }
-
-      function loadOfficial2026RevenueReference() {
-        root.querySelectorAll("[data-pricing-policy-source], [data-method-revenue-source]").forEach(function (node) {
-          node.textContent = "Consultando o faturamento de 2026 no Painel Financeiro e no MubiSys...";
-        });
-        fetch("/api/precificacao/faturamento-referencia", {
-          credentials: "same-origin",
-          cache: "no-store",
-          headers: { Accept: "application/json" }
-        })
-          .then(function (response) {
-            if (!response.ok) throw new Error("Faturamento indisponível");
-            return response.json();
-          })
-          .then(function (data) {
-            var averageRevenue = data && data.faturamentoMedio2026;
-            var parsedRevenue = averageRevenue == null ? NaN : Number(averageRevenue);
-            state.pricingPolicy.averageMonthlyRevenue2026 = Number.isFinite(parsedRevenue) && parsedRevenue >= 0
-              ? String(Math.round((parsedRevenue + Number.EPSILON) * 100) / 100)
-              : "";
-            state.pricingPolicy.source = "official";
-            state.pricingPolicy.referenceSource = String(data && data.fonte2026 || "Painel Financeiro").slice(0, 100);
-            state.pricingPolicy.period = String(data && data.periodo2026 || "").slice(0, 100);
-            state.pricingPolicy.monthsAvailable = Math.max(0, Math.min(12, Number(data && data.meses2026Disponiveis) || 0));
-            state.pricingPolicy.monthsExpected = Math.max(0, Math.min(12, Number(data && data.meses2026Esperados) || 0));
-            state.pricingPolicy.missingMonths = Array.isArray(data && data.meses2026Faltantes)
-              ? data.meses2026Faltantes.filter(function (month) { return typeof month === "string"; }).slice(0, 12)
-              : [];
-            saveState();
-            updateAdministrativePricingOutputs();
-            if (window.parent !== window) {
-              window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
-            }
-          })
-          .catch(function () {
-            root.querySelectorAll("[data-pricing-policy-source], [data-method-revenue-source]").forEach(function (node) {
-              node.textContent = state.pricingPolicy.averageMonthlyRevenue2026
-                ? "Não foi possível atualizar. Exibindo a última média salva (" + state.pricingPolicy.period + ")."
-                : "Não foi possível consultar a média de 2026. Confira os dados do Painel Financeiro.";
-            });
-            updateAdministrativePricingOutputs();
-          });
       }
 
       function renderUnitCostEqualizationControl(center, centerIndex) {
@@ -7128,7 +7223,7 @@
           ? '<div class="section-actions center-actions"><button type="button" class="btn btn-ghost" data-action="remove-center" data-center-index="' + centerIndex + '">Remover centro</button></div>'
           : '';
         return '<details class="center center-accordion ' + toneClass + '" data-center data-center-index="' + centerIndex + '" aria-label="Centro de custo ' + escapeHtml(center.name) + '">' +
-          '<summary><span class="center-card-heading"><span class="center-card-title-row"><span class="center-card-icon" data-center-card-icon aria-hidden="true">' + centerIconSvg(center.name) + '</span><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span></span><span class="center-card-meta" data-center-card-meta></span><span class="center-card-cost" data-center-card-cost>Custo por hora-pessoa: pendente</span></span><span class="center-card-count"><span class="center-card-open">Ver processos</span><span class="center-card-close">Fechar centro</span></span></summary>' +
+          '<summary><span class="center-card-heading"><span class="center-card-title-row"><span class="center-card-icon" data-center-card-icon aria-hidden="true">' + centerIconSvg(center.name) + '</span><span class="center-card-title" data-center-card-name>' + escapeHtml(center.name) + '</span></span><span class="center-card-meta" data-center-card-meta></span><span class="center-card-pricing-group" data-center-pricing-group-summary>Grupo de preço: ' + escapeHtml(centerPricingGroupSummaryText(center)) + '</span><span class="center-card-cost" data-center-card-cost>Custo por hora-pessoa: pendente</span></span><span class="center-card-count"><span class="center-card-open">Ver processos</span><span class="center-card-close">Fechar centro</span></span></summary>' +
           '<div class="center-panel">' +
           '<details class="center-overview">' +
             '<summary>Configuração, capacidade e custo do centro de custo</summary>' +
@@ -7154,6 +7249,7 @@
               '<span class="text-small worker-help">' + (hasEmployeeRoster() ? 'Calculado com o custo efetivo das pessoas cadastradas na equipe deste centro.' : 'Se alguém divide setores, informe neste campo apenas a parte do custo mensal alocada a este centro.') + '</span>' +
             '</label>' +
           '</div>' +
+          renderCenterPricingGroupAssignment(center, centerIndex) +
           workforceGroupControlsHtml +
           '<div class="center-summary">' +
             '<div class="card viz-stat"><span class="text-muted">Horas-pessoa úteis disponíveis no período</span><strong class="viz-stat-value tabular-nums" data-center-hours aria-live="polite">—</strong></div>' +
@@ -7663,6 +7759,11 @@
           var centerIndex = Number(centerNode.getAttribute("data-center-index"));
           var center = state.centers[centerIndex];
           if (!center) return;
+          centerNode.querySelectorAll("[data-center-pricing-group]").forEach(function (select) {
+            select.value = state.pricingPolicy.percentageGroups.some(function (group) { return group.id === center.pricingGroupId; }) ? center.pricingGroupId : "";
+          });
+          var pricingGroupSummary = centerNode.querySelector("[data-center-pricing-group-summary]");
+          if (pricingGroupSummary) pricingGroupSummary.textContent = "Grupo de preço: " + centerPricingGroupSummaryText(center);
           var unitCostLevelingButton = centerNode.querySelector("[data-action=\"toggle-process-cost-leveling\"]");
           var unitCostLevelingNote = centerNode.querySelector("[data-unit-cost-leveling-note]");
           if (unitCostLevelingNote) unitCostLevelingNote.textContent = unitCostEqualizationSummary(center);
@@ -8091,6 +8192,19 @@
 
       root.addEventListener("input", function (event) {
         var input = event.target;
+        if (input.matches("[data-pricing-average-revenue]")) {
+          var rawAverageRevenue = input.validity.badInput ? "invalid" : input.value.trim();
+          var parsedAverageRevenue = rawAverageRevenue === "" ? NaN : numberValue(rawAverageRevenue);
+          var validAverageRevenue = rawAverageRevenue === "" || Number.isFinite(parsedAverageRevenue) && parsedAverageRevenue >= 0;
+          input.setAttribute("aria-invalid", String(!validAverageRevenue));
+          if (!validAverageRevenue) return;
+          state.pricingPolicy.manualAverageMonthlyRevenue2026 = rawAverageRevenue === ""
+            ? ""
+            : String(Math.round((parsedAverageRevenue + Number.EPSILON) * 100) / 100);
+          saveState();
+          updateOutputs();
+          return;
+        }
         if (input.matches("[data-workforce-policy-field]")) {
           var policyField = input.getAttribute("data-workforce-policy-field");
           var policyValue = input.type === "checkbox" ? input.checked : input.value;
@@ -8322,14 +8436,12 @@
           var pricingGroupCenter = state.centers[Number(input.getAttribute("data-center-index"))];
           if (!pricingGroupCenter) return;
           var nextPricingGroupId = input.value;
-          var validPricingGroup = !nextPricingGroupId || state.pricingPolicy.percentageGroups.some(function (group) { return group.id === nextPricingGroupId; });
-          if (!validPricingGroup) {
+          if (!setCenterPricingGroup(pricingGroupCenter, nextPricingGroupId)) {
             input.setAttribute("aria-invalid", "true");
             input.value = state.pricingPolicy.percentageGroups.some(function (group) { return group.id === pricingGroupCenter.pricingGroupId; }) ? pricingGroupCenter.pricingGroupId : "";
             return;
           }
           input.removeAttribute("aria-invalid");
-          pricingGroupCenter.pricingGroupId = nextPricingGroupId;
           saveState();
           updateOutputs();
           return;
@@ -8505,6 +8617,45 @@
           return;
         }
 
+        if (action === "assign-percentage-center") {
+          var assignmentGroupId = button.getAttribute("data-percentage-group-id");
+          var assignmentCard = button.closest("[data-percentage-group-card]");
+          var assignmentSelect = assignmentCard && assignmentCard.querySelector("[data-percentage-group-center-select]");
+          var assignmentFeedback = assignmentCard && assignmentCard.querySelector("[data-percentage-group-assignment-feedback]");
+          var assignmentCenterIndex = assignmentSelect && assignmentSelect.value !== "" ? Number(assignmentSelect.value) : NaN;
+          var assignmentCenter = Number.isInteger(assignmentCenterIndex) ? state.centers[assignmentCenterIndex] : null;
+          var assignmentGroupExists = state.pricingPolicy.percentageGroups.some(function (group) { return group.id === assignmentGroupId; });
+          if (!assignmentCenter || !assignmentGroupExists || !setCenterPricingGroup(assignmentCenter, assignmentGroupId)) {
+            if (assignmentFeedback) assignmentFeedback.textContent = "Escolha um centro válido para vincular ao grupo.";
+            if (assignmentSelect) {
+              assignmentSelect.setAttribute("aria-invalid", "true");
+              assignmentSelect.focus();
+            }
+            return;
+          }
+          if (assignmentSelect) {
+            assignmentSelect.removeAttribute("aria-invalid");
+            assignmentSelect.value = "";
+          }
+          var assignedGroupName = state.pricingPolicy.percentageGroups.find(function (group) { return group.id === assignmentGroupId; }).name;
+          saveState();
+          updateOutputs();
+          var refreshedAssignmentCard = root.querySelector('[data-percentage-group-card][data-percentage-group-id="' + assignmentGroupId + '"]');
+          var refreshedAssignmentFeedback = refreshedAssignmentCard && refreshedAssignmentCard.querySelector("[data-percentage-group-assignment-feedback]");
+          if (refreshedAssignmentFeedback) refreshedAssignmentFeedback.textContent = assignmentCenter.name + " foi vinculado a " + assignedGroupName + ". As duas visões foram atualizadas.";
+          return;
+        }
+
+        if (action === "unassign-percentage-center") {
+          var unassignmentCenter = state.centers[centerIndex];
+          var unassignmentGroupId = button.getAttribute("data-percentage-group-id");
+          if (!unassignmentCenter || unassignmentCenter.pricingGroupId !== unassignmentGroupId) return;
+          setCenterPricingGroup(unassignmentCenter, "");
+          saveState();
+          updateOutputs();
+          return;
+        }
+
         if (action === "add-percentage-group") {
           var newPercentageGroupInput = root.querySelector("[data-percentage-group-new-name]");
           var percentageGroupFeedback = root.querySelector("[data-percentage-group-feedback]");
@@ -8532,7 +8683,7 @@
             newPercentageGroupInput.value = "";
             newPercentageGroupInput.removeAttribute("aria-invalid");
           }
-          if (percentageGroupFeedback) percentageGroupFeedback.textContent = "Grupo criado. Agora vincule os centros manualmente.";
+          if (percentageGroupFeedback) percentageGroupFeedback.textContent = "Grupo criado. Vincule ou mova centros pelo resumo do grupo ou no cadastro do centro.";
           saveState();
           renderCenterCostManager();
           updateOutputs();
@@ -9175,7 +9326,6 @@
       render();
       renderPricingExampleProcesses();
       updatePricingExample();
-      loadOfficial2026RevenueReference();
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }

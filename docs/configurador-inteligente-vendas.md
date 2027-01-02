@@ -35,11 +35,11 @@ Os custos dos centros entram no preço do pedido por três incidências:
 - **Percentual por grupo:** cada centro mantém seu custo e sua alíquota
   individual para acompanhamento gerencial. Centros atribuídos ao mesmo grupo
   e à mesma base de incidência têm as alíquotas somadas e aplicadas uma vez.
-  A taxa individual usa a base de referência definida para o grupo. No grupo
-  atual de venda do pedido, ADM Geral e Marketing usam o custo mensal completo
-  de cada centro dividido pela média mensal do faturamento oficial de 2026.
-  Outros centros podem entrar nesse grupo ou em outro, com a própria base de
-  referência.
+  A taxa individual usa a base de referência definida para o grupo. O
+  faturamento médio mensal é informado manualmente para simular o ponto de
+  equilíbrio; a base inicial é R$ 300.000,00 e pode ser alterada. ADM Geral,
+  Marketing e outros centros podem entrar nos grupos e usam o custo mensal
+  completo dividido por essa base.
 
   `alíquota do grupo = soma das alíquotas individuais dos centros atribuídos`
 
@@ -51,12 +51,13 @@ Os custos dos centros entram no preço do pedido por três incidências:
   alíquota válida, grupo sem base ou componentes atribuídos a bases diferentes
   ficam pendentes de revisão, sem assumir custo ou percentual zero.
 
-Na aba `Comercial > Precificação > Custos por centro`, cada centro pode ser
-vinculado manualmente ao grupo inicial `Rateado`; novos grupos usam a mesma
-função de custo mensal ÷ faturamento médio mensal de 2026. A tela mostra a
-participação individual e a soma dos grupos. O simulador da metodologia usa os
-grupos configurados para calcular o rateio; a formação ainda não alimenta os
-preços das propostas.
+Nas abas `Comercial > Precificação > Equipe e processos` e `Custos por centro`,
+o mesmo vínculo de grupo pode ser consultado e alterado em cada centro. A aba
+`Custos por centro` também permite vincular, mover e desvincular centros a
+partir do resumo do grupo. A tela mostra o custo e a participação de cada grupo,
+o total dos centros agrupados e o custo dos demais centros sem grupo, incluindo
+Expedição. A base manual alimenta os percentuais em ambas as visões e no
+simulador da metodologia; a formação ainda não alimenta os preços das propostas.
 
 Nos centros de custo com processos por hora, a capacidade padrão é de 140 horas
 úteis por FTE em cada mês completo, multiplicada pelo FTE alocado e pela
