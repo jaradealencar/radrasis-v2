@@ -4672,6 +4672,43 @@
         return "0% disponível" + (otherAllocations ? " · alocada em " + otherAllocations : " · rateio completo");
       }
 
+      function employeeCenterPickerStatus(employee, centerName) {
+        if (employee.status === "Inativo") return { disabled: true, label: "inativo" };
+        if (employeeCenterShare(employee, centerName) > 0) return { disabled: true, label: "já está neste centro" };
+        if (!employeeCenterAllocationState(employee).valid) return { disabled: true, label: "rateio inválido" };
+        var available = employeeCenterAvailableShare(employee, centerName);
+        return {
+          disabled: available <= 0.000001,
+          label: formatNumber(available, 1) + "% disponível"
+        };
+      }
+
+      function employeeCenterAllocationsSummary(employee) {
+        var parts = [];
+        (Array.isArray(employee && employee.centerAllocations) ? employee.centerAllocations : []).forEach(function (allocation) {
+          var share = numberValue(allocation.share);
+          if (!allocation.centerName || !Number.isFinite(share) || share <= 0) return;
+          parts.push(allocation.centerName + " " + formatNumber(share, 1) + "%");
+        });
+        return parts.length ? parts.join(" · ") : "sem centro";
+      }
+
+      function employeeProcessAllocationsSummary(employee) {
+        var parts = [];
+        (Array.isArray(employee && employee.assignments) ? employee.assignments : []).forEach(function (assignment) {
+          var target = parseProcessAllocationTarget(assignment.target);
+          var share = numberValue(assignment.share);
+          if (!target || !Number.isFinite(share) || share <= 0) return;
+          parts.push(target.center + " / " + target.process + " " + formatNumber(share, 1) + "%");
+        });
+        employeeWorkforceSlotAssignments(employee.id).forEach(function (assignment) {
+          var share = numberValue(assignment.share);
+          if (!Number.isFinite(share) || share <= 0) return;
+          parts.push(assignment.centerName + " / " + assignment.processName + " · posto " + assignment.slotName + " " + formatNumber(share, 1) + "%");
+        });
+        return parts.length ? parts.join(" · ") : "sem processo";
+      }
+
       function setEmployeeCenterShare(employee, centerName, desiredShare) {
         var next = numberValue(desiredShare);
         if (!Number.isFinite(next) || next < 0 || next > 100) return "Informe uma parcela entre 0% e 100%.";
@@ -6257,21 +6294,21 @@
       }
 
       function renderCenterEmployeeOptions(centerName, selectedId, searchQuery) {
-        var eligible = sortEmployeesByName(state.employees.filter(function (employee) {
-          return employee.status !== "Inativo" && employeeCenterShare(employee, centerName) <= 0;
-        }));
+        var employees = sortEmployeesByName(state.employees);
         var query = normalizeCenterEmployeeSearch(searchQuery);
-        var matches = query ? eligible.filter(function (employee) {
+        var matches = query ? employees.filter(function (employee) {
           return normalizeCenterEmployeeSearch(employee.name).indexOf(query) >= 0 || normalizeCenterEmployeeSearch(employee.number).indexOf(query) >= 0;
-        }) : eligible;
+        }) : employees;
         var placeholder = matches.length
           ? 'Selecione um colaborador do cadastro'
-          : eligible.length && query ? 'Nenhum colaborador encontrado' : 'Todos já estão na equipe';
+          : query ? 'Nenhum colaborador encontrado' : employees.length ? 'Nenhum colaborador disponível para adicionar' : 'Nenhum colaborador cadastrado';
         return '<option value="">' + placeholder + '</option>' +
           matches.map(function (employee) {
             var status = employee.status === "A confirmar" ? " · A confirmar" : "";
-            return '<option value="' + escapeHtml(employee.id) + '"' + (employee.id === selectedId ? ' selected' : '') + '>' +
-              escapeHtml("nº " + employee.number + " · " + employee.name + status + " · " + employeeCenterAvailabilityLabel(employee, centerName)) + '</option>';
+            var pickerStatus = employeeCenterPickerStatus(employee, centerName);
+            var disabled = pickerStatus.disabled ? ' disabled' : '';
+            return '<option value="' + escapeHtml(employee.id) + '"' + disabled + (employee.id === selectedId ? ' selected' : '') + '>' +
+              escapeHtml("nº " + employee.number + " · " + employee.name + status + " · Centros: " + employeeCenterAllocationsSummary(employee) + " · Processos: " + employeeProcessAllocationsSummary(employee) + " · " + pickerStatus.label) + '</option>';
           }).join("");
       }
 
@@ -6282,17 +6319,16 @@
         var centerName = picker.getAttribute("data-center-name");
         var employee = state.employees.find(function (candidate) { return candidate.id === picker.value; });
         if (!employee) {
-          hint.textContent = "A pessoa pode dividir até 100% entre centros. O sistema usa primeiro a parcela livre e pode transferir automaticamente a parcela do ADM Geral.";
+          hint.textContent = "A lista inclui todo o cadastro e mostra a alocação por centro e processo. Pessoas sem parcela disponível aparecem desabilitadas.";
           return;
         }
         var available = employeeCenterAvailableShare(employee, centerName);
-        var otherAllocations = employeeOtherCenterAllocationLabel(employee, centerName);
+        var centerAllocations = employeeCenterAllocationsSummary(employee);
+        var processAllocations = employeeProcessAllocationsSummary(employee);
         if (available > 0.000001) {
-          hint.textContent = "Disponível para este centro: " + formatNumber(available, 1) + "%." +
-            (otherAllocations ? " Alocação atual em outros centros: " + otherAllocations + "." : "");
+          hint.textContent = "Disponível para este centro: " + formatNumber(available, 1) + "%. Centros: " + centerAllocations + ". Processos: " + processAllocations + ".";
         } else {
-          hint.textContent = "Sem parcela disponível para este centro." +
-            (otherAllocations ? " Alocação atual: " + otherAllocations + ". Reduza a parcela em um desses centros antes de adicioná-la." : " Confira o rateio atual antes de adicioná-la.");
+          hint.textContent = "Sem parcela disponível para este centro. Centros: " + centerAllocations + ". Processos: " + processAllocations + ". Reduza a parcela em um dos centros atuais antes de adicioná-la.";
         }
       }
 
