@@ -838,11 +838,21 @@
     #cpq-tempos-processos .percentage-group-heading .badge { justify-self: start; margin-bottom: .4rem; }
     #cpq-tempos-processos .percentage-group-create-field { flex: 1 1 16rem; max-width: 30rem; }
     #cpq-tempos-processos .percentage-group-table { margin: 0; }
+    #cpq-tempos-processos .percentage-revenue-reference { display: grid; grid-template-columns: minmax(15rem, 24rem) minmax(0, 1fr); gap: .65rem 1rem; align-items: end; padding: .8rem; border: 1px solid var(--cpq-border); border-radius: .65rem; background: var(--cpq-tint); }
+    #cpq-tempos-processos .percentage-revenue-reference .form-label { display: grid; gap: .35rem; }
+    #cpq-tempos-processos .percentage-revenue-reference-note { margin: 0; color: var(--cpq-muted); }
+    #cpq-tempos-processos .percentage-group-assignment { display: grid; grid-template-columns: minmax(12rem, 1fr) auto; gap: .5rem; align-items: end; padding-top: .5rem; border-top: 1px solid var(--cpq-border); }
+    #cpq-tempos-processos .percentage-group-assignment .form-label { display: grid; gap: .35rem; margin: 0; }
+    #cpq-tempos-processos .percentage-group-assignment-feedback { grid-column: 1 / -1; margin: 0; color: var(--cpq-muted); }
+    #cpq-tempos-processos .percentage-group-table td:last-child,
+    #cpq-tempos-processos .percentage-group-table th:last-child { text-align: right; white-space: nowrap; }
     #cpq-tempos-processos .center-pricing-group-field { max-width: 30rem; }
     #cpq-tempos-processos [data-percentage-group-feedback]:empty { display: none; }
     @media (max-width: 680px) {
       #cpq-tempos-processos .percentage-group-heading { grid-template-columns: 1fr; }
       #cpq-tempos-processos .percentage-group-heading .badge { margin: 0; }
+      #cpq-tempos-processos .percentage-revenue-reference,
+      #cpq-tempos-processos .percentage-group-assignment { grid-template-columns: 1fr; }
     }
     #cpq-tempos-processos .admin-pricing-policy { display: grid; gap: .65rem; padding: .9rem; margin-block: .8rem; border: 1px solid var(--cpq-border); border-radius: .75rem; background: var(--cpq-surface); }
     #cpq-tempos-processos .admin-pricing-policy h3 { margin: 0; }
@@ -1196,7 +1206,13 @@
     <section class="center-cost-portfolio" aria-labelledby="percentage-groups-title">
       <div>
         <h3 id="percentage-groups-title">Grupos percentuais por centro</h3>
-        <p class="text-small center-cost-note">A função atual de cada grupo é percentual sobre o faturamento médio de 2026. A associação é manual e não altera diretamente propostas.</p>
+        <p class="text-small center-cost-note">Agrupe os centros pela mesma base de incidência. O percentual de cada grupo é a soma dos custos mensais vinculados dividida pelo faturamento médio utilizado; a associação também aparece na visão Equipe e processos.</p>
+      </div>
+      <div class="percentage-revenue-reference">
+        <label class="form-label" for="percentage-average-revenue">Faturamento médio mensal usado nos grupos (R$)
+          <input id="percentage-average-revenue" class="form-control" type="number" min="0" step="0.01" inputmode="decimal" data-pricing-average-revenue aria-describedby="percentage-average-revenue-note" placeholder="Usar a média oficial">
+        </label>
+        <p id="percentage-average-revenue-note" class="text-small percentage-revenue-reference-note" data-pricing-average-revenue-note aria-live="polite">Deixe em branco para usar a média oficial do Painel Financeiro.</p>
       </div>
       <div class="section-actions">
         <label class="form-label percentage-group-create-field" for="percentage-group-new-name">Nome do grupo
@@ -1599,6 +1615,7 @@
       function defaultPricingPolicy() {
         return {
           averageMonthlyRevenue2026: "",
+          manualAverageMonthlyRevenue2026: "",
           percentageGroups: [
             { id: "rateado", name: "Rateado", functionKey: "percentual-faturamento", baseKey: "venda-pedido", baseLabel: "preço de venda do pedido" }
           ],
@@ -1621,6 +1638,13 @@
           : Number.isFinite(parsedAverageRevenue) && parsedAverageRevenue >= 0
             ? String(Math.round((parsedAverageRevenue + Number.EPSILON) * 100) / 100)
             : null;
+        var savedManualAverageRevenue = saved.manualAverageMonthlyRevenue2026;
+        var parsedManualAverageRevenue = savedManualAverageRevenue === "" || savedManualAverageRevenue == null ? NaN : numberValue(savedManualAverageRevenue);
+        var manualAverageMonthlyRevenue2026 = savedManualAverageRevenue === "" || savedManualAverageRevenue == null
+          ? ""
+          : Number.isFinite(parsedManualAverageRevenue) && parsedManualAverageRevenue >= 0
+            ? String(Math.round((parsedManualAverageRevenue + Number.EPSILON) * 100) / 100)
+            : "";
         var monthsExpected = Number(saved.monthsExpected);
         var monthsAvailable = Number(saved.monthsAvailable);
         var savedGroups = Array.isArray(saved.percentageGroups) ? saved.percentageGroups : defaults.percentageGroups;
@@ -1643,6 +1667,7 @@
         if (!percentageGroups.length) percentageGroups = defaults.percentageGroups.map(function (group) { return Object.assign({}, group); });
         return {
           averageMonthlyRevenue2026: averageMonthlyRevenue2026 === null ? defaults.averageMonthlyRevenue2026 : averageMonthlyRevenue2026,
+          manualAverageMonthlyRevenue2026: manualAverageMonthlyRevenue2026,
           percentageGroups: percentageGroups,
           source: "official",
           referenceSource: textValue(saved.referenceSource, defaults.referenceSource).slice(0, 100),
@@ -1651,6 +1676,17 @@
           monthsExpected: Number.isInteger(monthsExpected) && monthsExpected >= 0 && monthsExpected <= 12 ? monthsExpected : 0,
           missingMonths: Array.isArray(saved.missingMonths) ? saved.missingMonths.filter(function (month) { return typeof month === "string"; }).slice(0, 12) : []
         };
+      }
+
+      function pricingAverageMonthlyRevenue() {
+        var policy = state.pricingPolicy;
+        var manual = policy && policy.manualAverageMonthlyRevenue2026;
+        if (manual !== "" && manual != null) {
+          var parsedManual = numberValue(manual);
+          return Number.isFinite(parsedManual) && parsedManual >= 0 ? parsedManual : NaN;
+        }
+        var official = policy && policy.averageMonthlyRevenue2026;
+        return official === "" || official == null ? NaN : numberValue(official);
       }
 
       function defaultCommercialPricing() {
@@ -1982,8 +2018,8 @@
       }
 
       function updateMethodologyPolicySummary() {
-        var pricing = orderSalePercentageIncidenceCalculation(state.pricingPolicy.averageMonthlyRevenue2026);
-        var averageRevenue = numberValue(state.pricingPolicy.averageMonthlyRevenue2026);
+        var pricing = orderSalePercentageIncidenceCalculation(pricingAverageMonthlyRevenue());
+        var averageRevenue = pricingAverageMonthlyRevenue();
         var admin = pricingCenterCalculation("ADM Geral", averageRevenue);
         var marketing = pricingCenterCalculation("Marketing", averageRevenue);
         var adminPercent = admin.percent;
@@ -2128,9 +2164,9 @@
               : "<small>Nenhum processo informado.</small>";
           }
         }
-        var percentageGroupPricing = orderSalePercentageIncidenceCalculation(state.pricingPolicy.averageMonthlyRevenue2026);
+        var percentageGroupPricing = orderSalePercentageIncidenceCalculation(pricingAverageMonthlyRevenue());
         var percentageGroup = percentageGroupPricing.percent;
-        var percentageGroups = percentageIncidenceGroupsCalculation(state.pricingPolicy.averageMonthlyRevenue2026).filter(function (group) { return group.baseKey === "venda-pedido"; });
+        var percentageGroups = percentageIncidenceGroupsCalculation(pricingAverageMonthlyRevenue()).filter(function (group) { return group.baseKey === "venda-pedido"; });
         var taxPercent = numberValue(state.profitReference.taxPercent);
         var commissionPercent = numberValue(state.profitReference.commissionPercent);
         var result = calculatePricingExample({
@@ -4121,6 +4157,27 @@
         return !!(center && (center.equalProcessAllocation === true || center.equalizeUnitCost === true));
       }
 
+      var HOURLY_PROCESS_COST_METHOD_CENTERS = {
+        "Corte Router": true,
+        "Corte CO2": true,
+        "Corte CO₂": true,
+        "Corte Fibra": true,
+        "Pintura": true,
+        "Dobra e Vinco de Perfil": true,
+        "Solda": true,
+        "Projetos": true,
+        "Supervisão": true,
+        "Logística": true,
+        "Montagem e Elétrica": true,
+        "Montagem de Letreiros": true,
+        "Impressão 3D": true
+      };
+
+      function hasHourlyProcessCostMethod(center) {
+        return !!(center && center.billingMode !== "orderPercent" &&
+          HOURLY_PROCESS_COST_METHOD_CENTERS[String(center.name || "").trim()]);
+      }
+
       function equalProcessVolume(process) {
         if (!process || !Array.isArray(state.months) || !state.months.length) return NaN;
         var volumes = state.months.map(function (month) { return monthlyProcessVolume(process, month); });
@@ -4133,9 +4190,6 @@
         if (!center || center.billingMode === "orderPercent") return "Este centro usa cobrança percentual por pedido.";
         var processes = Array.isArray(center.processes) ? center.processes : [];
         if (processes.length < 2) return "Cadastre pelo menos dois processos no centro.";
-        if (Array.isArray(center.workforceGroups) && center.workforceGroups.length) {
-          return "As equipes do centro têm capacidades separadas; o nivelamento precisa de uma equipe compartilhada.";
-        }
         if (processes.some(function (process) { return process.locked === true; })) {
           return "Destrave os tempos dos processos antes de nivelar custo e capacidade.";
         }
@@ -4144,16 +4198,50 @@
         })) {
           return "Revise os postos de alternativas antes de nivelar a equipe entre processos.";
         }
-        var units = processes.map(function (process) { return String(process.driver || "").trim().toLowerCase(); });
-        if (!units[0] || units.some(function (unit) { return unit !== units[0]; })) {
-          return "Todos os processos precisam usar a mesma unidade.";
-        }
-        var simultaneousWorkers = processes.map(function (process) {
-          var workers = numberValue(process.simultaneousWorkers);
-          return Number.isFinite(workers) && workers > 0 ? workers : 1;
-        });
-        if (simultaneousWorkers.some(function (workers) { return workers !== simultaneousWorkers[0]; })) {
-          return "Todos os processos precisam usar a mesma quantidade de colaboradores simultâneos para nivelar também o tempo de relógio.";
+        var dedicatedGroups = !hasEmployeeRoster() && Array.isArray(center.workforceGroups) ? center.workforceGroups : [];
+        if (dedicatedGroups.length) {
+          var validGroupKeys = dedicatedGroups.map(function (group) { return String(group.key || ""); });
+          if (processes.some(function (process) { return validGroupKeys.indexOf(String(process.teamGroup || "")) < 0; })) {
+            return "Atribua cada processo à sua equipe dedicada antes de nivelar.";
+          }
+          if (dedicatedGroups.some(function (group) {
+            var groupFte = numberValue(group.employees);
+            return !Number.isFinite(groupFte) || groupFte <= 0 || !processes.some(function (process) {
+              return String(process.teamGroup || "") === String(group.key || "");
+            });
+          })) {
+            return "Informe FTE positivo e pelo menos um processo para cada equipe dedicada.";
+          }
+          var invalidGroupKey = dedicatedGroups.some(function (group) {
+            var groupProcesses = processes.filter(function (process) {
+              return String(process.teamGroup || "") === String(group.key || "");
+            });
+            var groupUnits = groupProcesses.map(function (process) { return String(process.driver || "").trim().toLowerCase(); });
+            var groupWorkers = groupProcesses.map(function (process) {
+              var workers = numberValue(process.simultaneousWorkers);
+              return Number.isFinite(workers) && workers > 0 ? workers : 1;
+            });
+            return !groupUnits[0] || groupUnits.some(function (unit) { return unit !== groupUnits[0]; }) ||
+              groupWorkers.some(function (workers) { return workers !== groupWorkers[0]; });
+          });
+          if (invalidGroupKey) {
+            return "Dentro de cada equipe, os processos precisam usar a mesma unidade e a mesma quantidade de colaboradores simultâneos.";
+          }
+        } else {
+          if (Array.isArray(center.workforceGroups) && center.workforceGroups.length) {
+            return "A equipe está cadastrada por pessoa; revise as alocações antes de nivelar os processos.";
+          }
+          var units = processes.map(function (process) { return String(process.driver || "").trim().toLowerCase(); });
+          if (!units[0] || units.some(function (unit) { return unit !== units[0]; })) {
+            return "Todos os processos precisam usar a mesma unidade.";
+          }
+          var simultaneousWorkers = processes.map(function (process) {
+            var workers = numberValue(process.simultaneousWorkers);
+            return Number.isFinite(workers) && workers > 0 ? workers : 1;
+          });
+          if (simultaneousWorkers.some(function (workers) { return workers !== simultaneousWorkers[0]; })) {
+            return "Todos os processos precisam usar a mesma quantidade de colaboradores simultâneos para nivelar também o tempo de relógio.";
+          }
         }
         var volumes = processes.map(equalProcessVolume);
         if (volumes.some(function (volume) { return !Number.isFinite(volume) || volume <= 0; })) {
@@ -4166,6 +4254,36 @@
         var processes = center && Array.isArray(center.processes) ? center.processes : [];
         var volumes = processes.map(equalProcessVolume);
         if (!processes.length || volumes.some(function (volume) { return !Number.isFinite(volume) || volume <= 0; })) return null;
+        var dedicatedGroups = !hasEmployeeRoster() && Array.isArray(center.workforceGroups) ? center.workforceGroups : [];
+        if (dedicatedGroups.length) {
+          var totalFte = dedicatedGroups.reduce(function (sum, group) {
+            var groupFte = numberValue(group.employees);
+            return sum + (Number.isFinite(groupFte) && groupFte > 0 ? groupFte : 0);
+          }, 0);
+          if (!(totalFte > 0)) return null;
+          var groupShares = processes.map(function (process, index) {
+            var group = dedicatedGroups.find(function (candidate) {
+              return String(candidate.key || "") === String(process.teamGroup || "");
+            });
+            if (!group) return NaN;
+            var groupFte = numberValue(group.employees);
+            var groupVolume = processes.reduce(function (sum, candidate, candidateIndex) {
+              return String(candidate.teamGroup || "") === String(group.key || "") ? sum + volumes[candidateIndex] : sum;
+            }, 0);
+            return groupVolume > 0 && Number.isFinite(groupFte)
+              ? groupFte / totalFte * (volumes[index] / groupVolume) * 100
+              : NaN;
+          });
+          if (groupShares.some(function (share) { return !Number.isFinite(share) || share < 0; })) return null;
+          var groupRounded = 0;
+          return groupShares.map(function (share, index) {
+            var roundedShare = index === groupShares.length - 1
+              ? Math.max(0, 100 - groupRounded)
+              : Math.round(share * 1000000) / 1000000;
+            groupRounded += roundedShare;
+            return roundedShare;
+          });
+        }
         var totalVolume = volumes.reduce(function (sum, volume) { return sum + volume; }, 0);
         if (!(totalVolume > 0)) return null;
         var rounded = 0;
@@ -4186,19 +4304,28 @@
         if (center.equalizeUnitCost === true) {
           return reason
             ? "Nivelamento ativo, aguardando correção: " + reason + " O último rateio válido permanece aplicado."
-            : "Nivelamento ativo. Cada processo usa a mesma tarifa por hora-pessoa do centro. O volume histórico estima o tempo por unidade e reconcilia a capacidade do período; não reserva uma fatia fixa da capacidade futura.";
+            : !hasEmployeeRoster() && Array.isArray(center.workforceGroups) && center.workforceGroups.length
+              ? "Nivelamento ativo dentro de cada equipe dedicada. Cada grupo reconcilia sua própria capacidade pelo volume histórico dos processos comparáveis; equipes diferentes não dividem capacidade entre si."
+              : "Nivelamento ativo. Cada processo usa a mesma tarifa por hora-pessoa do centro. O volume histórico estima o tempo por unidade e reconcilia a capacidade do período; não reserva uma fatia fixa da capacidade futura.";
         }
         if (reason) return "Nivelamento indisponível: " + reason;
         var shares = unitCostEqualizationShares(center);
         var preview = shares ? center.processes.map(function (process, index) {
           return process.name + " " + formatNumber(shares[index], 2) + "%";
         }).join(" · ") : "";
-        return "Prévia do rateio: " + preview + ". Cada processo usará a tarifa por hora-pessoa do centro; o histórico mensal selecionado estima o tempo por unidade e reconcilia a capacidade total.";
+        return "Prévia do rateio: " + preview + ". " +
+          (!hasEmployeeRoster() && Array.isArray(center.workforceGroups) && center.workforceGroups.length
+            ? "A capacidade é reconciliada dentro de cada equipe dedicada, sem misturar equipes diferentes."
+            : "Cada processo usará a tarifa por hora-pessoa do centro; o histórico mensal selecionado estima o tempo por unidade e reconcilia a capacidade total.");
       }
 
       function equalProcessShareValues(center) {
         var processes = center && Array.isArray(center.processes) ? center.processes : [];
         if (!processes.length) return [];
+        if (center.equalizeUnitCost === true && !unitCostEqualizationReason(center)) {
+          var equalizedShares = unitCostEqualizationShares(center);
+          if (equalizedShares) return equalizedShares;
+        }
         var useVolumeWeights = center.name === "Pintura" || center.equalizeUnitCost === true;
         var volumes = processes.map(equalProcessVolume);
         var totalVolume = volumes.reduce(function (sum, volume) {
@@ -5178,7 +5305,7 @@
       }
 
       function percentageGroupCalculation(group) {
-        var averageRevenue = numberValue(state.pricingPolicy.averageMonthlyRevenue2026);
+        var averageRevenue = pricingAverageMonthlyRevenue();
         var assignedCenters = state.centers.filter(function (center) { return center.pricingGroupId === group.id; });
         var components = assignedCenters.map(function (center) {
           var pricing = pricingCenterCalculation(center.name, averageRevenue);
@@ -6476,7 +6603,7 @@
       function centerPricingGroupSummaryText(center) {
         var group = state.pricingPolicy.percentageGroups.find(function (candidate) { return candidate.id === center.pricingGroupId; });
         if (!group) return "Sem grupo";
-        var pricing = pricingCenterCalculation(center.name, state.pricingPolicy.averageMonthlyRevenue2026);
+        var pricing = pricingCenterCalculation(center.name, pricingAverageMonthlyRevenue());
         if (!Number.isFinite(pricing.percent)) return group.name + " · Pendente";
         return group.name + " · " + formatNumber(pricing.percent, 4) + "%" + (pricing.estimated ? " · estimada" : "");
       }
@@ -6738,9 +6865,9 @@
         var policy = state.pricingPolicy;
         var adminCenter = state.centers.find(function (center) { return center.name === "ADM Geral"; });
         var adminCost = adminCenter ? centerDirectMonthlyCostInfo(adminCenter) : { complete: false, laborEffectiveComplete: false, monthlyCost: NaN };
-        var adminAmount = administrativePricingCalculation(adminCost, policy.averageMonthlyRevenue2026);
+        var averageRevenue = pricingAverageMonthlyRevenue();
+        var adminAmount = administrativePricingCalculation(adminCost, averageRevenue);
         var monthlyAdmin = adminAmount.monthlyCost;
-        var averageRevenue = numberValue(policy.averageMonthlyRevenue2026);
         var revenueValid = Number.isFinite(averageRevenue) && averageRevenue > 0;
         var adminPercent = adminAmount.percent;
         var monthlyAdminText = Number.isFinite(monthlyAdmin) ? formatCurrency(monthlyAdmin) : "Pendente";
@@ -6819,6 +6946,7 @@
       }
 
       function renderUnitCostEqualizationControl(center, centerIndex) {
+        if (!hasHourlyProcessCostMethod(center)) return "";
         var processes = Array.isArray(center.processes) ? center.processes : [];
         if (processes.length < 2) return "";
         if (center.name === "Pintura") {
@@ -6835,6 +6963,7 @@
       }
 
       function renderCenterCostMethod(center) {
+        if (!hasHourlyProcessCostMethod(center)) return "";
         var monthlyHoursPerFte = numberValue(state.monthlyUsefulHoursPerFte);
         var employees = centerEmployeeCount(center);
         var dedication = hasEmployeeRoster() ? 100 : boundedNumber(numberValue(center.dedication), 0, 100, NaN);
@@ -6846,6 +6975,19 @@
           ? formatNumber(monthlyHoursPerFte, 2) + ' h/FTE × ' + formatNumber(employees, 2) + ' FTE × ' +
             formatNumber(dedication, 1) + '% × ' + state.months.length + ' mês(es) = ' + formatNumber(capacity, 2) + ' h-pessoa'
           : 'Informe horas úteis por FTE, FTE e dedicação para fechar a capacidade do período.';
+        var dedicatedGroups = !hasEmployeeRoster() && Array.isArray(center.workforceGroups) ? center.workforceGroups : [];
+        var processComparisonFormula = dedicatedGroups.length
+          ? 'Em cada equipe, participação histórica = volume do processo ÷ volume total da equipe; tempo por unidade = capacidade da equipe × participação ÷ volume do processo = capacidade da equipe ÷ volume total da equipe.'
+          : 'Participação histórica = volume do processo ÷ volume total; tempo estimado por unidade = capacidade total do período × participação histórica ÷ volume do processo = capacidade total ÷ volume total.';
+        var dedicatedGroupsText = dedicatedGroups.length
+          ? '<p class="text-small memory-note"><strong>Equipes dedicadas:</strong> ' + dedicatedGroups.map(function (group) {
+              var groupFte = numberValue(group.employees);
+              var groupCapacity = Number.isFinite(monthlyHoursPerFte) && Number.isFinite(groupFte) && Number.isFinite(dedication)
+                ? monthlyHoursPerFte * groupFte * dedication / 100 * state.months.length
+                : NaN;
+              return escapeHtml(group.name) + ': ' + formatNumber(groupFte, 2) + ' FTE × ' + formatNumber(monthlyHoursPerFte, 2) + ' h/FTE × ' + formatNumber(dedication, 1) + '% × ' + state.months.length + ' mês(es) = ' + formatNumber(groupCapacity, 2) + ' h-pessoa';
+            }).join('; ') + '. O histórico e a capacidade são reconciliados dentro de cada equipe; processos de equipes diferentes não dividem capacidade entre si.</p>'
+          : '';
         var levelingText = center.name === "Pintura"
           ? 'Pintura já estima a parcela de cada processo pela proporção do volume histórico.'
           : center.equalizeUnitCost === true
@@ -6856,8 +6998,9 @@
           '<div class="memory-body">' +
             '<p class="text-small memory-note"><strong>1. Capacidade:</strong> FTE significa equivalente de colaborador em jornada integral; cada FTE contribui com ' + formatNumber(monthlyHoursPerFte, 2) + ' horas úteis em um mês completo. Total do período: ' + capacityText + '. O FTE inclui as frações cadastradas para este centro.</p>' +
             '<p class="text-small memory-note"><strong>2. Tarifa:</strong> custo mensal completo do centro = mão de obra alocada + custos mensais adicionais. Custo por hora-pessoa = custo mensal completo ÷ (' + formatNumber(monthlyHoursPerFte, 2) + ' h/FTE × FTE × dedicação). Custo por unidade = tarifa por hora-pessoa × tempo-pessoa por unidade ÷ 60. Assim, se um processo consumir sozinho toda a capacidade de um mês, absorve o custo mensal do centro.</p>' +
+            dedicatedGroupsText +
             '<p class="text-small memory-note"><strong>3. Equipe simultânea:</strong> o custo por unidade usa custo por hora-pessoa × esforço por unidade. Quando ' + (center.processes.length ? 'um processo' : 'o processo') + ' usa mais de uma pessoa ao mesmo tempo, esforço em minutos-pessoa = tempo de relógio × colaboradores simultâneos; o sistema mostra também o tempo de relógio estimado.</p>' +
-            '<p class="text-small memory-note"><strong>4. Processos comparáveis:</strong> ' + levelingText + ' Participação histórica = volume do processo ÷ volume total; tempo estimado por unidade = capacidade total do período × participação histórica ÷ volume do processo = capacidade total ÷ volume total. Em processos de mesma unidade, mesma equipe simultânea e produtividade equivalente, isso produz o mesmo custo-hora-pessoa e custo por unidade. Se a produtividade mudar, use um tempo medido para aquele processo.</p>' +
+            '<p class="text-small memory-note"><strong>4. Processos comparáveis:</strong> ' + levelingText + ' ' + processComparisonFormula + ' Em processos de mesma unidade, mesma equipe simultânea e produtividade equivalente, isso produz o mesmo custo-hora-pessoa e custo por unidade. Se a produtividade mudar, use um tempo medido para aquele processo.</p>' +
           '</div>' +
         '</details>';
       }

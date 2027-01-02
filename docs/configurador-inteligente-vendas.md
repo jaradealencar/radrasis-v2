@@ -68,6 +68,13 @@ esforço pela equipe simultânea. A tela de processos tem uma seção retrátil
 `Como são calculados custo-hora e tempo por unidade` com as fórmulas e a
 capacidade calculada para o período.
 
+Essa metodologia aparece nos centros Corte Router, Corte CO2, Corte Fibra,
+Pintura, Dobra e Vinco de Perfil, Solda, Projetos, Supervisão, Logística e
+Montagem e Elétrica (cadastrada no CPQ como Montagem de Letreiros). Impressão 3D
+é um processo dentro de Projetos e usa a capacidade desse centro. Os centros
+percentuais e a Expedição por m² mantêm suas fórmulas próprias; o centro auxiliar
+Compartilhado/Rateio não usa esta metodologia horária.
+
 Centros com processos comparáveis têm a ação `Nivelar custo/hora`: cada processo
 usa a mesma tarifa por hora-pessoa do centro, como se pudesse ser o único a
 consumir a capacidade. O volume histórico completo do período selecionado
@@ -75,10 +82,11 @@ estima o tempo por unidade e reconcilia a capacidade total; sua proporção não
 uma reserva de capacidade para o mês futuro. Assim, o custo unitário resulta da
 tarifa do centro multiplicada pelo tempo por unidade, preservando o custo total
 se todos os processos consumirem juntos a capacidade do período. O controle
-exige mesma unidade, mesmo número de colaboradores simultâneos e equipe
-compartilhada. Cada processo pode absorver o centro sozinho se consumir toda a
-capacidade do mês; as proporções históricas não são reservas futuras. O
-controle não substitui tempos medidos quando a produtividade diverge.
+exige mesma unidade e mesmo número de colaboradores simultâneos. Quando há
+equipes dedicadas, como em Solda, cada grupo reconcilia sua própria capacidade
+e histórico; processos de solda e polimento não compartilham um único rateio.
+Cada processo pode absorver sua capacidade de equipe se a consumir por inteiro
+no mês. O controle não substitui tempos medidos quando a produtividade diverge.
 Pintura já usa essa ponderação por volume.
 
 ## Quatro momentos da precificação

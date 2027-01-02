@@ -155,13 +155,19 @@ seu número de colaboradores simultâneos: o esforço é calculado em minutos-pe
 e o tempo de relógio por unidade divide esse esforço pela equipe simultânea.
 Cada centro mostra uma seção retrátil com essas fórmulas e a capacidade
 calculada para o período.
+Essa metodologia é exibida nos centros Corte Router, Corte CO2, Corte Fibra,
+Pintura, Dobra e Vinco de Perfil, Solda, Projetos, Supervisão, Logística,
+Montagem e Elétrica (cadastrada no CPQ como Montagem de Letreiros) e no processo
+Impressão 3D dentro de Projetos. ADM Geral e Marketing por percentual,
+Expedição por m² e o centro auxiliar Compartilhado/Rateio ficam fora.
 Processos comparáveis podem ativar `Nivelar custo/hora`: cada processo usa a
 mesma tarifa por hora-pessoa do centro, como se pudesse consumir sozinho a
 capacidade. O volume histórico do período selecionado estima tempo por unidade
 e reconcilia a capacidade total; sua proporção não reserva capacidade futura.
-O controle exige histórico completo, mesma unidade, mesma equipe simultânea e
-equipe compartilhada; processos travados ou com postos alternativos precisam
-de revisão manual. Pintura já usa ponderação por volume.
+O controle exige histórico completo, mesma unidade e mesma equipe simultânea.
+Em Solda, as equipes dedicadas são niveladas separadamente por grupo, sem
+misturar solda e polimento. Processos travados ou com postos alternativos
+precisam de revisão manual. Pintura já usa ponderação por volume.
 O custo mensal do ADM Geral fica centralizado e não é rateado nos custos por
 hora ou por m² dos setores. O resumo mensal da operação inclui o ADM uma única
 vez como custo de origem. A participação percentual de cada centro vinculado
