@@ -2319,8 +2319,9 @@
         var employees = defaultEmployeeRoster();
         var deletedEmployeeIds = colaboradoresExcluidosDoCadastroInicial.slice();
         return {
-          modelVersion: 40,
+          modelVersion: 41,
           deletedEmployeeIds: deletedEmployeeIds,
+          deletedProcessKeys: [],
           profitReference: defaultProfitReference(),
           pricingPolicy: defaultPricingPolicy(),
           commercialPricing: defaultCommercialPricing(),
@@ -2893,6 +2894,9 @@
         var deletedEmployeeIds = Array.isArray(saved.deletedEmployeeIds)
           ? Array.from(new Set(saved.deletedEmployeeIds.map(function (id) { return String(id || "").trim(); }).filter(Boolean)))
           : [];
+        var deletedProcessKeys = Array.isArray(saved.deletedProcessKeys)
+          ? Array.from(new Set(saved.deletedProcessKeys.map(function (key) { return String(key || "").trim(); }).filter(Boolean)))
+          : [];
         var savedModelVersion = Number(saved.modelVersion);
         var needsVersionTwentyThreeMigration = !Number.isFinite(savedModelVersion) || savedModelVersion < 23;
         if (needsVersionTwentyThreeMigration) {
@@ -3288,6 +3292,11 @@
             });
           });
         }
+        centers.forEach(function (center) {
+          center.processes = center.processes.filter(function (process) {
+            return deletedProcessKeys.indexOf(processDeletionKey(center.name, process.name)) < 0;
+          });
+        });
         if (needsVersionTenMigration) {
           [
             { centerName: "Corte CO2", processName: "Corte de Gabarito — Laser CO₂" },
@@ -3855,8 +3864,9 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 40,
+          modelVersion: 41,
           deletedEmployeeIds: deletedEmployeeIds,
+          deletedProcessKeys: deletedProcessKeys,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
           pricingPolicy: cleanedPricingPolicy,
@@ -4481,6 +4491,16 @@
 
       function processAllocationTarget(centerName, processName) {
         return JSON.stringify([centerName, processName]);
+      }
+
+      function processDeletionKey(centerName, processName) {
+        return processAllocationTarget(centerName, processName);
+      }
+
+      function clearDeletedProcessKey(centerName, processName) {
+        if (!Array.isArray(state.deletedProcessKeys)) state.deletedProcessKeys = [];
+        var key = processDeletionKey(centerName, processName);
+        state.deletedProcessKeys = state.deletedProcessKeys.filter(function (candidate) { return candidate !== key; });
       }
 
       function parseProcessAllocationTarget(target) {
@@ -8652,6 +8672,7 @@
           if (nameFeedback) nameFeedback.textContent = "";
           input.value = nextName;
           if (nextName !== previousName) {
+            clearDeletedProcessKey(nameCenter.name, nextName);
             nameProcess.name = nextName;
             renameProcessAssignments(nameCenter.name, previousName, nextName);
             saveState();
@@ -9334,6 +9355,7 @@
             simultaneousWorkers: "1",
             workforceSlots: []
           });
+          clearDeletedProcessKey(center.name, center.processes[newIndex].name);
           setEqualProcessShares(center);
           setEqualProcessEmployeeAssignments(center, state.employees);
           centerIndexToOpen = centerIndex;
@@ -9345,7 +9367,12 @@
             return employee.assignments.some(function (assignment) { return assignment.target === processAllocationTarget(selectedCenter.name, removedProcess.name); });
           }) || (Array.isArray(removedProcess.workforceSlots) && removedProcess.workforceSlots.length > 0));
           if (hasAssignedEmployees && !window.confirm("Remover este processo? Os participantes e as alternativas serão retirados; as alocações ao centro permanecem.")) return;
-          if (removedProcess) removeProcessAssignments(selectedCenter.name, removedProcess.name);
+          if (removedProcess) {
+            if (!Array.isArray(state.deletedProcessKeys)) state.deletedProcessKeys = [];
+            var removedProcessKey = processDeletionKey(selectedCenter.name, removedProcess.name);
+            if (state.deletedProcessKeys.indexOf(removedProcessKey) < 0) state.deletedProcessKeys.push(removedProcessKey);
+            removeProcessAssignments(selectedCenter.name, removedProcess.name);
+          }
           selectedCenter.processes.splice(processIndex, 1);
           if (selectedCenter.billingMode !== "orderPercent") {
             setEqualProcessShares(selectedCenter);
@@ -9355,6 +9382,7 @@
           } else {
             normalizeShares(selectedCenter);
           }
+          saveImmediately = true;
         } else {
           return;
         }
@@ -9402,6 +9430,7 @@
           var needsVersionThirtyEightMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 38;
           var needsVersionThirtyNineMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 39;
           var needsVersionFortyMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 40;
+          var needsVersionFortyOneMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 41;
           state = cleanState(snapshot.modelContent);
           render();
           if (needsVersionTwentyThreeMigration && !migracaoDeExclusaoIniciada) {
@@ -9442,6 +9471,8 @@
             saveState(true);
           } else if (needsVersionFortyMigration) {
             saveState(true);
+          } else if (needsVersionFortyOneMigration) {
+            saveState(true);
           }
         }
       });
@@ -9465,7 +9496,7 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 40)) saveState(true);
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 41)) saveState(true);
     })();
   </script>
 </div>

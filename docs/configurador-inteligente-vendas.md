@@ -76,6 +76,9 @@ atuam simultaneamente. O custo unitário é recalculado pela tarifa horária da
 equipe alocada e pelo esforço medido. Destravar o esforço retoma a estimativa
 pela capacidade da equipe e pelo volume.
 
+Processos excluídos permanecem removidos ao reabrir a tela, mesmo quando fazem
+parte dos processos sugeridos no estado inicial.
+
 Essa metodologia aparece nos centros Corte Router, Corte CO2, Corte Fibra,
 Pintura, Dobra e Vinco de Perfil, Solda, Projetos, Supervisão, Logística e
 Montagem e Elétrica (cadastrada no CPQ como Montagem de Letreiros). Impressão 3D
