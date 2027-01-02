@@ -1151,7 +1151,7 @@
             <p class="text-small expedition-note" data-expedition-staff-note>A base anterior cita 3 colaboradores e uma anotação posterior cita 2. Cadastre na equipe acima apenas quem realmente atende o centro; o sistema calcula a parcela de custo e capacidade pela alocação informada.</p>
             <section id="cpq-expedition-cost-editor" class="expedition-cost-editor" aria-labelledby="cpq-expedition-additional-costs-title">
               <h4 id="cpq-expedition-additional-costs-title">Outros custos mensais da Expedição</h4>
-              <p class="text-small text-muted">Cadastre custos recorrentes que não estejam em estrutura ou embalagem. Eles entram no total mensal e no custo por m².</p>
+              <p class="text-small text-muted">Cadastre despesas mensais por item, como fita, papelão, cola, cantoneira ou manutenção. Elas entram no total mensal e no custo por m².</p>
               <div class="center-cost-rows" data-expedition-monthly-cost-rows></div>
               <button type="button" class="btn center-cost-add" data-action="add-monthly-cost" data-cost-type="expedition" data-center-index="-1">Adicionar custo mensal</button>
             </section>
@@ -7102,8 +7102,11 @@
               '<div><span class="text-small text-muted">Total mensal da taxa no orçamento</span><strong data-expedition-cost-total>Pendente</strong></div>' +
             '</div>' +
             '</summary>' +
-            '<div class="center-cost-content"><p class="text-small center-cost-note">O custo completo por m² divide o total mensal da Expedição — equipe, estrutura, embalagem e custos próprios — pela média mensal informada das O.S. de 2026. Cada O.S. contribui uma única área final, altura × largura, sem somar seus materiais. Edite os custos adicionais no painel da Expedição.</p>' +
-              '<button type="button" class="btn btn-ghost" data-action="open-expedition-editor">Abrir edição da Expedição</button>' +
+            '<div class="center-cost-content"><p class="text-small center-cost-note">O custo completo por m² divide o total mensal da Expedição — equipe, estrutura, embalagem e custos próprios — pela média mensal informada das O.S. de 2026. Cada O.S. contribui uma única área final, altura × largura, sem somar seus materiais.</p>' +
+              '<h4>Custos mensais da Expedição</h4>' +
+              '<p class="text-small text-muted">Cadastre despesas recorrentes como fita, papelão, cola, cantoneira e manutenção de equipamento. Cada valor entra no total mensal e no custo por m² da Expedição.</p>' +
+              '<div class="center-cost-rows" data-expedition-cost-rows>' + renderMonthlyCostItems(state.expedition.monthlyCosts, "expedition", -1, "Expedição") + '</div>' +
+              '<button type="button" class="btn center-cost-add" data-action="add-monthly-cost" data-cost-type="expedition" data-center-index="-1">Adicionar custo mensal</button>' +
             '</div>' +
           '</details>';
         list.querySelectorAll("[data-center-cost-card]").forEach(function (card) {
@@ -7554,7 +7557,9 @@
           input.value = state.expedition[input.getAttribute("data-expedition-field")];
         });
         root.querySelector("#cpq-month-rows").innerHTML = state.months.map(renderMonth).join("");
-        root.querySelector("[data-expedition-monthly-cost-rows]").innerHTML = renderMonthlyCostItems(state.expedition.monthlyCosts, "expedition", -1, "Expedição");
+        root.querySelectorAll("[data-expedition-monthly-cost-rows], [data-expedition-cost-rows]").forEach(function (rows) {
+          rows.innerHTML = renderMonthlyCostItems(state.expedition.monthlyCosts, "expedition", -1, "Expedição");
+        });
         renderEmployeePanel();
         root.querySelector("[data-expedition-employee-manager]").innerHTML = renderCenterEmployeeManager("Expedição");
         root.querySelector("[data-expedition-process-manager]").innerHTML = renderProcessEmployeeManager("Expedição", "Taxa única por m²");
@@ -8616,7 +8621,17 @@
             : state.centers[costCenterIndex] && state.centers[costCenterIndex].monthlyCosts;
           var costItem = costItems && costItems[costIndex];
           if (!costItem) return;
-          costItem[input.getAttribute("data-center-cost-field")] = input.value;
+          var costField = input.getAttribute("data-center-cost-field");
+          costItem[costField] = input.value;
+          root.querySelectorAll("[data-center-cost-field]").forEach(function (matchingInput) {
+            if (matchingInput !== input &&
+                matchingInput.getAttribute("data-cost-type") === costType &&
+                matchingInput.getAttribute("data-center-index") === String(costCenterIndex) &&
+                matchingInput.getAttribute("data-cost-index") === String(costIndex) &&
+                matchingInput.getAttribute("data-center-cost-field") === costField) {
+              matchingInput.value = input.value;
+            }
+          });
           saveState();
           updateOutputs();
           return;
@@ -9034,19 +9049,6 @@
           return;
         }
 
-        if (action === "open-expedition-editor") {
-          activePricingTab = "processes";
-          updatePricingTabs();
-          var expeditionCenterToEdit = root.querySelector("#cpq-expedition-center");
-          if (expeditionCenterToEdit) {
-            expeditionCenterToEdit.open = true;
-            expeditionCenterToEdit.scrollIntoView({ behavior: "smooth", block: "start" });
-            var expeditionSummaryToFocus = expeditionCenterToEdit.querySelector("summary");
-            if (expeditionSummaryToFocus) expeditionSummaryToFocus.focus();
-          }
-          return;
-        }
-
         if (action === "edit-portfolio") {
           portfolioDraft = cleanPortfolio(state.portfolio);
           portfolioEditing = true;
@@ -9175,7 +9177,11 @@
           var newCostIndex = newCostItems.length - 1;
           saveState();
           render();
-          var newCostNameInput = root.querySelector('[data-center-cost-field="name"][data-cost-type="' + newCostType + '"][data-center-index="' + centerIndex + '"][data-cost-index="' + newCostIndex + '"]');
+          var newCostNameInputs = root.querySelectorAll('[data-center-cost-field="name"][data-cost-type="' + newCostType + '"][data-center-index="' + centerIndex + '"][data-cost-index="' + newCostIndex + '"]');
+          var newCostNameInput = Array.prototype.find.call(newCostNameInputs, function (candidate) {
+            var panel = candidate.closest("[data-pricing-panel]");
+            return !panel || !panel.hidden;
+          }) || newCostNameInputs[0];
           if (newCostNameInput) newCostNameInput.focus();
           return;
         }
