@@ -214,14 +214,14 @@ describe("bases para futura formação de preço no CPQ", () => {
     expect(html).toContain('data-profit-reference-field="commissionPercent" aria-describedby="methodology-profit-reference-feedback"');
     expect(html).toContain("data-methodology-profit-reference-rows");
     expect(html).toContain("data-method-revenue-2026");
-    expect(html).toContain("custo mensal de cada centro ÷ faturamento médio mensal de 2026 × 100");
-    expect(html).toContain("bloquear percentuais negativos ou cuja soma seja igual ou superior a 100%");
+    expect(html).toContain("custo mensal de cada centro ÷ faturamento médio mensal informado × 100");
+    expect(html).toContain("A soma dos grupos percentuais, impostos, comissão e margem precisa ser menor que 100%.");
     expect(html).toContain('class="pricing-infographic-flow"');
     expect(html).toContain('data-pricing-example-field="material"');
     expect(html).toContain('data-pricing-example-processes');
     expect(html).toContain('data-action="pricing-example-select-family"');
     expect(html).toContain('data-pricing-example-final');
-    expect(html).toContain('#cpq-tempos-processos .pricing-example-results > .pricing-example-breakdown { display: grid; }');
+    expect(html).toContain('#cpq-tempos-processos .pricing-example-results { display: grid; gap: .55rem;');
     expect(html).toContain("os valores digitados aqui ficam temporários nesta tela, não são salvos");
   });
 

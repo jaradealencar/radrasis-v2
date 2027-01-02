@@ -3952,7 +3952,7 @@
       if (!Array.isArray(state.expedition.monthlyCosts)) state.expedition.monthlyCosts = [];
       var activePricingTab = "processes";
       var pricingExample = { marginGroup: "intermediate", nextProcessId: 2, processes: [{ id: 1, name: "Processo 1", cost: "" }] };
-      var latestExpeditionCostSummary = { laborCost: NaN, laborSubtotal: NaN, salaryKnownCount: 0, salaryMissingCount: 0, laborEffectiveComplete: false, otherCost: NaN, monthlyCost: NaN, costPerSquareMeter: NaN };
+      var latestExpeditionCostSummary = { laborCost: NaN, laborSubtotal: NaN, salaryKnownCount: 0, salaryMissingCount: 0, laborEffectiveComplete: false, otherCost: NaN, otherSubtotal: NaN, otherComplete: false, monthlyCost: NaN, monthlySubtotal: NaN, complete: false, costPerSquareMeter: NaN, costPerSquareMeterSubtotal: NaN, estimated: false };
       window.__radrasysPrecificacaoGetState = function () { return state; };
 
       function escapeHtml(value) {
@@ -5213,16 +5213,61 @@
       function monthlyCostItemsInfo(items) {
         var monthlyCost = 0;
         var complete = true;
-        (Array.isArray(items) ? items : []).forEach(function (item) {
+        var knownCount = 0;
+        var pendingCount = 0;
+        var itemList = Array.isArray(items) ? items : [];
+        itemList.forEach(function (item) {
           var name = String(item && item.name || "").trim();
           var amount = numberValue(item && item.monthlyCost);
-          if (!name || !Number.isFinite(amount) || amount < 0) {
+          var amountValid = Number.isFinite(amount) && amount >= 0;
+          if (!name || !amountValid) {
             complete = false;
-            return;
+            pendingCount += 1;
           }
+          if (!amountValid) return;
           monthlyCost += amount;
+          knownCount += 1;
         });
-        return { complete: complete, monthlyCost: complete ? monthlyCost : NaN };
+        return {
+          complete: complete,
+          monthlyCost: complete ? monthlyCost : NaN,
+          subtotal: knownCount > 0 ? monthlyCost : NaN,
+          knownCount: knownCount,
+          pendingCount: pendingCount
+        };
+      }
+
+      function monthlyCostTotalsInfo(entries) {
+        entries = Array.isArray(entries) ? entries : [];
+        var knownTotal = 0;
+        var knownCount = 0;
+        var completeCount = 0;
+        entries.forEach(function (entry) {
+          entry = entry && typeof entry === "object" ? entry : {};
+          if (entry.complete === true && Number.isFinite(entry.total)) {
+            knownTotal += entry.total;
+            knownCount += 1;
+            completeCount += 1;
+          } else if (Number.isFinite(entry.subtotal)) {
+            knownTotal += entry.subtotal;
+            knownCount += 1;
+          }
+        });
+        var complete = entries.length > 0 && completeCount === entries.length;
+        return {
+          complete: complete,
+          total: complete ? knownTotal : NaN,
+          knownTotal: knownCount > 0 ? knownTotal : NaN,
+          knownCount: knownCount,
+          completeCount: completeCount,
+          count: entries.length
+        };
+      }
+
+      function monthlyCostValueLabel(total, subtotal, complete) {
+        var value = complete ? total : subtotal;
+        if (!Number.isFinite(value)) return "Pendente";
+        return formatCurrency(value) + (complete ? "" : " (parcial)");
       }
 
       function centerDirectMonthlyCostInfo(center) {
@@ -5234,7 +5279,9 @@
         var roster = null;
         if (hasEmployeeRoster()) {
           roster = employeeCenterCost(center.name);
-          laborSubtotal = Number.isFinite(roster.selectedSubtotal) ? roster.selectedSubtotal : roster.salarySubtotal;
+          laborSubtotal = roster.hasAssignments
+            ? Number.isFinite(roster.selectedSubtotal) ? roster.selectedSubtotal : roster.salarySubtotal
+            : NaN;
           if (center.billingMode === "orderPercent" && !roster.hasAssignments) {
             laborCost = 0;
             laborSubtotal = 0;
@@ -5257,14 +5304,18 @@
         }
         var complete = laborComplete && additional.complete;
         var knownLaborCost = laborComplete ? laborCost : laborSubtotal;
+        var additionalSubtotal = additional.subtotal;
+        var hasKnownMonthlySubtotal = Number.isFinite(knownLaborCost) || Number.isFinite(additionalSubtotal);
         return {
           laborCost: laborComplete ? laborCost : NaN,
           laborSubtotal: laborSubtotal,
           additionalCost: additional.complete ? additional.monthlyCost : NaN,
+          additionalSubtotal: additionalSubtotal,
           complete: complete,
           monthlyCost: complete ? laborCost + additional.monthlyCost : NaN,
-          monthlySubtotal: Number.isFinite(knownLaborCost) && additional.complete
-            ? knownLaborCost + additional.monthlyCost : NaN,
+          monthlySubtotal: hasKnownMonthlySubtotal
+            ? (Number.isFinite(knownLaborCost) ? knownLaborCost : 0) + (Number.isFinite(additionalSubtotal) ? additionalSubtotal : 0)
+            : NaN,
           laborEffectiveComplete: laborEffectiveComplete,
           roster: roster,
           additional: additional
@@ -5275,7 +5326,7 @@
         if (cost && cost.complete && cost.laborEffectiveComplete && Number.isFinite(cost.monthlyCost)) {
           return { monthlyCost: cost.monthlyCost, estimated: false };
         }
-        if (cost && cost.additional && cost.additional.complete && Number.isFinite(cost.monthlySubtotal)) {
+        if (cost && Number.isFinite(cost.monthlySubtotal)) {
           return { monthlyCost: cost.monthlySubtotal, estimated: true };
         }
         return { monthlyCost: NaN, estimated: false };
@@ -5340,7 +5391,9 @@
         var knownMonthlyCost = components.reduce(function (total, component) {
           return total + (Number.isFinite(component.monthlyCost) ? component.monthlyCost : 0);
         }, 0);
-        var allCostsComplete = components.length > 0 && components.every(function (component) { return Number.isFinite(component.monthlyCost); });
+        var allCostsComplete = components.length > 0 && components.every(function (component) {
+          return Number.isFinite(component.monthlyCost) && !component.estimated;
+        });
         var complete = components.length > 0 && Number.isFinite(averageRevenue) && averageRevenue > 0 &&
           components.every(function (component) { return Number.isFinite(component.percent); });
         return {
@@ -5494,6 +5547,7 @@
           laborCost: direct.laborCost,
           laborSubtotal: direct.laborSubtotal,
           additionalCost: direct.additionalCost,
+          additionalSubtotal: direct.additionalSubtotal,
           complete: complete,
           monthlyCost: complete ? direct.monthlyCost : NaN,
           monthlySubtotal: Number.isFinite(direct.monthlySubtotal) ? direct.monthlySubtotal : NaN,
@@ -5552,14 +5606,14 @@
         }
         var suffix = partial ? " (parcial)" : "";
         var reason = centerCostPendingReason(center, cost, hourly.capacityHours);
-        var salaryBasis = !cost.laborEffectiveComplete && Number.isFinite(monthlyCost);
+        var salaryBasis = !cost.laborEffectiveComplete && Number.isFinite(cost.laborSubtotal) && Number.isFinite(monthlyCost);
         return {
           totalLabel: Number.isFinite(monthlyCost) ? formatCurrency(monthlyCost) + suffix : "Pendente",
           hourlyLabel: center.name === "ADM Geral" ? "Fora do custo por hora"
             : Number.isFinite(costPerHour)
               ? formatCurrency(costPerHour, 4) + (!hasEmployeeRoster() && center.teamHourlyRate === true ? " / hora-equipe" : " / hora-pessoa") + suffix
               : Number.isFinite(monthlyCost) ? "Horas úteis pendentes" : "Pendente",
-          note: (partial ? "Subtotal calculado com a remuneração já cadastrada. " : "") +
+          note: (partial ? "Subtotal calculado com os valores disponíveis. " : "") +
             (reason ? "Para completar: " + reason + " " : "") +
             (salaryBasis ? "Base salarial cadastrada; encargos e demais custos de pessoal ainda pendentes." : "")
         };
@@ -6655,20 +6709,23 @@
 
       function percentageGroupCostBucket(entries) {
         var knownCost = 0;
+        var knownCount = 0;
         var completeCount = 0;
         var estimatedCount = 0;
         entries.forEach(function (entry) {
           if (Number.isFinite(entry.monthlyCost)) {
             knownCost += entry.monthlyCost;
+            knownCount += 1;
             completeCount += 1;
           }
           if (entry.estimated) estimatedCount += 1;
         });
         return {
           count: entries.length,
+          knownCount: knownCount,
           completeCount: completeCount,
           estimatedCount: estimatedCount,
-          total: entries.length === completeCount ? knownCost : NaN,
+          total: entries.length === completeCount && estimatedCount === 0 ? knownCost : NaN,
           knownTotal: knownCost
         };
       }
@@ -6691,7 +6748,11 @@
         }
         var groupedEntries = centerCostEntries(groupedCenters);
         var otherEntries = centerCostEntries(otherCenters);
-        otherEntries.push({ monthlyCost: latestExpeditionCostSummary.monthlyCost, estimated: latestExpeditionCostSummary.estimated === true });
+        otherEntries.push({
+          monthlyCost: Number.isFinite(latestExpeditionCostSummary.monthlyCost)
+            ? latestExpeditionCostSummary.monthlyCost : latestExpeditionCostSummary.monthlySubtotal,
+          estimated: latestExpeditionCostSummary.complete !== true && Number.isFinite(latestExpeditionCostSummary.monthlySubtotal)
+        });
         var allEntries = groupedEntries.concat(otherEntries);
         var averageRevenue = pricingAverageMonthlyRevenue();
         var buckets = {
@@ -6699,14 +6760,16 @@
           other: percentageGroupCostBucket(otherEntries),
           total: percentageGroupCostBucket(allEntries)
         };
+        var groupedPercentReady = buckets.grouped.knownCount > 0 && Number.isFinite(averageRevenue) && averageRevenue > 0;
+        var groupedPercentEstimated = buckets.grouped.estimatedCount > 0 || buckets.grouped.completeCount < buckets.grouped.count;
         buckets["grouped-percent"] = {
           count: buckets.grouped.count,
-          completeCount: Number.isFinite(buckets.grouped.total) && Number.isFinite(averageRevenue) && averageRevenue > 0 ? 1 : 0,
-          total: Number.isFinite(buckets.grouped.total) && Number.isFinite(averageRevenue) && averageRevenue > 0
-            ? buckets.grouped.total / averageRevenue * 100
+          completeCount: groupedPercentReady && !groupedPercentEstimated ? 1 : 0,
+          total: groupedPercentReady
+            ? buckets.grouped.knownTotal / averageRevenue * 100
             : NaN,
           knownTotal: NaN,
-          estimatedCount: 0
+          estimatedCount: groupedPercentEstimated ? 1 : 0
         };
         ["grouped", "grouped-percent", "other", "total"].forEach(function (key) {
           var bucket = buckets[key];
@@ -6714,9 +6777,11 @@
           var statusNode = summary.querySelector('[data-percentage-group-cost-status="' + key + '"]');
           if (!valueNode || !statusNode) return;
           if (key === "grouped-percent") {
-            valueNode.textContent = Number.isFinite(bucket.total) ? formatNumber(bucket.total, 4) + "%" : "Pendente";
+            valueNode.textContent = Number.isFinite(bucket.total)
+              ? formatNumber(bucket.total, 4) + "%" + (bucket.estimatedCount ? " · estimada" : "")
+              : "Pendente";
             statusNode.textContent = Number.isFinite(bucket.total)
-              ? formatCurrency(buckets.grouped.total) + " ÷ " + formatCurrency(averageRevenue) + " de faturamento médio"
+              ? formatCurrency(buckets.grouped.knownTotal) + (bucket.estimatedCount ? " (parcial)" : "") + " ÷ " + formatCurrency(averageRevenue) + " de faturamento médio"
               : "Complete os custos agrupados e informe uma base maior que zero";
             return;
           }
@@ -6819,7 +6884,7 @@
           '<div class="center-cost-heading"><div class="center-cost-title-row"><span class="center-card-icon" data-center-cost-icon aria-hidden="true">' + centerIconSvg(center.name) + '</span><h3 data-center-cost-title>' + escapeHtml(center.name) + '</h3>' + removeButton + '</div><span class="text-small center-cost-count" data-center-cost-count>' + costCount + (costCount === 1 ? ' custo adicional' : ' custos adicionais') + '</span></div>' +
           '<div class="center-cost-summary" aria-live="polite">' +
             '<div><span class="text-small text-muted">Mão de obra cadastrada (subtotal)</span><strong data-center-cost-labor>' + (Number.isFinite(cost.laborSubtotal) ? formatCurrency(cost.laborSubtotal) : 'Pendente') + '</strong></div>' +
-            '<div><span class="text-small text-muted">Custos adicionais</span><strong data-center-cost-additional>' + (Number.isFinite(cost.additionalCost) ? formatCurrency(cost.additionalCost) : 'Pendente') + '</strong></div>' +
+            '<div><span class="text-small text-muted">Custos adicionais</span><strong data-center-cost-additional>' + monthlyCostValueLabel(cost.additionalCost, cost.additionalSubtotal, cost.additional.complete) + '</strong></div>' +
             '<div class="center-total-highlight"><span class="text-small text-muted">Total mensal do centro</span><strong data-center-cost-total>' + escapeHtml(summary.totalLabel) + '</strong></div>' +
             '<div><span class="text-small text-muted">Custo por hora útil</span><strong data-center-cost-hour>' + escapeHtml(summary.hourlyLabel) + '</strong></div>' +
             '<div><span class="text-small text-muted">Grupo e participação</span><strong data-center-pricing-summary>' + escapeHtml(centerPricingGroupSummaryText(center)) + '</strong></div>' +
@@ -6898,7 +6963,7 @@
           var centerCostIcon = card.querySelector("[data-center-cost-icon]");
           if (centerCostIcon) centerCostIcon.innerHTML = centerIconSvg(center.name);
           card.querySelector("[data-center-cost-labor]").textContent = Number.isFinite(cost.laborSubtotal) ? formatCurrency(cost.laborSubtotal) : "Pendente";
-          card.querySelector("[data-center-cost-additional]").textContent = Number.isFinite(cost.additionalCost) ? formatCurrency(cost.additionalCost) : "Pendente";
+          card.querySelector("[data-center-cost-additional]").textContent = monthlyCostValueLabel(cost.additionalCost, cost.additionalSubtotal, cost.additional.complete);
           card.querySelector("[data-center-cost-total]").textContent = summary.totalLabel;
           card.querySelector("[data-center-cost-hour]").textContent = summary.hourlyLabel;
           var pricingSummary = card.querySelector("[data-center-pricing-summary]");
@@ -6928,10 +6993,8 @@
         var laborSubtotalSectorCount = 0;
         var laborEffectiveCompleteCount = 0;
         var laborSalaryPendingSectorCount = 0;
-        var otherTotal = 0;
-        var otherCompleteCount = 0;
-        var monthlyTotal = 0;
-        var monthlyCompleteCount = 0;
+        var otherEntries = [];
+        var monthlyEntries = [];
         var sectorCount = state.centers.length + 1;
         var monthlySectorCount = sectorCount;
 
@@ -6945,14 +7008,16 @@
           }
           if (cost.roster && cost.roster.hasAssignments && cost.roster.salaryMissingCount > 0) laborSalaryPendingSectorCount += 1;
           if (cost.laborEffectiveComplete) laborEffectiveCompleteCount += 1;
-          if (Number.isFinite(cost.additionalCost)) {
-            otherTotal += cost.additionalCost;
-            otherCompleteCount += 1;
-          }
-          if (cost.complete) {
-            monthlyTotal += cost.monthlyCost;
-            monthlyCompleteCount += 1;
-          }
+          otherEntries.push({
+            total: cost.additionalCost,
+            subtotal: cost.additionalSubtotal,
+            complete: cost.additional.complete
+          });
+          monthlyEntries.push({
+            total: cost.monthlyCost,
+            subtotal: cost.monthlySubtotal,
+            complete: cost.complete
+          });
         });
 
         if (Number.isFinite(latestExpeditionCostSummary.laborSubtotal) &&
@@ -6962,22 +7027,29 @@
         }
         if (hasEmployeeRoster() && latestExpeditionCostSummary.salaryMissingCount > 0) laborSalaryPendingSectorCount += 1;
         if (latestExpeditionCostSummary.laborEffectiveComplete) laborEffectiveCompleteCount += 1;
-        if (Number.isFinite(latestExpeditionCostSummary.otherCost)) {
-          otherTotal += latestExpeditionCostSummary.otherCost;
-          otherCompleteCount += 1;
-        }
-        if (Number.isFinite(latestExpeditionCostSummary.monthlyCost)) {
-          monthlyTotal += latestExpeditionCostSummary.monthlyCost;
-          monthlyCompleteCount += 1;
-        }
+        otherEntries.push({
+          total: latestExpeditionCostSummary.otherCost,
+          subtotal: latestExpeditionCostSummary.otherSubtotal,
+          complete: latestExpeditionCostSummary.otherComplete === true
+        });
+        monthlyEntries.push({
+          total: latestExpeditionCostSummary.monthlyCost,
+          subtotal: latestExpeditionCostSummary.monthlySubtotal,
+          complete: latestExpeditionCostSummary.complete === true
+        });
 
-        function setPortfolioMetric(valueSelector, statusSelector, total, completeCount, expectedSectorCount) {
-          root.querySelector(valueSelector).textContent = completeCount ? formatCurrency(total) : "Pendente";
-          var pendingCount = expectedSectorCount - completeCount;
-          root.querySelector(statusSelector).textContent = pendingCount === 0
+        var otherSummary = monthlyCostTotalsInfo(otherEntries);
+        var monthlySummary = monthlyCostTotalsInfo(monthlyEntries);
+
+        function setPortfolioMetric(valueSelector, statusSelector, summary, expectedSectorCount) {
+          root.querySelector(valueSelector).textContent = Number.isFinite(summary.total)
+            ? formatCurrency(summary.total)
+            : Number.isFinite(summary.knownTotal) ? formatCurrency(summary.knownTotal) + " (parcial)" : "Pendente";
+          var pendingCount = expectedSectorCount - summary.completeCount;
+          root.querySelector(statusSelector).textContent = summary.complete
             ? "Apurado em todos os setores"
-            : completeCount > 0
-              ? "Subtotal em " + completeCount + " de " + expectedSectorCount + " setores · " + pendingCount + " pendente(s)"
+            : summary.knownCount > 0
+              ? "Subtotal conhecido em " + summary.knownCount + " de " + expectedSectorCount + " setores · " + summary.completeCount + " apurado(s) por completo · " + pendingCount + " pendente(s)"
               : "Pendente em todos os setores";
         }
 
@@ -6991,10 +7063,10 @@
         if (laborEffectiveCompleteCount < sectorCount) laborStatus += " · custo efetivo apurado em " + laborEffectiveCompleteCount + " de " + sectorCount + " setores";
         else laborStatus += " · custo efetivo apurado em todos os setores";
         root.querySelector("[data-cost-portfolio-labor-status]").textContent = laborStatus;
-        setPortfolioMetric("[data-cost-portfolio-other]", "[data-cost-portfolio-other-status]", otherTotal, otherCompleteCount, sectorCount);
-        setPortfolioMetric("[data-cost-portfolio-total]", "[data-cost-portfolio-total-status]", monthlyTotal, monthlyCompleteCount, monthlySectorCount);
+        setPortfolioMetric("[data-cost-portfolio-other]", "[data-cost-portfolio-other-status]", otherSummary, sectorCount);
+        setPortfolioMetric("[data-cost-portfolio-total]", "[data-cost-portfolio-total-status]", monthlySummary, monthlySectorCount);
 
-        var pendingSectors = monthlySectorCount - monthlyCompleteCount;
+        var pendingSectors = monthlySectorCount - monthlySummary.completeCount;
         root.querySelector("[data-cost-portfolio-note]").textContent = "O total mensal da operação soma a mão de obra e os custos próprios de cada setor, incluindo o ADM Geral uma única vez. O custo por hora e por m² de cada setor exclui o ADM; sua participação na base de faturamento informada é calculada na aba Margens de lucro." +
           (pendingSectors ? " Complete os demais itens em " + pendingSectors + " setor(es) para fechar o total mensal." : " O total mensal inclui todos os setores e custos informados.");
       }
@@ -7484,11 +7556,13 @@
         var packagingCost = numberValue(expedition.monthlyPackagingCost);
         var additionalCosts = monthlyCostItemsInfo(expedition.monthlyCosts);
         var additionalCost = additionalCosts.monthlyCost;
+        var additionalSubtotal = additionalCosts.subtotal;
         var structureAndAdditionalCost = Number.isFinite(additionalCost) ? structureCost + additionalCost : NaN;
         var teamCostValid = rosterManaged
           ? rosterAllocation.hasAssignments && rosterAllocation.allocationValid && rosterAllocation.costComplete && Number.isFinite(teamCost) && teamCost >= 0
           : String(expedition.monthlyTeamCost).trim() !== "" && Number.isFinite(teamCost) && teamCost >= 0;
-        var structureCostValid = String(expedition.monthlyStructureCost).trim() !== "" && Number.isFinite(structureCost) && structureCost >= 0 && additionalCosts.complete;
+        var structureInputValid = String(expedition.monthlyStructureCost).trim() !== "" && Number.isFinite(structureCost) && structureCost >= 0;
+        var structureCostValid = structureInputValid && additionalCosts.complete;
         var packagingCostValid = String(expedition.monthlyPackagingCost).trim() !== "" && Number.isFinite(packagingCost) && packagingCost >= 0;
         var allocatedTeamCost = teamCostValid && dedicationValid ? rosterManaged ? teamCost : teamCost * dedication / 100 : NaN;
         var structureRate = structureCostValid && Number.isFinite(monthlyArea) && monthlyArea > 0
@@ -7505,22 +7579,52 @@
           : rosterManaged
             ? rosterAllocation.hasAssignments && rosterAllocation.costComplete ? rosterAllocation.monthlyCost : rosterAllocation.hasAssignments ? rosterAllocation.salarySubtotal : 0
             : allocatedTeamCost;
-        var centerOtherMonthlyCost = structureCostValid && packagingCostValid
+        var centerOtherComplete = structureCostValid && packagingCostValid;
+        var centerOtherMonthlyCost = centerOtherComplete
           ? structureAndAdditionalCost + packagingCost
           : NaN;
-        var centerMonthlyTotalCost = Number.isFinite(centerTeamCost) && Number.isFinite(centerOtherMonthlyCost)
+        var centerOtherMonthlySubtotal = 0;
+        var centerOtherKnownCount = 0;
+        if (structureInputValid) {
+          centerOtherMonthlySubtotal += structureCost;
+          centerOtherKnownCount += 1;
+        }
+        if (Number.isFinite(additionalSubtotal)) {
+          centerOtherMonthlySubtotal += additionalSubtotal;
+          centerOtherKnownCount += 1;
+        }
+        if (packagingCostValid) {
+          centerOtherMonthlySubtotal += packagingCost;
+          centerOtherKnownCount += 1;
+        }
+        if (centerOtherKnownCount === 0) centerOtherMonthlySubtotal = NaN;
+        var laborEffectiveComplete = rosterManaged
+          ? rosterAllocation.hasAssignments ? rosterAllocation.costComplete : true
+          : teamCostValid;
+        var centerMonthlyTotalCost = laborEffectiveComplete && Number.isFinite(centerTeamCost) && Number.isFinite(centerOtherMonthlyCost)
           ? centerTeamCost + centerOtherMonthlyCost
           : NaN;
+        var centerMonthlyKnownCount = 0;
+        var centerMonthlySubtotal = 0;
+        if (Number.isFinite(centerTeamCost)) {
+          centerMonthlySubtotal += centerTeamCost;
+          centerMonthlyKnownCount += 1;
+        }
+        if (Number.isFinite(centerOtherMonthlySubtotal)) {
+          centerMonthlySubtotal += centerOtherMonthlySubtotal;
+          centerMonthlyKnownCount += 1;
+        }
+        if (centerMonthlyKnownCount === 0) centerMonthlySubtotal = NaN;
         var centerCostPerSquareMeter = Number.isFinite(centerMonthlyTotalCost) && Number.isFinite(monthlyArea) && monthlyArea > 0
           ? centerMonthlyTotalCost / monthlyArea
+          : NaN;
+        var centerCostPerSquareMeterSubtotal = Number.isFinite(centerMonthlySubtotal) && Number.isFinite(monthlyArea) && monthlyArea > 0
+          ? centerMonthlySubtotal / monthlyArea
           : NaN;
         var teamRate = Number.isFinite(centerTeamCost) && Number.isFinite(monthlyArea) && monthlyArea > 0
           ? centerTeamCost / monthlyArea
           : NaN;
         var monthlyTotalCost = centerMonthlyTotalCost;
-        var laborEffectiveComplete = rosterManaged
-          ? rosterAllocation.hasAssignments ? rosterAllocation.costComplete : true
-          : teamCostValid;
         latestExpeditionCostSummary = {
           laborCost: Number.isFinite(centerTeamCost) ? centerTeamCost : NaN,
           laborSubtotal: rosterManaged ? rosterAllocation.salarySubtotal : Number.isFinite(allocatedTeamCost) ? allocatedTeamCost : NaN,
@@ -7528,8 +7632,14 @@
           salaryMissingCount: rosterManaged ? rosterAllocation.salaryMissingCount : 0,
           laborEffectiveComplete: laborEffectiveComplete,
           otherCost: centerOtherMonthlyCost,
+          otherSubtotal: centerOtherMonthlySubtotal,
+          otherComplete: centerOtherComplete,
           monthlyCost: centerMonthlyTotalCost,
-          costPerSquareMeter: centerCostPerSquareMeter
+          monthlySubtotal: centerMonthlySubtotal,
+          complete: Number.isFinite(centerMonthlyTotalCost),
+          costPerSquareMeter: centerCostPerSquareMeter,
+          costPerSquareMeterSubtotal: centerCostPerSquareMeterSubtotal,
+          estimated: !Number.isFinite(centerMonthlyTotalCost) && Number.isFinite(centerMonthlySubtotal)
         };
         var fullRate = centerCostPerSquareMeter;
         var quoteArea = numberValue(expedition.quoteArea);
@@ -7570,7 +7680,7 @@
           ? formatCurrency(packagingRate) + " / m²"
           : "Pendente";
         root.querySelector("[data-expedition-team-rate]").textContent = Number.isFinite(teamRate)
-          ? formatCurrency(teamRate) + " / m²"
+          ? formatCurrency(teamRate) + " / m²" + (laborEffectiveComplete ? "" : " (parcial)")
           : "Pendente";
         root.querySelector("[data-expedition-structure-rate]").textContent = Number.isFinite(structureRate)
           ? formatCurrency(structureRate) + " / m²"
@@ -7578,17 +7688,17 @@
         root.querySelector("[data-expedition-full-rate]").textContent = Number.isFinite(fullRate)
           ? formatCurrency(fullRate) + " / m²"
           : "Pendente";
-        root.querySelector("[data-expedition-monthly-total]").textContent = Number.isFinite(latestExpeditionCostSummary.monthlyCost)
-          ? formatCurrency(latestExpeditionCostSummary.monthlyCost)
-          : "Pendente";
+        root.querySelector("[data-expedition-monthly-total]").textContent = monthlyCostValueLabel(latestExpeditionCostSummary.monthlyCost, latestExpeditionCostSummary.monthlySubtotal, latestExpeditionCostSummary.complete);
         root.querySelector("[data-expedition-cost-team]").textContent = Number.isFinite(latestExpeditionCostSummary.laborSubtotal) ? formatCurrency(latestExpeditionCostSummary.laborSubtotal) : "Pendente";
-        root.querySelector("[data-expedition-cost-center-total]").textContent = Number.isFinite(latestExpeditionCostSummary.monthlyCost) ? formatCurrency(latestExpeditionCostSummary.monthlyCost) : "Pendente";
-        root.querySelector("[data-expedition-center-cost-sqm]").textContent = Number.isFinite(latestExpeditionCostSummary.costPerSquareMeter) ? formatCurrency(latestExpeditionCostSummary.costPerSquareMeter, 4) + " / m²" : "Área ou custos pendentes";
-        root.querySelector("[data-expedition-cost-base]").textContent = structureCostValid && packagingCostValid
-          ? formatCurrency(structureAndAdditionalCost + packagingCost)
-          : "Pendente";
-        root.querySelector("[data-expedition-cost-additional]").textContent = additionalCosts.complete ? formatCurrency(additionalCost) : "Pendente";
-        root.querySelector("[data-expedition-cost-total]").textContent = Number.isFinite(monthlyTotalCost) ? formatCurrency(monthlyTotalCost) : "Pendente";
+        root.querySelector("[data-expedition-cost-center-total]").textContent = monthlyCostValueLabel(latestExpeditionCostSummary.monthlyCost, latestExpeditionCostSummary.monthlySubtotal, latestExpeditionCostSummary.complete);
+        root.querySelector("[data-expedition-center-cost-sqm]").textContent = Number.isFinite(latestExpeditionCostSummary.costPerSquareMeter)
+          ? formatCurrency(latestExpeditionCostSummary.costPerSquareMeter, 4) + " / m²"
+          : Number.isFinite(latestExpeditionCostSummary.costPerSquareMeterSubtotal)
+            ? formatCurrency(latestExpeditionCostSummary.costPerSquareMeterSubtotal, 4) + " / m² (parcial)"
+            : "Área ou custos pendentes";
+        root.querySelector("[data-expedition-cost-base]").textContent = monthlyCostValueLabel(centerOtherMonthlyCost, centerOtherMonthlySubtotal, centerOtherComplete);
+        root.querySelector("[data-expedition-cost-additional]").textContent = monthlyCostValueLabel(additionalCosts.monthlyCost, additionalCosts.subtotal, additionalCosts.complete);
+        root.querySelector("[data-expedition-cost-total]").textContent = monthlyCostValueLabel(monthlyTotalCost, latestExpeditionCostSummary.monthlySubtotal, latestExpeditionCostSummary.complete);
         root.querySelector("[data-expedition-rate-summary]").textContent = Number.isFinite(fullRate)
           ? "Taxa completa: " + formatCurrency(fullRate) + " / m² · embalagem: " + formatCurrency(packagingRate) + " / m²"
           : "Taxa completa pendente · embalagem: " + (Number.isFinite(packagingRate) ? formatCurrency(packagingRate) + " / m²" : "aguardando consumo e área");
