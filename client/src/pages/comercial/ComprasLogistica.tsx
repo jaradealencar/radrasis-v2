@@ -392,7 +392,7 @@ export function SelecionarOrdemNf({
   return (
     <div className="rounded-lg border border-blue-200 bg-blue-50/50 p-4 space-y-3">
       <strong className="text-sm">
-        Vincular NF à ordem de compra e à cotação
+        Vincular NF à ordem de compra (opcional)
       </strong>
       <div className="grid gap-2 sm:grid-cols-3">
         <Campo nome="Fornecedor ou número da ordem">
@@ -442,7 +442,7 @@ export function SelecionarOrdemNf({
         }}
       >
         <option value="">
-          Selecione a ordem obrigatória para concluir a NF
+          Sem ordem de compra — registro a posteriori
         </option>
         {selecionada &&
           !q.data?.some(r => r.ordem.id === selecionada.ordem.id) && (
@@ -565,8 +565,7 @@ export function SelecionarOrdemNf({
         </>
       ) : (
         <p className="text-xs text-slate-500">
-          A compra deve partir de uma cotação salva e de uma ordem emitida.
-          Selecione-a para trazer o frete acordado.
+          A NF será registrada sem vínculo com cotação ou ordem. Informe o frete e o ICMS nesta tela.
         </p>
       )}
       <LogisticaOrdemModal

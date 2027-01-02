@@ -583,11 +583,15 @@ export default function NfCompraAuditoria() {
 
   const salvarAuditoria = () => {
     if (!cabecalho || !calculoAoVivo) return;
-    if (!ordemNf) { toast.error("Selecione a ordem de compra vinculada à cotação antes de concluir a NF."); return; }
-    if (!ordemNf.ordem.freteConfirmado) { toast.error("Confirme o frete ou a condição CIF na ordem de compra antes de concluir a NF."); return; }
-    if (ordemNf.ordem.freteModo === "cif" && !freteValorStr.trim()) { toast.error("A ordem CIF não tem valor de frete. Informe o custo destinado a esta NF ou digite 0,00 se confirmar que não há frete separado."); return; }
-    if (ordemNf.ordem.freteModo !== "por_kg" && ordemNf.ordem.freteModo !== "cif" && freteValor > ordemNf.saldo + 0.001) { toast.error("O frete desta NF não pode exceder o saldo da ordem."); return; }
-    if (ordemNf.ordem.freteModo === "por_kg" && !(cabecalho.pesoLiquidoTotalKg && cabecalho.pesoLiquidoTotalKg > 0)) { toast.error("Informe o peso definitivo da NF para calcular R$/kg."); return; }
+    if (ordemNf) {
+      if (!ordemNf.ordem.freteConfirmado) { toast.error("Confirme o frete ou a condição CIF na ordem de compra antes de concluir a NF."); return; }
+      if (ordemNf.ordem.freteModo === "cif" && !freteValorStr.trim()) { toast.error("A ordem CIF não tem valor de frete. Informe o custo destinado a esta NF ou digite 0,00 se confirmar que não há frete separado."); return; }
+      if (ordemNf.ordem.freteModo !== "por_kg" && ordemNf.ordem.freteModo !== "cif" && freteValor > ordemNf.saldo + 0.001) { toast.error("O frete desta NF não pode exceder o saldo da ordem."); return; }
+      if (ordemNf.ordem.freteModo === "por_kg" && !(cabecalho.pesoLiquidoTotalKg && cabecalho.pesoLiquidoTotalKg > 0)) { toast.error("Informe o peso definitivo da NF para calcular R$/kg."); return; }
+    } else if (modoFrete === "por_kg" && !(cabecalho.pesoLiquidoTotalKg && cabecalho.pesoLiquidoTotalKg > 0)) {
+      toast.error("Informe o peso definitivo da NF para calcular R$/kg.");
+      return;
+    }
     const itensSemConversao = calculoAoVivo.itens.filter((item) => {
       const origem = normalizarUnidadeAuditoria(item.unidadeCompraConversao);
       const destino = normalizarUnidadeAuditoria(item.unidadeErp);
@@ -610,9 +614,9 @@ export default function NfCompraAuditoria() {
     }
     salvarMutation.mutate(
       {
-        ordemCompraId: ordemNf.ordem.id,
-        logisticaRevisao: ordemNf.ordem.logisticaRevisao,
-        freteAplicadoOrdem: freteValor,
+        ordemCompraId: ordemNf?.ordem.id ?? null,
+        logisticaRevisao: ordemNf?.ordem.logisticaRevisao ?? null,
+        freteAplicadoOrdem: ordemNf ? freteValor : calculoAoVivo.totalFrete,
         cabecalho: {
           numero: cabecalho.numero,
           serie: cabecalho.serie,
@@ -634,7 +638,7 @@ export default function NfCompraAuditoria() {
                   : baseValorRateioFrete === "valor_total_ipi"
                     ? "total_valor_ipi"
                     : "total_valor",
-          freteValorPorKg: modoFrete === "por_kg" ? freteValor : null,
+          freteValorPorKg: modoFrete === "por_kg" ? valorFreteLido : null,
           percentualIcms,
         },
         itens: calculoAoVivo.itens.map((i) => ({
@@ -787,6 +791,7 @@ export default function NfCompraAuditoria() {
             {cabecalho && <SelecionarOrdemNf selecionada={ordemNf} selecionar={dados => {
               setOrdemNf(dados);
               if (dados) { setModoFrete("valor_total"); setFreteValorStr(dados.ordem.freteModo === "cif" ? "" : String(dados.saldo)); }
+              else { setModoFrete("valor_total"); setFreteValorStr("0,00"); }
             }} pesoKg={cabecalho.pesoLiquidoTotalKg} alterarPeso={peso => setCabecalho(v => v ? { ...v, pesoLiquidoTotalKg: peso } : v)} freteAplicado={freteValor} />}
 
             <div className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">

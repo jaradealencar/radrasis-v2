@@ -691,8 +691,8 @@ export const nfCompraRouter = router({
   salvarEGravarMemoria: protectedProcedure
     .input(
       z.object({
-        ordemCompraId: z.number().int().positive("Selecione a ordem de compra antes de concluir a NF."),
-        logisticaRevisao: z.number().int().nonnegative(),
+        ordemCompraId: z.number().int().positive().nullable().optional(),
+        logisticaRevisao: z.number().int().nonnegative().nullable().optional(),
         freteAplicadoOrdem: z.number().finite().nonnegative(),
         cabecalho: z.object({
           numero: z.string().optional(),
@@ -702,7 +702,7 @@ export const nfCompraRouter = router({
           nomeFornecedor: z.string().optional(),
           dataEmissao: z.string().optional(),
           valorProdutos: z.number(),
-          valorFreteNf: z.number().default(0),
+          valorFreteNf: z.number().nonnegative().default(0),
           pesoLiquidoTotalKg: z.number().optional().nullable(),
           modoRateioFrete: z.enum(["gratis", "por_kg", "valor_total", "total_peso", "total_qtd", "total_valor", "total_valor_ipi"]),
           freteValorPorKg: z.number().optional().nullable(),
@@ -778,20 +778,42 @@ export const nfCompraRouter = router({
       });
 
       return db.transaction(async tx => {
-        const ordem = await consultarOrdemFrete(tx, input.ordemCompraId, true);
-        if (!fornecedorDaOrdemConfere(ordem, input.cabecalho)) throw new TRPCError({ code: "BAD_REQUEST", message: "O fornecedor da NF não corresponde à ordem de compra." });
+        const ordem = input.ordemCompraId != null
+          ? await consultarOrdemFrete(tx, input.ordemCompraId, true)
+          : null;
+        if (ordem && !fornecedorDaOrdemConfere(ordem, input.cabecalho)) throw new TRPCError({ code: "BAD_REQUEST", message: "O fornecedor da NF não corresponde à ordem de compra." });
+        if (ordem && input.logisticaRevisao == null) throw new TRPCError({ code: "BAD_REQUEST", message: "Atualize a seleção da ordem antes de salvar a NF." });
+        if (!ordem && input.cabecalho.modoRateioFrete === "por_kg" && !(input.cabecalho.pesoLiquidoTotalKg && input.cabecalho.pesoLiquidoTotalKg > 0)) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Informe o peso definitivo da NF para calcular R$/kg." });
+        }
         const identidade = input.cabecalho.chaveAcesso || [input.cabecalho.cnpjFornecedor.replace(/\D/g, ""), input.cabecalho.numero, input.cabecalho.serie].join(":");
         if (!input.cabecalho.chaveAcesso && (!input.cabecalho.numero || !input.cabecalho.serie)) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe a chave da NF ou seu número e série para evitar duplicações." });
         await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${identidade}))`);
         const [existente] = await tx.select({ id: nfCompraImportacoes.id, ordemId: comprasOrdemNfs.ordemId }).from(nfCompraImportacoes).leftJoin(comprasOrdemNfs, eq(comprasOrdemNfs.importacaoId, nfCompraImportacoes.id)).where(input.cabecalho.chaveAcesso ? eq(nfCompraImportacoes.chaveAcesso, input.cabecalho.chaveAcesso) : and(eq(nfCompraImportacoes.cnpjFornecedor, input.cabecalho.cnpjFornecedor), eq(nfCompraImportacoes.numero, input.cabecalho.numero!), eq(nfCompraImportacoes.serie, input.cabecalho.serie!))).limit(1);
         if (existente) {
-          if (existente.ordemId === input.ordemCompraId) return { importacaoId: existente.id, ok: true, fornecedorCadastro };
+          if (existente.ordemId === (input.ordemCompraId ?? null)) return { importacaoId: existente.id, ok: true, fornecedorCadastro };
           throw new TRPCError({ code: "CONFLICT", message: "Esta NF já foi salva. Use Vincular NF / conferir no histórico de ordens para associar uma nota antiga." });
         }
-        if (input.logisticaRevisao !== ordem.ordem.logisticaRevisao) throw new TRPCError({ code: "CONFLICT", message: "O frete da ordem mudou. Selecione novamente a ordem antes de salvar." });
-        const freteSnapshot = snapshotFreteNf(ordem, input.freteAplicadoOrdem, input.cabecalho.pesoLiquidoTotalKg ?? null);
-        const definitivo = calcularNfCompra({ valorMercadoria: input.cabecalho.valorProdutos, valorFrete: freteSnapshot.freteAplicado, modoFrete: "valor_total", criterioRateioFrete: input.cabecalho.modoRateioFrete === "total_peso" ? "peso" : input.cabecalho.modoRateioFrete === "total_qtd" ? "quantidade" : "valor", baseValorRateioFrete: input.cabecalho.modoRateioFrete === "total_valor_ipi" ? "valor_total_ipi" : "valor_total", percentualIcms: input.cabecalho.percentualIcms,
-          itens: input.itens.map(i => ({ descricao: i.descricaoNf, quantidade: i.quantidade, unidadeCompra: (normalizarUnidadeErp(i.unidadeCompra) ?? "UN") as ItemCalculoEntrada["unidadeCompra"], valorUnitario: i.valorUnitario, valorTotalItem: i.valorTotalItem, valorIpi: i.valorIpi, pesoKg: i.pesoFreteKg ?? undefined, materiaPrimaId: i.materiaPrimaId ?? undefined, unidadeErp: normalizarUnidadeErp(i.unidadeErp ?? "") ?? undefined, fatorConversao: i.fatorConversao ?? undefined, custoCadastrado: i.custoCadastradoErp ?? undefined })) });
+        if (ordem && input.logisticaRevisao !== ordem.ordem.logisticaRevisao) throw new TRPCError({ code: "CONFLICT", message: "O frete da ordem mudou. Selecione novamente a ordem antes de salvar." });
+        const freteSnapshot = ordem ? snapshotFreteNf(ordem, input.freteAplicadoOrdem, input.cabecalho.pesoLiquidoTotalKg ?? null) : null;
+        const modoFreteDefinitivo = freteSnapshot
+          ? "valor_total"
+          : input.cabecalho.modoRateioFrete === "gratis"
+            ? "gratis"
+            : input.cabecalho.modoRateioFrete === "por_kg"
+              ? "por_kg"
+              : "valor_total";
+        const definitivo = calcularNfCompra({
+          valorMercadoria: input.cabecalho.valorProdutos,
+          valorFrete: freteSnapshot?.freteAplicado ?? (modoFreteDefinitivo === "valor_total" ? input.freteAplicadoOrdem : 0),
+          modoFrete: modoFreteDefinitivo,
+          freteValorPorKg: modoFreteDefinitivo === "por_kg" ? input.cabecalho.freteValorPorKg ?? 0 : undefined,
+          criterioRateioFrete: input.cabecalho.modoRateioFrete === "total_peso" ? "peso" : input.cabecalho.modoRateioFrete === "total_qtd" ? "quantidade" : "valor",
+          baseValorRateioFrete: input.cabecalho.modoRateioFrete === "total_valor_ipi" ? "valor_total_ipi" : "valor_total",
+          percentualIcms: input.cabecalho.percentualIcms,
+          itens: input.itens.map(i => ({ descricao: i.descricaoNf, quantidade: i.quantidade, unidadeCompra: (normalizarUnidadeErp(i.unidadeCompra) ?? "UN") as ItemCalculoEntrada["unidadeCompra"], valorUnitario: i.valorUnitario, valorTotalItem: i.valorTotalItem, valorIpi: i.valorIpi, pesoKg: i.pesoFreteKg ?? undefined, materiaPrimaId: i.materiaPrimaId ?? undefined, unidadeErp: normalizarUnidadeErp(i.unidadeErp ?? "") ?? undefined, fatorConversao: i.fatorConversao ?? undefined, custoCadastrado: i.custoCadastradoErp ?? undefined }))
+        });
+        const freteAplicadoFinal = freteSnapshot?.freteAplicado ?? definitivo.itens.reduce((soma, item) => soma + item.rateioFrete, 0);
 
       // 1. Gravar cabeçalho
       const [importacao] = await tx
@@ -804,10 +826,16 @@ export const nfCompraRouter = router({
           nomeFornecedor: input.cabecalho.nomeFornecedor ?? null,
           dataEmissao: input.cabecalho.dataEmissao ?? null,
           valorProdutos: String(input.cabecalho.valorProdutos),
-          valorFreteNf: String(freteSnapshot.freteAplicado),
+          valorFreteNf: String(freteAplicadoFinal),
           pesoLiquidoTotalKg: input.cabecalho.pesoLiquidoTotalKg ? String(input.cabecalho.pesoLiquidoTotalKg) : null,
-          modoRateioFrete: input.cabecalho.modoRateioFrete.startsWith("total_") ? input.cabecalho.modoRateioFrete : "total_valor",
-          freteValorPorKg: freteSnapshot.valorPorKg == null ? null : String(freteSnapshot.valorPorKg),
+          modoRateioFrete: input.cabecalho.modoRateioFrete === "gratis" || input.cabecalho.modoRateioFrete === "por_kg"
+            ? input.cabecalho.modoRateioFrete
+            : input.cabecalho.modoRateioFrete.startsWith("total_") ? input.cabecalho.modoRateioFrete : "total_valor",
+          freteValorPorKg: freteSnapshot
+            ? freteSnapshot.valorPorKg == null ? null : String(freteSnapshot.valorPorKg)
+            : input.cabecalho.modoRateioFrete === "por_kg" && input.cabecalho.freteValorPorKg != null
+              ? String(input.cabecalho.freteValorPorKg)
+              : null,
           percentualIcms: String(input.cabecalho.percentualIcms),
           arquivoOriginalUrl: input.cabecalho.arquivoOriginalUrl ?? null,
           arquivoTipo: input.cabecalho.arquivoTipo ?? null,
@@ -879,7 +907,9 @@ export const nfCompraRouter = router({
         }
       }
 
-      await tx.insert(comprasOrdemNfs).values({ ordemId: input.ordemCompraId, importacaoId: importacao.id, criadoPor: userId, logisticaSnapshot: freteSnapshot });
+      if (ordem && freteSnapshot) {
+        await tx.insert(comprasOrdemNfs).values({ ordemId: ordem.ordem.id, importacaoId: importacao.id, criadoPor: userId, logisticaSnapshot: freteSnapshot });
+      }
       return { importacaoId: importacao.id, ok: true, fornecedorCadastro };
       });
     }),
