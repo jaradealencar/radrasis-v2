@@ -4673,12 +4673,14 @@
       }
 
       function employeeCenterPickerStatus(employee, centerName) {
-        if (employee.status === "Inativo") return { disabled: true, label: "inativo" };
-        if (employeeCenterShare(employee, centerName) > 0) return { disabled: true, label: "já está neste centro" };
-        if (!employeeCenterAllocationState(employee).valid) return { disabled: true, label: "rateio inválido" };
-        var available = employeeCenterAvailableShare(employee, centerName);
+        if (employee.status === "Inativo") return { disabled: true, available: 0, label: "inativo" };
+        if (employeeCenterShare(employee, centerName) > 0) return { disabled: true, available: 0, label: "já está neste centro" };
+        var allocation = employeeCenterAllocationState(employee);
+        if (!allocation.valid) return { disabled: true, available: 0, label: "rateio inválido" };
+        var available = allocation.unallocated;
         return {
           disabled: available <= 0.000001,
+          available: available,
           label: formatNumber(available, 1) + "% disponível"
         };
       }
@@ -6322,7 +6324,8 @@
           hint.textContent = "A lista inclui todo o cadastro e mostra a alocação por centro e processo. Pessoas sem parcela disponível aparecem desabilitadas.";
           return;
         }
-        var available = employeeCenterAvailableShare(employee, centerName);
+        var pickerStatus = employeeCenterPickerStatus(employee, centerName);
+        var available = pickerStatus.available;
         var centerAllocations = employeeCenterAllocationsSummary(employee);
         var processAllocations = employeeProcessAllocationsSummary(employee);
         if (available > 0.000001) {
@@ -8733,7 +8736,7 @@
           var selectedEmployeeShareInput = selectedEmployeeManager && selectedEmployeeManager.querySelector("[data-center-employee-add-share]");
           var selectedEmployeeFeedback = selectedEmployeeManager && selectedEmployeeManager.querySelector("[data-center-team-feedback]");
           if (selectedEmployee && selectedEmployeeShareInput) {
-            var selectedEmployeeAvailableShare = employeeCenterAvailableShare(selectedEmployee, selectedCenterName);
+            var selectedEmployeeAvailableShare = employeeCenterPickerStatus(selectedEmployee, selectedCenterName).available;
             if (selectedEmployeeAvailableShare > 0.000001) {
               selectedEmployeeShareInput.value = String(Math.round(selectedEmployeeAvailableShare * 100) / 100);
             }
