@@ -7247,14 +7247,14 @@
               '<div class="process-section-heading"><strong>Equipe</strong><span class="text-small form-hint">Escolha as pessoas que participam e ajuste a parcela de tempo de cada uma.</span></div>' +
               renderProcessEmployeeManager(center.name, process.name) +
               '<div data-time-reference-control>' +
-              '<div class="process-section-heading"><strong>Tempo medido para o rateio</strong><span class="text-small form-hint">Informe quanto tempo a equipe leva por unidade. O sistema converte essa duração em esforço de trabalho para dividir a capacidade.</span></div>' +
+              '<div class="process-section-heading"><strong>Tempo medido para o rateio</strong><span class="text-small form-hint">Informe quanto tempo a equipe leva por unidade. O valor informado fixa o esforço e recalcula o custo unitário pela tarifa horária do processo.</span></div>' +
               '<div class="time-lock-row">' +
                 '<label class="form-label time-field">Tempo da equipe por unidade (minutos de relógio)' +
-                  '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="target-clock-minutes" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value=""' + (process.locked ? ' disabled' : '') + '>' +
-                  '<span class="text-small form-hint">Ex.: 10 min com 2 pessoas = 20 min-pessoa. O resumo mostra o esforço e a duração estimada.</span>' +
+                  '<input class="form-control" type="number" min="0" step="any" inputmode="decimal" data-field="target-clock-minutes" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '" value="">' +
+                  '<span class="text-small form-hint">Ao editar, o esforço fica travado no tempo informado. Ex.: 10 min com 2 pessoas = 20 min-pessoa. O resumo mostra o esforço e a duração estimada.</span>' +
                 '</label>' +
                 '<button type="button" class="btn btn-ghost" data-action="toggle-lock" data-center-index="' + centerIndex + '" data-process-index="' + processIndex + '">' + (process.locked ? '🔒 Destravar este esforço' : '🔓 Travar este esforço') + '</button>' +
-                '<span class="text-small lock-help" data-lock-help>' + (process.locked ? 'Este valor permanece fixo enquanto os outros processos flexíveis se compensam.' : 'Ao travar, este valor fica protegido nos próximos ajustes.') + '</span>' +
+                '<span class="text-small lock-help" data-lock-help>' + (process.locked ? 'Este tempo está fixo. Edite o campo diretamente ou destrave para voltar ao cálculo automático.' : 'Ao travar, este valor fica protegido nos próximos ajustes.') + '</span>' +
               '</div>' +
               '</div>' +
               '<p class="text-small form-hint" data-time-reference-roster-note hidden>Com colaboradores cadastrados, o esforço e a duração são calculados pela capacidade alocada e pelo volume. Ajuste a participação da equipe no bloco acima.</p>' +
@@ -8065,17 +8065,28 @@
             var processLaborCost = processRoster && processRoster.costComplete
               ? processRoster.monthlyCost
               : processRoster && processRoster.salaryComplete ? processRoster.salarySubtotal : NaN;
-            var allocatedCost = hasEmployeeRoster()
+            var processCostAtAssignedCapacity = hasEmployeeRoster()
               ? processRoster && processRoster.hasAssignments && processRoster.allocationValid && Number.isFinite(processLaborCost) && centerAdditionalCosts.complete && Number.isFinite(processAdditionalShare)
                 ? (processLaborCost + centerAdditionalCosts.monthlyCost * processAdditionalShare) * state.months.length
+                : NaN
+              : NaN;
+            var processAssignedCapacityHours = Number.isFinite(poolCapacityMinutes) ? poolCapacityMinutes / 60 : NaN;
+            var processCostPerHour = Number.isFinite(processCostAtAssignedCapacity) && Number.isFinite(processAssignedCapacityHours) && processAssignedCapacityHours > 0
+              ? processCostAtAssignedCapacity / processAssignedCapacityHours
+              : NaN;
+            var allocatedCost = hasEmployeeRoster()
+              ? Number.isFinite(processCostPerHour) && Number.isFinite(hours) && hours >= 0
+                ? processCostPerHour * hours
                 : NaN
               : !processPending && Number.isFinite(periodCost) ? periodCost * process.share / 100 : NaN;
             var costPerUnit = Number.isFinite(allocatedCost) && Number.isFinite(periodQuantity) && periodQuantity > 0
               ? allocatedCost / periodQuantity
               : NaN;
-            var costPerHour = Number.isFinite(allocatedCost) && Number.isFinite(hours) && hours > 0
-              ? allocatedCost / hours
-              : NaN;
+            var costPerHour = hasEmployeeRoster()
+              ? processCostPerHour
+              : Number.isFinite(allocatedCost) && Number.isFinite(hours) && hours > 0
+                ? allocatedCost / hours
+                : NaN;
             var costPerHourMemory = Number.isFinite(costPerHour)
               ? center.equalizeUnitCost === true
                 ? "; tarifa por hora-pessoa do centro = custo total do centro no período ÷ capacidade total em horas-pessoa = " + formatCurrency(centerHourly.costPerPersonHour, 4) + "/h-pessoa. A proporção histórica só estima o tempo por unidade."
@@ -8129,17 +8140,17 @@
             row.querySelector('[data-out="capacity"]').textContent = Number.isFinite(poolCapacityMinutes)
               ? formatNumber(poolCapacityMinutes, 2) + " min-pessoa"
               : "—";
-            var timeReferenceControl = row.querySelector("[data-time-reference-control]");
             var timeReferenceRosterNote = row.querySelector("[data-time-reference-roster-note]");
-            if (timeReferenceControl) timeReferenceControl.hidden = hasEmployeeRoster();
             if (timeReferenceRosterNote) {
               timeReferenceRosterNote.hidden = !hasEmployeeRoster();
-              timeReferenceRosterNote.textContent = processRoster && processRoster.hasAssignments
-                ? "Com colaboradores alocados, o esforço e a duração são calculados pela capacidade dessas pessoas e pelo volume. Ajuste a participação da equipe no bloco acima."
-                : "Este processo ainda não tem colaboradores alocados. Escolha a equipe no bloco acima para calcular o esforço, a duração e o custo por unidade.";
+              timeReferenceRosterNote.textContent = process.locked
+                ? "Tempo medido fixado manualmente; o custo unitário acompanha a tarifa horária do processo. Destrave o esforço para voltar ao cálculo pela capacidade da equipe e pelo volume."
+                : processRoster && processRoster.hasAssignments
+                  ? "O tempo atual vem da capacidade dos colaboradores alocados e do volume. Digite um tempo medido para fixá-lo e recalcular o custo unitário."
+                  : "Este processo ainda não tem colaboradores alocados. O tempo medido pode ser informado aqui; o custo por unidade continuará pendente até vincular a equipe.";
             }
             var minuteInput = row.querySelector('[data-field="target-clock-minutes"]');
-            minuteInput.disabled = process.locked;
+            minuteInput.disabled = false;
             var referenceClockMinutes = Number.isFinite(minutes) && concurrentWorkers > 0 ? minutes / concurrentWorkers : NaN;
             minuteInput.value = Number.isFinite(referenceClockMinutes) ? String(Math.round(referenceClockMinutes * 1000000) / 1000000) : "";
             var lockButton = row.querySelector('[data-action="toggle-lock"]');
@@ -8147,7 +8158,7 @@
             lockButton.setAttribute("aria-pressed", String(process.locked));
             row.querySelector('[data-lock-state]').textContent = process.locked ? "🔒 Travado" : "🔓 Flexível";
             row.querySelector('[data-lock-help]').textContent = process.locked
-              ? "Este valor permanece fixo enquanto os outros processos flexíveis se compensam."
+              ? "Este tempo está fixo. Edite o campo diretamente ou destrave para voltar ao cálculo automático."
               : "Ao travar, este valor fica protegido nos próximos ajustes.";
             var processCapacityMemory = processCapacityMemoryData(center, process, processRoster, processPending, minutes, quantity, hours);
             row.querySelector('[data-memory-step-daily]').textContent = processCapacityMemory.chain.daily;
@@ -8179,7 +8190,7 @@
                 : "");
             row.querySelector('[data-memory-cost]').textContent = hasEmployeeRoster()
               ? processRoster && processRoster.hasAssignments && processRoster.allocationValid && Number.isFinite(processLaborCost) && centerAdditionalCosts.complete && Number.isFinite(processAdditionalShare)
-                ? "Custo do processo no período = mão de obra mensal " + (processLaborCostUsesSalary ? "pelos salários cadastrados " : "") + formatCurrency(processLaborCost) + " + custos adicionais do centro " + formatCurrency(centerAdditionalCosts.monthlyCost) + " × participação de FTE do processo " + formatNumber(processAdditionalShare * 100, 1) + "%; total × " + state.months.length + " mês(es) = " + formatCurrency(allocatedCost) +
+                ? "Base da tarifa = mão de obra alocada " + (processLaborCostUsesSalary ? "pelo subtotal salarial cadastrado " : "") + formatCurrency(processLaborCost) + " + custos adicionais " + formatCurrency(centerAdditionalCosts.monthlyCost) + " × participação de FTE " + formatNumber(processAdditionalShare * 100, 1) + "%, no período = " + formatCurrency(processCostAtAssignedCapacity) + "; tarifa = " + formatCurrency(processCostAtAssignedCapacity) + " ÷ " + formatNumber(processAssignedCapacityHours, 2) + " h-pessoa disponíveis = " + formatCurrency(processCostPerHour, 4) + "/h-pessoa. Custo no período pelo tempo medido = tarifa × " + formatNumber(hours, 2) + " h-pessoa = " + formatCurrency(allocatedCost) +
                   (Number.isFinite(costPerUnit) ? "; custo por " + process.driver + " = " + formatCurrency(allocatedCost) + " ÷ " + formatNumber(periodQuantity, 2) + " no período = " + formatCurrency(costPerUnit, 4) + "." : "; informe o volume do processo para obter custo por unidade.") + costPerHourMemory
                 : processRoster && processRoster.hasAssignments
                    ? "Custo pendente: corrija o rateio, informe o salário dos participantes e complete os custos adicionais do centro."
@@ -8662,8 +8673,23 @@
           var centerIndex = Number(input.getAttribute("data-center-index"));
           var processIndex = Number(input.getAttribute("data-process-index"));
           var center = state.centers[centerIndex];
-          if (!center || !center.processes[processIndex]) return;
-          if (setProcessMinutes(center, processIndex, input.value)) saveState();
+          var process = center && center.processes[processIndex];
+          var clockMinutes = numberValue(input.value);
+          if (!center || !process) return;
+          if (!Number.isFinite(clockMinutes) || clockMinutes < 0) {
+            setAllocationWarning("Informe um tempo de relógio válido e igual ou maior que zero.");
+            updateOutputs();
+            return;
+          }
+          if (process.locked || hasEmployeeRoster()) {
+            var concurrentWorkers = Math.max(1, Math.floor(numberValue(process.simultaneousWorkers) || 1));
+            process.locked = true;
+            process.lockedMinutes = clockMinutes * concurrentWorkers;
+            rebalanceCenter(center);
+            saveState();
+          } else if (setProcessMinutes(center, processIndex, input.value)) {
+            saveState();
+          }
           updateOutputs();
           return;
         }

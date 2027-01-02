@@ -69,6 +69,13 @@ esforço pela equipe simultânea. A tela de processos tem uma seção retrátil
 `Como são calculados custo-hora e tempo por unidade` com as fórmulas e a
 capacidade calculada para o período.
 
+O campo `Tempo da equipe por unidade` aceita uma medição manual mesmo quando
+há colaboradores cadastrados. Ao editar esse tempo, o esforço fica travado no
+valor informado, convertido em minutos-pessoa pela quantidade de pessoas que
+atuam simultaneamente. O custo unitário é recalculado pela tarifa horária da
+equipe alocada e pelo esforço medido. Destravar o esforço retoma a estimativa
+pela capacidade da equipe e pelo volume.
+
 Essa metodologia aparece nos centros Corte Router, Corte CO2, Corte Fibra,
 Pintura, Dobra e Vinco de Perfil, Solda, Projetos, Supervisão, Logística e
 Montagem e Elétrica (cadastrada no CPQ como Montagem de Letreiros). Impressão 3D
