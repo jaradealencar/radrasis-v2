@@ -231,6 +231,19 @@
     #cpq-tempos-processos .process-list-toolbar h3 { margin: 0; }
     #cpq-tempos-processos .process-list-toolbar p { margin: .2rem 0 0; }
     #cpq-tempos-processos .process-list-toolbar .btn { min-height: 2.75rem; }
+    #cpq-tempos-processos .process-cost-leveling {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .65rem;
+      margin: 0 0 .65rem;
+      padding: .7rem .85rem;
+      border: 1px solid var(--cpq-border);
+      border-radius: .65rem;
+      background: var(--cpq-tint);
+    }
+    #cpq-tempos-processos .process-cost-leveling p { flex: 1 1 24rem; margin: 0; }
     #cpq-tempos-processos .process-item {
       min-width: 0;
       border: 1px solid var(--cpq-border);
@@ -946,6 +959,9 @@
     <summary id="cpq-jornada-title">Jornada e capacidade útil <span class="text-small text-muted">Parâmetros compartilhados pelos processos</span></summary>
     <div class="disclosure-body">
     <div class="global-fields">
+      <label class="form-label field">Horas úteis por FTE em mês completo
+        <input class="form-control" type="number" min="0" step="0.25" inputmode="decimal" data-global="monthlyUsefulHoursPerFte" placeholder="140">
+      </label>
       <label class="form-label field">Horas semanais por pessoa
         <input class="form-control" type="number" min="0" step="0.25" inputmode="decimal" data-global="hoursPerWeek" placeholder="Horas por semana">
       </label>
@@ -975,7 +991,7 @@
   <details class="disclosure monthly-summary" aria-labelledby="cpq-monthly-title">
     <summary id="cpq-monthly-title">Dados mensais usados na capacidade e no volume de LED</summary>
     <div class="disclosure-body">
-    <p class="text-small text-muted">A tabela mostra dias úteis e módulos faturados por mês; os módulos são usados no volume do processo de fixação de LED.</p>
+    <p class="text-small text-muted">A capacidade útil usa as horas mensais por FTE configuradas acima, multiplicadas pelo FTE do centro. Dias úteis e módulos faturados ficam como referências do histórico.</p>
     <div class="table-responsive">
       <table class="table monthly-table">
         <thead><tr><th>Mês</th><th>Dias úteis</th><th>Módulos LED faturados</th><th>Horas-pessoa úteis — <span data-month-center>Montagem de Letreiros</span></th><th>Min-pessoa/módulo se só houvesse fixação</th><th>Ação</th></tr></thead>
@@ -2248,7 +2264,7 @@
         var employees = defaultEmployeeRoster();
         var deletedEmployeeIds = colaboradoresExcluidosDoCadastroInicial.slice();
         return {
-          modelVersion: 39,
+          modelVersion: 40,
           deletedEmployeeIds: deletedEmployeeIds,
           profitReference: defaultProfitReference(),
           pricingPolicy: defaultPricingPolicy(),
@@ -2275,6 +2291,7 @@
             monthsCount: 0
           },
           orderValue: "",
+          monthlyUsefulHoursPerFte: "140",
           hoursPerWeek: "42",
           workdaysPerWeek: "5",
           breakMinutes: "20",
@@ -2897,6 +2914,7 @@
             equalProcessAllocation: center.equalProcessAllocation === true ||
               center.name === "Pintura" || center.name === "Corte CO2" ||
               Boolean(defaultCenter && defaultCenter.equalProcessAllocation === true),
+            equalizeUnitCost: center.equalizeUnitCost === true,
             allocationPending: center.name === "Pintura" ? paintingSplitMigration || paintingVernizMigration || center.allocationPending !== false : center.allocationPending === true,
             processes: processes.map(function (process, processIndex) {
               var driver = textValue(process.driver, "unidade");
@@ -3782,7 +3800,7 @@
           pvcProcess.quantity = "560";
         }
         return {
-          modelVersion: 39,
+          modelVersion: 40,
           deletedEmployeeIds: deletedEmployeeIds,
           usedEmployeeNumbers: usedEmployeeNumbers,
           profitReference: cleanProfitReference(saved.profitReference),
@@ -3814,6 +3832,7 @@
             monthsCount: numberValue(savedRevenueIncidence.monthsCount) || initial.revenueIncidence.monthsCount
           },
           orderValue: textValue(saved.orderValue, initial.orderValue),
+          monthlyUsefulHoursPerFte: textValue(saved.monthlyUsefulHoursPerFte, initial.monthlyUsefulHoursPerFte),
           hoursPerWeek: textValue(saved.hoursPerWeek, "42"),
           workdaysPerWeek: textValue(saved.workdaysPerWeek, "5"),
           breakMinutes: textValue(saved.breakMinutes, "20"),
@@ -4099,34 +4118,102 @@
       }
 
       function usesEqualProcessAllocation(center) {
-        return !!(center && center.equalProcessAllocation === true);
+        return !!(center && (center.equalProcessAllocation === true || center.equalizeUnitCost === true));
       }
 
       function equalProcessVolume(process) {
-        var periodQuantity = NaN;
-        if (typeof state !== "undefined" && state && Array.isArray(state.months)) {
-          periodQuantity = processPeriodQuantity(process);
+        if (!process || !Array.isArray(state.months) || !state.months.length) return NaN;
+        var volumes = state.months.map(function (month) { return monthlyProcessVolume(process, month); });
+        if (volumes.some(function (volume) { return !Number.isFinite(volume) || volume < 0; })) return NaN;
+        var periodQuantity = volumes.reduce(function (sum, volume) { return sum + volume; }, 0);
+        return periodQuantity > 0 ? periodQuantity : NaN;
+      }
+
+      function unitCostEqualizationReason(center) {
+        if (!center || center.billingMode === "orderPercent") return "Este centro usa cobrança percentual por pedido.";
+        var processes = Array.isArray(center.processes) ? center.processes : [];
+        if (processes.length < 2) return "Cadastre pelo menos dois processos no centro.";
+        if (Array.isArray(center.workforceGroups) && center.workforceGroups.length) {
+          return "As equipes do centro têm capacidades separadas; o nivelamento precisa de uma equipe compartilhada.";
         }
-        if (Number.isFinite(periodQuantity) && periodQuantity > 0) return periodQuantity;
-        if (process && Array.isArray(process.monthlyVolumes)) {
-          var monthlyTotal = process.monthlyVolumes.reduce(function (sum, month) {
-            var value = numberValue(month && month.quantity);
-            return sum + (Number.isFinite(value) && value >= 0 ? value : 0);
-          }, 0);
-          if (monthlyTotal > 0) return monthlyTotal;
+        if (processes.some(function (process) { return process.locked === true; })) {
+          return "Destrave os tempos dos processos antes de nivelar custo e capacidade.";
         }
-        var quantity = numberValue(process && process.quantity);
-        return Number.isFinite(quantity) && quantity > 0 ? quantity : NaN;
+        if (processes.some(function (process) {
+          return Array.isArray(process.workforceSlots) && process.workforceSlots.length > 0;
+        })) {
+          return "Revise os postos de alternativas antes de nivelar a equipe entre processos.";
+        }
+        var units = processes.map(function (process) { return String(process.driver || "").trim().toLowerCase(); });
+        if (!units[0] || units.some(function (unit) { return unit !== units[0]; })) {
+          return "Todos os processos precisam usar a mesma unidade.";
+        }
+        var simultaneousWorkers = processes.map(function (process) {
+          var workers = numberValue(process.simultaneousWorkers);
+          return Number.isFinite(workers) && workers > 0 ? workers : 1;
+        });
+        if (simultaneousWorkers.some(function (workers) { return workers !== simultaneousWorkers[0]; })) {
+          return "Todos os processos precisam usar a mesma quantidade de colaboradores simultâneos para nivelar também o tempo de relógio.";
+        }
+        var volumes = processes.map(equalProcessVolume);
+        if (volumes.some(function (volume) { return !Number.isFinite(volume) || volume <= 0; })) {
+          return "Complete o histórico mensal do período selecionado e informe volume total positivo para cada processo.";
+        }
+        return "";
+      }
+
+      function unitCostEqualizationShares(center) {
+        var processes = center && Array.isArray(center.processes) ? center.processes : [];
+        var volumes = processes.map(equalProcessVolume);
+        if (!processes.length || volumes.some(function (volume) { return !Number.isFinite(volume) || volume <= 0; })) return null;
+        var totalVolume = volumes.reduce(function (sum, volume) { return sum + volume; }, 0);
+        if (!(totalVolume > 0)) return null;
+        var rounded = 0;
+        return volumes.map(function (volume, index) {
+          var share = index === volumes.length - 1
+            ? Math.max(0, 100 - rounded)
+            : Math.round(volume / totalVolume * 100 * 1000000) / 1000000;
+          rounded += share;
+          return share;
+        });
+      }
+
+      function unitCostEqualizationSummary(center) {
+        if (center.name === "Pintura") {
+          return "Pintura já estima tempo por unidade pela proporção do volume histórico; essa proporção não reserva capacidade futura.";
+        }
+        var reason = unitCostEqualizationReason(center);
+        if (center.equalizeUnitCost === true) {
+          return reason
+            ? "Nivelamento ativo, aguardando correção: " + reason + " O último rateio válido permanece aplicado."
+            : "Nivelamento ativo. Cada processo usa a mesma tarifa por hora-pessoa do centro. O volume histórico estima o tempo por unidade e reconcilia a capacidade do período; não reserva uma fatia fixa da capacidade futura.";
+        }
+        if (reason) return "Nivelamento indisponível: " + reason;
+        var shares = unitCostEqualizationShares(center);
+        var preview = shares ? center.processes.map(function (process, index) {
+          return process.name + " " + formatNumber(shares[index], 2) + "%";
+        }).join(" · ") : "";
+        return "Prévia do rateio: " + preview + ". Cada processo usará a tarifa por hora-pessoa do centro; o histórico mensal selecionado estima o tempo por unidade e reconcilia a capacidade total.";
       }
 
       function equalProcessShareValues(center) {
         var processes = center && Array.isArray(center.processes) ? center.processes : [];
         if (!processes.length) return [];
-        var useVolumeWeights = center.name === "Pintura";
+        var useVolumeWeights = center.name === "Pintura" || center.equalizeUnitCost === true;
         var volumes = processes.map(equalProcessVolume);
         var totalVolume = volumes.reduce(function (sum, volume) {
           return sum + (Number.isFinite(volume) && volume > 0 ? volume : 0);
         }, 0);
+        if (center.equalizeUnitCost === true && unitCostEqualizationReason(center)) {
+          var currentShares = processes.map(function (process) {
+            var share = Number(process.share);
+            return Number.isFinite(share) && share > 0 ? share : 0;
+          });
+          var currentTotal = currentShares.reduce(function (sum, share) { return sum + share; }, 0);
+          return currentTotal > 0
+            ? currentShares.map(function (share) { return share / currentTotal * 100; })
+            : processes.map(function () { return 100 / processes.length; });
+        }
         var equalShare = 100 / processes.length;
         var shares = useVolumeWeights && totalVolume > 0
           ? volumes.map(function (volume) {
@@ -5305,7 +5392,7 @@
           }).join(", "));
         }
         if (!Number.isFinite(capacityHours) || capacityHours <= 0) {
-          reasons.push("informar colaboradores, dedicação e jornada útil para obter as horas disponíveis");
+          reasons.push("informar FTE, dedicação e horas úteis mensais por FTE para obter as horas disponíveis");
         }
         return reasons.length ? reasons.join(". ") + "." : "";
       }
@@ -5400,8 +5487,8 @@
             if (Number.isFinite(value) && value >= 0) historicalVolumes.push(value);
           });
         } else if (process && Array.isArray(process.monthlyVolumes)) {
-          process.monthlyVolumes.forEach(function (month) {
-            var value = numberValue(month && month.quantity);
+          state.months.forEach(function (month) {
+            var value = monthlyProcessVolume(process, month);
             if (Number.isFinite(value) && value >= 0) historicalVolumes.push(value);
           });
         }
@@ -5509,11 +5596,16 @@
           ? teamGroup ? numberValue(teamGroup.employees) : NaN
           : centerEmployeeCount(center);
         var dedication = hasEmployeeRoster() ? 100 : boundedNumber(numberValue(center.dedication), 0, 100, NaN);
-        if (!Number.isFinite(netHoursPerPersonDay()) || !Number.isFinite(employees) || !Number.isFinite(dedication)) return NaN;
-        return state.months.reduce(function (sum, month) {
-          var monthHours = capacityHoursForDays(numberValue(month.days), employees, dedication);
-          return sum + (Number.isFinite(monthHours) ? monthHours : 0);
-        }, 0);
+        var monthlyHoursPerFte = numberValue(state.monthlyUsefulHoursPerFte);
+        if (!Number.isFinite(monthlyHoursPerFte) || monthlyHoursPerFte < 0 || !Number.isFinite(employees) || !Number.isFinite(dedication)) return NaN;
+        return monthlyHoursPerFte * state.months.length * Math.max(0, employees) * dedication / 100;
+      }
+
+      function monthlyUsefulCapacityHours(employees, dedication) {
+        var monthlyHoursPerFte = numberValue(state.monthlyUsefulHoursPerFte);
+        if (!Number.isFinite(monthlyHoursPerFte) || monthlyHoursPerFte < 0 ||
+            !Number.isFinite(employees) || !Number.isFinite(dedication)) return NaN;
+        return monthlyHoursPerFte * Math.max(0, employees) * dedication / 100;
       }
 
       function centerCapacityMinutes(center, teamGroupKey) {
@@ -5535,6 +5627,7 @@
         var volumeReference = processVolumeReference(process);
         var periodQuantity = Number.isFinite(volumeReference.periodTotal) ? volumeReference.periodTotal : quantity;
         var dailyHoursPerPerson = netHoursPerPersonDay();
+        var monthlyHoursPerFte = numberValue(state.monthlyUsefulHoursPerFte);
         var totalEmployees = centerEmployeeCount(center);
         var dedication = hasEmployeeRoster() ? 100 : boundedNumber(numberValue(center.dedication), 0, 100, NaN);
         var groupManaged = !hasEmployeeRoster() && Array.isArray(center.workforceGroups) && center.workforceGroups.length && process.teamGroup;
@@ -5550,14 +5643,14 @@
         var processShareWithinTeam = Number.isFinite(teamCapacityShare) && teamCapacityShare > 0
           ? numberValue(process.share) / teamCapacityShare * 100
           : NaN;
-        var allBaseHoursValid = Number.isFinite(poolEmployees) && Number.isFinite(dedication);
+        var allBaseHoursValid = Number.isFinite(monthlyHoursPerFte) && monthlyHoursPerFte > 0 && Number.isFinite(poolEmployees) && Number.isFinite(dedication);
         var allMonthlyVolumesKnown = state.months.length > 0;
         var monthsWithKnownVolume = 0;
         var monthlyVolumeTotal = 0;
         var monthlyRows = state.months.map(function (month) {
           var days = numberValue(month.days);
-          var baseHours = capacityHoursForDays(days, poolEmployees, dedication);
-          var centerHours = capacityHoursForDays(days, totalEmployees, dedication);
+          var baseHours = monthlyUsefulCapacityHours(poolEmployees, dedication);
+          var centerHours = monthlyUsefulCapacityHours(totalEmployees, dedication);
           var volume = monthlyProcessVolume(process, month);
           if (Number.isFinite(days) && days >= 0) totalDays += days;
           if (Number.isFinite(baseHours)) totalBaseHours += baseHours;
@@ -5580,9 +5673,9 @@
             ? allocatedMinutes / volume
             : NaN;
           var unit = process.driver || "unidade";
-          var monthlyCapacityDetail = Number.isFinite(days) && Number.isFinite(dailyHoursPerPerson) && Number.isFinite(poolEmployees) && Number.isFinite(dedication)
-            ? formatNumber(days, 0) + ' dias × ' + formatNumber(dailyHoursPerPerson, 4) + ' h líquidas/pessoa-dia × ' + formatNumber(poolEmployees, 2) + ' FTE × ' + formatNumber(dedication, 1) + '% = ' + formatNumber(baseHours, 2) + ' h; × 60 min/h = ' + formatNumber(baseHours * 60, 2) + ' min-pessoa'
-            : 'Equipe ou jornada pendente';
+          var monthlyCapacityDetail = Number.isFinite(monthlyHoursPerFte) && Number.isFinite(poolEmployees) && Number.isFinite(dedication)
+            ? formatNumber(monthlyHoursPerFte, 2) + ' h úteis/FTE × ' + formatNumber(poolEmployees, 2) + ' FTE × ' + formatNumber(dedication, 1) + '% = ' + formatNumber(baseHours, 2) + ' h-pessoa; × 60 min/h = ' + formatNumber(baseHours * 60, 2) + ' min-pessoa'
+            : 'FTE ou horas úteis mensais pendentes';
           var allocatedMinutesDetail = !Number.isFinite(allocatedMinutes)
             ? processPending ? 'Rateio pendente' : '—'
             : process.locked
@@ -5606,34 +5699,24 @@
         var availablePoolMinutes = allBaseHoursValid ? totalBaseHours * 60 : NaN;
         var allocatedPeriodMinutes = Number.isFinite(processHours) ? processHours * 60 : NaN;
         var periodTime = Number.isFinite(minutes) ? minutes : NaN;
-        var dailyFormula = NaN;
-        var weeklyHours = numberValue(state.hoursPerWeek);
-        var workdaysPerWeek = numberValue(state.workdaysPerWeek);
-        var breakMinutes = numberValue(state.breakMinutes);
-        var travelMinutes = travelMinutesPerPersonDay();
-        var otherMinutes = state.otherLossMinutes.trim() === "" ? 0 : numberValue(state.otherLossMinutes);
-        var plannedHoursPerDay = Number.isFinite(weeklyHours) && Number.isFinite(workdaysPerWeek) && workdaysPerWeek > 0
-          ? weeklyHours / workdaysPerWeek : NaN;
-        dailyFormula = Number.isFinite(plannedHoursPerDay) && Number.isFinite(breakMinutes) && Number.isFinite(travelMinutes) && Number.isFinite(otherMinutes)
-          ? Math.max(0, plannedHoursPerDay - (breakMinutes + travelMinutes + otherMinutes) / 60) : NaN;
         var peopleDescription = hasEmployeeRoster()
           ? Number.isFinite(poolEmployees) ? formatNumber(poolEmployees, 2) + ' FTE alocados ao processo' : 'colaboradores do processo pendentes'
           : groupManaged ? Number.isFinite(poolEmployees) ? formatNumber(poolEmployees, 2) + ' colaboradores na equipe ' + selectedGroup.name : 'equipe pendente'
           : Number.isFinite(totalEmployees) ? formatNumber(totalEmployees, 2) + ' colaboradores no centro' : 'equipe pendente';
-        var dailyText = Number.isFinite(dailyFormula)
-          ? formatNumber(weeklyHours, 2) + ' h/semana ÷ ' + formatNumber(workdaysPerWeek, 2) + ' dias/semana = ' + formatNumber(plannedHoursPerDay, 2) + ' h previstas/dia; − (' + formatNumber(breakMinutes, 1) + ' min pausa + ' + formatNumber(travelMinutes, 1) + ' min trajeto + ' + formatNumber(otherMinutes, 1) + ' min outras perdas) ÷ 60 min/h = ' + formatNumber(dailyFormula, 4) + ' h líquidas/pessoa-dia; × 60 min/h = ' + formatNumber(dailyFormula * 60, 2) + ' min/pessoa-dia.'
-          : 'Complete a jornada, pausas, deslocamento, perdas e dedicação para calcular a capacidade diária.';
+        var dailyText = Number.isFinite(monthlyHoursPerFte) && monthlyHoursPerFte > 0
+          ? formatNumber(monthlyHoursPerFte, 2) + ' h úteis por FTE em mês completo. A capacidade é multiplicada pelo FTE e pela quantidade de meses do período; jornada diária, pausas e trajeto são referências operacionais.'
+          : 'Informe horas úteis mensais positivas por FTE para calcular a capacidade.';
         var allocationFormula = process.locked
           ? 'Em cada mês, minutos atribuídos = tempo travado por unidade × volume mensal informado.'
           : processPending ? 'A parcela mensal do processo permanece pendente até confirmar um tempo inicial e o rateio.'
-          : hasEmployeeRoster() ? 'Em cada mês, capacidade atribuída = dias úteis × horas líquidas/pessoa-dia × ' + formatNumber(poolEmployees, 2) + ' FTE alocados × ' + formatNumber(dedication, 1) + '%; depois, minutos atribuídos ÷ volume mensal.'
+          : hasEmployeeRoster() ? 'Em cada mês, capacidade atribuída = horas úteis por FTE × ' + formatNumber(poolEmployees, 2) + ' FTE alocados × ' + formatNumber(dedication, 1) + '%; depois, minutos atribuídos ÷ volume mensal.'
           : groupManaged && Number.isFinite(teamCapacityShare) ? 'A equipe ' + selectedGroup.name + ' reúne ' + formatNumber(teamCapacityShare, 2) + '% da capacidade do centro. Em cada mês: capacidade da equipe × (' + formatNumber(numberValue(process.share), 2) + '% do centro ÷ ' + formatNumber(teamCapacityShare, 2) + '% da equipe) = minutos atribuídos; depois, minutos atribuídos ÷ volume mensal.'
           : 'Em cada mês, capacidade atribuída = capacidade mensal do centro × ' + formatNumber(process.share, 2) + '% do processo; depois, minutos atribuídos ÷ volume mensal.';
         var periodCapacityText = allBaseHoursValid
           ? formatNumber(totalBaseHours, 2) + ' h / ' + formatNumber(availablePoolMinutes, 2) + ' min-pessoa.'
           : 'pendente até definir a equipe e a dedicação do processo.';
         var capacityScopeLabel = hasEmployeeRoster() ? 'alocada ao processo' : groupManaged ? 'da equipe ' + selectedGroup.name : 'do centro';
-        var monthlyCapacityFormula = 'Para cada mês: dias úteis × horas líquidas por pessoa-dia × ' + peopleDescription + ' × dedicação de ' + formatNumber(dedication, 1) + '% = capacidade mensal ' + capacityScopeLabel + '; horas × 60 min/h = minutos-pessoa. Total do período = soma das capacidades mensais: ' + periodCapacityText;
+        var monthlyCapacityFormula = 'Para cada mês completo: ' + formatNumber(monthlyHoursPerFte, 2) + ' h úteis/FTE × ' + peopleDescription + ' × dedicação de ' + formatNumber(dedication, 1) + '% = capacidade mensal ' + capacityScopeLabel + '; horas × 60 min/h = minutos-pessoa. Total do período (' + state.months.length + ' mês(es)) = ' + periodCapacityText;
         var volumeNote = allMonthlyVolumesKnown
           ? (volumeReference.fromHistory
             ? 'Média mensal usada no rateio: ' + formatNumber(quantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '; soma histórica dos ' + volumeReference.historicalMonths + ' meses: ' + formatNumber(periodQuantity, process.monthlyVolumeDigits == null ? 2 : process.monthlyVolumeDigits) + ' ' + (process.driver || 'unidade') + '. A capacidade e o volume são comparados na mesma base mensal.'
@@ -5663,6 +5746,7 @@
       function rebalanceCenter(center, keepProcessIndex) {
         if (usesEqualProcessAllocation(center)) {
           setEqualProcessShares(center);
+          if (center.equalizeUnitCost === true) setEqualProcessEmployeeAssignments(center, state.employees);
           setAllocationWarning("");
           return;
         }
@@ -6734,6 +6818,50 @@
           });
       }
 
+      function renderUnitCostEqualizationControl(center, centerIndex) {
+        var processes = Array.isArray(center.processes) ? center.processes : [];
+        if (processes.length < 2) return "";
+        if (center.name === "Pintura") {
+          return '<div class="process-cost-leveling"><p class="text-small" data-unit-cost-leveling-note>Pintura já estima tempo por unidade pela proporção do volume histórico; essa proporção não reserva capacidade futura.</p></div>';
+        }
+        var active = center.equalizeUnitCost === true;
+        var reason = unitCostEqualizationReason(center);
+        return '<div class="process-cost-leveling">' +
+          '<p class="text-small" data-unit-cost-leveling-note>' + escapeHtml(unitCostEqualizationSummary(center)) + '</p>' +
+          '<button type="button" class="btn ' + (active ? 'btn-ghost' : '') + '" data-action="toggle-process-cost-leveling" data-center-index="' + centerIndex + '" aria-pressed="' + String(active) + '"' + (!active && reason ? ' disabled title="' + escapeHtml(reason) + '"' : '') + '>' +
+            (active ? 'Desativar nivelamento' : 'Nivelar custo/hora') +
+          '</button>' +
+        '</div>';
+      }
+
+      function renderCenterCostMethod(center) {
+        var monthlyHoursPerFte = numberValue(state.monthlyUsefulHoursPerFte);
+        var employees = centerEmployeeCount(center);
+        var dedication = hasEmployeeRoster() ? 100 : boundedNumber(numberValue(center.dedication), 0, 100, NaN);
+        var capacity = Number.isFinite(monthlyHoursPerFte) && monthlyHoursPerFte > 0 &&
+          Number.isFinite(employees) && Number.isFinite(dedication)
+          ? monthlyHoursPerFte * employees * dedication / 100 * state.months.length
+          : NaN;
+        var capacityText = Number.isFinite(capacity)
+          ? formatNumber(monthlyHoursPerFte, 2) + ' h/FTE × ' + formatNumber(employees, 2) + ' FTE × ' +
+            formatNumber(dedication, 1) + '% × ' + state.months.length + ' mês(es) = ' + formatNumber(capacity, 2) + ' h-pessoa'
+          : 'Informe horas úteis por FTE, FTE e dedicação para fechar a capacidade do período.';
+        var levelingText = center.name === "Pintura"
+          ? 'Pintura já estima a parcela de cada processo pela proporção do volume histórico.'
+          : center.equalizeUnitCost === true
+            ? 'Com o nivelamento ativo, o histórico completo selecionado estima o tempo por unidade e reconcilia o período. A proporção histórica não reserva capacidade para os próximos meses.'
+            : 'Ao ativar o nivelamento, o histórico completo selecionado estima o tempo por unidade e reconcilia a capacidade do período. A proporção histórica não reserva capacidade para os próximos meses.';
+        return '<details class="calc-memory process-cost-method">' +
+          '<summary>Como são calculados custo-hora e tempo por unidade</summary>' +
+          '<div class="memory-body">' +
+            '<p class="text-small memory-note"><strong>1. Capacidade:</strong> FTE significa equivalente de colaborador em jornada integral; cada FTE contribui com ' + formatNumber(monthlyHoursPerFte, 2) + ' horas úteis em um mês completo. Total do período: ' + capacityText + '. O FTE inclui as frações cadastradas para este centro.</p>' +
+            '<p class="text-small memory-note"><strong>2. Tarifa:</strong> custo mensal completo do centro = mão de obra alocada + custos mensais adicionais. Custo por hora-pessoa = custo mensal completo ÷ (' + formatNumber(monthlyHoursPerFte, 2) + ' h/FTE × FTE × dedicação). Custo por unidade = tarifa por hora-pessoa × tempo-pessoa por unidade ÷ 60. Assim, se um processo consumir sozinho toda a capacidade de um mês, absorve o custo mensal do centro.</p>' +
+            '<p class="text-small memory-note"><strong>3. Equipe simultânea:</strong> o custo por unidade usa custo por hora-pessoa × esforço por unidade. Quando ' + (center.processes.length ? 'um processo' : 'o processo') + ' usa mais de uma pessoa ao mesmo tempo, esforço em minutos-pessoa = tempo de relógio × colaboradores simultâneos; o sistema mostra também o tempo de relógio estimado.</p>' +
+            '<p class="text-small memory-note"><strong>4. Processos comparáveis:</strong> ' + levelingText + ' Participação histórica = volume do processo ÷ volume total; tempo estimado por unidade = capacidade total do período × participação histórica ÷ volume do processo = capacidade total ÷ volume total. Em processos de mesma unidade, mesma equipe simultânea e produtividade equivalente, isso produz o mesmo custo-hora-pessoa e custo por unidade. Se a produtividade mudar, use um tempo medido para aquele processo.</p>' +
+          '</div>' +
+        '</details>';
+      }
+
       function renderCenter(center, centerIndex) {
         if (center.billingMode === "orderPercent") return renderOrderPercentCenter(center, centerIndex);
         var missingVolumeProcess = missingAllocationBlocker(center);
@@ -6832,13 +6960,13 @@
                 '<summary>Memória de cálculo</summary>' +
                 '<div class="memory-body"><p class="text-small memory-note" data-memory-calculation></p><p class="text-small memory-note" data-memory-clock></p><p class="text-small memory-note" data-memory-cost></p>' +
                   '<div class="text-small memory-capacity-chain" aria-label="Etapas do cálculo de capacidade">' +
-                    '<div class="memory-capacity-step"><strong>1. Jornada líquida por pessoa</strong><span data-memory-step-daily></span></div>' +
+                  '<div class="memory-capacity-step"><strong>1. Capacidade útil por FTE</strong><span data-memory-step-daily></span></div>' +
                     '<div class="memory-capacity-step"><strong>2. Capacidade mensal e do período</strong><span data-memory-step-monthly></span></div>' +
                     '<div class="memory-capacity-step"><strong>3. Tempo do processo por unidade</strong><span data-memory-step-process></span></div>' +
                   '</div>' +
                 '<div class="table-responsive"><table class="table memory-capacity-table">' +
-                  '<caption>Capacidade e volume por mês. A capacidade segue a equipe dedicada, quando configurada; o tempo mensal só aparece quando há volume mensal informado.</caption>' +
-                  '<thead><tr><th scope="col">Mês</th><th scope="col">Dias úteis</th><th scope="col">Capacidade diária por pessoa</th><th scope="col">Capacidade mensal considerada</th><th scope="col">Volume do processo</th><th scope="col">Minutos-pessoa atribuídos</th><th scope="col">Tempo por unidade</th></tr></thead>' +
+                  '<caption>Capacidade e volume por mês. Cada FTE contribui com as horas úteis mensais configuradas; o tempo por unidade só aparece quando há volume mensal informado.</caption>' +
+                  '<thead><tr><th scope="col">Mês</th><th scope="col">Dias úteis</th><th scope="col">Jornada diária (referência)</th><th scope="col">Capacidade mensal considerada</th><th scope="col">Volume do processo</th><th scope="col">Minutos-pessoa atribuídos</th><th scope="col">Tempo por unidade</th></tr></thead>' +
                   '<tbody data-memory-monthly-rows></tbody>' +
                   '<tfoot><tr><th scope="row">Período</th><td data-memory-total-days>—</td><td>—</td><td data-memory-total-capacity>—</td><td data-memory-total-volume>—</td><td data-memory-total-process-minutes>—</td><td data-memory-period-time>—</td></tr></tfoot>' +
                 '</table></div>' +
@@ -6904,6 +7032,8 @@
           '<div class="process-list-toolbar"><div><h3>Processos (' + center.processes.length + ')</h3><p class="text-small text-muted">Abra um processo para editar cadastro, equipe, tempo ou etapas. As alterações são salvas automaticamente.</p></div>' +
             '<button type="button" class="btn" data-action="add-process" data-center-index="' + centerIndex + '">Cadastrar processo</button>' +
           '</div>' +
+          renderUnitCostEqualizationControl(center, centerIndex) +
+          renderCenterCostMethod(center) +
           '<div class="process-list">' + processesHtml + '</div>' +
           '</div>' +
         '</details>';
@@ -7027,9 +7157,9 @@
               '<tr><th>MDF/Eucadur 3 mm</th><td>3</td><td>2,130 m²</td><td>0 m²</td><td>1,120 m²</td><td>3,250 m²</td></tr>' +
               '<tr><th>Papelão Onda B</th><td>69</td><td>35,6042 m²</td><td>35,6760 m²</td><td>41,1347 m²</td><td>112,4149 m²</td></tr>' +
               '<tr><th>Total</th><td>197</td><td>259,8202 m²</td><td>436,8240 m²</td><td>190,4667 m²</td><td><strong>887,1109 m²</strong></td></tr></tbody></table></div>' +
-            '<p>Projeto Executivo e Alimentação PCP usam uma unidade por O.S. e 20 min-pessoa por unidade: 497 O.S. (185 em setembro, 161 em outubro e 151 em novembro), ou 9.940 min-pessoa por processo no trimestre. Com 2 colaboradores e a capacidade trimestral configurada de 58.169,6 min-pessoa, esses dois tempos travados consomem 19.880 min-pessoa. Como Impressão 3D é um processo novo, medido por perímetro, e ainda não há volume informado, o rateio de Projetos permanece pendente. Os 38.289,6 min-pessoa restantes não são atribuídos ao Kraft até que exista volume de 3D e um tempo de referência para iniciar o rateio.</p>' +
+            '<p>Projeto Executivo e Alimentação PCP usam uma unidade por O.S. e 20 min-pessoa por unidade: 497 O.S. (185 em setembro, 161 em outubro e 151 em novembro), ou 9.940 min-pessoa por processo no trimestre. Com 2 FTE e 140 h úteis por FTE em cada um dos 3 meses, Projetos tem 50.400 min-pessoa no trimestre. Os dois tempos travados consomem 19.880 min-pessoa; restam 30.520 min-pessoa. Como Impressão 3D é um processo novo, medido por perímetro, e ainda não há volume informado, o rateio permanece pendente e o restante não é atribuído ao Kraft.</p>' +
             '<p>O Kraft é impresso no centro Projetos. MDF/Eucadur e papelão são cortados no laser CO₂ no mesmo processo Corte de Gabarito, com áreas consolidadas em m². Todas as áreas são vendas por mês de faturamento; não comprovam que a produção ocorreu no mesmo mês.</p></section>',
-          '<section><h3>Centro de custo Solda — solda e polimento</h3><p>Um único centro de custo com 8 colaboradores e custo calculado por hora-pessoa. Seis colaboradores ficam dedicados exclusivamente aos quatro processos de solda; dois, exclusivamente aos dois processos de polimento. As capacidades dessas equipes ficam separadas dentro do centro: 174.508,8 min-pessoa para Solda e 58.169,6 min-pessoa para Polimento, total de 232.678,4 min-pessoa no trimestre. A apuração de solda encontrou 316 itens em 303 O.S. distintas e 25 produtividades. O item entra quando sua composição registra matéria-prima com produtividade de solda; conta-se o perímetro uma vez. É volume de trabalho, não medição do comprimento efetivamente soldado. Tempos e rateio permanecem pendentes.</p>' +
+          '<section><h3>Centro de custo Solda — solda e polimento</h3><p>Um único centro de custo com 8 FTE e custo calculado por hora-pessoa. Seis FTE ficam dedicados exclusivamente aos quatro processos de solda; dois, exclusivamente aos dois processos de polimento. Com 140 h úteis por FTE em cada um dos 3 meses, a equipe de Solda (6 FTE) dispõe de 151.200 min-pessoa e a equipe de Polimento (2 FTE), de 50.400; total de 201.600 min-pessoa no trimestre. A apuração de solda encontrou 316 itens em 303 O.S. distintas e 25 produtividades. O item entra quando sua composição registra matéria-prima com produtividade de solda; conta-se o perímetro uma vez. É volume de trabalho, não medição do comprimento efetivamente soldado. Tempos e rateio permanecem pendentes.</p>' +
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Processo</th><th>Unidade</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total</th></tr></thead><tbody>' +
               '<tr><th>Solda Inox</th><td>m de perímetro</td><td>669</td><td>974</td><td>572</td><td>2.215</td></tr>' +
               '<tr><th>Solda Galvanizado</th><td>m de perímetro</td><td>2.665</td><td>2.812</td><td>2.046</td><td>7.523</td></tr>' +
@@ -7040,9 +7170,9 @@
               '<tr><th>Polimento Latão</th><td>m² de chapa</td><td>0,85200</td><td>1,32000</td><td>3,45600</td><td>5,62800</td></tr>' +
               '<tr><th>Total dos processos de polimento</th><td>m² de chapa</td><td>42,45230</td><td>66,62100</td><td>42,59500</td><td>151,66830</td></tr></tbody></table></div>' +
             '<p>O processo combinado soma ACM (211 m: 0/211/0), Alumínio (69 m: 51/0/18) e Acrílico (65 m: 0/47/18), totalizando 345 m: 51 em setembro, 258 em outubro e 36 em novembro. Os 211 m da O.S. 7398, faturada em outubro/2026, foram reclassificados de Galvanizado para ACM por confirmação do responsável, associados à Produtividade Solda 49º [R$9,50] [ACM Padrão] (ID 4559). O lançamento e os custos históricos no MubiSys permanecem inalterados. A O.S. 7386 ficou somente em Latão, evitando duplicidade de 5 m em Galvanizado; a O.S. 7337 inclui 17 m de Acrílico em produto semiacabado; Perfil Flat foi atribuído a Alumínio. Nos dois processos de polimento, a base considera área de chapas das composições e não soma a superfície de perfis; é referência operacional, não medição independente da superfície polida. Polimento Inox inclui provisoriamente 2,96 registrados como “un” na O.S. 7392, interpretados como m²; confirme a unidade. As O.S. 7033 e 7386 não registram chapa de latão e ficaram fora do Polimento Latão.</p></section>',
-          '<section><h3>Capacidade e limites da estimativa</h3><p>Montagem de Letreiros mantém 2 colaboradores × 42 h/semana, 5 dias/semana, 20 min de pausas e 7,2 min de caminhada por pessoa/dia (120 m × 4 trechos a 4 km/h). Outras perdas = 0 min é uma premissa. Em 61 dias úteis, são 29.084,8 min-pessoa por colaborador e 58.169,6 no centro; o rateio inicial de 25% por processo aplica-se somente a esse centro.</p>' +
-            '<p><strong>Centro Solda:</strong> capacidade calculada com jornada de 42 horas semanais em 5 dias, 61 dias úteis no trimestre, menos 20 min de pausa e 7,2 min de deslocamento por pessoa/dia, dedicação de 100% e nenhuma outra perda quantificada. São 29.084,8 min-pessoa por colaborador; 6 dedicados à solda = 174.508,8 min-pessoa e 2 dedicados ao polimento = 58.169,6 min-pessoa, total de 232.678,4. A capacidade está estimada, mas não determina o tempo de cada processo nem autoriza transferir capacidade entre as equipes exclusivas.</p>' +
-          '<p><strong>Estimativa dos setores de corte, com dedicação provisória de 100%:</strong> Fibra usa 2 colaboradores; CO2 e Router usam 1 cada, conforme informado. Cada pessoa dispõe de 29.084,8 min-pessoa nos 61 dias úteis. Logo, Corte Fibra = 58.169,6 ÷ 874,12222 = <strong>66,55 min-pessoa/m²</strong>; com a dupla trabalhando na mesma peça, o cenário ideal é <strong>33,27 min de relógio/m²</strong>. Corte CO2 soma 283,50034 m² de acrílico e 115,6649 m² no processo único de gabaritos. A referência agregada é 29.084,8 ÷ 399,16524 = <strong>72,86 min-pessoa/m²</strong> se toda a capacidade for dedicada às duas operações; o rateio entre acrílico e gabaritos permanece pendente porque os tempos por processo não foram medidos. Corte Router com ACM = 29.084,8 ÷ 439,67474 = <strong>66,15 min-pessoa/m²</strong>. O total do Router e o tempo por m² são provisórios enquanto não se confirmar se os 60 <code>mt</code> da O.S. 7398 equivalem a m². A dedicação está em 100% como hipótese inicial; reduza-a se houver setup, manuseio, manutenção ou outras tarefas fora do corte.</p>' +
+          '<section><h3>Capacidade e limites da estimativa</h3><p>Montagem de Letreiros tem 2 FTE. Para 3 meses, sua capacidade é 140 h úteis × 2 FTE × 3 = 840 h-pessoa, ou 50.400 min-pessoa. O rateio inicial de 25% por processo aplica-se somente a esse centro. Os campos de jornada diária, pausas e trajeto são referência operacional, fora da base mensal de 140 h por FTE.</p>' +
+            '<p><strong>Centro Solda:</strong> a capacidade usa 140 h úteis/FTE/mês e dedicação de 100%. Em 3 meses, 6 FTE dedicados à solda = 151.200 min-pessoa; 2 FTE dedicados ao polimento = 50.400; total de 201.600. A capacidade não determina o tempo de cada processo nem autoriza transferir capacidade entre as equipes exclusivas.</p>' +
+          '<p><strong>Estimativa dos setores de corte, com dedicação provisória de 100%:</strong> Fibra usa 2 FTE; CO2 e Router usam 1 cada. Em 3 meses, cada FTE dispõe de 25.200 min-pessoa. Corte Fibra = 50.400 ÷ 874,12222 = <strong>57,66 min-pessoa/m²</strong>; com 2 colaboradores na mesma peça, o cenário estimado é <strong>28,83 min de relógio/m²</strong>. Corte CO2 soma 283,50034 m² de acrílico e 115,6649 m² no processo único de gabaritos; se toda a capacidade entrar no nivelamento desses processos, a referência comum é 25.200 ÷ 399,16524 = <strong>63,13 min-pessoa/m²</strong>. Corte Router com ACM = 25.200 ÷ 439,67474 = <strong>57,32 min-pessoa/m²</strong>. O total do Router e o tempo por m² são provisórios enquanto não se confirmar se os 60 <code>mt</code> da O.S. 7398 equivalem a m². A capacidade usa a base mensal de 140 h úteis/FTE; confirme a dedicação efetiva e use tempos medidos quando setup, manuseio, manutenção ou materiais mudarem a produtividade.</p>' +
             '<p>O faturamento não garante execução no mesmo mês. O resultado é esforço em minutos-pessoa, não duração de relógio; duas pessoas trabalhando simultaneamente no mesmo objeto poderiam reduzir a duração ideal à metade, mas isso não foi medido. O rateio integral também não inclui ociosidade adicional.</p>' +
             '<p>Os totais vieram de 12/12 páginas da consulta (522 registros com folga de um dia nas bordas; 497 O.S. distintas no período), com IDs das páginas iguais à extração anterior. A extração usou <code>status=TODOS</code>, filtrou a data de faturamento exata e não excluiu linhas dos dois serviços: todas tinham valor final e quantidade positivos e status não cancelado. Ajuste os dias úteis ao calendário da fábrica; os volumes podem ser editados e não sincronizam automaticamente.</p></section>',
           '<section><h3>Pintura — quatro processos</h3><p>Volumes faturados com metragem informada nos serviços vendidos entre setembro e novembro de 2026; unidade interpretada como área líquida em m², sem remedição geométrica. O Verniz Latão usa uma premissa operacional separada.</p>' +
@@ -7054,15 +7184,15 @@
               '<tr><th>Total dos processos</th><td>38,223 m²</td><td>39,311 m²</td><td>29,730 m²</td><td>107,264 m²</td></tr></tbody></table></div>' +
             '<p>PU: 79 linhas ao todo, separadas por material em 93,356 m² de galvanizado e 3,888 m² de PVC. Poliéster: 11 linhas, todas em serviço de pintura de galvanizado. Esses serviços aparecem em 82 O.S. distintas; algumas têm mais de uma linha. A metragem veio de quantidade × largura × altura, com cadastro histórico 1 × 1 × altura. Não multiplicamos por cores ou demãos e não usamos a quantidade de tinta como área.</p>' +
             '<p><strong>Verniz Latão:</strong> a área de 5,628 m² vem das chapas nas composições de 10 O.S.; foi atribuída ao verniz como premissa operacional informada, não como serviço vendido no MubiSys. É uma aproximação da área envernizada; não multiplica faces nem demãos. As O.S. 7033 e 7386 continuam fora porque não registram chapa de latão na composição.</p>' +
-            '<p><strong>Rateio pendente:</strong> o centro mantém 2 colaboradores compartilhados e capacidade de 58.169,6 min-pessoa no trimestre, sob a jornada, perdas e dedicação integral configuradas. Os dois atuam em dupla no mesmo processo; não considerei produção simultânea em processos diferentes. O esforço continua em min-pessoa e o cenário de tempo de relógio divide esse valor por 2. O histórico não informa quanto tempo foi dedicado a cada processo. A capacidade não é dividida automaticamente em quatro partes iguais; informe um tempo inicial em um dos quatro processos para definir a parcela e distribuir o restante aos processos flexíveis. A O.S. 7159 tem cobrança mínima por objeto e tinta PU, mas não tem metragem nem outra linha de pintura; ficou fora dos 97,244 m² de PU. Portanto, os volumes não representam necessariamente todo o trabalho de pintura executado.</p></section>',
-          '<section><h3>Dobra e Vinco de Perfil</h3><p>Consolidado de perfis metálicos faturados no trimestre; a tabela está em metros lineares provisórios. A calculadora usa o total provisório de <strong>10.970,35 metros lineares</strong>, incluindo os 40 de alumínio. Com 1 colaborador e 100% de dedicação, isso equivale a aproximadamente <strong>2,65 min-pessoa por metro linear</strong>; o resultado depende da confirmação das unidades e é rateio por capacidade, não tempo cronometrado.</p>' +
+            '<p><strong>Capacidade e histórico:</strong> o centro tem 2 FTE compartilhados e 50.400 min-pessoa de capacidade no trimestre. O modo de nivelamento usa o volume histórico para estimar o tempo por unidade e reconciliar a capacidade; a proporção não reserva capacidade para meses futuros. O esforço permanece em min-pessoa e o tempo de relógio divide esse esforço por 2 quando os dois trabalham juntos. O histórico não mede quanto tempo foi dedicado a cada processo. A O.S. 7159 tem cobrança mínima por objeto e tinta PU, mas não tem metragem nem outra linha de pintura; ficou fora dos 97,244 m² de PU. Portanto, os volumes não representam necessariamente todo o trabalho de pintura executado.</p></section>',
+          '<section><h3>Dobra e Vinco de Perfil</h3><p>Consolidado de perfis metálicos faturados no trimestre; a tabela está em metros lineares provisórios. A calculadora usa o total provisório de <strong>10.970,35 metros lineares</strong>, incluindo os 40 de alumínio. Com 1 FTE e 100% de dedicação, isso equivale a aproximadamente <strong>2,30 min-pessoa por metro linear</strong> na base de 140 h/FTE por mês durante 3 meses; o resultado depende da confirmação das unidades e é rateio por capacidade, não tempo cronometrado.</p>' +
             '<div class="table-responsive"><table class="table source-table"><thead><tr><th>Material</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Total provisório</th></tr></thead><tbody>' +
               '<tr><th>Galvanizado</th><td>3.076,00</td><td>3.239,00</td><td>2.235,75</td><td>8.550,75</td></tr>' +
               '<tr><th>Inox</th><td>691,00</td><td>978,00</td><td>572,00</td><td>2.241,00</td></tr>' +
               '<tr><th>Latão</th><td>6,00</td><td>27,60</td><td>105,00</td><td>138,60</td></tr>' +
               '<tr><th>Alumínio</th><td>22,00</td><td>0,00</td><td>18,00</td><td>40,00</td></tr>' +
               '<tr><th>Total no relatório</th><td>3.795,00</td><td>4.244,60</td><td>2.930,75</td><td>10.970,35</td></tr></tbody></table></div>' +
-            '<p><strong>Unidades pendentes:</strong> 853,60 do total dependem de confirmação por registros em <code>un</code>, cadastro genérico ou perfil histórico sem cadastro atual. Entre eles, os 40 de alumínio têm unidade genérica, embora a composição esteja por perímetro. Esses valores foram mantidos no volume provisório e, por isso, os 2,65 min-pessoa/m dependem de validar sua equivalência em metros lineares. Os 49 Perfis Flat sem material identificado também ficaram separados e fora do total. Não houve consumo de perfis de acrílico ou ACM no universo analisado.</p></section>'
+            '<p><strong>Unidades pendentes:</strong> 853,60 do total dependem de confirmação por registros em <code>un</code>, cadastro genérico ou perfil histórico sem cadastro atual. Entre eles, os 40 de alumínio têm unidade genérica, embora a composição esteja por perímetro. Esses valores foram mantidos no volume provisório e, por isso, os 2,30 min-pessoa/m dependem de validar sua equivalência em metros lineares. Os 49 Perfis Flat sem material identificado também ficaram separados e fora do total. Não houve consumo de perfis de acrílico ou ACM no universo analisado.</p></section>'
         ].join("");
       }
 
@@ -7073,15 +7203,21 @@
         var travel = travelMinutesPerPersonDay();
         var other = state.otherLossMinutes.trim() === "" ? 0 : numberValue(state.otherLossMinutes);
         var net = netHoursPerPersonDay();
+        var monthlyHoursPerFte = numberValue(state.monthlyUsefulHoursPerFte);
         var note = root.querySelector("[data-schedule-note]");
         if (!Number.isFinite(weeklyHours) || !Number.isFinite(workdays) || workdays <= 0 ||
             !Number.isFinite(breaks) || !Number.isFinite(travel) || !Number.isFinite(other) || !Number.isFinite(net)) {
-          note.textContent = "Complete os dados da jornada e do trajeto para calcular as horas úteis por pessoa.";
+          note.textContent = Number.isFinite(monthlyHoursPerFte) && monthlyHoursPerFte >= 0
+            ? formatNumber(monthlyHoursPerFte, 2) + " h úteis por FTE em mês completo são usadas no custo e no rateio. Complete a jornada e o trajeto para ver a referência diária."
+            : "Informe as horas úteis por FTE em um mês completo para calcular capacidade e custo-hora.";
           return;
         }
         var grossHours = weeklyHours / workdays;
         var netMinutes = Math.round(net * 60);
-        note.textContent = formatNumber(grossHours, 2) + " h brutas por pessoa/dia − " +
+        note.textContent = (Number.isFinite(monthlyHoursPerFte) && monthlyHoursPerFte >= 0
+          ? formatNumber(monthlyHoursPerFte, 2) + " h úteis por FTE em mês completo são usadas no custo e no rateio. "
+          : "Informe as horas úteis por FTE em mês completo para calcular capacidade e custo-hora. ") +
+          formatNumber(grossHours, 2) + " h brutas por pessoa/dia − " +
           formatNumber(breaks, 0) + " min de pausas − " + formatNumber(travel, 1) +
           " min estimados caminhando − " + formatNumber(other, 0) +
           " min de outras interrupções = " + Math.floor(netMinutes / 60) + " h " +
@@ -7352,7 +7488,7 @@
 
       function updateOutputs() {
         var days = monthlyTotal("days");
-        var netPerPersonDay = netHoursPerPersonDay();
+        var monthlyHoursPerFte = numberValue(state.monthlyUsefulHoursPerFte);
         var firstCenter = state.centers.find(function (center) { return center.name === "Montagem de Letreiros"; }) || state.centers[0];
         root.querySelector("[data-month-center]").textContent = firstCenter ? firstCenter.name : "primeiro centro";
         var monthlyEmployees = firstCenter ? centerEmployeeCount(firstCenter) : NaN;
@@ -7363,9 +7499,9 @@
           if (!row) return;
           var monthDays = numberValue(month.days);
           var monthQuantity = numberValue(month.quantity);
-          var hours = Number.isFinite(netPerPersonDay) && Number.isFinite(monthDays) &&
+          var hours = Number.isFinite(monthlyHoursPerFte) && monthlyHoursPerFte > 0 &&
             Number.isFinite(monthlyEmployees) && Number.isFinite(monthlyDedication)
-            ? Math.max(0, monthDays) * netPerPersonDay * Math.max(0, monthlyEmployees) * monthlyDedication / 100
+            ? monthlyHoursPerFte * Math.max(0, monthlyEmployees) * monthlyDedication / 100
             : NaN;
           var ceiling = Number.isFinite(hours) && monthQuantity > 0 ? hours * 60 / monthQuantity : NaN;
           if (Number.isFinite(hours)) totalMonthlyHours += hours;
@@ -7374,7 +7510,7 @@
         });
         root.querySelector("[data-total-days]").textContent = formatNumber(days, 0);
         root.querySelector("[data-total-modules]").textContent = formatNumber(monthlyTotal("quantity"), 0);
-        root.querySelector("[data-total-hours]").textContent = Number.isFinite(netPerPersonDay) ? formatNumber(totalMonthlyHours, 2) + " h" : "—";
+        root.querySelector("[data-total-hours]").textContent = Number.isFinite(monthlyHoursPerFte) && monthlyHoursPerFte > 0 ? formatNumber(totalMonthlyHours, 2) + " h" : "—";
         var totalCeiling = monthlyTotal("quantity") > 0 && Number.isFinite(totalMonthlyHours)
           ? totalMonthlyHours * 60 / monthlyTotal("quantity") : NaN;
         root.querySelector("[data-total-ceiling]").textContent = Number.isFinite(totalCeiling) ? formatNumber(totalCeiling, 2) + " min" : "—";
@@ -7384,6 +7520,23 @@
           var centerIndex = Number(centerNode.getAttribute("data-center-index"));
           var center = state.centers[centerIndex];
           if (!center) return;
+          var unitCostLevelingButton = centerNode.querySelector("[data-action=\"toggle-process-cost-leveling\"]");
+          var unitCostLevelingNote = centerNode.querySelector("[data-unit-cost-leveling-note]");
+          if (unitCostLevelingNote) unitCostLevelingNote.textContent = unitCostEqualizationSummary(center);
+          if (unitCostLevelingButton) {
+            var unitCostLevelingReason = unitCostEqualizationReason(center);
+            var unitCostLevelingActive = center.equalizeUnitCost === true;
+            unitCostLevelingButton.textContent = unitCostLevelingActive ? "Desativar nivelamento" : "Nivelar custo/hora";
+            unitCostLevelingButton.disabled = !unitCostLevelingActive && Boolean(unitCostLevelingReason);
+            unitCostLevelingButton.title = !unitCostLevelingActive && unitCostLevelingReason
+              ? unitCostLevelingReason
+              : unitCostLevelingActive
+                ? center.equalProcessAllocation === true
+                  ? "Desativa o nivelamento por volume e retorna ao rateio uniforme padrão deste centro."
+                  : "Desativa o recálculo automático por volume e mantém o rateio vigente para ajustes manuais."
+            : "Usa o volume histórico selecionado para estimar o tempo por unidade; cada processo continua usando a tarifa integral por hora-pessoa do centro.";
+            unitCostLevelingButton.setAttribute("aria-pressed", String(unitCostLevelingActive));
+          }
           var employeesInput = centerNode.querySelector('[data-field="employees"]');
           if (employeesInput) {
             var employeeCountValue = centerEmployeeCount(center);
@@ -7530,8 +7683,8 @@
             var capacityMinutes = Number.isFinite(capacityHours) ? capacityHours * 60 : NaN;
             var poolCapacityMinutes = hasEmployeeRoster()
               ? processRoster && processRoster.hasAssignments && processRoster.allocationValid && Number.isFinite(processRoster.fte) &&
-                Number.isFinite(days) && Number.isFinite(netPerPersonDay)
-                ? Math.max(0, days) * netPerPersonDay * 60 * processRoster.fte * dedication / 100
+                Number.isFinite(monthlyHoursPerFte) && monthlyHoursPerFte >= 0
+                ? monthlyHoursPerFte * 60 * state.months.length * processRoster.fte * dedication / 100
                 : NaN
               : Array.isArray(center.workforceGroups) && center.workforceGroups.length && process.teamGroup
                 ? centerCapacityMinutes(center, process.teamGroup)
@@ -7570,7 +7723,9 @@
               ? allocatedCost / hours
               : NaN;
             var costPerHourMemory = Number.isFinite(costPerHour)
-              ? "; custo por hora-pessoa = " + formatCurrency(allocatedCost) + " ÷ " + formatNumber(hours, 2) + " h-pessoa = " + formatCurrency(costPerHour, 4) + "/h-pessoa."
+              ? center.equalizeUnitCost === true
+                ? "; tarifa por hora-pessoa do centro = custo total do centro no período ÷ capacidade total em horas-pessoa = " + formatCurrency(centerHourly.costPerPersonHour, 4) + "/h-pessoa. A proporção histórica só estima o tempo por unidade."
+                : "; custo por hora-pessoa = " + formatCurrency(allocatedCost) + " ÷ " + formatNumber(hours, 2) + " h-pessoa = " + formatCurrency(costPerHour, 4) + "/h-pessoa."
               : "; custo por hora-pessoa pendente até definir as horas alocadas ao processo.";
             var processShare = usesEqualProcessAllocation(center)
               ? process.share
@@ -7715,12 +7870,13 @@
             : Number.isFinite(periodCost) ? "—" : "Pendente";
           var rateMemory = centerNode.querySelector("[data-center-rate-memory]");
           if (rateMemory) {
-            rateMemory.textContent = Number.isFinite(costPerPersonHour) && center.teamHourlyRate === true
+            rateMemory.textContent = !hasEmployeeRoster() && Number.isFinite(costPerPersonHour) && center.teamHourlyRate === true
               ? "Custo por hora-equipe = " + formatCurrency(costPerPersonHour) + " por hora-pessoa × " +
                 formatNumber(employees, 2) + " FTE = " + formatCurrency(costPerHour) +
                 ". O custo total rateado dos processos já inclui a equipe e não é multiplicado novamente."
               : Number.isFinite(costPerPersonHour)
-                ? "Custo por hora-pessoa = custo atribuído no período ÷ horas-pessoa úteis = " + formatCurrency(costPerHour) + "."
+                ? "Custo por hora-pessoa = custo do centro no período ÷ (" + formatNumber(numberValue(state.monthlyUsefulHoursPerFte), 2) + " h úteis/FTE × " +
+                  formatNumber(employees, 2) + " FTE × " + state.months.length + " mês(es)) = " + formatCurrency(costPerHour) + "."
                 : "Custo médio pendente: " + costPendingReason;
           }
         });
@@ -8178,6 +8334,33 @@
         var processIndexToOpen = null;
         var centerIndexToOpen = null;
         var saveImmediately = false;
+
+        if (action === "toggle-process-cost-leveling") {
+          var centerToLevelCosts = state.centers[centerIndex];
+          if (!centerToLevelCosts) return;
+          if (centerToLevelCosts.equalizeUnitCost === true) {
+            centerToLevelCosts.equalizeUnitCost = false;
+            if (centerToLevelCosts.equalProcessAllocation === true) {
+              setEqualProcessShares(centerToLevelCosts);
+              setEqualProcessEmployeeAssignments(centerToLevelCosts, state.employees);
+            } else {
+              centerToLevelCosts.allocationPending = false;
+            }
+          } else {
+            var unitCostLevelingReason = unitCostEqualizationReason(centerToLevelCosts);
+            if (unitCostLevelingReason) {
+              var unitCostLevelingFeedback = button.closest(".process-cost-leveling").querySelector("[data-unit-cost-leveling-note]");
+              if (unitCostLevelingFeedback) unitCostLevelingFeedback.textContent = "Nivelamento indisponível: " + unitCostLevelingReason;
+              return;
+            }
+            centerToLevelCosts.equalizeUnitCost = true;
+            setEqualProcessShares(centerToLevelCosts);
+            setEqualProcessEmployeeAssignments(centerToLevelCosts, state.employees);
+          }
+          saveState(true);
+          updateOutputs();
+          return;
+        }
 
         if (action === "add-percentage-group") {
           var newPercentageGroupInput = root.querySelector("[data-percentage-group-new-name]");
@@ -8672,6 +8855,7 @@
             dedication: "100",
             monthlyCost: "",
             equalProcessAllocation: true,
+            equalizeUnitCost: false,
             monthlyCosts: [],
             employeeExpenseBasis: "total",
             employeeLiabilityBasis: "total",
@@ -8711,7 +8895,7 @@
             pricingTable: "",
             driver: "unidade",
             quantity: "",
-            share: unlockedProcesses.length ? unlockedShare / unlockedProcesses.length : 0,
+            share: center.equalizeUnitCost === true ? 0 : unlockedProcesses.length ? unlockedShare / unlockedProcesses.length : 0,
             locked: false,
             lockedMinutes: null,
             teamGroup: Array.isArray(center.workforceGroups) && center.workforceGroups.length
@@ -8787,6 +8971,7 @@
           var needsVersionThirtySevenMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 37;
           var needsVersionThirtyEightMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 38;
           var needsVersionThirtyNineMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 39;
+          var needsVersionFortyMigration = !Number.isFinite(Number(snapshot.modelContent.modelVersion)) || Number(snapshot.modelContent.modelVersion) < 40;
           state = cleanState(snapshot.modelContent);
           render();
           if (needsVersionTwentyThreeMigration && !migracaoDeExclusaoIniciada) {
@@ -8825,6 +9010,8 @@
             saveState(true);
           } else if (needsVersionThirtyNineMigration) {
             saveState(true);
+          } else if (needsVersionFortyMigration) {
+            saveState(true);
           }
         }
       });
@@ -8849,7 +9036,7 @@
       if (window.parent !== window) {
         window.parent.postMessage({ type: "radrasys:precificacao:ready", state: state }, window.location.origin);
       }
-      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 39)) saveState(true);
+      if (savedState && (!Number.isFinite(Number(savedState.modelVersion)) || Number(savedState.modelVersion) < 40)) saveState(true);
     })();
   </script>
 </div>

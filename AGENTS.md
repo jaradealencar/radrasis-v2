@@ -148,6 +148,20 @@ valores conhecidos mesmo quando faltar a remuneração de parte da equipe, com
 a indicação `parcial` e a pendência identificada. Esse subtotal é apenas uma
 visualização; não substitui o custo definitivo usado pelos processos. Sem
 capacidade útil válida, mantenha o custo por hora pendente.
+Nos centros com processos por hora, a base padrão é 140 horas úteis por FTE em
+mês completo, multiplicada pelo FTE alocado e pela dedicação. O custo-hora-pessoa
+divide o custo mensal total do centro por essa capacidade. Cada processo mantém
+seu número de colaboradores simultâneos: o esforço é calculado em minutos-pessoa
+e o tempo de relógio por unidade divide esse esforço pela equipe simultânea.
+Cada centro mostra uma seção retrátil com essas fórmulas e a capacidade
+calculada para o período.
+Processos comparáveis podem ativar `Nivelar custo/hora`: cada processo usa a
+mesma tarifa por hora-pessoa do centro, como se pudesse consumir sozinho a
+capacidade. O volume histórico do período selecionado estima tempo por unidade
+e reconcilia a capacidade total; sua proporção não reserva capacidade futura.
+O controle exige histórico completo, mesma unidade, mesma equipe simultânea e
+equipe compartilhada; processos travados ou com postos alternativos precisam
+de revisão manual. Pintura já usa ponderação por volume.
 O custo mensal do ADM Geral fica centralizado e não é rateado nos custos por
 hora ou por m² dos setores. O resumo mensal da operação inclui o ADM uma única
 vez como custo de origem. A participação percentual de cada centro vinculado

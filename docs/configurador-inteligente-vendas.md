@@ -58,6 +58,29 @@ participação individual e a soma dos grupos. O simulador da metodologia usa os
 grupos configurados para calcular o rateio; a formação ainda não alimenta os
 preços das propostas.
 
+Nos centros de custo com processos por hora, a capacidade padrão é de 140 horas
+úteis por FTE em cada mês completo, multiplicada pelo FTE alocado e pela
+dedicação do centro. O custo-hora-pessoa usa o custo mensal total do centro
+(mão de obra e custos adicionais) dividido por essa capacidade. Cada processo
+mantém sua quantidade de colaboradores simultâneos: o esforço continua em
+minutos-pessoa, e o tempo de relógio por unidade é calculado dividindo esse
+esforço pela equipe simultânea. A tela de processos tem uma seção retrátil
+`Como são calculados custo-hora e tempo por unidade` com as fórmulas e a
+capacidade calculada para o período.
+
+Centros com processos comparáveis têm a ação `Nivelar custo/hora`: cada processo
+usa a mesma tarifa por hora-pessoa do centro, como se pudesse ser o único a
+consumir a capacidade. O volume histórico completo do período selecionado
+estima o tempo por unidade e reconcilia a capacidade total; sua proporção não é
+uma reserva de capacidade para o mês futuro. Assim, o custo unitário resulta da
+tarifa do centro multiplicada pelo tempo por unidade, preservando o custo total
+se todos os processos consumirem juntos a capacidade do período. O controle
+exige mesma unidade, mesmo número de colaboradores simultâneos e equipe
+compartilhada. Cada processo pode absorver o centro sozinho se consumir toda a
+capacidade do mês; as proporções históricas não são reservas futuras. O
+controle não substitui tempos medidos quando a produtividade diverge.
+Pintura já usa essa ponderação por volume.
+
 ## Quatro momentos da precificação
 
 1. **Base direta:** matéria-prima + processos de fabricação + embalagem.
